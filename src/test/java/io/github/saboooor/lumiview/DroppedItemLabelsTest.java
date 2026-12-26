@@ -71,6 +71,9 @@ class DroppedItemLabelsTest {
 
         labels.update(tracked, location);
         verify(sender).mount(viewer, 7, 41);
+        var stable = spy(tracked);
+        for (int i = 0; i < 10; i++) labels.update(stable, location);
+        verify(stable, never()).entityIds();
         when(item.willAge()).thenReturn(true);
         labels.update(tracked, location);
         verify(sender).mount(viewer, 7, 41, 42);

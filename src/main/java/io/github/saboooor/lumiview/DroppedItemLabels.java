@@ -171,8 +171,12 @@ final class DroppedItemLabels implements Listener {
         }
         boolean timerChanged = !Objects.equals(tracked.timerText, currentTimer);
         tracked.timerText = currentTimer;
+        // Departed viewers have already been removed. Only arrivals and timer
+        // visibility changes require passenger packets.
+        boolean needsMount = tracked.viewers.size() != viewers.size() || addTimer || removedTimerId != 0;
+        if (!needsMount && !textChanged && !timerChanged) return;
         Component label = null;
-        int[] passengers = tracked.entityIds();
+        int[] passengers = needsMount ? tracked.entityIds() : null;
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {
             Player player = entry.getValue();
             if (tracked.viewers.add(entry.getKey())) {
