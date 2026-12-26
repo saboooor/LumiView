@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 
@@ -159,6 +160,23 @@ class DisplayRotationTest {
         }).when(manager).callEvent(any(BlockPlaceEvent.class));
         turn();
         turn();
+        assertEquals(original, Files.readString(folder.resolve("potions.yml")));
+        verify(hitbox, never()).remove();
+        verify(player, never()).swingHand(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void preservesTheDisplayIfTheProtectionListenerMovesOrKillsThePlayer(boolean dies) throws IOException {
+        place(Material.BOOK);
+        String original = Files.readString(folder.resolve("potions.yml"));
+        doAnswer(call -> {
+            if (dies) when(player.isDead()).thenReturn(true);
+            else when(player.getX()).thenReturn(500.0);
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
         assertEquals(original, Files.readString(folder.resolve("potions.yml")));
         verify(hitbox, never()).remove();
         verify(player, never()).swingHand(any());

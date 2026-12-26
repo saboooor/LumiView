@@ -233,8 +233,10 @@ final class PlacedItems implements Listener {
         Block target = position.location().getBlock();
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                 stick.clone(), player, true, EquipmentSlot.HAND);
+        double x = player.getX(), y = player.getY(), z = player.getZ();
         Bukkit.getPluginManager().callEvent(change);
-        if (change.isCancelled() || !change.canBuild() || !canRotate(player, mode, position, stack)) return;
+        if (change.isCancelled() || !change.canBuild() || player.getX() != x || player.getY() != y || player.getZ() != z
+                || !canRotate(player, mode, position, stack)) return;
         PlacedStack turned = stack.quarterTurn();
         if (!store(position, turned)) return;
         rebuild(position, turned);
@@ -242,7 +244,7 @@ final class PlacedItems implements Listener {
     }
 
     private boolean canRotate(Player player, GameMode mode, Position position, PlacedStack stack) {
-        if (!player.isOnline() || player.getGameMode() != mode || !player.isSneaking()
+        if (!player.isOnline() || player.isDead() || player.getGameMode() != mode || !player.isSneaking()
                 || placements.get(position) != stack || !fits(position, stack)) return false;
         Location location = position.location();
         ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
