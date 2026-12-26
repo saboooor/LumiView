@@ -65,10 +65,12 @@ final class HoverLabels implements Listener {
         Target nearest = null;
         boolean inspectFrames = player.isSneaking();
         RayTraceResult entityHit = placedItems == null && !inspectFrames ? null
-                : eye.getWorld().rayTraceEntities(eye, direction, range, 0, entity ->
-                        entity instanceof ItemFrame frame
-                                ? inspectFrames && frame.isVisible() && frame.isTrackedBy(player) && player.canSee(frame)
-                                : placedItems != null && placedItems.isHitbox(entity));
+                : eye.getWorld().rayTraceEntities(eye, direction, range, 0, entity -> {
+                    boolean target = entity instanceof ItemFrame frame
+                            ? inspectFrames && frame.isVisible()
+                            : placedItems != null && placedItems.isHitbox(entity);
+                    return target && entity.isTrackedBy(player) && player.canSee(entity);
+                });
         if (entityHit != null && entityHit.getHitEntity() != null) {
             double distance = entityHit.getHitPosition().distance(start);
             if (visible(distance, obstruction)) {

@@ -14,6 +14,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.GlowItemFrame;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -105,6 +106,32 @@ class ItemFrameHoverTest {
         refresh();
         verify(frame, never()).getItem();
         verifyNoInteractions(sender);
+    }
+
+    @Test
+    void hiddenPlacedModelsDoNotBlockVisibleFramesOrRevealTheirContents() {
+        PlacedItems placed = mock(PlacedItems.class);
+        HoverLabels combined = new HoverLabels(mock(LumiViewPlugin.class), placed, sender);
+        Interaction hitbox = mock(Interaction.class);
+        when(placed.isHitbox(hitbox)).thenReturn(true);
+        when(hitbox.isTrackedBy(player)).thenReturn(false, true);
+        when(player.canSee(hitbox)).thenReturn(false, true);
+        doAnswer(call -> {
+            Predicate<Entity> filter = call.getArgument(4);
+            if (filter.test(hitbox)) return new RayTraceResult(new Vector(2.5, 64.5, 3), hitbox);
+            return filter.test(frame) ? new RayTraceResult(position.toVector(), frame) : null;
+        }).when(world).rayTraceEntities(any(), any(), eq(HoverLabels.RANGE), eq(0.0), any());
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(player));
+            combined.refresh();
+            combined.refresh();
+            verify(placed, never()).hoverTarget(hitbox);
+            verify(frame, times(2)).getItem();
+            verify(sender).spawnText(same(player), eq(61), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
+            combined.refresh();
+            verify(placed).hoverTarget(hitbox);
+            verify(sender).destroy(player, 61);
+        }
     }
 
     @Test
