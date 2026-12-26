@@ -21,7 +21,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.FurnaceInventory;
@@ -119,13 +118,7 @@ final class FurnaceLabels implements Listener {
     FurnaceLabels(PacketHolograms.Sender sender) { this.sender = sender; }
 
     void track(Location location) {
-        Location blockLoc = location.toBlockLocation();
-        furnaces.putIfAbsent(blockLoc, new Tracked(blockLoc));
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPlace(BlockPlaceEvent event) {
-        if (event.getBlockPlaced().getState() instanceof Furnace) track(event.getBlockPlaced().getLocation());
+        furnaces.computeIfAbsent(location.toBlockLocation(), Tracked::new);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

@@ -8,11 +8,13 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Beacon;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.BrewingStand;
 import org.bukkit.block.Furnace;
 import org.bukkit.block.Shelf;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -24,6 +26,7 @@ class ChunkDiscoveryTest {
         LumiViewPlugin plugin = mock(LumiViewPlugin.class);
         doCallRealMethod().when(plugin).onEnable();
         doCallRealMethod().when(plugin).onLoad(any());
+        doCallRealMethod().when(plugin).onPlace(any());
         FileConfiguration config = mock(FileConfiguration.class);
         when(plugin.getConfig()).thenReturn(config);
         when(config.getBoolean("furnaces", true)).thenReturn(true);
@@ -49,6 +52,15 @@ class ChunkDiscoveryTest {
             verify(chunk, times(2)).getTileEntities(false);
             verify(chunk, never()).getTileEntities();
             for (BlockState state : states) verify(state, times(2)).getLocation();
+
+            BlockPlaceEvent place = mock(BlockPlaceEvent.class);
+            Block block = mock(Block.class);
+            when(place.getBlockPlaced()).thenReturn(block);
+            when(block.getState(false)).thenReturn(states[0], states[1], states[2], shelf);
+            for (int i = 0; i < 4; i++) plugin.onPlace(place);
+            verify(block, times(4)).getState(false);
+            verify(block, never()).getState();
+            for (BlockState state : states) verify(state, times(3)).getLocation();
             verify(shelf, never()).getLocation();
         }
     }

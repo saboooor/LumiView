@@ -175,12 +175,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private void scan(Chunk chunk) {
         if (!tracksBlockEntities()) return;
         // Discovery only needs types and locations. Refresh reads current state later.
-        for (BlockState state : chunk.getTileEntities(false)) {
-            if (shelvesEnabled && state instanceof Shelf) shelves.add(state.getLocation());
-            else if (furnaceLabels != null && state instanceof Furnace) furnaceLabels.track(state.getLocation());
-            else if (brewingStandLabels != null && state instanceof BrewingStand) brewingStandLabels.track(state.getLocation());
-            else if (tileDisplayLabels != null && TileDisplayLabels.isSupported(state)) tileDisplayLabels.track(state.getLocation());
-        }
+        for (BlockState state : chunk.getTileEntities(false)) track(state);
+    }
+
+    private void track(BlockState state) {
+        if (shelvesEnabled && state instanceof Shelf) shelves.add(state.getLocation());
+        else if (furnaceLabels != null && state instanceof Furnace) furnaceLabels.track(state.getLocation());
+        else if (brewingStandLabels != null && state instanceof BrewingStand) brewingStandLabels.track(state.getLocation());
+        else if (tileDisplayLabels != null && TileDisplayLabels.isSupported(state)) tileDisplayLabels.track(state.getLocation());
     }
 
     @EventHandler
@@ -200,7 +202,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        if (shelvesEnabled && event.getBlockPlaced().getState() instanceof Shelf) shelves.add(event.getBlockPlaced().getLocation());
+        if (tracksBlockEntities()) track(event.getBlockPlaced().getState(false));
     }
 
     static Container containerBehind(Shelf shelf) {

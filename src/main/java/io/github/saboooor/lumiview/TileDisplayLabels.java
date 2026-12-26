@@ -25,7 +25,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.ItemStack;
@@ -96,13 +95,7 @@ final class TileDisplayLabels implements Listener {
     }
 
     void track(Location location) {
-        Location blockLoc = location.toBlockLocation();
-        tiles.putIfAbsent(blockLoc, new Tracked(blockLoc));
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPlace(BlockPlaceEvent event) {
-        if (isSupported(event.getBlockPlaced().getState())) track(event.getBlockPlaced().getLocation());
+        tiles.computeIfAbsent(location.toBlockLocation(), Tracked::new);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
