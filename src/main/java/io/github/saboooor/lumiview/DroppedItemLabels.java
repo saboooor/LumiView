@@ -154,39 +154,42 @@ final class DroppedItemLabels implements Listener {
         if (tracked.entityId == 0) {
             tracked.entityId = sender.nextEntityId();
             tracked.uuid = UUID.randomUUID();
-            if (currentTimer != null) {
-                tracked.timerEntityId = sender.nextEntityId();
-                tracked.timerUuid = UUID.randomUUID();
-            }
             tracked.world = location.getWorld();
-            tracked.snapshot = stack.clone();
-            tracked.timerText = currentTimer;
-            Component label = text(stack);
-            int[] passengers = tracked.entityIds();
-            viewers.forEach((id, player) -> {
-                tracked.viewers.add(id);
-                spawnForViewer(player, tracked, location, label, currentTimer, itemEntityId, passengers);
-            });
-            return;
         }
         boolean textChanged = tracked.snapshot == null
                 || tracked.snapshot.getAmount() != stack.getAmount() || !tracked.snapshot.isSimilar(stack);
         if (textChanged) tracked.snapshot = stack.clone();
-        boolean timerChanged = currentTimer != null && !Objects.equals(tracked.timerText, currentTimer);
-        if (timerChanged) tracked.timerText = currentTimer;
+
+        boolean addTimer = currentTimer != null && tracked.timerEntityId == 0;
+        int removedTimerId = currentTimer == null ? tracked.timerEntityId : 0;
+        if (addTimer) {
+            tracked.timerEntityId = sender.nextEntityId();
+            tracked.timerUuid = UUID.randomUUID();
+        } else if (removedTimerId != 0) {
+            tracked.timerEntityId = 0;
+            tracked.timerUuid = null;
+        }
+        boolean timerChanged = !Objects.equals(tracked.timerText, currentTimer);
+        tracked.timerText = currentTimer;
         Component label = null;
         int[] passengers = tracked.entityIds();
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {
             Player player = entry.getValue();
             if (tracked.viewers.add(entry.getKey())) {
                 if (label == null) label = text(stack);
-                spawnForViewer(player, tracked, location, label, currentTimer, itemEntityId, passengers);
+                spawnForViewer(player, tracked, location, label, itemEntityId, passengers);
             } else {
                 if (textChanged) {
                     if (label == null) label = text(stack);
                     sender.updateText(player, tracked.entityId, label);
                 }
-                if (timerChanged && tracked.timerEntityId != 0) {
+                if (addTimer) {
+                    spawnTimer(player, tracked, location);
+                    sender.mount(player, itemEntityId, passengers);
+                } else if (removedTimerId != 0) {
+                    sender.destroy(player, removedTimerId);
+                    sender.mount(player, itemEntityId, passengers);
+                } else if (timerChanged) {
                     sender.updateText(player, tracked.timerEntityId, currentTimer);
                 }
             }
@@ -194,14 +197,16 @@ final class DroppedItemLabels implements Listener {
     }
 
     private void spawnForViewer(Player player, Tracked tracked, Location location, Component label,
-            Component timerLabel, int itemEntityId, int[] passengers) {
+            int itemEntityId, int[] passengers) {
         sender.spawnText(player, tracked.entityId, tracked.uuid, location, label,
                 BACKGROUND_ARGB, MAIN_Y_OFFSET, MAIN_SCALE, Display.Billboard.CENTER);
-        if (tracked.timerEntityId != 0 && timerLabel != null) {
-            sender.spawnText(player, tracked.timerEntityId, tracked.timerUuid, location, timerLabel,
-                    BACKGROUND_ARGB, TIMER_Y_OFFSET, TIMER_SCALE, Display.Billboard.CENTER);
-        }
+        if (tracked.timerEntityId != 0) spawnTimer(player, tracked, location);
         sender.mount(player, itemEntityId, passengers);
+    }
+
+    private void spawnTimer(Player player, Tracked tracked, Location location) {
+        sender.spawnText(player, tracked.timerEntityId, tracked.timerUuid, location, tracked.timerText,
+                BACKGROUND_ARGB, TIMER_Y_OFFSET, TIMER_SCALE, Display.Billboard.CENTER);
     }
 
     void disable() {
