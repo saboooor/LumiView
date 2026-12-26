@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.WorldBorder;
@@ -20,16 +21,23 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentMatchers;
 
 class PlacedItemsTest {
     @TempDir Path folder;
@@ -129,43 +137,120 @@ class PlacedItemsTest {
         verify(item, never()).setAmount(anyInt());
     }
 
-    @Test
-    void blockProtectionCanDenyVirtualPlacementBeforeConsumption() {
-        Player player = mock(Player.class);
-        when(player.isSneaking()).thenReturn(true);
-        when(player.getGameMode()).thenReturn(GameMode.SURVIVAL);
-        ItemStack item = item(Material.POTION);
-        Block clicked = mock(Block.class), target = mock(Block.class);
-        BlockData supportData = mock(BlockData.class);
-        when(supportData.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
-        when(clicked.getBlockData()).thenReturn(supportData);
-        when(clicked.getRelative(BlockFace.UP)).thenReturn(target);
-        when(target.getRelative(BlockFace.DOWN)).thenReturn(clicked);
-        when(target.isEmpty()).thenReturn(true);
-        when(target.getY()).thenReturn(70);
-        World world = mock(World.class);
-        when(world.getUID()).thenReturn(UUID.randomUUID());
-        when(target.getWorld()).thenReturn(world);
-        when(target.getLocation()).thenReturn(new Location(world, 0, 70, 0));
-        when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        when(world.getMaxHeight()).thenReturn(320);
-        WorldBorder border = mock(WorldBorder.class);
-        when(world.getWorldBorder()).thenReturn(border);
-        when(border.isInside(any())).thenReturn(true);
-        PluginManager manager = mock(PluginManager.class);
+    enum Change { CANCEL, DENY_BUILD, DISCONNECT, MODE, WORLD, UNLOAD, BORDER, STACK }
+
+    private class Placement {
+        final Player player = mock(Player.class);
+        final Block clicked = mock(Block.class), target = mock(Block.class);
+        final ItemStack item, original;
+        final World world = mock(World.class);
+        final WorldBorder border = mock(WorldBorder.class);
+        final PlayerInventory inventory = mock(PlayerInventory.class);
+        final PluginManager manager = mock(PluginManager.class);
+
+        Placement(Material material) {
+            item = item(material);
+            original = item(material);
+            when(player.isSneaking()).thenReturn(true);
+            when(player.getGameMode()).thenReturn(GameMode.SURVIVAL);
+            BlockData supportData = mock(BlockData.class);
+            when(supportData.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
+            when(clicked.getBlockData()).thenReturn(supportData);
+            when(clicked.getRelative(BlockFace.UP)).thenReturn(target);
+            when(target.getRelative(BlockFace.DOWN)).thenReturn(clicked);
+            when(target.isEmpty()).thenReturn(true);
+            when(target.getY()).thenReturn(70);
+            when(world.getUID()).thenReturn(UUID.randomUUID());
+            when(target.getWorld()).thenReturn(world);
+            when(target.getLocation()).thenReturn(new Location(world, 0, 70, 0));
+            when(world.isChunkLoaded(0, 0)).thenReturn(true);
+            when(world.getMaxHeight()).thenReturn(320);
+            when(world.getWorldBorder()).thenReturn(border);
+            when(border.isInside(any())).thenReturn(true);
+            when(player.isOnline()).thenReturn(true);
+            when(player.getFacing()).thenReturn(BlockFace.NORTH);
+            when(player.getWorld()).thenReturn(world);
+            when(player.getInventory()).thenReturn(inventory);
+            when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(item);
+            when(item.clone()).thenReturn(original);
+            when(item.isSimilar(item)).thenReturn(true);
+            when(item.isSimilar(original)).thenReturn(true);
+        }
+
+        void place(PlacedItems items) {
+            items.place(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
+                    item, clicked, BlockFace.UP, EquipmentSlot.HAND));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Change.class)
+    void virtualPlacementRejectsChangesDuringProtectionChecks(Change change) {
+        var setup = new Placement(Material.POTION);
         doAnswer(call -> {
-            ((BlockPlaceEvent) call.getArgument(0)).setCancelled(true);
+            BlockPlaceEvent placement = call.getArgument(0);
+            switch (change) {
+                case CANCEL -> placement.setCancelled(true);
+                case DENY_BUILD -> placement.setBuild(false);
+                case DISCONNECT -> when(setup.player.isOnline()).thenReturn(false);
+                case MODE -> when(setup.player.getGameMode()).thenReturn(GameMode.CREATIVE);
+                case WORLD -> when(setup.player.getWorld()).thenReturn(mock(World.class));
+                case UNLOAD -> when(setup.world.isChunkLoaded(0, 0)).thenReturn(false);
+                case BORDER -> when(setup.border.isInside(any())).thenReturn(false);
+                case STACK -> when(setup.item.isSimilar(setup.original)).thenReturn(false);
+            }
             return null;
-        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        }).when(setup.manager).callEvent(any(BlockPlaceEvent.class));
         try (var bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
-            PlayerInteractEvent event = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
-                    item, clicked, BlockFace.UP, EquipmentSlot.HAND);
-            potions().place(event);
-            verify(manager).callEvent(any(BlockPlaceEvent.class));
-            verify(item, never()).setAmount(anyInt());
-            verify(player, never()).getInventory();
+            bukkit.when(Bukkit::getPluginManager).thenReturn(setup.manager);
+            setup.place(potions());
+            verify(setup.manager).callEvent(any(BlockPlaceEvent.class));
+            verify(setup.item, never()).setAmount(anyInt());
+            if (change == Change.STACK) verify(setup.item).isSimilar(setup.original);
+            else verify(setup.player, never()).getInventory();
             assertFalse(folder.resolve("potions.yml").toFile().exists());
+        }
+    }
+
+    @Test
+    void changeOfModeDuringRetrievalKeepsTheSavedItemUntilTheNextValidClick() throws IOException {
+        var setup = new Placement(Material.APPLE);
+        var items = potions();
+        var hitbox = mock(Interaction.class);
+        when(hitbox.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(setup.world.getBlockAt(any(Location.class))).thenReturn(setup.target);
+        when(setup.world.spawn(any(Location.class), eq(ItemDisplay.class), ArgumentMatchers.<Consumer<ItemDisplay>>any()))
+                .thenReturn(mock(ItemDisplay.class));
+        when(setup.world.spawn(any(Location.class), eq(Interaction.class), ArgumentMatchers.<Consumer<Interaction>>any()))
+                .thenReturn(hitbox);
+        ItemStack returned = item(Material.APPLE);
+        when(setup.original.clone()).thenReturn(returned);
+        UUID id = setup.world.getUID();
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getPluginManager).thenReturn(setup.manager);
+            bukkit.when(() -> Bukkit.getWorld(id)).thenReturn(setup.world);
+            setup.place(items);
+            verify(setup.item).setAmount(0);
+            assertTrue(items.isHitbox(hitbox));
+            var file = folder.resolve("potions.yml");
+            String saved = Files.readString(file);
+            assertTrue(saved.contains(id.toString()));
+
+            when(setup.player.isSneaking()).thenReturn(false);
+            doAnswer(call -> {
+                when(setup.player.getGameMode()).thenReturn(GameMode.CREATIVE);
+                return null;
+            }).doNothing().when(setup.manager).callEvent(any(BlockBreakEvent.class));
+            items.interact(new PlayerInteractEntityEvent(setup.player, hitbox));
+            assertEquals(saved, Files.readString(file));
+            assertTrue(items.isHitbox(hitbox));
+            verify(setup.inventory, never()).addItem(any(ItemStack.class));
+
+            when(setup.player.getGameMode()).thenReturn(GameMode.SURVIVAL);
+            items.interact(new PlayerInteractEntityEvent(setup.player, hitbox));
+            verify(setup.inventory).addItem(returned);
+            assertFalse(items.isHitbox(hitbox));
+            assertFalse(Files.readString(file).contains(id.toString()));
         }
     }
 
