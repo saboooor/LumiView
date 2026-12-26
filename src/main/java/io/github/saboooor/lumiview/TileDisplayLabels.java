@@ -175,9 +175,15 @@ final class TileDisplayLabels implements Listener {
     private static Snapshot beehiveSnapshot(Beehive beehive, Location base) {
         if (!(beehive.getBlockData() instanceof org.bukkit.block.data.type.Beehive data)) return null;
         BlockFace facing = data.getFacing();
+        int honey = data.getHoneyLevel(), maximum = data.getMaximumHoneyLevel();
         Component text = Component.text(beehive.getEntityCount() + "/" + beehive.getMaxEntities() + " bees", NamedTextColor.YELLOW)
                 .append(Component.text(" · ", NamedTextColor.GRAY))
-                .append(Component.text("Honey " + data.getHoneyLevel() + "/" + data.getMaximumHoneyLevel(), NamedTextColor.GOLD));
+                .append(Component.text("Honey " + honey + "/" + maximum, NamedTextColor.GOLD));
+        if (maximum > 0 && honey == maximum) {
+            text = text.append(Component.newline()).append(beehive.isSedated()
+                    ? Component.text("Smoke detected", NamedTextColor.GREEN)
+                    : Component.text("No smoke", NamedTextColor.RED));
+        }
         Location loc = new Location(base.getWorld(),
                 base.getX() + .5 + facing.getModX() * FRONT_OFFSET,
                 base.getY() + .55,
