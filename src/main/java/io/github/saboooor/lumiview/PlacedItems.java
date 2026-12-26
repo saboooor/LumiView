@@ -10,6 +10,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -177,6 +179,7 @@ final class PlacedItems implements Listener {
         event.setCancelled(true);
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
+        if (tryRead(event, held)) return;
         if (addingGesture(player, held)) {
             addItem(player, position, event.getHand(), held);
         } else if (event.getHand() == EquipmentSlot.HAND) {
@@ -236,6 +239,25 @@ final class PlacedItems implements Listener {
                 : PotionModel.offset(stack.items().size(), hit.index());
         return new HoverTarget(location.add(.5 + offset.x(), stack.height() + .07, .5 + offset.z()),
                 stack.items().get(hit.index()), stack.books() ? stack.items().size() : 0);
+    }
+
+    boolean tryRead(PlayerInteractEntityEvent event, ItemStack held) {
+        Player player = event.getPlayer();
+        if (event.getHand() != EquipmentSlot.HAND || !player.isSneaking() || held != null && !held.isEmpty()
+                || !plugin.getConfig().getBoolean("read-placed-books", false)
+                || !player.getInventory().getItemInOffHand().isEmpty()) return false;
+        Entity hitbox = event.getRightClicked();
+        if (!hitbox.isTrackedBy(player) || !player.canSee(hitbox)) return true;
+        HoverTarget target = hoverTarget(hitbox);
+        if (target == null) return true;
+        if (target.item().getType() != Material.WRITTEN_BOOK) return false;
+        // A failed read must never fall through to retrieving the book.
+        try {
+            player.openBook(target.item().clone());
+        } catch (IllegalArgumentException missingContent) {
+            player.sendMessage(Component.text("This book has no readable content.", NamedTextColor.RED));
+        }
+        return true;
     }
 
     private void retrieve(Player player, Position position, int index) {
