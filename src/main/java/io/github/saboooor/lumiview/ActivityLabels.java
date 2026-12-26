@@ -145,6 +145,19 @@ final class ActivityLabels implements Listener {
         });
     }
 
+    // A virtual menu can name a block as its holder without exposing that block's inventory.
+    private static boolean publicStorage(Inventory inventory) {
+        var holder = inventory.getHolder(false);
+        if (holder instanceof DoubleChest pair) {
+            return pair.getLeftSide(false) instanceof org.bukkit.block.Chest left
+                    && pair.getRightSide(false) instanceof org.bukkit.block.Chest right
+                    && left.isPlaced() && right.isPlaced() && !left.isLocked() && !right.isLocked()
+                    && left.getLootTable() == null && right.getLootTable() == null && inventory.equals(pair.getInventory());
+        }
+        return holder instanceof Container container && container.isPlaced()
+                && LumiViewPlugin.safeToPreview(container) && inventory.equals(container.getInventory());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDispense(BlockDispenseEvent event) {
         Block block = event.getBlock();
@@ -186,9 +199,7 @@ final class ActivityLabels implements Listener {
             Location center = origin.toBlockLocation().add(.5, 1, .5);
             Location hand = player.getLocation().add(0, 1.1, 0);
             if (!center.getWorld().equals(hand.getWorld()) || center.distanceSquared(hand) > RANGE * RANGE) return;
-            var holder = top.getHolder(false);
-            if (holder instanceof DoubleChest pair) holder = pair.getLeftSide(false);
-            if (!(holder instanceof Container container) || !LumiViewPlugin.safeToPreview(container)) return;
+            if (!publicStorage(top)) return;
             transfer(origin, hand, center, next);
             return; // One animation per drag, regardless of how many slots it fills.
         }

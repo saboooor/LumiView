@@ -6,6 +6,8 @@ import java.util.Map;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
+import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -36,6 +38,7 @@ class InventoryDragAnimationTest {
         when(top.getSize()).thenReturn(27);
         when(top.getLocation()).thenReturn(base);
         when(top.getHolder(false)).thenReturn(barrel);
+        when(barrel.isPlaced()).thenReturn(true);
         when(barrel.getInventory()).thenReturn(top);
         when(world.isChunkLoaded(1, -1)).thenReturn(true);
         when(player.getLocation()).thenAnswer(call -> new Location(world, 16, 66, 1));
@@ -72,6 +75,39 @@ class InventoryDragAnimationTest {
         when(barrel.getLootTable()).thenReturn(mock(LootTable.class));
         for (int i = 0; i < 3; i++) labels.onInventoryDrag(drag);
         verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+    }
+
+    @Test
+    void rejectsUnplacedHoldersAndMenusUsingAnotherInventory() {
+        when(barrel.isPlaced()).thenReturn(false);
+        labels.onInventoryDrag(drag);
+        when(barrel.isPlaced()).thenReturn(true);
+        when(barrel.getInventory()).thenReturn(mock(Inventory.class));
+        labels.onInventoryDrag(drag);
+        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+    }
+
+    @Test
+    void checksBothHalvesEvenIfTheLeftChestNoLongerReportsThePair() {
+        var pair = mock(DoubleChest.class);
+        var left = mock(Chest.class);
+        var right = mock(Chest.class);
+        when(top.getHolder(false)).thenReturn(pair);
+        when(pair.getInventory()).thenReturn(top);
+        when(pair.getLeftSide(false)).thenReturn(left);
+        when(pair.getRightSide(false)).thenReturn(right);
+        when(left.isPlaced()).thenReturn(true);
+        when(right.isPlaced()).thenReturn(true);
+        when(left.getInventory()).thenReturn(mock(Inventory.class));
+        when(right.isLocked()).thenReturn(true);
+        labels.onInventoryDrag(drag);
+        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+
+        when(right.isLocked()).thenReturn(false);
+        when(left.getInventory()).thenReturn(top);
+        labels.onInventoryDrag(drag);
+        verify(labels).animateItem(base, new Location(world, 16, 67.1, 1),
+                base.clone().add(.5, 1, .5), item, .26f, 6);
     }
 
     @Test
