@@ -7,3 +7,7 @@ furnaces: true
 brewing-stands: true
 workstations: true
 world-displays: true
+
+# These effects also require world-displays.
+inventory-animations: true
+transfer-labels: true

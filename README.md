@@ -48,6 +48,15 @@ Dropped items show a small floating item name and stack count to viewers within 
 
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. The actual dropped stack and its entity name are unchanged.
 
+## Inventory activity settings
+
+With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` control which item movements nearby players can see. Both default to `true` when omitted. Restart the server after editing.
+
+- Set `inventory-animations: false` to hide animations between players and open inventories.
+- Set `transfer-labels: false` to hide item previews for automated transfers such as hoppers.
+
+These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
+
 ## Behavior and limits
 
 - Shelf preview stacks are sent only to clients. They are never inserted into the shelf inventory, so breaking a shelf, hoppers, and redstone cannot extract preview items.
