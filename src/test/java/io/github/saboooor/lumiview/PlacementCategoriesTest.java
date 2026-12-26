@@ -1,0 +1,74 @@
+package io.github.saboooor.lumiview;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.io.File;
+import java.util.List;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockSupport;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+class PlacementCategoriesTest {
+    @TempDir File folder;
+
+    private PlacedItems placements(YamlConfiguration config) {
+        var plugin = mock(LumiViewPlugin.class);
+        when(plugin.namespace()).thenReturn("lumiview");
+        when(plugin.getDataFolder()).thenReturn(folder);
+        return new PlacedItems(plugin, new PlacedItems.Categories(config));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"place-books,WRITTEN_BOOK", "place-bottles,HONEY_BOTTLE", "place-foods,CARROT"})
+    void onlyTheDisabledCategoryPassesThroughInBothHands(String setting, Material disabled) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set(setting, false);
+        var items = placements(config);
+        Player player = mock(Player.class);
+        when(player.isSneaking()).thenReturn(true);
+        Block support = mock(Block.class);
+        BlockData data = mock(BlockData.class);
+        when(support.getBlockData()).thenReturn(data);
+        when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
+        for (Material type : List.of(Material.WRITTEN_BOOK, Material.HONEY_BOTTLE, Material.CARROT)) {
+            ItemStack stack = mock(ItemStack.class);
+            when(stack.getType()).thenReturn(type);
+            when(stack.getAmount()).thenReturn(1);
+            when(stack.clone()).thenReturn(stack);
+            assertEquals(type != disabled, items.addingGesture(player, stack));
+            for (EquipmentSlot hand : List.of(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND)) {
+                var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, stack, support, BlockFace.UP, hand);
+                assertEquals(type != disabled, items.handlesPlacement(click));
+                if (type == disabled) {
+                    if (hand == EquipmentSlot.OFF_HAND) click.setUseItemInHand(Event.Result.DENY);
+                    Event.Result blockUse = click.useInteractedBlock(), handUse = click.useItemInHand();
+                    items.place(click);
+                    assertEquals(blockUse, click.useInteractedBlock());
+                    assertEquals(handUse, click.useItemInHand());
+                    verify(stack, never()).setAmount(anyInt());
+                }
+            }
+            // Saved records remain valid regardless of which new placements are enabled.
+            assertNull(new PlacedStack(List.of(stack)).withoutTop());
+        }
+    }
+
+    @Test
+    void missingSettingsKeepEveryCategoryEnabled() {
+        assertEquals(new PlacedItems.Categories(true, true, true), new PlacedItems.Categories(new YamlConfiguration()));
+    }
+}

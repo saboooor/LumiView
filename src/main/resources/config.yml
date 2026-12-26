@@ -1,6 +1,10 @@
 # LumiView module toggles
 shelves: true
 placed-items: true
+# Control new placements and additions while existing models remain retrievable.
+place-books: true
+place-bottles: true
+place-foods: true
 hover-labels: true
 dropped-items: true
 furnaces: true

@@ -68,7 +68,21 @@ final class PlacedItems implements Listener {
         }
     }
 
+    record Categories(boolean books, boolean bottles, boolean foods) {
+        Categories(ConfigurationSection config) {
+            this(config.getBoolean("place-books", true), config.getBoolean("place-bottles", true),
+                    config.getBoolean("place-foods", true));
+        }
+
+        // Only called for a recognized placement gesture, including on an existing model.
+        boolean allows(ItemStack item) {
+            if (BookModel.isBook(item)) return books;
+            return isBottle(item) ? bottles : foods;
+        }
+    }
+
     private final LumiViewPlugin plugin;
+    private final Categories categories;
     private final File file;
     private final NamespacedKey modelKey;
     private final PlacementIndex placements = new PlacementIndex();
@@ -78,7 +92,12 @@ final class PlacedItems implements Listener {
     private final Map<UUID, Hit> hitboxes = new HashMap<>();
 
     PlacedItems(LumiViewPlugin plugin) {
+        this(plugin, new Categories(true, true, true));
+    }
+
+    PlacedItems(LumiViewPlugin plugin, Categories categories) {
         this.plugin = plugin;
+        this.categories = categories;
         file = new File(plugin.getDataFolder(), "potions.yml");
         modelKey = new NamespacedKey(plugin, "potion_model");
     }
@@ -135,9 +154,13 @@ final class PlacedItems implements Listener {
         return location != null && location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4);
     }
 
+    boolean handlesPlacement(PlayerInteractEvent event) {
+        return isPlacement(event) && categories.allows(event.getItem());
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void place(PlayerInteractEvent event) {
-        if (!isPlacement(event) || event.getClickedBlock() == null) return;
+        if (!handlesPlacement(event) || event.getClickedBlock() == null) return;
         boolean denied = event.useInteractedBlock() == Event.Result.DENY || event.useItemInHand() == Event.Result.DENY;
         // Always suppress ordinary item use for a placement gesture, including failed placement.
         event.setUseInteractedBlock(Event.Result.DENY);
@@ -186,8 +209,9 @@ final class PlacedItems implements Listener {
         }
     }
 
-    private static boolean addingGesture(Player player, ItemStack item) {
-        return BookModel.isBook(item) || player.isSneaking() && (isBottle(item) || FoodModel.isFood(item));
+    boolean addingGesture(Player player, ItemStack item) {
+        return (BookModel.isBook(item) || player.isSneaking() && (isBottle(item) || FoodModel.isFood(item)))
+                && categories.allows(item);
     }
 
     private void addItem(Player player, Position position, EquipmentSlot hand, ItemStack held) {
