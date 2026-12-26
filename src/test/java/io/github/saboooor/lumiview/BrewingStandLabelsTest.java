@@ -57,7 +57,7 @@ class BrewingStandLabelsTest {
         when(world.getBlockAt(4, 64, 8)).thenReturn(block);
 
         BrewingStand stand = mock(BrewingStand.class);
-        when(block.getState()).thenReturn(stand);
+        when(block.getState(false)).thenReturn(stand);
         when(stand.getRecipeBrewTime()).thenReturn(400);
         when(stand.getBrewingTime()).thenReturn(200);
 

@@ -195,6 +195,7 @@ final class TileDisplayLabels implements Listener {
     }
 
     void refresh() {
+        BlockViewers nearby = new BlockViewers(RANGE, sender);
         Iterator<Map.Entry<Location, Tracked>> iterator = tiles.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<Location, Tracked> entry = iterator.next();
@@ -205,46 +206,31 @@ final class TileDisplayLabels implements Listener {
                 iterator.remove();
                 continue;
             }
-            BlockState state = location.getBlock().getState();
+            BlockState state = location.getBlock().getState(false);
             if (!isSupported(state)) {
                 tracked.destroyAll(sender);
                 iterator.remove();
                 continue;
             }
-            update(tracked, state);
+            update(nearby, tracked, state);
         }
     }
 
-    void update(Tracked tracked, BlockState state) {
-        Snapshot snap = snapshot(state, tracked.blockLocation);
+    private void update(BlockViewers nearby, Tracked tracked, BlockState state) {
+        Location base = tracked.blockLocation;
+        Snapshot snap = nearby.hasCandidates(base) ? snapshot(state, base) : null;
         if (snap == null) {
-            tracked.destroyAll(sender);
+            if (!tracked.viewers.isEmpty()) tracked.destroyAll(sender);
             return;
         }
-        Location base = tracked.blockLocation;
         BlockFace frontFacing = state instanceof Beehive && state.getBlockData() instanceof Directional dir
                 ? dir.getFacing() : null;
-        Map<UUID, Player> viewers = new HashMap<>();
-        long chunkKey = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
-        for (Player player : base.getWorld().getPlayers()) {
-            Location eye = player.getEyeLocation();
-            boolean inFront = frontFacing == null
-                    || (eye.getX() - snap.textLoc().getX()) * frontFacing.getModX()
-                            + (eye.getZ() - snap.textLoc().getZ()) * frontFacing.getModZ() > -.05;
-            if (PacketHolograms.isVisible(player) && inFront
-                    && eye.distanceSquared(snap.textLoc()) <= RANGE * RANGE && player.isChunkSent(chunkKey)) {
-                viewers.put(player.getUniqueId(), player);
-            } else if (tracked.viewers.remove(player.getUniqueId())) {
-                int[] ids = tracked.activeIds();
-                if (ids.length > 0) sender.destroy(player, ids);
-            }
-        }
-        tracked.viewers.retainAll(viewers.keySet());
+        Map<UUID, Player> viewers = nearby.select(base, snap.textLoc(), frontFacing);
         if (viewers.isEmpty()) {
-            tracked.destroyAll(sender);
+            if (!tracked.viewers.isEmpty()) tracked.destroyAll(sender);
             return;
         }
-
+        nearby.removeDeparted(tracked.viewers, viewers, tracked::activeIds);
         syncText(viewers, tracked, snap.text(), snap.textLoc(), snap.billboard());
         syncItem(viewers, tracked, snap.item(), snap.itemLoc(), snap.billboard());
         tracked.viewers.addAll(viewers.keySet());
