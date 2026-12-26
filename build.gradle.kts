@@ -35,6 +35,26 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(25)
 }
 
+fun registerLint(sources: SourceSet, compilePath: FileCollection) =
+    tasks.register<JavaCompile>(sources.getTaskName("lint", "java")) {
+        source(sources.allJava)
+        classpath = compilePath
+        destinationDirectory.set(layout.buildDirectory.dir("lint/${sources.name}"))
+        options.compilerArgs.addAll(listOf("-Xlint:all,-classfile,-processing", "-Werror"))
+    }
+
+val lintJava = registerLint(sourceSets.main.get(), configurations.compileClasspath.get())
+val lintTestJava = registerLint(
+    sourceSets.test.get(),
+    files(lintJava.flatMap { it.destinationDirectory }) + configurations.testCompileClasspath.get()
+)
+
+tasks.register("lint") {
+    group = "verification"
+    description = "Checks production and test sources with javac warnings treated as errors."
+    dependsOn(lintJava, lintTestJava)
+}
+
 tasks.processResources {
     inputs.property("version", pluginVersion)
     filesMatching("plugin.yml") {

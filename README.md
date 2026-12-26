@@ -80,6 +80,8 @@ These settings leave workstation previews, dispenser effects, note blocks and ot
 
 ## Verification
 
+Run `./gradlew lint` to check production and test sources for Java compiler warnings. Warnings fail this task, except for dependency class files and annotation processing. Use `./gradlew clean lint build` to run it alongside a clean build and the full test suite.
+
 Build: `./gradlew build` (requires Java 25; the wrapper downloads Gradle automatically). Automated tests cover preview selection, container linking and lock/loot checks, potion gestures, support, denied placement, shelf hover orientation, tooltip formatting, occlusion checks, private hologram cleanup, book model bounds, stack limits, and individual book metadata/order.
 
 In-game checks (require a Paper 26.3 server): test shelves in all four directions with single/double/trapped chests and the supported containers; update contents via players and hoppers; test native furnace/brewing/crafter menus; right-click with both hands and while sneaking; break either block; reload chunks and restart; check locked/blocked containers and region protection. Power a shelf and confirm that no preview stacks enter player inventories. Place all three potion types, including named/custom potions, plus dragon’s breath, honey, experience, ominous, and empty bottles using either hand; test stacked bottles and empty bottles clicked on beehives; retrieve by click and punch; test creative mode, full inventories, duplicate placement, support removal/pistons/explosions, occupied spaces, protected regions, chunk reloads, world reloads, and server restarts.
