@@ -41,6 +41,7 @@ All wood variants work. Shelves without a supported container, or shelves alread
 - Right-click with no book in either hand, or punch, to retrieve **one book from the top**. Hover labels show the top book’s tooltip and the number of books in the pile.
 - Survival placement uses one held book. Every book retains its own pages, author, title, enchantments, and other metadata. Creative placement/removal follows the same no-cost/no-return behavior as bottles.
 - Removing the support or obstructing any space occupied by the pile drops **all books in the pile**. Protection checks, full-inventory handling, and restart/chunk-load recovery work as they do for bottles.
+- With `world-displays` and `inventory-animations` enabled, only the player inserting or taking a book at a lectern sees it move. Books with hidden tooltips skip this animation.
 - Books share the existing `plugins/LumiView/potions.yml` storage file, with an ordered list per pile. Existing bottle records remain compatible.
 
 ## Personal visibility
@@ -65,8 +66,6 @@ With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` con
 
 - Set `inventory-animations: false` to hide animations between players and open inventories.
 - Set `transfer-labels: false` to hide item previews for automated transfers such as hoppers.
-
-Inserting a book into a lectern or taking it back also uses `inventory-animations`. Only the player handling the book sees it move. Books with hidden tooltips skip this animation.
 
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
 
