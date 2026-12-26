@@ -48,6 +48,48 @@ class DroppedItemLabelsTest {
     }
 
     @Test
+    void adjustsPassengersWhenAgingChangesWithoutRespawningName() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(41, 42, 43);
+        var labels = new DroppedItemLabels(sender);
+        World world = mock(World.class);
+        Location location = new Location(world, 3, 64, 5);
+        Item item = mock(Item.class);
+        when(item.getEntityId()).thenReturn(7);
+        ItemStack stack = mock(ItemStack.class);
+        when(item.getItemStack()).thenReturn(stack);
+        when(stack.clone()).thenReturn(stack);
+        when(stack.isSimilar(stack)).thenReturn(true);
+        when(stack.effectiveName()).thenReturn(Component.text("Apple"));
+        Player viewer = mock(Player.class);
+        when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(viewer.getLocation()).thenReturn(location);
+        when(viewer.canSee(item)).thenReturn(true);
+        when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
+        when(world.getPlayers()).thenReturn(List.of(viewer));
+        var tracked = new DroppedItemLabels.Tracked(item);
+
+        labels.update(tracked, location);
+        verify(sender).mount(viewer, 7, 41);
+        when(item.willAge()).thenReturn(true);
+        labels.update(tracked, location);
+        verify(sender).mount(viewer, 7, 41, 42);
+        when(item.isUnlimitedLifetime()).thenReturn(true);
+        labels.update(tracked, location);
+        verify(sender).destroy(viewer, 42);
+        verify(sender, times(2)).mount(viewer, 7, 41);
+        when(item.isUnlimitedLifetime()).thenReturn(false);
+        labels.update(tracked, location);
+        labels.update(tracked, location);
+        verify(sender).mount(viewer, 7, 41, 43);
+        for (int id : new int[]{41, 42, 43}) {
+            verify(sender).spawnText(same(viewer), eq(id), any(), eq(location), any(),
+                    anyInt(), anyFloat(), anyFloat(), any());
+        }
+        verify(sender, never()).updateText(any(), anyInt(), any());
+    }
+
+    @Test
     void spawnsMountsUpdatesAndDestroysMainAndTimerHolograms() {
         PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
         when(sender.nextEntityId()).thenReturn(99, 100);
