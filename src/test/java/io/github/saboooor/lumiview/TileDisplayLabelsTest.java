@@ -26,7 +26,8 @@ import org.junit.jupiter.api.Test;
 class TileDisplayLabelsTest {
     @Test
     void onlyChecksForSmokeWhileHoneyIsFullAndClearsTheHintAfterHarvest() {
-        Location base = new Location(mock(World.class), 2, 64, 4);
+        World world = mock(World.class);
+        Location base = new Location(world, 2, 64, 4);
         Beehive hive = mock(Beehive.class);
         var data = mock(org.bukkit.block.data.type.Beehive.class);
         when(hive.getBlockData()).thenReturn(data);
@@ -47,6 +48,7 @@ class TileDisplayLabelsTest {
                 .append(Component.newline()).append(Component.text("Smoke detected", NamedTextColor.GREEN)), full.text());
         assertEquals(bees.append(Component.text("Honey 0/5", NamedTextColor.GOLD)), harvested.text());
         assertEquals(before.textLoc(), full.textLoc());
+        assertSame(world, harvested.textLoc().getWorld());
     }
 
     @Test
