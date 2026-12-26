@@ -133,12 +133,18 @@ final class ActivityLabels implements Listener {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
                 || event.getClickedBlock().getType() != Material.COMPOSTER || plugin == null) return;
         Block block = event.getClickedBlock();
+        Location key = block.getLocation().toBlockLocation();
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (block.getBlockData() instanceof Levelled levelled && levelled.getLevel() > 0) {
-                showText(block.getLocation().toBlockLocation(),
-                        block.getLocation().add(.5, 1.15, .5),
-                        composterText(levelled.getLevel(), levelled.getMaximumLevel()), 40);
+            // The interaction takes effect after the event. Never load a chunk to read the result.
+            if (!key.isWorldLoaded() || !key.isChunkLoaded() || block.getType() != Material.COMPOSTER
+                    || !(block.getBlockData() instanceof Levelled levelled)) return;
+            if (levelled.getLevel() == 0) {
+                Transient previous = active.remove(key);
+                if (previous != null) previous.destroy(sender);
+                return;
             }
+            showText(key, key.clone().add(.5, 1.15, .5),
+                    composterText(levelled.getLevel(), levelled.getMaximumLevel()), 40);
         });
     }
 
