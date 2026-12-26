@@ -50,6 +50,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private FurnaceLabels furnaceLabels;
     private BrewingStandLabels brewingStandLabels;
     private WorkstationLabels workstationLabels;
+    private AnimalLabels animalLabels;
     private TileDisplayLabels tileDisplayLabels;
     private ActivityLabels activityLabels;
     private boolean shelvesEnabled = true;
@@ -92,6 +93,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getScheduler().runTaskTimer(this, () -> workstationLabels.refresh(), 2L, 2L);
         }
         if (config.getBoolean("world-displays", true)) {
+            if (config.getBoolean("animal-inspection", true)) {
+                animalLabels = new AnimalLabels(PacketHolograms.INSTANCE);
+                Bukkit.getPluginManager().registerEvents(animalLabels, this);
+                Bukkit.getScheduler().runTaskTimer(this, animalLabels::refresh, 2L, 2L);
+            }
             tileDisplayLabels = new TileDisplayLabels();
             Bukkit.getPluginManager().registerEvents(tileDisplayLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
@@ -113,6 +119,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     public void onDisable() {
         if (activityLabels != null) activityLabels.disable();
         if (tileDisplayLabels != null) tileDisplayLabels.disable();
+        if (animalLabels != null) animalLabels.disable();
         if (workstationLabels != null) workstationLabels.disable();
         if (brewingStandLabels != null) brewingStandLabels.disable();
         if (furnaceLabels != null) furnaceLabels.disable();

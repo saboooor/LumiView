@@ -7,6 +7,8 @@ furnaces: true
 brewing-stands: true
 workstations: true
 world-displays: true
+# Sneak-right-click an animal with a clock to check its age or breeding cooldown privately.
+animal-inspection: true
 
 # These effects also require world-displays.
 inventory-animations: true
