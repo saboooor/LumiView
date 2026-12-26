@@ -11,12 +11,14 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.BrewingStand;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.loot.Lootable;
 import org.bukkit.block.DoubleChest;
+import org.bukkit.block.Furnace;
 import org.bukkit.block.Shelf;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -72,13 +74,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (config.getBoolean("furnaces", true)) {
             furnaceLabels = new FurnaceLabels();
             Bukkit.getPluginManager().registerEvents(furnaceLabels, this);
-            furnaceLabels.enable();
             Bukkit.getScheduler().runTaskTimer(this, furnaceLabels::refresh, 4L, 4L);
         }
         if (config.getBoolean("brewing-stands", true)) {
             brewingStandLabels = new BrewingStandLabels();
             Bukkit.getPluginManager().registerEvents(brewingStandLabels, this);
-            brewingStandLabels.enable();
             Bukkit.getScheduler().runTaskTimer(this, brewingStandLabels::refresh, 4L, 4L);
         }
         if (config.getBoolean("workstations", true)) {
@@ -88,16 +88,17 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (config.getBoolean("world-displays", true)) {
             tileDisplayLabels = new TileDisplayLabels();
             Bukkit.getPluginManager().registerEvents(tileDisplayLabels, this);
-            tileDisplayLabels.enable();
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
             activityLabels = new ActivityLabels(this);
             Bukkit.getPluginManager().registerEvents(activityLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, activityLabels::refresh, 2L, 2L);
         }
-        if (shelvesEnabled) {
+        if (tracksBlockEntities()) {
             Bukkit.getWorlds().forEach(world -> {
                 for (Chunk chunk : world.getLoadedChunks()) scan(chunk);
             });
+        }
+        if (shelvesEnabled) {
             Bukkit.getScheduler().runTaskTimer(this, this::refresh, 1L, 10L);
         }
     }
@@ -143,10 +144,18 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         return command.getName().equalsIgnoreCase("lumiview") && args.length == 1 ? List.of("toggle") : List.of();
     }
 
+    private boolean tracksBlockEntities() {
+        return shelvesEnabled || furnaceLabels != null || brewingStandLabels != null || tileDisplayLabels != null;
+    }
+
     private void scan(Chunk chunk) {
-        if (!shelvesEnabled) return;
-        for (BlockState state : chunk.getTileEntities()) {
-            if (state instanceof Shelf) shelves.add(state.getLocation());
+        if (!tracksBlockEntities()) return;
+        // Discovery only needs types and locations. Refresh reads current state later.
+        for (BlockState state : chunk.getTileEntities(false)) {
+            if (shelvesEnabled && state instanceof Shelf) shelves.add(state.getLocation());
+            else if (furnaceLabels != null && state instanceof Furnace) furnaceLabels.track(state.getLocation());
+            else if (brewingStandLabels != null && state instanceof BrewingStand) brewingStandLabels.track(state.getLocation());
+            else if (tileDisplayLabels != null && TileDisplayLabels.isSupported(state)) tileDisplayLabels.track(state.getLocation());
         }
     }
 

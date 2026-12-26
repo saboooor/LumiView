@@ -13,7 +13,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.block.BlockState;
 import org.bukkit.block.BrewingStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
@@ -21,7 +20,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
-import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.BrewerInventory;
@@ -95,25 +93,10 @@ final class BrewingStandLabels implements Listener {
 
     BrewingStandLabels(PacketHolograms.Sender sender) { this.sender = sender; }
 
-    void enable() {
-        Bukkit.getWorlds().forEach(world -> {
-            for (Chunk chunk : world.getLoadedChunks()) scan(chunk);
-        });
-    }
-
-    private void scan(Chunk chunk) {
-        for (BlockState state : chunk.getTileEntities()) {
-            if (state instanceof BrewingStand) track(state.getLocation());
-        }
-    }
-
     void track(Location location) {
         Location blockLoc = location.toBlockLocation();
         stands.putIfAbsent(blockLoc, new Tracked(blockLoc));
     }
-
-    @EventHandler
-    public void onLoad(ChunkLoadEvent event) { scan(event.getChunk()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {

@@ -26,7 +26,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
-import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.ItemStack;
@@ -91,19 +90,7 @@ final class TileDisplayLabels implements Listener {
 
     TileDisplayLabels(PacketHolograms.Sender sender) { this.sender = sender; }
 
-    void enable() {
-        Bukkit.getWorlds().forEach(world -> {
-            for (Chunk chunk : world.getLoadedChunks()) scan(chunk);
-        });
-    }
-
-    private void scan(Chunk chunk) {
-        for (BlockState state : chunk.getTileEntities()) {
-            if (isSupported(state)) track(state.getLocation());
-        }
-    }
-
-    private static boolean isSupported(BlockState state) {
+    static boolean isSupported(BlockState state) {
         return state instanceof Beacon || state instanceof Jukebox
                 || state instanceof Beehive || state instanceof Lectern;
     }
@@ -112,9 +99,6 @@ final class TileDisplayLabels implements Listener {
         Location blockLoc = location.toBlockLocation();
         tiles.putIfAbsent(blockLoc, new Tracked(blockLoc));
     }
-
-    @EventHandler
-    public void onLoad(ChunkLoadEvent event) { scan(event.getChunk()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
