@@ -29,6 +29,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDispenseEvent;
+import org.bukkit.event.block.CauldronLevelChangeEvent;
 import org.bukkit.event.block.NotePlayEvent;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -119,6 +120,27 @@ final class ActivityLabels implements Listener {
         return level >= maxLevel
                 ? Component.text("Compost Ready ✓", NamedTextColor.GREEN)
                 : Component.text("Compost " + level + "/" + maxLevel, NamedTextColor.GOLD);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCauldronChange(CauldronLevelChangeEvent event) {
+        if (!(event.getEntity() instanceof Player)) return;
+        var state = event.getNewState();
+        Component text;
+        switch (state.getType()) {
+            case CAULDRON -> text = Component.text("Empty", NamedTextColor.GRAY);
+            case LAVA_CAULDRON -> text = Component.text("Lava · Full", NamedTextColor.GOLD);
+            case WATER_CAULDRON, POWDER_SNOW_CAULDRON -> {
+                if (!(state.getBlockData() instanceof Levelled data)) return;
+                boolean water = state.getType() == Material.WATER_CAULDRON;
+                String level = data.getLevel() + "/" + data.getMaximumLevel();
+                text = Component.text((water ? "Water " : "Powder snow ") + level,
+                        water ? NamedTextColor.AQUA : NamedTextColor.WHITE);
+            }
+            default -> { return; }
+        }
+        Location key = event.getBlock().getLocation();
+        showText(key, key.clone().add(.5, 1.15, .5), text, 30);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

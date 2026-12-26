@@ -76,6 +76,7 @@ These settings leave workstation previews, dispenser effects, note blocks and ot
 - Blocked chests cannot be opened through shelves. Shulker boxes require an unobstructed block in their opening direction, a conservative check that can reject partial obstructions too.
 - Opening a shelf dispatches a linked-container interaction and the standard inventory-open event. Bottle/book placement/retrieval dispatches virtual block-place/block-break events at the bottle's air space, alongside normal interaction events. Protection plugins that require an actual block at that position may need additional integration; check compatibility on protected servers.
 - Preview visibility is shared with anyone who can see the shelf, like a public storage label. Region permissions are checked when opening, not when viewing the preview.
+- With `world-displays` enabled, filling, draining or washing items in a cauldron briefly shows nearby players the remaining water or powder snow level, a full lava cauldron, or **Empty**. Rain and dripstone filling do not trigger labels.
 - Designed for ordinary Paper servers, not Folia. Shelves placed by external world editors require a chunk reload or plugin restart to be discovered.
 
 ## Verification
