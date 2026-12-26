@@ -63,7 +63,7 @@ Labels appear only to players who can see the dropped item, are occluded by bloc
 
 With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` control which item movements nearby players can see. Both default to `true` when omitted. Restart the server after editing.
 
-- Set `inventory-animations: false` to hide animations between players and open inventories.
+- Set `inventory-animations: false` to hide animations between players and open inventories. Number-key and swap-offhand shortcuts show what changed in the targeted public container slot. A rejected swap leaves the slot unchanged and plays no animation.
 - Set `transfer-labels: false` to hide item previews for automated transfers such as hoppers.
 
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
