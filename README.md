@@ -86,6 +86,8 @@ In-game checks (require a Paper 26.3 server): test shelves in all four direction
 
 API references: [Paper project setup](https://docs.papermc.io/paper/dev/project-setup/), [Shelf inventory](https://jd.papermc.io/paper/26.3/org/bukkit/inventory/ShelfInventory.html), [Containers](https://jd.papermc.io/paper/26.3/org/bukkit/block/Container.html).
 
+With `world-displays` enabled, tune a note block through positions 0 to 24. Check that the label distinguishes the three F♯ positions, names each copper trumpet variant, and identifies mob heads without a tuning number.
+
 Hover checks: aim at each slot in shelves facing all four directions, including empty slots, real stored items, locked containers, and both halves of a double chest; hover named and enchanted items and potions with effects; test walls, range, simultaneous viewers, item changes, disconnects, chunk unloads, and plugin disable.
 
 Book checks: mix all book types in a pile, including signed books and differently enchanted books; add books with either hand, reach the four-book limit, retrieve in reverse order, check hover counts, unload/reload chunks and restart, and remove the support to recover every book. Check denied placement/retrieval, creative/adventure mode, full inventories, and that bottles cannot be added to book piles. Group one to four mixed bottles, aim at and retrieve each bottle individually, test the four-bottle limit, and verify grouped metadata and restart/chunk-load recovery.

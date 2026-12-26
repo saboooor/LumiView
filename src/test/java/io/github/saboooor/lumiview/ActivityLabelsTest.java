@@ -26,12 +26,38 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ActivityLabelsTest {
     @Test
     void formatsNoteBlockAndComposterLabels() {
-        assertEquals(Component.text("♪ F# · Harp", NamedTextColor.LIGHT_PURPLE),
+        assertEquals(Component.text("♪ F# · 0/24 · Harp", NamedTextColor.LIGHT_PURPLE),
                 ActivityLabels.noteText("PIANO", Note.sharp(0, Note.Tone.F)));
         assertEquals(Component.text("Compost 5/8", NamedTextColor.GOLD),
                 ActivityLabels.composterText(5, 8));
         assertEquals(Component.text("Compost Ready ✓", NamedTextColor.GREEN),
                 ActivityLabels.composterText(8, 8));
+    }
+
+    @Test
+    void distinguishesAllTuningPositionsIncludingTheThreeFSharps() {
+        var labels = new java.util.HashSet<Component>();
+        for (int step = 0; step <= 24; step++) labels.add(ActivityLabels.noteText("PIANO", new Note(step)));
+        assertEquals(25, labels.size());
+        for (int step : List.of(0, 12, 24)) {
+            assertTrue(labels.contains(Component.text("♪ F# · " + step + "/24 · Harp", NamedTextColor.LIGHT_PURPLE)));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"TRUMPET,Trumpet", "TRUMPET_EXPOSED,Exposed Trumpet",
+            "TRUMPET_WEATHERED,Weathered Trumpet", "TRUMPET_OXIDIZED,Oxidized Trumpet"})
+    void identifiesCopperInstruments(String instrument, String name) {
+        assertEquals(Component.text("♪ G · 1/24 · " + name, NamedTextColor.LIGHT_PURPLE),
+                ActivityLabels.noteText(instrument, new Note(1)));
+    }
+
+    @Test
+    void labelsHeadSoundsWithoutSuggestingTheyCanBeTuned() {
+        assertEquals(Component.text("♪ Wither Skeleton Skull", NamedTextColor.LIGHT_PURPLE),
+                ActivityLabels.noteText("WITHER_SKELETON", new Note(12)));
+        assertEquals(Component.text("♪ Player Head", NamedTextColor.LIGHT_PURPLE),
+                ActivityLabels.noteText("CUSTOM_HEAD", new Note(24)));
     }
 
     @Test
