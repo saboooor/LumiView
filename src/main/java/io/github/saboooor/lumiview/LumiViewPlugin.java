@@ -72,7 +72,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getScheduler().runTaskTimer(this, hoverLabels::refresh, 2L, 2L);
         }
         if (config.getBoolean("dropped-items", true)) {
-            droppedItemLabels = new DroppedItemLabels();
+            droppedItemLabels = new DroppedItemLabels(config.getInt("dropped-item-timer-window-seconds", -1));
             Bukkit.getPluginManager().registerEvents(droppedItemLabels, this);
             droppedItemLabels.enable();
             Bukkit.getScheduler().runTaskTimer(this, droppedItemLabels::refresh, 2L, 2L);

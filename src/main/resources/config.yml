@@ -3,6 +3,8 @@ shelves: true
 placed-items: true
 hover-labels: true
 dropped-items: true
+# Negative shows the full countdown, 0 hides it, positive shows the final N seconds.
+dropped-item-timer-window-seconds: -1
 furnaces: true
 brewing-stands: true
 workstations: true
