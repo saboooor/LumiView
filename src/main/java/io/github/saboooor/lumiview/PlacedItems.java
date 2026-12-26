@@ -66,15 +66,12 @@ final class PlacedItems implements Listener {
             var loadedWorld = Bukkit.getWorld(world);
             return loadedWorld == null ? null : new Location(loadedWorld, x, y, z);
         }
-        boolean in(Chunk chunk) {
-            return world.equals(chunk.getWorld().getUID()) && x >> 4 == chunk.getX() && z >> 4 == chunk.getZ();
-        }
     }
 
     private final LumiViewPlugin plugin;
     private final File file;
     private final NamespacedKey modelKey;
-    private final Map<Position, PlacedStack> placements = new HashMap<>();
+    private final PlacementIndex placements = new PlacementIndex();
     private final Map<Position, List<Entity>> models = new HashMap<>();
     private record Hit(Position position, int index) {}
 
@@ -261,10 +258,9 @@ final class PlacedItems implements Listener {
     }
 
     private boolean store(Position position, PlacedStack stack) {
-        PlacedStack previous = placements.get(position);
-        if (stack == null) placements.remove(position); else placements.put(position, stack);
+        PlacedStack previous = placements.set(position, stack);
         if (save()) return true;
-        if (previous == null) placements.remove(position); else placements.put(position, previous);
+        placements.set(position, previous);
         return false;
     }
 
@@ -284,23 +280,24 @@ final class PlacedItems implements Listener {
     }
 
     private void validate() {
-        for (var entry : List.copyOf(placements.entrySet())) {
-            Location location = entry.getKey().location();
-            if (!loaded(location)) continue;
-            PlacedStack current = normalize(entry.getKey(), entry.getValue());
+        for (Position position : placements.loadedPositions()) {
+            PlacedStack stack = placements.get(position);
+            Location location = position.location();
+            if (stack == null || !loaded(location)) continue;
+            PlacedStack current = normalize(position, stack);
             if (current == null) continue;
-            if (!fits(entry.getKey(), current) || !supported(location.getBlock())) {
-                if (store(entry.getKey(), null)) {
-                    removeModel(entry.getKey());
+            if (!fits(position, current) || !supported(location.getBlock())) {
+                if (store(position, null)) {
+                    removeModel(position);
                     for (ItemStack item : current.items()) {
                         location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), item.clone());
                     }
                 }
             } else {
-                List<Entity> entities = models.get(entry.getKey());
+                List<Entity> entities = models.get(position);
                 if (entities == null || entities.stream().anyMatch(entity -> !entity.isValid())) {
-                    removeModel(entry.getKey());
-                    spawn(entry.getKey(), current);
+                    removeModel(position);
+                    spawn(position, current);
                 }
             }
         }
@@ -311,20 +308,20 @@ final class PlacedItems implements Listener {
 
     @EventHandler
     public void unloadEntities(EntitiesUnloadEvent event) {
-        for (Position position : List.copyOf(models.keySet())) {
-            if (position.in(event.getChunk())) removeModel(position);
-        }
+        placements.in(event.getChunk()).forEach(this::removeModel);
     }
 
     private void reconcile(Chunk chunk) {
-        for (Position position : List.copyOf(models.keySet())) if (position.in(chunk)) removeModel(position);
+        List<Position> positions = placements.in(chunk);
+        positions.forEach(this::removeModel);
         // Clean up only our models, including remnants from a previous reload.
         for (Entity entity : chunk.getEntities()) {
             if (entity.getPersistentDataContainer().has(modelKey, PersistentDataType.BYTE)) entity.remove();
         }
-        placements.forEach((position, item) -> {
-            if (position.in(chunk)) spawn(position, item);
-        });
+        for (Position position : positions) {
+            PlacedStack stack = placements.get(position);
+            if (stack != null) spawn(position, stack);
+        }
     }
 
     private void tag(Entity entity) {
@@ -426,8 +423,8 @@ final class PlacedItems implements Listener {
                     if (item == null) throw new IllegalArgumentException("Missing item: " + key);
                     items.add(item);
                 }
-                if (placements.containsKey(position)) throw new IllegalArgumentException("Duplicate placed stack: " + key);
-                placements.put(position, new PlacedStack(items, (float) section.getDouble("rotation", 90)));
+                if (placements.get(position) != null) throw new IllegalArgumentException("Duplicate placed stack: " + key);
+                placements.set(position, new PlacedStack(items, (float) section.getDouble("rotation", 90)));
             }
         } catch (IOException | InvalidConfigurationException | IllegalArgumentException exception) {
             throw new IllegalStateException("Cannot load potions.yml; refusing to overwrite saved potions", exception);
@@ -436,20 +433,18 @@ final class PlacedItems implements Listener {
 
     private boolean save() {
         YamlConfiguration data = new YamlConfiguration();
-        int index = 0;
-        for (var entry : placements.entrySet()) {
-            String key = Integer.toString(index++);
-            Position position = entry.getKey();
+        placements.forEach((index, position, stack) -> {
+            String key = Integer.toString(index);
             data.set(key + ".world", position.world().toString());
             data.set(key + ".x", position.x());
             data.set(key + ".y", position.y());
             data.set(key + ".z", position.z());
-            if (entry.getValue().books() || entry.getValue().foods() || entry.getValue().items().size() > 1) {
-                data.set(key + ".items", entry.getValue().items());
-                data.set(key + ".rotation", entry.getValue().rotation());
+            if (stack.books() || stack.foods() || stack.items().size() > 1) {
+                data.set(key + ".items", stack.items());
+                data.set(key + ".rotation", stack.rotation());
             }
-            else data.set(key + ".item", entry.getValue().top());
-        }
+            else data.set(key + ".item", stack.top());
+        });
         try {
             Files.createDirectories(file.toPath().getParent());
             var temporary = file.toPath().resolveSibling("potions.yml.tmp");
