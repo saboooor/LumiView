@@ -41,8 +41,8 @@ class ModuleSettingsTest {
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
-            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             plugin.onEnable();
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             var refresh = ArgumentCaptor.forClass(Runnable.class);
             verify(scheduler).runTaskTimer(same(plugin), refresh.capture(), eq(2L), eq(2L));
             refresh.getValue().run();
