@@ -10,6 +10,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
@@ -18,6 +19,8 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.view.AnvilView;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class WorkstationLabelsTest {
     private ItemStack item() {
@@ -28,7 +31,7 @@ class WorkstationLabelsTest {
     }
 
     @Test
-    void definesLayoutsForAllSupportedWorkstationsAndAnvilCostText() {
+    void definesLayoutsForAllSupportedWorkstations() {
         assertEquals(10, WorkstationLabels.layoutFor("WORKBENCH").size());
         assertEquals(9, WorkstationLabels.layoutFor("CRAFTER").size());
         assertEquals(3, WorkstationLabels.layoutFor("ANVIL").size());
@@ -44,14 +47,29 @@ class WorkstationLabelsTest {
         assertEquals(3, WorkstationLabels.layoutFor("SHULKER_BOX").size());
         assertEquals(1, WorkstationLabels.layoutFor("BEACON").size());
         assertTrue(WorkstationLabels.layoutFor("UNKNOWN").isEmpty());
+    }
 
-        AnvilView cheap = mock(AnvilView.class);
-        when(cheap.getRepairCost()).thenReturn(5);
-        assertEquals(Component.text("5 levels", NamedTextColor.GREEN), WorkstationLabels.statusText(cheap));
+    @ParameterizedTest
+    @CsvSource({"5,40,SURVIVAL,false", "39,40,SURVIVAL,false", "40,40,SURVIVAL,true", "42,40,SURVIVAL,true",
+            "8,8,SURVIVAL,true", "42,60,SURVIVAL,false", "42,40,CREATIVE,false", "1,2,SURVIVAL,false"})
+    void anvilCostColorUsesTheCurrentRepairLimit(int cost, int limit, GameMode mode, boolean tooExpensive) {
+        AnvilView view = mock(AnvilView.class);
+        Player player = mock(Player.class);
+        when(view.getPlayer()).thenReturn(player);
+        when(player.getGameMode()).thenReturn(mode);
+        when(view.getRepairCost()).thenReturn(cost);
+        when(view.getMaximumRepairCost()).thenReturn(limit);
 
-        AnvilView expensive = mock(AnvilView.class);
-        when(expensive.getRepairCost()).thenReturn(42);
-        assertEquals(Component.text("42 levels", NamedTextColor.RED), WorkstationLabels.statusText(expensive));
+        assertEquals(Component.text(cost + (cost == 1 ? " level" : " levels"),
+                tooExpensive ? NamedTextColor.RED : NamedTextColor.GREEN), WorkstationLabels.statusText(view));
+    }
+
+    @Test
+    void hidesInactiveAnvilCosts() {
+        AnvilView view = mock(AnvilView.class);
+        when(view.getRepairCost()).thenReturn(-1, 0);
+        assertNull(WorkstationLabels.statusText(view));
+        assertNull(WorkstationLabels.statusText(view));
     }
 
     @Test
