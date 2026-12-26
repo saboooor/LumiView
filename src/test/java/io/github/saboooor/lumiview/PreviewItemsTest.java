@@ -60,4 +60,32 @@ class PreviewItemsTest {
         assertTrue(PreviewItems.select(new ItemStack[]{contents[0]}, 3).isEmpty());
         assertTrue(PreviewItems.select(new ItemStack[0], 0).isEmpty());
     }
+
+    @Test
+    void countsOnlyMatchingMetadataAcrossTheWholeDoubleChest() {
+        ItemStack plain = item("diamond"), named = item("named diamond"), more = item("diamond");
+        when(plain.getAmount()).thenReturn(64);
+        when(named.getAmount()).thenReturn(32);
+        when(more.getAmount()).thenReturn(57);
+        ItemStack[] contents = new ItemStack[54];
+        contents[0] = item("a");
+        contents[1] = item("b");
+        contents[2] = item("c");
+        contents[3] = plain;
+        contents[4] = named;
+        contents[5] = item("d");
+        contents[53] = more;
+
+        assertEquals(0, PreviewItems.stock(contents, 3, false).total());
+        verify(more, never()).getAmount();
+        PreviewItems.Stock selected = PreviewItems.stock(contents, 3, true);
+        assertEquals(121, selected.total());
+        verify(selected.item()).setAmount(1);
+        verify(plain, never()).setAmount(anyInt());
+        verify(more, never()).clone();
+        verify(named, never()).clone();
+        assertEquals(32, PreviewItems.stock(contents, 4, true).total());
+        assertNull(PreviewItems.stock(contents, 6, true));
+        assertNull(PreviewItems.stock(new ItemStack[]{plain, more}, 1, true));
+    }
 }

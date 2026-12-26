@@ -1,5 +1,7 @@
 # LumiView module toggles
 shelves: true
+# Allow anyone who can see a shelf preview to check the matching stock total.
+shelf-stock-counts: false
 placed-items: true
 hover-labels: true
 dropped-items: true

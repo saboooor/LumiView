@@ -142,4 +142,30 @@ class HoverLabelsTest {
         }
         verify(sender, times(1)).destroy(same(player), eq(42));
     }
+
+    @Test
+    void updatesStoredCountWithoutRespawningTheTooltip() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(12);
+        var labels = new HoverLabels(mock(LumiViewPlugin.class), null, sender);
+        Player viewer = mock(Player.class);
+        when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        World world = mock(World.class);
+        Location anchor = new Location(world, 5, 65, 7);
+        ItemStack item = mock(ItemStack.class);
+        when(item.clone()).thenReturn(item);
+        when(item.isSimilar(item)).thenReturn(true);
+        when(item.computeTooltipLines(any(), same(viewer))).thenReturn(List.of(Component.text("Apple")));
+
+        labels.update(viewer, new HoverLabels.Target(anchor, item, 2, 0, 64));
+        var changed = new HoverLabels.Target(anchor, item, 2, 0, 90);
+        labels.update(viewer, changed);
+        labels.update(viewer, changed);
+        verify(sender).nextEntityId();
+        verify(sender).updateText(viewer, 12, Component.empty().append(Component.text("Apple"))
+                .append(Component.newline()).append(Component.text("90 stored",
+                        net.kyori.adventure.text.format.NamedTextColor.GRAY)));
+        verify(sender, times(1)).updateText(any(), anyInt(), any());
+        verify(sender, never()).teleport(any(), anyInt(), any());
+    }
 }
