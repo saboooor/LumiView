@@ -20,6 +20,8 @@ import org.bukkit.Material;
 import org.bukkit.Note;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.Container;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Display;
@@ -32,6 +34,7 @@ import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.NotePlayEvent;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
@@ -165,6 +168,30 @@ final class ActivityLabels implements Listener {
         Location key = dest.toBlockLocation();
         if (transferCooldowns.putIfAbsent(key, tick + TRANSFER_COOLDOWN_TICKS) != null) return;
         showItem(key, key.clone().add(.5, 1.12, .5), item, ITEM_SCALE, 14);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (inventoryAnimationsDisabled || !(event.getWhoClicked() instanceof Player player)) return;
+        Inventory top = event.getView().getTopInventory();
+        int size = top.getSize();
+        // Drag keys are raw view slots. Ignore the player's inventory, even in a mixed drag.
+        for (var entry : event.getNewItems().entrySet()) {
+            int slot = entry.getKey();
+            if (slot < 0 || slot >= size) continue;
+            ItemStack next = entry.getValue();
+            if (next == null || next.isEmpty()) continue;
+            Location origin = top.getLocation();
+            if (origin == null || origin.getWorld() == null || !origin.isChunkLoaded()) return;
+            Location center = origin.toBlockLocation().add(.5, 1, .5);
+            Location hand = player.getLocation().add(0, 1.1, 0);
+            if (!center.getWorld().equals(hand.getWorld()) || center.distanceSquared(hand) > RANGE * RANGE) return;
+            var holder = top.getHolder(false);
+            if (holder instanceof DoubleChest pair) holder = pair.getLeftSide(false);
+            if (!(holder instanceof Container container) || !LumiViewPlugin.safeToPreview(container)) return;
+            transfer(origin, hand, center, next);
+            return; // One animation per drag, regardless of how many slots it fills.
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
