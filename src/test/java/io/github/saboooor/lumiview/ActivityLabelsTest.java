@@ -51,7 +51,7 @@ class ActivityLabelsTest {
         when(viewer.getUniqueId()).thenReturn(viewerId);
         when(viewer.isChunkSent(chunkKey)).thenReturn(true);
         when(viewer.getEyeLocation()).thenReturn(new Location(world, 3.5, 65.5, 7.0));
-        when(world.getPlayers()).thenReturn(List.of(viewer));
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(viewer));
 
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
@@ -127,7 +127,7 @@ class ActivityLabelsTest {
         when(viewer.getUniqueId()).thenReturn(viewerId);
         when(viewer.isChunkSent(chunkKey)).thenReturn(true);
         when(viewer.getEyeLocation()).thenReturn(new Location(world, 3.5, 65.5, 7.0));
-        when(world.getPlayers()).thenReturn(List.of(viewer));
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(viewer));
 
         ItemStack stack = mock(ItemStack.class);
         when(stack.clone()).thenReturn(stack);
@@ -148,9 +148,47 @@ class ActivityLabelsTest {
     }
 
     @Test
+    void skipsDisplayAllocationsUntilSomeoneCanSeeTheEffect() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(80, 81);
+        var labels = new ActivityLabels(null, sender);
+        World world = mock(World.class);
+        Location key = new Location(world, -1, 64, 1);
+        when(world.isChunkLoaded(-1, 0)).thenReturn(true);
+        Player first = mock(Player.class), second = mock(Player.class);
+        when(first.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(second.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(first.getEyeLocation()).thenReturn(key);
+        when(second.getEyeLocation()).thenReturn(key.clone().add(40, 0, 0));
+        long chunk = Chunk.getChunkKey(-1, 0);
+        when(second.isChunkSent(chunk)).thenReturn(true);
+        when(world.getPlayersSeeingChunk(-1, 0)).thenReturn(List.of(first, second));
+        ItemStack item = mock(ItemStack.class), copy = mock(ItemStack.class);
+        when(item.clone()).thenReturn(copy);
+
+        labels.showItem(key, key, item, .2f, 10);
+        labels.showText(key, key, Component.text("Demo"), 10);
+        labels.animateItem(key, key, key, item, .2f, 6);
+        verify(item, never()).clone();
+        verifyNoInteractions(sender);
+
+        when(first.isChunkSent(chunk)).thenReturn(true);
+        when(second.getEyeLocation()).thenReturn(key);
+        labels.showItem(key, key, item, .2f, 10);
+        labels.animateItem(key, key, key, item, .2f, 6);
+        verify(item, times(2)).clone();
+        verify(sender, times(2)).nextEntityId();
+        for (Player viewer : List.of(first, second)) {
+            verify(sender).spawnItem(same(viewer), eq(80), any(), eq(key), same(copy), eq(.2f), any());
+            verify(sender).animateItem(same(viewer), eq(81), any(), eq(key), eq(key), same(copy), eq(.2f), eq(6));
+        }
+        verify(world, never()).getPlayers();
+    }
+
+    @Test
     void expiresTransferCooldownsIndependentlyWithoutExtendingThemOnRepeatedMoves() {
         var sender = mock(PacketHolograms.Sender.class);
-        ActivityLabels labels = new ActivityLabels(null, sender);
+        ActivityLabels labels = spy(new ActivityLabels(null, sender));
         World world = mock(World.class);
         var event = mock(org.bukkit.event.inventory.InventoryMoveItemEvent.class);
         var destination = mock(org.bukkit.inventory.Inventory.class);
@@ -166,13 +204,13 @@ class ActivityLabelsTest {
         labels.onMove(event);
         for (int i = 0; i < 3; i++) labels.refresh();
         labels.onMove(event); // tick 8, first still suppressed
-        verify(item, times(2)).clone();
+        verify(labels, times(2)).showItem(any(), any(), same(item), anyFloat(), anyInt());
         labels.refresh();
         labels.onMove(event); // tick 10, first expires
         labels.onMove(event); // second still suppressed
-        verify(item, times(3)).clone();
+        verify(labels, times(3)).showItem(any(), any(), same(item), anyFloat(), anyInt());
         labels.refresh();
         labels.onMove(event); // tick 12, second expires
-        verify(item, times(4)).clone();
+        verify(labels, times(4)).showItem(any(), any(), same(item), anyFloat(), anyInt());
     }
 }

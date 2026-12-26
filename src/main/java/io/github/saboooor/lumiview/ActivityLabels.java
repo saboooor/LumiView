@@ -204,57 +204,59 @@ final class ActivityLabels implements Listener {
     }
 
     void animateItem(Location key, Location from, Location to, ItemStack item, float scale, int interpolationTicks) {
-        if (key.getWorld() == null || !key.getWorld().isChunkLoaded(key.getBlockX() >> 4, key.getBlockZ() >> 4)) return;
-        ItemStack snapshot = item.clone();
-        int entityId = sender.nextEntityId();
-        UUID uuid = UUID.randomUUID();
-        Transient entry = new Transient(entityId, tick + interpolationTicks + 2);
-        long chunkKey = Chunk.getChunkKey(key.getBlockX() >> 4, key.getBlockZ() >> 4);
-        Location center = key.clone().add(.5, 1.0, .5);
-        for (Player player : key.getWorld().getPlayers()) {
-            if (PacketHolograms.isVisible(player) && player.isChunkSent(chunkKey)
-                    && player.getEyeLocation().distanceSquared(center) <= RANGE * RANGE) {
-                entry.viewers.add(player.getUniqueId());
-                sender.animateItem(player, entityId, uuid, from, to, snapshot, scale, interpolationTicks);
-            }
-        }
-        if (!entry.viewers.isEmpty()) animations.add(entry);
+        Transient animation = spawn(key, interpolationTicks + 2, item, (player, id, uuid, snapshot) ->
+                sender.animateItem(player, id, uuid, from, to, snapshot, scale, interpolationTicks));
+        if (animation != null) animations.add(animation);
     }
 
     void showText(Location key, Location location, Component text, int durationTicks) {
         if (location.getWorld() == null) return;
-        replace(key, durationTicks, (player, entityId, uuid) ->
-                sender.spawnText(player, entityId, uuid, location, text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER));
+        replace(key, durationTicks, null, (player, id, uuid, ignored) ->
+                sender.spawnText(player, id, uuid, location, text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER));
     }
 
     void showItem(Location key, Location location, ItemStack item, float scale, int durationTicks) {
         if (location.getWorld() == null) return;
-        ItemStack snapshot = item.clone();
-        replace(key, durationTicks, (player, entityId, uuid) ->
-                sender.spawnItem(player, entityId, uuid, location, snapshot, scale, Display.Billboard.CENTER));
+        replace(key, durationTicks, item, (player, id, uuid, snapshot) ->
+                sender.spawnItem(player, id, uuid, location, snapshot, scale, Display.Billboard.CENTER));
     }
 
     @FunctionalInterface
     private interface Spawner {
-        void spawn(Player player, int entityId, UUID uuid);
+        void spawn(Player player, int entityId, UUID uuid, ItemStack snapshot);
     }
 
-    private void replace(Location key, int durationTicks, Spawner spawner) {
+    private void replace(Location key, int durationTicks, ItemStack item, Spawner spawner) {
         Transient existing = active.remove(key);
         if (existing != null) existing.destroy(sender);
-        if (!key.getWorld().isChunkLoaded(key.getBlockX() >> 4, key.getBlockZ() >> 4)) return;
-        int entityId = sender.nextEntityId();
-        UUID uuid = UUID.randomUUID();
-        Transient entry = new Transient(entityId, tick + durationTicks);
-        long chunkKey = Chunk.getChunkKey(key.getBlockX() >> 4, key.getBlockZ() >> 4);
-        for (Player player : key.getWorld().getPlayers()) {
-            if (PacketHolograms.isVisible(player) && player.isChunkSent(chunkKey)
-                    && player.getEyeLocation().distanceSquared(key.clone().add(.5, 1.0, .5)) <= RANGE * RANGE) {
-                entry.viewers.add(player.getUniqueId());
-                spawner.spawn(player, entityId, uuid);
+        Transient entry = spawn(key, durationTicks, item, spawner);
+        if (entry != null) active.put(key, entry);
+    }
+
+    private Transient spawn(Location key, int durationTicks, ItemStack item, Spawner spawner) {
+        var world = key.getWorld();
+        int x = key.getBlockX() >> 4, z = key.getBlockZ() >> 4;
+        if (world == null || !world.isChunkLoaded(x, z)) return null;
+        var viewers = world.getPlayersSeeingChunk(x, z);
+        if (viewers.isEmpty()) return null;
+        long chunkKey = Chunk.getChunkKey(x, z);
+        Location center = key.clone().add(.5, 1.0, .5);
+        Transient entry = null;
+        UUID uuid = null;
+        ItemStack snapshot = null;
+        for (Player player : viewers) {
+            if (!PacketHolograms.isVisible(player) || !player.isChunkSent(chunkKey)
+                    || player.getEyeLocation().distanceSquared(center) > RANGE * RANGE) continue;
+            if (entry == null) {
+                // Allocate once for all qualifying viewers, even for a multi-player animation.
+                entry = new Transient(sender.nextEntityId(), tick + durationTicks);
+                uuid = UUID.randomUUID();
+                if (item != null) snapshot = item.clone();
             }
+            entry.viewers.add(player.getUniqueId());
+            spawner.spawn(player, entry.entityId, uuid, snapshot);
         }
-        if (!entry.viewers.isEmpty()) active.put(key, entry);
+        return entry;
     }
 
     void refresh() {
