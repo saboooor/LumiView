@@ -48,6 +48,35 @@ class DroppedItemLabelsTest {
     }
 
     @Test
+    void reusesCountdownTextUntilTheNextSecondAcrossDrops() {
+        Item first = mock(Item.class), second = mock(Item.class);
+        when(first.willAge()).thenReturn(true);
+        when(second.willAge()).thenReturn(true);
+        when(first.getTicksLived()).thenReturn(0, 19, 20, 5980, 5999, 6000, 7000);
+        when(second.getTicksLived()).thenReturn(1);
+        Component start = DroppedItemLabels.timerText(first);
+        assertSame(start, DroppedItemLabels.timerText(first));
+        assertSame(start, DroppedItemLabels.timerText(second));
+        assertEquals(Component.text("4:59", NamedTextColor.GRAY), DroppedItemLabels.timerText(first));
+        Component last = DroppedItemLabels.timerText(first);
+        assertEquals(Component.text("0:01", NamedTextColor.GRAY), last);
+        assertSame(last, DroppedItemLabels.timerText(first));
+        Component zero = DroppedItemLabels.timerText(first);
+        assertEquals(Component.text("0:00", NamedTextColor.GRAY), zero);
+        assertSame(zero, DroppedItemLabels.timerText(first));
+    }
+
+    @Test
+    void handlesExtendedLifetimesWithoutGrowingTheStandardCountdownCache() {
+        Item item = mock(Item.class);
+        when(item.willAge()).thenReturn(true);
+        when(item.getTicksLived()).thenReturn(-1, -1200, Integer.MIN_VALUE);
+        assertEquals(Component.text("5:01", NamedTextColor.GRAY), DroppedItemLabels.timerText(item));
+        assertEquals(Component.text("6:00", NamedTextColor.GRAY), DroppedItemLabels.timerText(item));
+        assertEquals(Component.text("1789574:43", NamedTextColor.GRAY), DroppedItemLabels.timerText(item));
+    }
+
+    @Test
     void adjustsPassengersWhenAgingChangesWithoutRespawningName() {
         var sender = mock(PacketHolograms.Sender.class);
         when(sender.nextEntityId()).thenReturn(41, 42, 43);

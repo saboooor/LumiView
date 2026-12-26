@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -34,6 +35,8 @@ final class DroppedItemLabels implements Listener {
     static final float TIMER_Y_OFFSET = .43f;
     static final float TIMER_SCALE = .28f;
     static final int DESPAWN_TICKS = 6000;
+    private static final Component[] COUNTDOWN = IntStream.rangeClosed(0, DESPAWN_TICKS / 20)
+            .mapToObj(DroppedItemLabels::formatTime).toArray(Component[]::new);
     private final PacketHolograms.Sender sender;
     private final Map<UUID, Tracked> items = new HashMap<>();
 
@@ -106,8 +109,15 @@ final class DroppedItemLabels implements Listener {
 
     static Component timerText(Item item) {
         if (item.isUnlimitedLifetime() || !item.willAge()) return null;
-        int remainingSeconds = Math.max(0, (DESPAWN_TICKS - item.getTicksLived() + 19) / 20);
-        return Component.text(String.format("%d:%02d", remainingSeconds / 60, remainingSeconds % 60), NamedTextColor.GRAY);
+        long ticks = (long) DESPAWN_TICKS - item.getTicksLived();
+        int seconds = (int) Math.max(0, (ticks + 19) / 20);
+        // A custom negative age can extend the lifetime beyond the standard five minutes.
+        return seconds < COUNTDOWN.length ? COUNTDOWN[seconds] : formatTime(seconds);
+    }
+
+    private static Component formatTime(int seconds) {
+        int remainder = seconds % 60;
+        return Component.text(seconds / 60 + (remainder < 10 ? ":0" : ":") + remainder, NamedTextColor.GRAY);
     }
 
     void refresh() {
