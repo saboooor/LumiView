@@ -209,6 +209,10 @@ final class DroppedItemLabels implements Listener {
                 BACKGROUND_ARGB, TIMER_Y_OFFSET, TIMER_SCALE, Display.Billboard.CENTER);
     }
 
+    void forgetViewer(UUID id) {
+        items.values().forEach(display -> display.viewers.remove(id));
+    }
+
     void disable() {
         items.values().forEach(tracked -> tracked.removeDisplay(sender));
         items.clear();

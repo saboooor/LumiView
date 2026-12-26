@@ -370,6 +370,10 @@ final class FurnaceLabels implements Listener {
         }
     }
 
+    void forgetViewer(UUID id) {
+        furnaces.values().forEach(display -> display.viewers.remove(id));
+    }
+
     void disable() {
         furnaces.values().forEach(tracked -> tracked.destroyAll(sender));
         furnaces.clear();
