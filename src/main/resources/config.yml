@@ -9,5 +9,7 @@ workstations: true
 world-displays: true
 
 # These effects also require world-displays.
+# Show a short, private cue over the bobber when a fish bites.
+fishing-hints: true
 inventory-animations: true
 transfer-labels: true

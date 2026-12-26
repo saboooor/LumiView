@@ -33,11 +33,12 @@ import org.bukkit.event.block.NotePlayEvent;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-/** Transient client-side holograms and item in/out animations for block and workstation activity. */
+/** Transient client-side holograms and item animations for player and block activity. */
 final class ActivityLabels implements Listener {
     static final double RANGE = 12;
     static final int BACKGROUND_ARGB = Color.fromARGB(75, 0, 0, 0).asARGB();
@@ -48,9 +49,11 @@ final class ActivityLabels implements Listener {
 
     private final boolean inventoryAnimationsDisabled;
     private final boolean transferLabelsDisabled;
+    private final boolean fishingHintsDisabled;
     private final LumiViewPlugin plugin;
     private final PacketHolograms.Sender sender;
     private final Map<Location, Transient> active = new HashMap<>();
+    private final Map<UUID, Transient> bites = new HashMap<>();
     private final List<Transient> animations = new ArrayList<>();
     private static final int TRANSFER_COOLDOWN_TICKS = 10;
     private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
@@ -83,8 +86,28 @@ final class ActivityLabels implements Listener {
     ActivityLabels(LumiViewPlugin plugin, PacketHolograms.Sender sender) {
         inventoryAnimationsDisabled = plugin != null && !plugin.getConfig().getBoolean("inventory-animations", true);
         transferLabelsDisabled = plugin != null && !plugin.getConfig().getBoolean("transfer-labels", true);
+        fishingHintsDisabled = plugin != null && !plugin.getConfig().getBoolean("fishing-hints", true);
         this.plugin = plugin;
         this.sender = sender;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFish(PlayerFishEvent event) {
+        if (fishingHintsDisabled) return;
+        var hook = event.getHook();
+        UUID hookId = hook.getUniqueId();
+        Transient previous = bites.remove(hookId);
+        if (previous != null) previous.destroy(sender);
+        if (event.getState() != PlayerFishEvent.State.BITE) return;
+        Player angler = event.getPlayer();
+        if (!PacketHolograms.isVisible(angler) || !hook.isTrackedBy(angler) || !angler.canSee(hook)) return;
+        Location point = hook.getLocation();
+        if (!angler.isChunkSent(Chunk.getChunkKey(point.getBlockX() >> 4, point.getBlockZ() >> 4))) return;
+        Transient hint = new Transient(sender.nextEntityId(), tick + 20);
+        hint.viewers.add(angler.getUniqueId());
+        bites.put(hookId, hint);
+        sender.spawnText(angler, hint.entityId, UUID.randomUUID(), point.add(0, .55, 0),
+                Component.text("Bite!", NamedTextColor.GOLD), BACKGROUND_ARGB, 0f, .4f, Display.Billboard.CENTER);
     }
 
     static Component noteText(Instrument instrument, Note note) {
@@ -264,6 +287,7 @@ final class ActivityLabels implements Listener {
             transferCooldowns.pollFirstEntry();
         }
         tickList(active.values().iterator());
+        tickList(bites.values().iterator());
         tickList(animations.iterator());
     }
 
@@ -289,6 +313,8 @@ final class ActivityLabels implements Listener {
     void disable() {
         active.values().forEach(entry -> entry.destroy(sender));
         active.clear();
+        bites.values().forEach(entry -> entry.destroy(sender));
+        bites.clear();
         animations.forEach(entry -> entry.destroy(sender));
         animations.clear();
         transferCooldowns.clear();
