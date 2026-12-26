@@ -96,6 +96,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getPluginManager().registerEvents(tileDisplayLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
             activityLabels = new ActivityLabels(this);
+            if (config.getBoolean("pot-fill-hints", true)) {
+                Bukkit.getPluginManager().registerEvents(new PotDeposits(this, activityLabels), this);
+            }
             Bukkit.getPluginManager().registerEvents(activityLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, activityLabels::refresh, 2L, 2L);
         }

@@ -10,4 +10,6 @@ world-displays: true
 
 # These effects also require world-displays.
 inventory-animations: true
+# After a successful deposit, show the decorated pot's fill level only to the player who added the item.
+pot-fill-hints: true
 transfer-labels: true
