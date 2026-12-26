@@ -11,3 +11,5 @@ world-displays: true
 # These effects also require world-displays.
 inventory-animations: true
 transfer-labels: true
+# Briefly show settings when a player adjusts a redstone control.
+redstone-labels: true

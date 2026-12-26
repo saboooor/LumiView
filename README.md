@@ -43,6 +43,10 @@ All wood variants work. Shelves without a supported container, or shelves alread
 - Removing the support or obstructing any space occupied by the pile drops **all books in the pile**. Protection checks, full-inventory handling, and restart/chunk-load recovery work as they do for bottles.
 - Books share the existing `plugins/LumiView/potions.yml` storage file, with an ordered list per pile. Existing bottle records remain compatible.
 
+## Redstone controls
+
+Adjust a repeater, comparator, lever or daylight detector to briefly show its new delay or mode above the block. Automatic power changes do not trigger labels. Set `redstone-labels: false` to disable these hints independently of other `world-displays` effects.
+
 ## Personal visibility
 
 Use `/lumiview toggle` to hide or show holograms and item animations for yourself. Your choice is saved with your player data and survives reconnects and server restarts. The `lumiview.toggle` permission is granted by default. Shelf previews and placed models remain visible.
