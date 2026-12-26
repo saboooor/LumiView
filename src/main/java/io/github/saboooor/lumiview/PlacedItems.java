@@ -19,6 +19,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
@@ -49,6 +50,18 @@ final class PlacedItems implements Listener {
         static Position at(Block block) {
             return new Position(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ());
         }
+        static Position read(ConfigurationSection section) {
+            // Typed getters alone silently coerce malformed coordinates to zero or truncate them.
+            if (!section.isString("world") || !section.isInt("x") || !section.isInt("y") || !section.isInt("z")) {
+                throw new IllegalArgumentException("Missing or invalid placed item position: " + section.getName());
+            }
+            UUID world = UUID.fromString(section.getString("world"));
+            if (!world.toString().equalsIgnoreCase(section.getString("world"))) {
+                throw new IllegalArgumentException("Invalid placed item world: " + section.getName());
+            }
+            return new Position(world, section.getInt("x"), section.getInt("y"), section.getInt("z"));
+        }
+
         Location location() {
             var loadedWorld = Bukkit.getWorld(world);
             return loadedWorld == null ? null : new Location(loadedWorld, x, y, z);
@@ -399,8 +412,7 @@ final class PlacedItems implements Listener {
             for (String key : data.getKeys(false)) {
                 var section = data.getConfigurationSection(key);
                 if (section == null) throw new IllegalArgumentException("Invalid placed item record: " + key);
-                Position position = new Position(UUID.fromString(section.getString("world")),
-                        section.getInt("x"), section.getInt("y"), section.getInt("z"));
+                Position position = Position.read(section);
                 List<ItemStack> items = new ArrayList<>();
                 if (section.contains("items")) {
                     List<?> saved = section.getList("items");
