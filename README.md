@@ -61,6 +61,8 @@ Labels appear only to players who can see the dropped item, are occluded by bloc
 
 ## Inventory activity settings
 
+Ender chest previews are private to the player viewing that inventory, even when two people use the same block. LumiView skips public click animations and transfer labels for Ender chests, player inventories, personal crafting grids and creative inventories.
+
 With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` control which item movements nearby players can see. Both default to `true` when omitted. Restart the server after editing.
 
 - Set `inventory-animations: false` to hide animations between players and open inventories.

@@ -160,6 +160,7 @@ final class ActivityLabels implements Listener {
         if (transferLabelsDisabled) return;
         ItemStack item = event.getItem();
         if (item.isEmpty()) return;
+        if (personal(event.getSource()) || personal(event.getDestination())) return;
         Location dest = event.getDestination().getLocation();
         if (dest == null || dest.getWorld() == null) return;
         Location key = dest.toBlockLocation();
@@ -171,6 +172,8 @@ final class ActivityLabels implements Listener {
     public void onInventoryClick(InventoryClickEvent event) {
         if (inventoryAnimationsDisabled || !(event.getWhoClicked() instanceof Player player)) return;
         Inventory top = event.getView().getTopInventory();
+        // Click animations are broadcast to nearby players. Keep personal inventory contents private.
+        if (personal(top)) return;
         Location loc = top.getLocation();
         if (loc == null || loc.getWorld() == null) return;
         Location blockCenter = loc.toBlockLocation().add(.5, 1.0, .5);
@@ -195,6 +198,11 @@ final class ActivityLabels implements Listener {
                 default -> { } // No definite transfer between this slot and the player.
             }
         }
+    }
+
+    private static boolean personal(Inventory inventory) {
+        var type = inventory.getType();
+        return type != null && WorkstationLabels.personal(type.name());
     }
 
     private void transfer(Location loc, Location from, Location to, ItemStack item) {
