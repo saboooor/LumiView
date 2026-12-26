@@ -18,7 +18,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -81,7 +80,6 @@ final class HoverLabels implements Listener {
             int z = Location.locToBlock(start.getZ() + direction.getZ() * step);
             if (step > 0 && x == location.getX() && y == location.getY() && z == location.getZ()) continue;
             location.set(x, y, z);
-            if (!eye.getWorld().isChunkLoaded(x >> 4, z >> 4)) break;
             if (!(location.getBlock().getState(false) instanceof Shelf shelf)
                     || !(shelf.getBlockData() instanceof org.bukkit.block.data.type.Shelf data)) continue;
             RayTraceResult hit = shelf.getBlock().getBoundingBox().rayTrace(start, direction, range);
@@ -104,21 +102,38 @@ final class HoverLabels implements Listener {
         return nearest;
     }
 
-    private static double loadedRange(Location eye, Vector direction) {
-        double range = RANGE;
+    // Clip both ray traces and the shelf samples before the first unloaded column.
+    static double loadedRange(Location eye, Vector direction) {
         int chunkX = eye.getBlockX() >> 4, chunkZ = eye.getBlockZ() >> 4;
-        // Bukkit block ray tracing may load chunks. Stop before any unloaded chunk on this ray.
-        for (int x = chunkX - 1; x <= chunkX + 1; x++) {
-            for (int z = chunkZ - 1; z <= chunkZ + 1; z++) {
-                if (eye.getWorld().isChunkLoaded(x, z)) continue;
-                BoundingBox box = new BoundingBox(x * 16, eye.getWorld().getMinHeight(), z * 16,
-                        x * 16 + 16, eye.getWorld().getMaxHeight(), z * 16 + 16);
-                RayTraceResult hit = box.rayTrace(eye.toVector(), direction, range);
-                if (hit != null) range = Math.max(0, hit.getHitPosition().distance(eye.toVector()) - .001);
-                if (range == 0) return 0;
+        var world = eye.getWorld();
+        if (!world.isChunkLoaded(chunkX, chunkZ)) return 0;
+        double dx = direction.getX(), dz = direction.getZ();
+        double nextX = boundary(eye.getX(), chunkX, dx);
+        double nextZ = boundary(eye.getZ(), chunkZ, dz);
+        while (Math.min(nextX, nextZ) <= RANGE) {
+            double distance = Math.min(nextX, nextZ);
+            // A voxel trace can visit either side of an exact corner before the diagonal.
+            if (nextX == nextZ && (!world.isChunkLoaded(chunkX + (dx > 0 ? 1 : -1), chunkZ)
+                    || !world.isChunkLoaded(chunkX, chunkZ + (dz > 0 ? 1 : -1)))) {
+                return Math.max(0, distance - .001);
             }
+            if (nextX == distance) {
+                chunkX += dx > 0 ? 1 : -1;
+                nextX += 16 / Math.abs(dx);
+            }
+            if (nextZ == distance) {
+                chunkZ += dz > 0 ? 1 : -1;
+                nextZ += 16 / Math.abs(dz);
+            }
+            if (!world.isChunkLoaded(chunkX, chunkZ)) return Math.max(0, distance - .001);
         }
-        return range;
+        return RANGE;
+    }
+
+    private static double boundary(double coordinate, int chunk, double direction) {
+        if (direction == 0) return Double.POSITIVE_INFINITY;
+        double edge = (chunk + (direction > 0 ? 1 : 0)) * 16.0;
+        return (edge - coordinate) / direction;
     }
 
     static boolean visible(double distance, double obstruction) { return distance <= obstruction + .025; }
