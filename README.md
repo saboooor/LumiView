@@ -75,6 +75,7 @@ These settings leave workstation previews, dispenser effects, note blocks and ot
 - Locked containers and containers with pending loot tables do not show previews or open through shelves. Open a loot container normally first. Both halves of a double chest are checked.
 - Blocked chests cannot be opened through shelves. Shulker boxes require an unobstructed block in their opening direction, a conservative check that can reject partial obstructions too.
 - Opening a shelf dispatches a linked-container interaction and the standard inventory-open event. Bottle/book placement/retrieval dispatches virtual block-place/block-break events at the bottle's air space, alongside normal interaction events. Protection plugins that require an actual block at that position may need additional integration; check compatibility on protected servers.
+- With `workstations` enabled, opening a crafter shows how many of its nine slots are enabled and whether it’s powered. The status disappears when all slots are enabled and power is off.
 - Preview visibility is shared with anyone who can see the shelf, like a public storage label. Region permissions are checked when opening, not when viewing the preview.
 - Designed for ordinary Paper servers, not Folia. Shelves placed by external world editors require a chunk reload or plugin restart to be discovered.
 

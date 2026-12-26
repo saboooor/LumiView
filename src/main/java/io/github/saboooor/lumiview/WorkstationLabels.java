@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -58,6 +59,11 @@ final class WorkstationLabels {
             new SlotSpec(0, -.22, 1.12), new SlotSpec(1, 0.0, 1.12), new SlotSpec(2, .22, 1.12));
     private static final List<SlotSpec> CONTAINER_SLOTS = CARTOGRAPHY_SLOTS;
     private static final List<SlotSpec> BEACON_SLOTS = List.of(new SlotSpec(0, 0.0, 1.12));
+    private static final List<Component> CRAFTER_COUNTS = IntStream.rangeClosed(0, 9)
+            .<Component>mapToObj(count -> Component.text(count + "/9 enabled",
+                    count == 0 ? NamedTextColor.RED : NamedTextColor.AQUA)).toList();
+    private static final List<Component> POWERED_COUNTS = CRAFTER_COUNTS.stream()
+            .map(count -> count.append(Component.text(" · Powered", NamedTextColor.GOLD))).toList();
 
     private static List<SlotSpec> buildGrid(int firstInputSlot, boolean includeResult) {
         List<SlotSpec> list = new ArrayList<>(includeResult ? 10 : 9);
@@ -190,6 +196,7 @@ final class WorkstationLabels {
         Inventory inv = open.inventory();
         List<SlotSpec> specs = layoutFor(open.typeName());
         Component desiredText = open.statusText();
+        if ("CRAFTER".equals(open.typeName())) desiredText = crafterStatus(inv);
 
         boolean anyItem = false;
         int size = inv.getSize();
@@ -275,6 +282,17 @@ final class WorkstationLabels {
                 sender.updateItem(player, slot.entityId, slot.item);
             }
         }
+    }
+
+    static Component crafterStatus(Inventory inventory) {
+        if (!(inventory.getHolder(false) instanceof org.bukkit.block.Crafter crafter)
+                || crafter.isLocked() || crafter.getLootTable() != null) return null;
+        int enabled = 0;
+        for (int slot = 0; slot < 9; slot++) {
+            if (!crafter.isSlotDisabled(slot)) enabled++;
+        }
+        if (crafter.isTriggered()) return POWERED_COUNTS.get(enabled);
+        return enabled == 9 ? null : CRAFTER_COUNTS.get(enabled);
     }
 
     private void syncText(Map<UUID, Player> viewers, Station station, Component desired, Location location) {
