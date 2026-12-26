@@ -196,7 +196,14 @@ final class WorkstationLabels {
         Inventory inv = open.inventory();
         List<SlotSpec> specs = layoutFor(open.typeName());
         Component desiredText = open.statusText();
-        if ("CRAFTER".equals(open.typeName())) desiredText = crafterStatus(inv);
+        if ("CRAFTER".equals(open.typeName())) {
+            var crafter = publicCrafter(inv);
+            if (crafter == null) {
+                station.destroyAll(sender);
+                return;
+            }
+            desiredText = crafterStatus(crafter);
+        }
 
         boolean anyItem = false;
         int size = inv.getSize();
@@ -284,9 +291,14 @@ final class WorkstationLabels {
         }
     }
 
-    static Component crafterStatus(Inventory inventory) {
+    static org.bukkit.block.Crafter publicCrafter(Inventory inventory) {
         if (!(inventory.getHolder(false) instanceof org.bukkit.block.Crafter crafter)
-                || crafter.isLocked() || crafter.getLootTable() != null) return null;
+                || !crafter.isPlaced() || crafter.isLocked() || crafter.getLootTable() != null
+                || !inventory.equals(crafter.getInventory())) return null;
+        return crafter;
+    }
+
+    static Component crafterStatus(org.bukkit.block.Crafter crafter) {
         int enabled = 0;
         for (int slot = 0; slot < 9; slot++) {
             if (!crafter.isSlotDisabled(slot)) enabled++;
