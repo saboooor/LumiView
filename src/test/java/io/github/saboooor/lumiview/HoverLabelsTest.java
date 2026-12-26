@@ -91,6 +91,42 @@ class HoverLabelsTest {
     }
 
     @Test
+    void hidesExplicitlySuppressedTooltipsEvenWhenReplacingAVisiblePile() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(40, 41);
+        var labels = new HoverLabels(mock(LumiViewPlugin.class), null, sender);
+        var player = mock(Player.class);
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        var world = mock(World.class);
+        var anchor = new Location(world, 3, 64, 7);
+        var hidden = mock(ItemStack.class);
+        var meta = mock(org.bukkit.inventory.meta.ItemMeta.class);
+        when(hidden.hasItemMeta()).thenReturn(true);
+        when(hidden.getItemMeta()).thenReturn(meta);
+        when(meta.isHideTooltip()).thenReturn(true);
+        when(hidden.effectiveName()).thenReturn(Component.text("Secret"));
+        var pile = new HoverLabels.Target(anchor, hidden, 2, 3);
+
+        labels.update(player, pile);
+        verifyNoInteractions(sender);
+
+        var visible = mock(ItemStack.class);
+        when(visible.clone()).thenReturn(visible);
+        when(visible.isSimilar(visible)).thenReturn(true);
+        when(visible.effectiveName()).thenReturn(Component.text("Apple"));
+        var apple = new HoverLabels.Target(anchor, visible, 2);
+        labels.update(player, apple);
+        labels.update(player, pile);
+        verify(sender).destroy(player, 40);
+        verify(hidden, never()).computeTooltipLines(any(), any());
+        verify(hidden, never()).effectiveName();
+        verify(sender, never()).updateText(any(), anyInt(), any());
+        labels.update(player, apple);
+        verify(sender).spawnText(same(player), eq(41), any(), eq(anchor), eq(Component.text("Apple")),
+                anyInt(), anyFloat(), anyFloat(), any());
+    }
+
+    @Test
     void bookHoverShowsTopTooltipAndPileCount() {
         ItemStack item = mock(ItemStack.class);
         Player player = mock(Player.class);

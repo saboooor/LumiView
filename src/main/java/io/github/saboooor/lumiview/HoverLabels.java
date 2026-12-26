@@ -156,6 +156,11 @@ final class HoverLabels implements Listener {
                 net.kyori.adventure.text.format.NamedTextColor.GRAY));
     }
 
+    private static boolean hidden(ItemStack item) {
+        // A hidden tooltip must not fall back to a name or reveal a pile count.
+        return item.hasItemMeta() && item.getItemMeta().isHideTooltip();
+    }
+
     void update(Player player, Target target) {
         UUID id = player.getUniqueId();
         Label label = labels.get(id);
@@ -165,6 +170,7 @@ final class HoverLabels implements Listener {
             label = null;
         }
         if (label == null) {
+            if (hidden(target.item())) return;
             int entityId = sender.nextEntityId();
             sender.spawnText(player, entityId, UUID.randomUUID(), target.location(), text(target, player),
                     BACKGROUND_ARGB, 0f, .4f, Display.Billboard.CENTER);
@@ -181,6 +187,10 @@ final class HoverLabels implements Listener {
             boolean textChanged = !item.isSimilar(target.item()) || item.getAmount() != target.item().getAmount()
                     || books != target.books();
             if (textChanged) {
+                if (hidden(target.item())) {
+                    remove(player);
+                    return;
+                }
                 sender.updateText(player, label.entityId(), text(target, player));
                 item = target.item().clone();
                 books = target.books();
