@@ -13,6 +13,7 @@ import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Shelf;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -62,13 +63,21 @@ final class HoverLabels implements Listener {
         RayTraceResult blockHit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false);
         double obstruction = blockHit == null ? range : blockHit.getHitPosition().distance(start);
         Target nearest = null;
-        RayTraceResult entityHit = placedItems == null ? null
-                : eye.getWorld().rayTraceEntities(eye, direction, range, 0, placedItems::isHitbox);
+        boolean inspectFrames = player.isSneaking();
+        RayTraceResult entityHit = placedItems == null && !inspectFrames ? null
+                : eye.getWorld().rayTraceEntities(eye, direction, range, 0, entity ->
+                        entity instanceof ItemFrame frame
+                                ? inspectFrames && frame.isVisible() && frame.isTrackedBy(player) && player.canSee(frame)
+                                : placedItems != null && placedItems.isHitbox(entity));
         if (entityHit != null && entityHit.getHitEntity() != null) {
             double distance = entityHit.getHitPosition().distance(start);
-            PlacedItems.HoverTarget placed = placedItems.hoverTarget(entityHit.getHitEntity());
-            if (placed != null && visible(distance, obstruction)) {
-                nearest = new Target(placed.location(), placed.item(), distance, placed.books());
+            if (visible(distance, obstruction)) {
+                if (entityHit.getHitEntity() instanceof ItemFrame frame) {
+                    nearest = frameTarget(frame, distance);
+                } else if (placedItems != null) {
+                    PlacedItems.HoverTarget placed = placedItems.hoverTarget(entityHit.getHitEntity());
+                    if (placed != null) nearest = new Target(placed.location(), placed.item(), distance, placed.books());
+                }
             }
         }
 
@@ -122,6 +131,15 @@ final class HoverLabels implements Listener {
     }
 
     static boolean visible(double distance, double obstruction) { return distance <= obstruction + .025; }
+
+    private static Target frameTarget(ItemFrame frame, double distance) {
+        ItemStack item = frame.getItem();
+        if (item.isEmpty() || item.hasItemMeta() && item.getItemMeta().isHideTooltip()) return null;
+        BlockFace face = frame.getFacing();
+        Location anchor = frame.getLocation().add(face.getDirection().multiply(.3));
+        if (face.getModY() == 0) anchor.add(0, .45, 0);
+        return new Target(anchor, item, distance);
+    }
 
     static int shelfSlot(BlockFace facing, Vector hit) {
         if (hit.getY() < .15 || hit.getY() > .85) return -1;
