@@ -4,7 +4,14 @@ Paper **26.3**, Java **25**. Container previews on vanilla shelves and placeable
 
 ## Install
 
-Build with `./gradlew build` (Windows: `gradlew.bat build`), copy `build/libs/LumiView-1.0.0.jar` into your server's `plugins/` folder, and restart the server. When upgrading from ShelfView, remove its old JAR first so both plugins do not run together. Existing shelf links are discovered automatically.
+LumiView requires **PacketEvents** on the server. The build uses PacketEvents **2.14.0** for Spigot/Paper. Install it separately, even if you plan to disable holograms.
+
+1. Build LumiView with Java 25 using `./gradlew build` (Windows users can run `gradlew.bat build`).
+2. Stop the Paper server. If upgrading from ShelfView, remove its old JAR so both plugins do not run together.
+3. Place the PacketEvents Spigot/Paper JAR and `build/libs/LumiView-1.0.0.jar` in the server's `plugins/` folder.
+4. Start the server and check the console for both plugins. LumiView discovers existing shelf links automatically.
+
+If Paper reports a missing `packetevents` dependency, check that the PacketEvents server plugin is installed and loaded successfully. The LumiView JAR does not bundle it.
 
 ## Shelves
 
