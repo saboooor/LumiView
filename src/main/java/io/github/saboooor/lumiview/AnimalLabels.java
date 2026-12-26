@@ -15,7 +15,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
 /** A short, private reading above the animal a player inspects with a clock. */
@@ -97,6 +99,12 @@ final class AnimalLabels implements Listener {
             }
         }
     }
+
+    @EventHandler
+    public void quit(PlayerQuitEvent event) { readings.remove(event.getPlayer().getUniqueId()); }
+
+    @EventHandler
+    public void changeWorld(PlayerChangedWorldEvent event) { readings.remove(event.getPlayer().getUniqueId()); }
 
     void disable() {
         readings.forEach((viewer, reading) -> {

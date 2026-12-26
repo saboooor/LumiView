@@ -14,12 +14,16 @@ import org.bukkit.World;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class AnimalLabelsTest {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
@@ -92,6 +96,31 @@ class AnimalLabelsTest {
             verify(sender).destroy(viewer, 11);
             labels.disable();
             verifyNoMoreInteractions(sender);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aNewClientSessionDoesNotReceivePacketsForAnOldReading(boolean disconnect) {
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
+            bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+            labels.onInspect(event);
+            verify(sender).nextEntityId();
+            clearInvocations(sender);
+            if (disconnect) {
+                var quit = mock(PlayerQuitEvent.class);
+                when(quit.getPlayer()).thenReturn(viewer);
+                labels.quit(quit);
+            } else {
+                var change = mock(PlayerChangedWorldEvent.class);
+                when(change.getPlayer()).thenReturn(viewer);
+                labels.changeWorld(change);
+            }
+            when(animal.getAge()).thenReturn(-300);
+            labels.refresh();
+            labels.disable();
+            verifyNoInteractions(sender);
         }
     }
 
