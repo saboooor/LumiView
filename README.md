@@ -49,6 +49,8 @@ Use `/lumiview toggle` to hide or show holograms and item animations for yoursel
 
 ## Hover labels
 
+Aim at one of the six slots on the front of a **chiseled bookshelf** to read the book’s tooltip. Looking at a book leaves it in place and preserves the shelf’s comparator output.
+
 Aim your crosshair at an item in a shelf or at a placed bottle/book pile from up to five blocks away to see a floating tooltip. Shelf labels follow the individual slot, including real stored items and container preview items. Names, enchantments, lore, and potion effects use the normal item tooltip, capped at six lines with an ellipsis for longer descriptions.
 
 Each hologram is visible only to the player looking at it. Looking away, targeting an empty slot, moving out of range, or disconnecting removes it. Walls block targeting, and locked/unopened-loot containers cannot expose items through hover labels. Labels update as displayed items change.
