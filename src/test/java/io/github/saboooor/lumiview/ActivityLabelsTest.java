@@ -156,6 +156,7 @@ class ActivityLabelsTest {
         var destination = mock(org.bukkit.inventory.Inventory.class);
         ItemStack item = mock(ItemStack.class);
         when(event.getItem()).thenReturn(item);
+        when(event.getSource()).thenReturn(mock(Inventory.class));
         when(event.getDestination()).thenReturn(destination);
         Location first = new Location(world, 1, 64, 1);
         Location second = new Location(world, 2, 64, 1);

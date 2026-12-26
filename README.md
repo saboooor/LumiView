@@ -72,7 +72,7 @@ These settings leave workstation previews, dispenser effects, note blocks and ot
 
 - Shelf preview stacks are sent only to clients. They are never inserted into the shelf inventory, so breaking a shelf, hoppers, and redstone cannot extract preview items.
 - A shelf has three display slots; a pair in front of a double chest shares six. Extra unique items beyond that capacity are not shown. Separate shelves on other containers each show the same first three unique items.
-- Locked containers and containers with pending loot tables do not show previews or open through shelves. Open a loot container normally first. Both halves of a double chest are checked.
+- Locked containers and containers with pending loot tables do not show previews or open through shelves. Open a loot container normally first. Both halves of a double chest are checked. Workstation previews, inventory animations, hopper transfers and dispenser effects also hide items from locked containers and containers with pending loot.
 - Blocked chests cannot be opened through shelves. Shulker boxes require an unobstructed block in their opening direction, a conservative check that can reject partial obstructions too.
 - Opening a shelf dispatches a linked-container interaction and the standard inventory-open event. Bottle/book placement/retrieval dispatches virtual block-place/block-break events at the bottle's air space, alongside normal interaction events. Protection plugins that require an actual block at that position may need additional integration; check compatibility on protected servers.
 - Preview visibility is shared with anyone who can see the shelf, like a public storage label. Region permissions are checked when opening, not when viewing the preview.
