@@ -178,19 +178,22 @@ final class HoverLabels implements Listener {
         } else {
             Location location = label.location();
             boolean moved = location.distanceSquared(target.location()) > .0001;
-            if (moved) {
-                sender.teleport(player, label.entityId(), target.location());
-                location = target.location().clone();
-            }
             ItemStack item = label.item();
             int books = label.books();
             boolean textChanged = !item.isSimilar(target.item()) || item.getAmount() != target.item().getAmount()
                     || books != target.books();
             if (textChanged) {
+                // Check only changed metadata, before sending the new position.
                 if (hidden(target.item())) {
                     remove(player);
                     return;
                 }
+            }
+            if (moved) {
+                sender.teleport(player, label.entityId(), target.location());
+                location = target.location().clone();
+            }
+            if (textChanged) {
                 sender.updateText(player, label.entityId(), text(target, player));
                 item = target.item().clone();
                 books = target.books();

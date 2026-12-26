@@ -105,7 +105,7 @@ class HoverLabelsTest {
         when(hidden.getItemMeta()).thenReturn(meta);
         when(meta.isHideTooltip()).thenReturn(true);
         when(hidden.effectiveName()).thenReturn(Component.text("Secret"));
-        var pile = new HoverLabels.Target(anchor, hidden, 2, 3);
+        var pile = new HoverLabels.Target(anchor.clone().add(1, .5, 0), hidden, 2, 3);
 
         labels.update(player, pile);
         verifyNoInteractions(sender);
@@ -118,6 +118,7 @@ class HoverLabelsTest {
         labels.update(player, apple);
         labels.update(player, pile);
         verify(sender).destroy(player, 40);
+        verify(sender, never()).teleport(any(), anyInt(), any());
         verify(hidden, never()).computeTooltipLines(any(), any());
         verify(hidden, never()).effectiveName();
         verify(sender, never()).updateText(any(), anyInt(), any());
