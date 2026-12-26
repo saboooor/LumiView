@@ -65,6 +65,7 @@ With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` con
 
 - Set `inventory-animations: false` to hide animations between players and open inventories.
 - Set `transfer-labels: false` to hide item previews for automated transfers such as hoppers.
+- Armor stand swaps, equipment placement and retrieval also use `inventory-animations`. Only the player handling the stand sees the animation.
 
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
 
