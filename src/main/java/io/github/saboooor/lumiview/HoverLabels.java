@@ -80,7 +80,8 @@ final class HoverLabels implements Listener {
             int z = Location.locToBlock(start.getZ() + direction.getZ() * step);
             if (step > 0 && x == location.getX() && y == location.getY() && z == location.getZ()) continue;
             location.set(x, y, z);
-            if (!(location.getBlock().getState(false) instanceof Shelf shelf)
+            var block = location.getBlock();
+            if (block.isEmpty() || !(block.getState(false) instanceof Shelf shelf)
                     || !(shelf.getBlockData() instanceof org.bukkit.block.data.type.Shelf data)) continue;
             RayTraceResult hit = shelf.getBlock().getBoundingBox().rayTrace(start, direction, range);
             if (hit == null || hit.getHitBlockFace() != data.getFacing()) continue;

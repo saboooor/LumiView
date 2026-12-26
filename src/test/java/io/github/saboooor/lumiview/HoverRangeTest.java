@@ -14,12 +14,14 @@ import org.junit.jupiter.api.Test;
 
 class HoverRangeTest {
     @Test
-    void checksTheChunkOnceForTheWholeRefreshWhenTheRayStaysInsideIt() {
+    void checksOneChunkAndSkipsAirStatesAlongAnUnobstructedRay() {
         var world = mock(World.class);
         var viewer = mock(Player.class);
         when(viewer.getEyeLocation()).thenReturn(new Location(world, 4.5, 64, 5.5));
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        when(world.getBlockAt(any(Location.class))).thenReturn(mock(Block.class));
+        var air = mock(Block.class);
+        when(air.isEmpty()).thenReturn(true);
+        when(world.getBlockAt(any(Location.class))).thenReturn(air);
         var labels = new HoverLabels(mock(LumiViewPlugin.class), null);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
@@ -27,6 +29,7 @@ class HoverRangeTest {
         }
         verify(world).isChunkLoaded(anyInt(), anyInt());
         verify(world, times(6)).getBlockAt(any(Location.class));
+        verify(air, never()).getState(false);
     }
 
     @Test
