@@ -78,6 +78,10 @@ These settings leave workstation previews, dispenser effects, note blocks and ot
 - Preview visibility is shared with anyone who can see the shelf, like a public storage label. Region permissions are checked when opening, not when viewing the preview.
 - Designed for ordinary Paper servers, not Folia. Shelves placed by external world editors require a chunk reload or plugin restart to be discovered.
 
+## Checking crops
+
+With `world-displays` enabled, **sneak-right-click with both hands empty** to privately check wheat, carrots, potatoes, beetroot, melon or pumpkin stems, nether wart and cocoa. The label shows the current growth stage or **Fully grown**, plus soil moisture if farmland is underneath. You can also inspect farmland directly. Each reading lasts two seconds.
+
 ## Verification
 
 Build: `./gradlew build` (requires Java 25; the wrapper downloads Gradle automatically). Automated tests cover preview selection, container linking and lock/loot checks, potion gestures, support, denied placement, shelf hover orientation, tooltip formatting, occlusion checks, private hologram cleanup, book model bounds, stack limits, and individual book metadata/order.

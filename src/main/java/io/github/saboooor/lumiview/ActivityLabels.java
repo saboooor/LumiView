@@ -22,6 +22,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Levelled;
+import org.bukkit.block.data.type.Farmland;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -34,6 +35,7 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
@@ -52,6 +54,7 @@ final class ActivityLabels implements Listener {
     private final PacketHolograms.Sender sender;
     private final Map<Location, Transient> active = new HashMap<>();
     private final List<Transient> animations = new ArrayList<>();
+    private final Map<UUID, Transient> inspections = new HashMap<>();
     private static final int TRANSFER_COOLDOWN_TICKS = 10;
     private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
     private long tick;
@@ -113,6 +116,51 @@ final class ActivityLabels implements Listener {
             default -> "Note";
         };
         return Component.text("♪ " + tone + " · " + inst, NamedTextColor.LIGHT_PURPLE);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFarmInspect(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
+                || event.hasItem()) return;
+        Player player = event.getPlayer();
+        Block block = event.getClickedBlock();
+        if (block == null || !player.isSneaking() || !PacketHolograms.isVisible(player)
+                || !player.getInventory().getItemInOffHand().isEmpty()
+                || !player.isChunkSent(Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4))) return;
+        Component text = farmText(block);
+        if (text == null) return;
+        UUID id = player.getUniqueId();
+        Transient hint = new Transient(sender.nextEntityId(), tick + 40);
+        hint.viewers.add(id);
+        Transient previous = inspections.put(id, hint);
+        if (previous != null) previous.destroy(sender);
+        sender.spawnText(player, hint.entityId, UUID.randomUUID(), block.getLocation().add(.5, 1.1, .5),
+                text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER);
+    }
+
+    static Component farmText(Block block) {
+        return switch (block.getType()) {
+            case FARMLAND -> moisture(block);
+            case WHEAT, CARROTS, POTATOES, BEETROOTS, MELON_STEM, PUMPKIN_STEM, NETHER_WART, COCOA -> {
+                if (!(block.getBlockData() instanceof org.bukkit.block.data.Ageable crop)) yield null;
+                int age = crop.getAge(), maximum = crop.getMaximumAge();
+                Component growth = age == maximum
+                        ? Component.text("Fully grown", NamedTextColor.GREEN)
+                        : Component.text("Growth " + age + "/" + maximum, NamedTextColor.GOLD);
+                if (block.getType() == Material.COCOA || block.getType() == Material.NETHER_WART
+                        || block.getY() <= block.getWorld().getMinHeight()) yield growth;
+                Component soil = moisture(block.getRelative(BlockFace.DOWN));
+                yield soil == null ? growth : growth.append(Component.text(" · ", NamedTextColor.GRAY)).append(soil);
+            }
+            default -> null;
+        };
+    }
+
+    private static Component moisture(Block block) {
+        if (!(block.getBlockData() instanceof Farmland soil)) return null;
+        int level = soil.getMoisture();
+        return Component.text("Moisture " + level + "/" + soil.getMaximumMoisture(),
+                level == 0 ? NamedTextColor.RED : NamedTextColor.AQUA);
     }
 
     static Component composterText(int level, int maxLevel) {
@@ -265,6 +313,7 @@ final class ActivityLabels implements Listener {
         }
         tickList(active.values().iterator());
         tickList(animations.iterator());
+        tickList(inspections.values().iterator());
     }
 
     private void tickList(Iterator<Transient> iterator) {
@@ -291,6 +340,8 @@ final class ActivityLabels implements Listener {
         active.clear();
         animations.forEach(entry -> entry.destroy(sender));
         animations.clear();
+        inspections.values().forEach(entry -> entry.destroy(sender));
+        inspections.clear();
         transferCooldowns.clear();
     }
 }
