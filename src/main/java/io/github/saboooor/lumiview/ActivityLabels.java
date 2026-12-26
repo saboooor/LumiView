@@ -144,6 +144,19 @@ final class ActivityLabels implements Listener {
         });
     }
 
+    // A virtual menu can name a block as its holder without exposing that block's inventory.
+    private static boolean publicStorage(Inventory inventory) {
+        var holder = inventory.getHolder(false);
+        if (holder instanceof DoubleChest pair) {
+            return pair.getLeftSide(false) instanceof org.bukkit.block.Chest left
+                    && pair.getRightSide(false) instanceof org.bukkit.block.Chest right
+                    && left.isPlaced() && right.isPlaced() && !left.isLocked() && !right.isLocked()
+                    && left.getLootTable() == null && right.getLootTable() == null && inventory.equals(pair.getInventory());
+        }
+        return holder instanceof Container container && container.isPlaced()
+                && LumiViewPlugin.safeToPreview(container) && inventory.equals(container.getInventory());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDispense(BlockDispenseEvent event) {
         Block block = event.getBlock();
@@ -209,7 +222,7 @@ final class ActivityLabels implements Listener {
     private void animateHotbarSwap(InventoryClickEvent event, Inventory top, Player player,
             Location origin, Location center) {
         int slot = event.getSlot();
-        if (plugin == null || slot < 0 || slot >= top.getSize() || !publicStorage(top)) return;
+        if (plugin == null || slot < 0 || slot >= top.getSize() || !center.isChunkLoaded() || !publicStorage(top)) return;
         ItemStack current = event.getCurrentItem();
         ItemStack before = current == null || current.isEmpty() ? null : current.clone();
         // The swap can be rejected by the slot. Observe only what entered public storage,
@@ -218,18 +231,12 @@ final class ActivityLabels implements Listener {
             if (!player.isOnline() || !center.isWorldLoaded() || !center.isChunkLoaded()) return;
             Location hand = player.getLocation().add(0, 1.1, 0);
             if (!center.getWorld().equals(hand.getWorld()) || center.distanceSquared(hand) > RANGE * RANGE
-                    || !publicStorage(top)) return;
+                    || !top.equals(player.getOpenInventory().getTopInventory()) || !publicStorage(top)) return;
             ItemStack after = top.getItem(slot);
             boolean similar = before != null && after != null && before.isSimilar(after);
             if (!similar || before.getAmount() > after.getAmount()) transfer(origin, center, hand, before);
             if (!similar || before.getAmount() < after.getAmount()) transfer(origin, hand, center, after);
         });
-    }
-
-    private static boolean publicStorage(Inventory inventory) {
-        var holder = inventory.getHolder(false);
-        if (holder instanceof DoubleChest pair) holder = pair.getLeftSide(false);
-        return holder instanceof Container container && LumiViewPlugin.safeToPreview(container);
     }
 
     void animateItem(Location key, Location from, Location to, ItemStack item, float scale, int interpolationTicks) {

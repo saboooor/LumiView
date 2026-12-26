@@ -7,6 +7,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
+import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -50,10 +52,12 @@ class HotbarSwapTest {
         when(player.getLocation()).thenAnswer(call -> new Location(world, 5, 64, 5));
         InventoryView view = mock(InventoryView.class);
         when(event.getView()).thenReturn(view);
+        when(player.getOpenInventory()).thenReturn(view);
         when(view.getTopInventory()).thenReturn(top);
         when(top.getLocation()).thenReturn(base);
         when(top.getSize()).thenReturn(27);
         when(top.getHolder(false)).thenReturn(barrel);
+        when(barrel.isPlaced()).thenReturn(true);
         when(barrel.getInventory()).thenReturn(top);
         when(event.getWhoClicked()).thenReturn(player);
         when(event.getClickedInventory()).thenReturn(top);
@@ -118,6 +122,43 @@ class HotbarSwapTest {
             labels.onInventoryClick(event);
             verify(event, never()).getCurrentItem();
             verifyNoInteractions(scheduler);
+        }
+    }
+
+    @Test
+    void skipsASeparateMenuWithTheSameHolderAndAnUnplacedSnapshot() {
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            when(barrel.getInventory()).thenReturn(mock(Inventory.class));
+            labels.onInventoryClick(event);
+            when(barrel.getInventory()).thenReturn(top);
+            when(barrel.isPlaced()).thenReturn(false);
+            labels.onInventoryClick(event);
+            verify(event, never()).getCurrentItem();
+            verifyNoInteractions(scheduler);
+        }
+    }
+
+    @Test
+    void skipsClosedMenusAndAProtectedSecondHalfBeforeReadingTheSlotAgain() {
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            var view = player.getOpenInventory();
+            when(view.getTopInventory()).thenReturn(mock(Inventory.class), top);
+            task.run();
+            var pair = mock(DoubleChest.class);
+            var left = mock(Chest.class);
+            var right = mock(Chest.class);
+            when(top.getHolder(false)).thenReturn(pair);
+            when(pair.getInventory()).thenReturn(top);
+            when(pair.getLeftSide(false)).thenReturn(left);
+            when(pair.getRightSide(false)).thenReturn(right);
+            when(left.isPlaced()).thenReturn(true);
+            when(right.isPlaced()).thenReturn(true);
+            when(left.getInventory()).thenReturn(mock(Inventory.class));
+            when(right.isLocked()).thenReturn(true);
+            task.run();
+            verify(top, never()).getItem(anyInt());
         }
     }
 
