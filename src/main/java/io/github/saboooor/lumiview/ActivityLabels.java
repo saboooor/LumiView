@@ -29,6 +29,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.NotePlayEvent;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -174,20 +175,28 @@ final class ActivityLabels implements Listener {
         Inventory clicked = event.getClickedInventory();
         if (clicked == null) return;
 
-        if (clicked.equals(top)) {
-            ItemStack current = event.getCurrentItem();
-            if (current != null && !current.isEmpty()) {
-                animateItem(loc.toBlockLocation(), blockCenter, playerHand, current, ANIMATION_SCALE, ANIMATION_TICKS);
+        boolean inTop = clicked.equals(top);
+        InventoryAction action = event.getAction();
+        if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+            transfer(loc, inTop ? blockCenter : playerHand, inTop ? playerHand : blockCenter, event.getCurrentItem());
+        } else if (inTop) {
+            switch (action) {
+                case PICKUP_ALL, PICKUP_SOME, PICKUP_HALF, PICKUP_ONE ->
+                        transfer(loc, blockCenter, playerHand, event.getCurrentItem());
+                case PLACE_ALL, PLACE_SOME, PLACE_ONE ->
+                        transfer(loc, playerHand, blockCenter, event.getCursor());
+                case SWAP_WITH_CURSOR -> {
+                    transfer(loc, blockCenter, playerHand, event.getCurrentItem());
+                    transfer(loc, playerHand, blockCenter, event.getCursor());
+                }
+                default -> { } // No definite transfer between this slot and the player.
             }
-            ItemStack cursor = event.getCursor();
-            if (!cursor.isEmpty()) {
-                animateItem(loc.toBlockLocation(), playerHand, blockCenter, cursor, ANIMATION_SCALE, ANIMATION_TICKS);
-            }
-        } else if (event.isShiftClick()) {
-            ItemStack current = event.getCurrentItem();
-            if (current != null && !current.isEmpty()) {
-                animateItem(loc.toBlockLocation(), playerHand, blockCenter, current, ANIMATION_SCALE, ANIMATION_TICKS);
-            }
+        }
+    }
+
+    private void transfer(Location loc, Location from, Location to, ItemStack item) {
+        if (item != null && !item.isEmpty()) {
+            animateItem(loc.toBlockLocation(), from, to, item, ANIMATION_SCALE, ANIMATION_TICKS);
         }
     }
 

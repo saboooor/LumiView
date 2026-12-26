@@ -14,8 +14,14 @@ import org.bukkit.Note;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ActivityLabelsTest {
     @Test
@@ -62,6 +68,45 @@ class ActivityLabelsTest {
             labels.refresh(); // tick 4 >= 4: expired
             verify(sender).destroy(same(viewer), eq(70));
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "NOTHING, true, 0, 0",
+            "DROP_ONE_SLOT, true, 0, 0",
+            "PICKUP_HALF, true, 1, 0",
+            "PLACE_ONE, true, 0, 1",
+            "SWAP_WITH_CURSOR, true, 1, 1",
+            "MOVE_TO_OTHER_INVENTORY, true, 1, 0",
+            "MOVE_TO_OTHER_INVENTORY, false, 0, 1",
+            "PLACE_ALL, false, 0, 0"
+    })
+    void onlyAnimatesTransfersInTheRequestedDirection(InventoryAction action, boolean inTop, int out, int in) {
+        ActivityLabels labels = mock(ActivityLabels.class);
+        doCallRealMethod().when(labels).onInventoryClick(any());
+        InventoryClickEvent event = mock(InventoryClickEvent.class);
+        InventoryView view = mock(InventoryView.class);
+        Inventory top = mock(Inventory.class);
+        Player player = mock(Player.class);
+        World world = mock(World.class);
+        Location base = new Location(world, 3, 64, 5);
+        Location center = base.clone().add(.5, 1, .5);
+        Location hand = new Location(world, 5, 65.1, 5);
+        ItemStack current = mock(ItemStack.class), cursor = mock(ItemStack.class);
+        when(event.getView()).thenReturn(view);
+        when(view.getTopInventory()).thenReturn(top);
+        when(top.getLocation()).thenReturn(base);
+        when(event.getWhoClicked()).thenReturn(player);
+        when(player.getLocation()).thenReturn(new Location(world, 5, 64, 5));
+        when(event.getClickedInventory()).thenReturn(inTop ? top : mock(Inventory.class));
+        when(event.getAction()).thenReturn(action);
+        when(event.getCurrentItem()).thenReturn(current);
+        when(event.getCursor()).thenReturn(cursor);
+
+        labels.onInventoryClick(event);
+        verify(labels, times(out)).animateItem(base, center, hand, current, .26f, 6);
+        verify(labels, times(in)).animateItem(base, hand, center, inTop ? cursor : current, .26f, 6);
+        verify(labels, times(out + in)).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
     }
 
     @Test
