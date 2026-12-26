@@ -4,9 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import org.bukkit.Material;
-import org.bukkit.entity.Player;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockSupport;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -25,11 +28,15 @@ class BookModelTest {
         when(item.getAmount()).thenReturn(1);
         assertTrue(BookModel.isBook(item));
         Player player = mock(Player.class);
+        Block support = mock(Block.class);
+        BlockData data = mock(BlockData.class);
+        when(support.getBlockData()).thenReturn(data);
+        when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
         for (boolean sneaking : new boolean[]{false, true}) {
             when(player.isSneaking()).thenReturn(sneaking);
             for (EquipmentSlot hand : new EquipmentSlot[]{EquipmentSlot.HAND, EquipmentSlot.OFF_HAND}) {
                 assertTrue(PlacedItems.isPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
-                        item, mock(Block.class), BlockFace.UP, hand)));
+                        item, support, BlockFace.UP, hand)));
             }
         }
         assertFalse(PlacedItems.isPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_AIR,
@@ -51,6 +58,26 @@ class BookModelTest {
         when(item.getAmount()).thenReturn(0);
         assertFalse(BookModel.isBook(item));
     }
+
+    @ParameterizedTest
+    @EnumSource(value = BlockFace.class, names = {"NORTH", "EAST", "SOUTH", "WEST", "DOWN", "UP"})
+    void leavesSidesBottomAndUnsupportedTopsAvailableForNormalBookUse(BlockFace face) {
+        ItemStack book = mock(ItemStack.class);
+        when(book.getType()).thenReturn(Material.WRITTEN_BOOK);
+        when(book.getAmount()).thenReturn(1);
+        Block clicked = mock(Block.class);
+        BlockData data = mock(BlockData.class);
+        when(clicked.getBlockData()).thenReturn(data);
+        when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(face != BlockFace.UP);
+        PlayerInteractEvent event = new PlayerInteractEvent(mock(Player.class), Action.RIGHT_CLICK_BLOCK,
+                book, clicked, face, EquipmentSlot.HAND);
+        event.setUseInteractedBlock(Event.Result.ALLOW);
+        assertFalse(PlacedItems.isPlacement(event));
+        mock(PlacedItems.class, CALLS_REAL_METHODS).place(event);
+        assertEquals(Event.Result.ALLOW, event.useInteractedBlock());
+        assertEquals(Event.Result.DEFAULT, event.useItemInHand());
+    }
+
     @org.junit.jupiter.api.Test
     void bindingSitsToPlayersLeftForEveryPlacementDirection() {
         for (BlockFace facing : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
