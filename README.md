@@ -68,6 +68,10 @@ With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` con
 
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
 
+## Campfire cooking
+
+With `world-displays` enabled, lit campfires and soul campfires show how many items are cooking and the time until the next one finishes. The countdown uses each slot’s recipe time at 20 ticks per second. It ignores empty and disabled slots and disappears when the fire goes out.
+
 ## Behavior and limits
 
 - Shelf preview stacks are sent only to clients. They are never inserted into the shelf inventory, so breaking a shelf, hoppers, and redstone cannot extract preview items.
