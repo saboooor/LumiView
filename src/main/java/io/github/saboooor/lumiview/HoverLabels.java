@@ -64,7 +64,8 @@ final class HoverLabels implements Listener {
         RayTraceResult blockHit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false);
         double obstruction = blockHit == null ? range : blockHit.getHitPosition().distance(start);
         Target nearest = null;
-        RayTraceResult entityHit = eye.getWorld().rayTraceEntities(eye, direction, range, 0, placedItems::isHitbox);
+        RayTraceResult entityHit = placedItems == null ? null
+                : eye.getWorld().rayTraceEntities(eye, direction, range, 0, placedItems::isHitbox);
         if (entityHit != null && entityHit.getHitEntity() != null) {
             double distance = entityHit.getHitPosition().distance(start);
             PlacedItems.HoverTarget placed = placedItems.hoverTarget(entityHit.getHitEntity());

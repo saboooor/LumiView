@@ -58,7 +58,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getPluginManager().registerEvents(placedItems, this);
             placedItems.enable();
         }
-        if (config.getBoolean("hover-labels", true) && placedItems != null) {
+        if (config.getBoolean("hover-labels", true)) {
             hoverLabels = new HoverLabels(this, placedItems);
             Bukkit.getPluginManager().registerEvents(hoverLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, hoverLabels::refresh, 2L, 2L);
@@ -167,7 +167,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        if (event.getBlockPlaced().getState() instanceof Shelf) shelves.add(event.getBlockPlaced().getLocation());
+        if (shelvesEnabled && event.getBlockPlaced().getState() instanceof Shelf) shelves.add(event.getBlockPlaced().getLocation());
     }
 
     static Container containerBehind(Shelf shelf) {
@@ -210,6 +210,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     ItemStack[] shelfItems(Shelf shelf) {
         if (!empty(shelf)) return shelf.getInventory().getContents();
+        if (!shelvesEnabled) return new ItemStack[0];
         Container container = containerBehind(shelf);
         if (container == null || !safeToPreview(container)) return new ItemStack[0];
         return PreviewItems.select(container.getInventory().getStorageContents(),
@@ -272,11 +273,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
+        if (!shelvesEnabled || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
                 || !(event.getClickedBlock().getState() instanceof Shelf shelf)) return;
         Container container = containerBehind(shelf);
         if (container == null || !empty(shelf)) return;
-        if (PlacedItems.isPlacement(event)) return;
+        if (placedItems != null && PlacedItems.isPlacement(event)) return;
         boolean denied = event.useInteractedBlock() == Event.Result.DENY;
         event.setUseInteractedBlock(Event.Result.DENY);
         event.setUseItemInHand(Event.Result.DENY);
