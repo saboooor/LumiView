@@ -257,11 +257,17 @@ final class PlacedItems implements Listener {
         }
     }
 
-    private boolean store(Position position, PlacedStack stack) {
+    boolean store(Position position, PlacedStack stack) {
         PlacedStack previous = placements.set(position, stack);
-        if (save()) return true;
-        placements.set(position, previous);
-        return false;
+        try {
+            save();
+            return true;
+        } catch (IOException | RuntimeException exception) {
+            // Building the YAML snapshot can fail before the first file operation.
+            placements.set(position, previous);
+            plugin.getLogger().severe("Cannot save placed items; action cancelled: " + exception.getMessage());
+            return false;
+        }
     }
 
     private void rebuild(Position position, PlacedStack stack) {
@@ -431,7 +437,7 @@ final class PlacedItems implements Listener {
         }
     }
 
-    private boolean save() {
+    private void save() throws IOException {
         YamlConfiguration data = new YamlConfiguration();
         placements.forEach((index, position, stack) -> {
             String key = Integer.toString(index);
@@ -445,19 +451,13 @@ final class PlacedItems implements Listener {
             }
             else data.set(key + ".item", stack.top());
         });
+        Files.createDirectories(file.toPath().getParent());
+        var temporary = file.toPath().resolveSibling("potions.yml.tmp");
+        data.save(temporary.toFile());
         try {
-            Files.createDirectories(file.toPath().getParent());
-            var temporary = file.toPath().resolveSibling("potions.yml.tmp");
-            data.save(temporary.toFile());
-            try {
-                Files.move(temporary, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(temporary, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-            return true;
-        } catch (IOException | RuntimeException exception) {
-            plugin.getLogger().severe("Cannot save placed items; action cancelled: " + exception.getMessage());
-            return false;
+            Files.move(temporary, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException exception) {
+            Files.move(temporary, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 }
