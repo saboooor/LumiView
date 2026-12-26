@@ -101,4 +101,33 @@ class ActivityLabelsTest {
             verify(sender).destroy(same(viewer), eq(71));
         }
     }
+
+    @Test
+    void expiresTransferCooldownsIndependentlyWithoutExtendingThemOnRepeatedMoves() {
+        var sender = mock(PacketHolograms.Sender.class);
+        ActivityLabels labels = new ActivityLabels(null, sender);
+        World world = mock(World.class);
+        var event = mock(org.bukkit.event.inventory.InventoryMoveItemEvent.class);
+        var destination = mock(org.bukkit.inventory.Inventory.class);
+        ItemStack item = mock(ItemStack.class);
+        when(event.getItem()).thenReturn(item);
+        when(event.getDestination()).thenReturn(destination);
+        Location first = new Location(world, 1, 64, 1);
+        Location second = new Location(world, 2, 64, 1);
+        when(destination.getLocation()).thenReturn(first, second, first, first, second, second);
+
+        labels.onMove(event);
+        labels.refresh();
+        labels.onMove(event);
+        for (int i = 0; i < 3; i++) labels.refresh();
+        labels.onMove(event); // tick 8, first still suppressed
+        verify(item, times(2)).clone();
+        labels.refresh();
+        labels.onMove(event); // tick 10, first expires
+        labels.onMove(event); // second still suppressed
+        verify(item, times(3)).clone();
+        labels.refresh();
+        labels.onMove(event); // tick 12, second expires
+        verify(item, times(4)).clone();
+    }
 }

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,17 +49,16 @@ final class ActivityLabels implements Listener {
     private final PacketHolograms.Sender sender;
     private final Map<Location, Transient> active = new HashMap<>();
     private final List<Transient> animations = new ArrayList<>();
-    private final Map<Location, Long> transferCooldowns = new HashMap<>();
+    private static final int TRANSFER_COOLDOWN_TICKS = 10;
+    private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
     private long tick;
 
     private static final class Transient {
-        final Location key;
         final Set<UUID> viewers = new HashSet<>();
         int entityId;
         long expiresAt;
 
-        Transient(Location key, int entityId, long expiresAt) {
-            this.key = key;
+        Transient(int entityId, long expiresAt) {
             this.entityId = entityId;
             this.expiresAt = expiresAt;
         }
@@ -157,9 +157,7 @@ final class ActivityLabels implements Listener {
         Location dest = event.getDestination().getLocation();
         if (dest == null || dest.getWorld() == null) return;
         Location key = dest.toBlockLocation();
-        long last = transferCooldowns.getOrDefault(key, -100L);
-        if (tick - last < 10) return;
-        transferCooldowns.put(key, tick);
+        if (transferCooldowns.putIfAbsent(key, tick + TRANSFER_COOLDOWN_TICKS) != null) return;
         showItem(key, key.clone().add(.5, 1.12, .5), item, ITEM_SCALE, 14);
     }
 
@@ -196,7 +194,7 @@ final class ActivityLabels implements Listener {
         ItemStack snapshot = item.clone();
         int entityId = sender.nextEntityId();
         UUID uuid = UUID.randomUUID();
-        Transient entry = new Transient(key, entityId, tick + interpolationTicks + 2);
+        Transient entry = new Transient(entityId, tick + interpolationTicks + 2);
         long chunkKey = Chunk.getChunkKey(key.getBlockX() >> 4, key.getBlockZ() >> 4);
         Location center = key.clone().add(.5, 1.0, .5);
         for (Player player : key.getWorld().getPlayers()) {
@@ -233,7 +231,7 @@ final class ActivityLabels implements Listener {
         if (!key.getWorld().isChunkLoaded(key.getBlockX() >> 4, key.getBlockZ() >> 4)) return;
         int entityId = sender.nextEntityId();
         UUID uuid = UUID.randomUUID();
-        Transient entry = new Transient(key, entityId, tick + durationTicks);
+        Transient entry = new Transient(entityId, tick + durationTicks);
         long chunkKey = Chunk.getChunkKey(key.getBlockX() >> 4, key.getBlockZ() >> 4);
         for (Player player : key.getWorld().getPlayers()) {
             if (PacketHolograms.isVisible(player) && player.isChunkSent(chunkKey)
@@ -247,6 +245,10 @@ final class ActivityLabels implements Listener {
 
     void refresh() {
         tick += 2;
+        // Fixed durations keep expiry in insertion order. Suppressed transfers never extend it.
+        while (!transferCooldowns.isEmpty() && transferCooldowns.firstEntry().getValue() <= tick) {
+            transferCooldowns.pollFirstEntry();
+        }
         tickList(active.values().iterator());
         tickList(animations.iterator());
     }
