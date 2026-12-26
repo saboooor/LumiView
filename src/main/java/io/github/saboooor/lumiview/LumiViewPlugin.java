@@ -35,7 +35,6 @@ import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -320,10 +319,18 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         PlayerInteractEvent containerEvent = new PlayerInteractEvent(event.getPlayer(), Action.RIGHT_CLICK_BLOCK,
                 event.getItem(), container.getBlock(), event.getBlockFace(), EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(containerEvent);
-        if (containerEvent.useInteractedBlock() == Event.Result.DENY || blocked(container)) return;
-        // Fail closed for locked/unopened loot containers; direct inventory opening skips vanilla checks.
-        if (!safeToPreview(container)) return;
-        Inventory inventory = container.getInventory();
-        event.getPlayer().openInventory(inventory);
+        if (containerEvent.useInteractedBlock() == Event.Result.DENY) return;
+
+        // Listeners may change either block or its lock while authorizing the interaction.
+        Player player = event.getPlayer();
+        Block clicked = event.getClickedBlock();
+        if (!player.isOnline() || !clicked.getWorld().equals(player.getWorld())
+                || !clicked.getWorld().isChunkLoaded(clicked.getX() >> 4, clicked.getZ() >> 4)
+                || !(clicked.getState() instanceof Shelf currentShelf) || !empty(currentShelf)) return;
+        Container current = containerBehind(currentShelf);
+        if (current == null || container.getType() != current.getType()
+                || !container.getBlock().equals(current.getBlock())
+                || !safeToPreview(current) || blocked(current)) return;
+        player.openInventory(current.getInventory());
     }
 }
