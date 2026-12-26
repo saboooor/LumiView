@@ -72,7 +72,7 @@ final class PlacedItems implements Listener {
     private final File file;
     private final NamespacedKey modelKey;
     private final PlacementIndex placements = new PlacementIndex();
-    private final Map<Position, List<Entity>> models = new HashMap<>();
+    private final Map<Position, Model> models = new HashMap<>();
     private record Hit(Position position, int index) {}
 
     private final Map<UUID, Hit> hitboxes = new HashMap<>();
@@ -264,11 +264,6 @@ final class PlacedItems implements Listener {
         return false;
     }
 
-    private void rebuild(Position position, PlacedStack stack) {
-        removeModel(position);
-        if (stack != null) spawn(position, stack);
-    }
-
     private PlacedStack normalize(Position position, PlacedStack stack) {
         if (stack.overflow().isEmpty()) return stack;
         PlacedStack limited = stack.limited();
@@ -294,11 +289,8 @@ final class PlacedItems implements Listener {
                     }
                 }
             } else {
-                List<Entity> entities = models.get(position);
-                if (entities == null || entities.stream().anyMatch(entity -> !entity.isValid())) {
-                    removeModel(position);
-                    spawn(position, current);
-                }
+                Model model = models.get(position);
+                if (model == null || !model.valid()) rebuild(position, current);
             }
         }
     }
@@ -320,7 +312,7 @@ final class PlacedItems implements Listener {
         }
         for (Position position : positions) {
             PlacedStack stack = placements.get(position);
-            if (stack != null) spawn(position, stack);
+            if (stack != null && !models.containsKey(position)) rebuild(position, stack);
         }
     }
 
@@ -330,19 +322,64 @@ final class PlacedItems implements Listener {
         entity.getPersistentDataContainer().set(modelKey, PersistentDataType.BYTE, (byte) 1);
     }
 
-    private void spawn(Position position, PlacedStack stack) {
+    private record BookLayer(Material type, float rotation, int end) {}
+
+    private final class Model {
+        final List<Entity> entities = new ArrayList<>();
+        final List<BookLayer> books = new ArrayList<>();
+
+        boolean valid() {
+            for (Entity entity : entities) {
+                if (!entity.isValid()) return false;
+            }
+            return true;
+        }
+
+        // Lower books do not move when the pile changes. Cluster offsets and hitboxes do.
+        int matchingLayers(PlacedStack next) {
+            if (books.isEmpty() || !valid()) return 0;
+            int keep = 0;
+            while (keep < books.size() && keep < next.items().size()) {
+                BookLayer layer = books.get(keep);
+                if (layer.type() != next.items().get(keep).getType()
+                        || layer.rotation() != BookModel.rotation(keep, next.rotation())) break;
+                keep++;
+            }
+            return keep;
+        }
+
+        void trimToLayers(int keep) {
+            int end = keep == 0 ? 0 : books.get(keep - 1).end();
+            books.subList(keep, books.size()).clear();
+            while (entities.size() > end) {
+                Entity entity = entities.removeLast();
+                hitboxes.remove(entity.getUniqueId());
+                entity.remove();
+            }
+        }
+    }
+
+    void rebuild(Position position, PlacedStack stack) {
         Location base = position.location();
-        if (!loaded(base)) return;
+        if (stack == null || !loaded(base)) {
+            removeModel(position);
+            return;
+        }
         PlacedStack effective = normalize(position, stack);
-        if (effective == null || models.containsKey(position)) return;
+        if (effective == null) return;
         base.add(.5, 0, .5);
-        List<Entity> entities = new ArrayList<>();
+        Model model = models.remove(position);
+        if (model == null) model = new Model();
+        List<Entity> entities = model.entities;
         try {
+            boolean books = effective.books();
+            boolean foods = effective.foods();
+            if (!entities.isEmpty()) model.trimToLayers(books && !foods ? model.matchingLayers(effective) : 0);
             for (int layer = 0; layer < effective.items().size(); layer++) {
                 ItemStack item = effective.items().get(layer);
-                PotionModel.Offset offset = effective.books() ? new PotionModel.Offset(0, 0)
+                PotionModel.Offset offset = books ? new PotionModel.Offset(0, 0)
                         : PotionModel.offset(effective.items().size(), layer);
-                if (effective.foods()) {
+                if (foods) {
                     int foodLayer = layer;
                     ItemDisplay display = base.getWorld().spawn(base, ItemDisplay.class, entity -> {
                         tag(entity);
@@ -353,11 +390,11 @@ final class PlacedItems implements Listener {
                         entity.setShadowRadius(0);
                     });
                     entities.add(display);
-                } else {
-                    List<PotionModel.Part> parts = effective.books() ? BookModel.parts(item.getType())
+                } else if (layer >= model.books.size()) {
+                    List<PotionModel.Part> parts = books ? BookModel.parts(item.getType())
                             : PotionModel.parts(item.getType(), PotionModel.liquid(item));
-                    float height = effective.books() ? layer * BookModel.THICKNESS : 0;
-                    float rotation = effective.books() ? BookModel.rotation(layer, effective.rotation()) : 0;
+                    float height = books ? layer * BookModel.THICKNESS : 0;
+                    float rotation = books ? BookModel.rotation(layer, effective.rotation()) : 0;
                     for (PotionModel.Part part : parts) {
                         BlockDisplay display = base.getWorld().spawn(base, BlockDisplay.class, entity -> {
                             tag(entity);
@@ -369,8 +406,9 @@ final class PlacedItems implements Listener {
                         });
                         entities.add(display);
                     }
+                    if (books) model.books.add(new BookLayer(item.getType(), rotation, entities.size()));
                 }
-                if (!effective.books() || layer == effective.items().size() - 1) {
+                if (!books || layer == effective.items().size() - 1) {
                     Interaction hitbox = base.getWorld().spawn(base.clone().add(offset.x(), 0, offset.z()), Interaction.class, entity -> {
                         tag(entity);
                         entity.setInteractionWidth(effective.width());
@@ -381,24 +419,17 @@ final class PlacedItems implements Listener {
                     hitboxes.put(hitbox.getUniqueId(), new Hit(position, layer));
                 }
             }
-            models.put(position, List.copyOf(entities));
+            models.put(position, model);
         } catch (RuntimeException exception) {
             // A saved item can be rebuilt on the next refresh; leave no partial model behind.
-            entities.forEach(entity -> {
-                hitboxes.remove(entity.getUniqueId());
-                entity.remove();
-            });
+            model.trimToLayers(0);
             plugin.getLogger().warning("Cannot build placed item model: " + exception.getMessage());
         }
     }
 
     private void removeModel(Position position) {
-        List<Entity> entities = models.remove(position);
-        if (entities == null) return;
-        for (Entity entity : entities) {
-            hitboxes.remove(entity.getUniqueId());
-            entity.remove();
-        }
+        Model model = models.remove(position);
+        if (model != null) model.trimToLayers(0);
     }
 
     private void load() {
