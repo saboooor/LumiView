@@ -20,6 +20,19 @@ import org.bukkit.inventory.view.AnvilView;
 import org.junit.jupiter.api.Test;
 
 class WorkstationLabelsTest {
+    @Test
+    void unchangedSlotsRequireMatchingAmountsAndMetadata() {
+        ItemStack previous = item(), current = item();
+        var display = new WorkstationLabels.SlotDisplay(20, UUID.randomUUID(), previous);
+        when(previous.isSimilar(current)).thenReturn(true);
+        when(previous.getAmount()).thenReturn(64);
+        when(current.getAmount()).thenReturn(1, 64);
+        assertFalse(display.matches(current));
+        assertTrue(display.matches(current));
+        when(previous.isSimilar(current)).thenReturn(false);
+        assertFalse(display.matches(current));
+    }
+
     private ItemStack item() {
         ItemStack stack = mock(ItemStack.class);
         when(stack.isEmpty()).thenReturn(false);

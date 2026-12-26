@@ -70,7 +70,11 @@ final class WorkstationLabels {
         return List.copyOf(list);
     }
 
-    private record SlotDisplay(int entityId, UUID uuid, ItemStack item) {}
+    record SlotDisplay(int entityId, UUID uuid, ItemStack item) {
+        boolean matches(ItemStack desired) {
+            return item.getAmount() == desired.getAmount() && item.isSimilar(desired);
+        }
+    }
 
     private static final class Station {
         final Location blockLocation;
@@ -176,22 +180,7 @@ final class WorkstationLabels {
         List<SlotSpec> specs = layoutFor(open.typeName());
         Component desiredText = open.statusText();
 
-        // Read each visible slot once, in layout order (crafting results come last).
-        ItemStack[] items = new ItemStack[specs.size()];
-        boolean anyItem = false;
         int size = inv.getSize();
-        for (int i = 0; i < specs.size(); i++) {
-            int slot = specs.get(i).slot();
-            ItemStack item = slot < size ? inv.getItem(slot) : null;
-            if (item != null && !item.isEmpty()) {
-                items[i] = item;
-                anyItem = true;
-            }
-        }
-        if (!anyItem && desiredText == null) {
-            if (!station.viewers.isEmpty()) station.destroyAll(sender);
-            return;
-        }
 
         Location base = station.blockLocation;
         if (base.getWorld() == null || !base.getWorld().isChunkLoaded(base.getBlockX() >> 4, base.getBlockZ() >> 4)) {
@@ -216,6 +205,21 @@ final class WorkstationLabels {
             return;
         }
 
+        // Read each visible slot once, in layout order (crafting results come last).
+        ItemStack[] items = new ItemStack[specs.size()];
+        boolean anyItem = false;
+        for (int i = 0; i < specs.size(); i++) {
+            int slot = specs.get(i).slot();
+            ItemStack item = slot < size ? inv.getItem(slot) : null;
+            if (item != null && !item.isEmpty()) {
+                items[i] = item;
+                anyItem = true;
+            }
+        }
+        if (!anyItem && desiredText == null) {
+            if (!station.viewers.isEmpty()) station.destroyAll(sender);
+            return;
+        }
         for (int i = 0; i < specs.size(); i++) {
             syncItem(viewers, station, specs.get(i), items[i], base);
         }
@@ -236,7 +240,7 @@ final class WorkstationLabels {
         }
         SlotDisplay slot = station.displays.get(spec.slot());
         boolean created = slot == null;
-        boolean changed = created || !slot.item().isSimilar(desired);
+        boolean changed = created || !slot.matches(desired);
         // Departed viewers have already been removed, so equal sizes mean no arrivals.
         if (!changed && viewers.size() == station.viewers.size()) return;
         if (changed) {
