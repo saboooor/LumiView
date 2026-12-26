@@ -6,6 +6,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,7 +87,10 @@ final class PlacedItems implements Listener {
     void enable() {
         load();
         Bukkit.getWorlds().forEach(world -> {
-            for (Chunk chunk : world.getLoadedChunks()) reconcile(chunk);
+            for (Chunk chunk : world.getLoadedChunks()) {
+                // Reading entities before they are ready can force a synchronous entity load.
+                if (chunk.isEntitiesLoaded()) reconcile(chunk, Arrays.asList(chunk.getEntities()));
+            }
         });
         Bukkit.getScheduler().runTaskTimer(plugin, this::validate, 10, 10);
     }
@@ -304,18 +308,20 @@ final class PlacedItems implements Listener {
     }
 
     @EventHandler
-    public void loadEntities(EntitiesLoadEvent event) { reconcile(event.getChunk()); }
+    public void loadEntities(EntitiesLoadEvent event) {
+        reconcile(event.getChunk(), event.getEntities());
+    }
 
     @EventHandler
     public void unloadEntities(EntitiesUnloadEvent event) {
         placements.in(event.getChunk()).forEach(this::removeModel);
     }
 
-    private void reconcile(Chunk chunk) {
+    private void reconcile(Chunk chunk, List<Entity> loadedEntities) {
         List<Position> positions = placements.in(chunk);
         positions.forEach(this::removeModel);
         // Clean up only our models, including remnants from a previous reload.
-        for (Entity entity : chunk.getEntities()) {
+        for (Entity entity : loadedEntities) {
             if (entity.getPersistentDataContainer().has(modelKey, PersistentDataType.BYTE)) entity.remove();
         }
         for (Position position : positions) {

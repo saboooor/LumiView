@@ -42,7 +42,10 @@ final class PlacementIndex {
         List<Position> positions = new ArrayList<>();
         chunks.forEach((key, entries) -> {
             var world = Bukkit.getWorld(key.world());
-            if (world != null && world.isChunkLoaded(key.x(), key.z())) positions.addAll(entries.keySet());
+            if (world != null && world.isChunkLoaded(key.x(), key.z())
+                    && world.getChunkAt(key.x(), key.z()).isEntitiesLoaded()) {
+                positions.addAll(entries.keySet());
+            }
         });
         return positions;
     }
