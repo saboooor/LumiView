@@ -88,6 +88,8 @@ class WorkstationLabelsTest {
                     same(plank), eq(.18f), eq(Display.Billboard.FIXED));
             verify(sender).spawnItem(same(viewer), eq(21), any(UUID.class), eq(expectedResultLoc),
                     same(sticks), eq(.26f), eq(Display.Billboard.CENTER));
+            for (int slot = 0; slot < 10; slot++) verify(inv).getItem(slot);
+            verify(sender, times(2)).nextEntityId();
 
             // Closing the crafting table destroys the active station displays.
             labels.refresh(Map.of());
