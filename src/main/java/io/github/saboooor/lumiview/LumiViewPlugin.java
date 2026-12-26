@@ -42,6 +42,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
+    private static final List<String> VISIBILITY_ACTIONS = List.of("toggle", "show", "hide", "status");
     private static final NamespacedKey HIDDEN = NamespacedKey.fromString("lumiview:hidden_holograms");
     private final Set<Location> shelves = new HashSet<>();
     private PlacedItems placedItems;
@@ -147,17 +148,26 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!command.getName().equalsIgnoreCase("lumiview")) return false;
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(Component.text("Only players can toggle personal holograms.", NamedTextColor.RED));
+            sender.sendMessage(Component.text("Only players can manage personal holograms.", NamedTextColor.RED));
             return true;
         }
-        if (args.length == 0 || !args[0].equalsIgnoreCase("toggle")) {
-            sender.sendMessage(Component.text("Usage: /" + label + " toggle", NamedTextColor.GRAY));
+        String action = args.length == 1 ? args[0] : "";
+        boolean wasHidden = !PacketHolograms.isVisible(player);
+        boolean hidden;
+        if (action.equalsIgnoreCase("toggle")) hidden = !wasHidden;
+        else if (action.equalsIgnoreCase("show")) hidden = false;
+        else if (action.equalsIgnoreCase("hide")) hidden = true;
+        else if (action.equalsIgnoreCase("status")) hidden = wasHidden;
+        else {
+            sender.sendMessage(Component.text("Use /" + label + " <" + String.join("|", VISIBILITY_ACTIONS) + ">",
+                    NamedTextColor.GRAY));
             return true;
         }
-        boolean hidden = PacketHolograms.isVisible(player);
-        if (hidden) player.getPersistentDataContainer().set(HIDDEN, PersistentDataType.BYTE, (byte) 1);
-        else player.getPersistentDataContainer().remove(HIDDEN);
-        PacketHolograms.setHidden(player, hidden);
+        if (hidden != wasHidden) {
+            if (hidden) player.getPersistentDataContainer().set(HIDDEN, PersistentDataType.BYTE, (byte) 1);
+            else player.getPersistentDataContainer().remove(HIDDEN);
+            PacketHolograms.setHidden(player, hidden);
+        }
         player.sendMessage(Component.text(hidden ? "LumiView holograms hidden." : "LumiView holograms shown.",
                 hidden ? NamedTextColor.GRAY : NamedTextColor.GREEN));
         return true;
@@ -165,7 +175,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        return command.getName().equalsIgnoreCase("lumiview") && args.length == 1 ? List.of("toggle") : List.of();
+        if (!command.getName().equalsIgnoreCase("lumiview") || args.length != 1) return List.of();
+        String prefix = args[0];
+        return VISIBILITY_ACTIONS.stream()
+                .filter(action -> action.regionMatches(true, 0, prefix, 0, prefix.length())).toList();
     }
 
     private boolean tracksBlockEntities() {
