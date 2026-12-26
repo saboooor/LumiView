@@ -166,8 +166,8 @@ final class TileDisplayLabels implements Listener {
 
     private static Snapshot jukeboxSnapshot(Jukebox jukebox, Location base) {
         if (!jukebox.isPlaying()) return null;
-        ItemStack record = jukebox.getRecord();
-        if (record.isEmpty()) return null;
+        ItemStack record = PacketHolograms.tooltipItem(jukebox.getRecord());
+        if (record == null || record.isEmpty()) return null;
         return new Snapshot(record.effectiveName(), base.clone().add(.5, 1.46, .5),
                 Display.Billboard.CENTER, record, base.clone().add(.5, 1.22, .5));
     }
@@ -187,7 +187,7 @@ final class TileDisplayLabels implements Listener {
     }
 
     private static Snapshot lecternSnapshot(Lectern lectern, Location base) {
-        ItemStack book = lectern.getInventory().getItem(0);
+        ItemStack book = PacketHolograms.tooltipItem(lectern.getInventory().getItem(0));
         if (book == null || book.isEmpty()) return null;
         Component text = book.effectiveName()
                 .append(Component.text(" · p." + (lectern.getPage() + 1), NamedTextColor.GRAY));

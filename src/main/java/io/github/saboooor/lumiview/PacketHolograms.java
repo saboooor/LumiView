@@ -51,6 +51,11 @@ final class PacketHolograms {
         return player != null && !HIDDEN_VIEWERS.contains(player.getUniqueId());
     }
 
+    // Public item labels must not reconstruct a name that the item's tooltip conceals.
+    static ItemStack tooltipItem(ItemStack item) {
+        return item != null && item.hasItemMeta() && item.getItemMeta().isHideTooltip() ? null : item;
+    }
+
     static void setHidden(Player player, boolean hidden) {
         if (hidden) HIDDEN_VIEWERS.add(player.getUniqueId());
         else HIDDEN_VIEWERS.remove(player.getUniqueId());
