@@ -17,6 +17,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.block.Container;
 import org.bukkit.block.Dispenser;
 import org.bukkit.block.Dropper;
 import org.bukkit.block.Hopper;
@@ -156,14 +157,15 @@ final class WorkstationLabels {
     static boolean canPreviewStorage(Inventory top, String type) {
         // Plugins can use hopper and dispenser menus for unrelated private interfaces.
         return switch (type) {
-            case "HOPPER" -> top.getHolder(false) instanceof Hopper hopper
-                    && LumiViewPlugin.safeToPreview(hopper);
-            case "DROPPER" -> top.getHolder(false) instanceof Dropper dropper
-                    && LumiViewPlugin.safeToPreview(dropper);
-            case "DISPENSER" -> top.getHolder(false) instanceof Dispenser dispenser
-                    && LumiViewPlugin.safeToPreview(dispenser);
+            case "HOPPER" -> top.getHolder(false) instanceof Hopper hopper && publicInventory(top, hopper);
+            case "DROPPER" -> top.getHolder(false) instanceof Dropper dropper && publicInventory(top, dropper);
+            case "DISPENSER" -> top.getHolder(false) instanceof Dispenser dispenser && publicInventory(top, dispenser);
             default -> true;
         };
+    }
+
+    private static boolean publicInventory(Inventory top, Container block) {
+        return block.isPlaced() && LumiViewPlugin.safeToPreview(block) && top.equals(block.getInventory());
     }
 
     static Component statusText(InventoryView view) {

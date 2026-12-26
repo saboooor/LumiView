@@ -55,6 +55,8 @@ class StorageMenuPreviewTest {
         when(container.getInventory()).thenReturn(top);
         assertFalse(WorkstationLabels.canPreviewStorage(top, type));
         when(top.getHolder(false)).thenReturn(container);
+        assertFalse(WorkstationLabels.canPreviewStorage(top, type));
+        when(container.isPlaced()).thenReturn(true);
         assertFalse(WorkstationLabels.canPreviewStorage(top, type.equals("HOPPER") ? "DROPPER" : "HOPPER"));
         when(container.isLocked()).thenReturn(true, false);
         assertFalse(WorkstationLabels.canPreviewStorage(top, type));
@@ -62,6 +64,8 @@ class StorageMenuPreviewTest {
         when(((Lootable) container).getLootTable()).thenReturn(table).thenReturn(null);
         assertFalse(WorkstationLabels.canPreviewStorage(top, type));
         assertTrue(WorkstationLabels.canPreviewStorage(top, type));
+        when(container.getInventory()).thenReturn(mock(Inventory.class));
+        assertFalse(WorkstationLabels.canPreviewStorage(top, type));
         verify(top, never()).getItem(anyInt());
     }
 
