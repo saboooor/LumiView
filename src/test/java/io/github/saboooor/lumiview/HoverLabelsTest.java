@@ -9,10 +9,12 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +37,32 @@ class HoverLabelsTest {
         assertEquals(-1, HoverLabels.shelfSlot(BlockFace.NORTH, new Vector(.5, .05, 0)));
         assertEquals(-1, HoverLabels.shelfSlot(BlockFace.NORTH, new Vector(.5, .95, 0)));
         assertEquals(-1, HoverLabels.shelfSlot(BlockFace.UP, new Vector(.5, .5, 0)));
+    }
+
+    @Test
+    void visitsEachBlockOnceAndStopsAtObstructionAcrossNegativeCoordinates() {
+        var labels = new HoverLabels(mock(LumiViewPlugin.class), mock(PlacedItems.class));
+        Player viewer = mock(Player.class);
+        World world = mock(World.class);
+        Location eye = new Location(world, -.5, 64.5, -2.55);
+        when(viewer.getEyeLocation()).thenReturn(eye);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        Block block = mock(Block.class);
+        var visited = new java.util.ArrayList<Location>();
+        when(world.getBlockAt(any(Location.class))).thenAnswer(call -> {
+            visited.add(call.<Location>getArgument(0).clone());
+            return block;
+        });
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(-.5, 64.5, 0), block, BlockFace.NORTH));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            labels.refresh();
+        }
+        assertEquals(List.of(new Location(world, -1, 64, -3), new Location(world, -1, 64, -2),
+                new Location(world, -1, 64, -1), new Location(world, -1, 64, 0)), visited);
+        verify(block, times(4)).getState(false);
+        verify(block, never()).getState();
     }
 
     @Test

@@ -2,10 +2,8 @@ package io.github.saboooor.lumiview;
 
 import io.papermc.paper.inventory.tooltip.TooltipContext;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -73,14 +71,17 @@ final class HoverLabels implements Listener {
             }
         }
 
-        // Walk only the short sight ray; never scan every shelf or load an unseen chunk.
-        Set<Location> visited = new HashSet<>();
-        for (double step = 0; step <= range; step += .125) {
-            Location sample = eye.clone().add(direction.clone().multiply(step));
-            Location location = new Location(eye.getWorld(), sample.getBlockX(), sample.getBlockY(), sample.getBlockZ());
-            if (!visited.add(location)) continue;
-            if (!eye.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) break;
-            if (!(location.getBlock().getState() instanceof Shelf shelf)
+        // A straight ray cannot re-enter a block. Reuse one block location across samples.
+        // Include the first sample past a hit so the ray can enter the hit shelf.
+        Location location = new Location(eye.getWorld(), 0, 0, 0);
+        for (double step = 0; step <= range && visible(step - .125, obstruction); step += .125) {
+            int x = Location.locToBlock(start.getX() + direction.getX() * step);
+            int y = Location.locToBlock(start.getY() + direction.getY() * step);
+            int z = Location.locToBlock(start.getZ() + direction.getZ() * step);
+            if (step > 0 && x == location.getX() && y == location.getY() && z == location.getZ()) continue;
+            location.set(x, y, z);
+            if (!eye.getWorld().isChunkLoaded(x >> 4, z >> 4)) break;
+            if (!(location.getBlock().getState(false) instanceof Shelf shelf)
                     || !(shelf.getBlockData() instanceof org.bukkit.block.data.type.Shelf data)) continue;
             RayTraceResult hit = shelf.getBlock().getBoundingBox().rayTrace(start, direction, range);
             if (hit == null || hit.getHitBlockFace() != data.getFacing()) continue;
