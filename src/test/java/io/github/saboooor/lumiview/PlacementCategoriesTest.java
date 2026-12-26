@@ -49,7 +49,9 @@ class PlacementCategoriesTest {
             when(stack.getType()).thenReturn(type);
             when(stack.getAmount()).thenReturn(1);
             when(stack.clone()).thenReturn(stack);
-            assertEquals(type != disabled, items.addingGesture(player, stack));
+            // Both hands must reserve the gesture on an existing model even when adding is disabled.
+            assertTrue(PlacedItems.addingGesture(player, stack));
+            assertEquals(type != disabled, new PlacedItems.Categories(config).allows(stack));
             for (EquipmentSlot hand : List.of(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND)) {
                 var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, stack, support, BlockFace.UP, hand);
                 assertEquals(type != disabled, items.handlesPlacement(click));

@@ -201,7 +201,8 @@ final class PlacedItems implements Listener {
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
         if (addingGesture(player, held)) {
-            addItem(player, position, event.getHand(), held);
+            // Disabling additions must not turn the same gesture into a pickup.
+            if (categories.allows(held)) addItem(player, position, event.getHand(), held);
         } else if (event.getHand() == EquipmentSlot.HAND) {
             // Allow the offhand placement gesture to run without first retrieving the pile.
             if (addingGesture(player, player.getInventory().getItemInOffHand())) return;
@@ -209,9 +210,8 @@ final class PlacedItems implements Listener {
         }
     }
 
-    boolean addingGesture(Player player, ItemStack item) {
-        return (BookModel.isBook(item) || player.isSneaking() && (isBottle(item) || FoodModel.isFood(item)))
-                && categories.allows(item);
+    static boolean addingGesture(Player player, ItemStack item) {
+        return BookModel.isBook(item) || player.isSneaking() && (isBottle(item) || FoodModel.isFood(item));
     }
 
     private void addItem(Player player, Position position, EquipmentSlot hand, ItemStack held) {
