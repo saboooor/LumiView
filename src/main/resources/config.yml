@@ -5,6 +5,7 @@ hover-labels: true
 dropped-items: true
 furnaces: true
 brewing-stands: true
+# Includes open hopper, dropper and dispenser blocks. Locked and unopened loot inventories stay hidden.
 workstations: true
 world-displays: true
 

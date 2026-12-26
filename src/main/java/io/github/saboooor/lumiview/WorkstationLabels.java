@@ -10,12 +10,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.block.Dispenser;
+import org.bukkit.block.Dropper;
+import org.bukkit.block.Hopper;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;
@@ -41,7 +45,9 @@ final class WorkstationLabels {
     record OpenStation(Inventory inventory, String typeName, Component statusText) {}
 
     private static final List<SlotSpec> WORKBENCH_SLOTS = buildGrid(1, true);
-    private static final List<SlotSpec> CRAFTER_SLOTS = buildGrid(0, false);
+    private static final List<SlotSpec> STORAGE_GRID = buildGrid(0, false);
+    private static final List<SlotSpec> HOPPER_SLOTS = IntStream.range(0, 5)
+            .mapToObj(i -> new SlotSpec(i, (i - 2) * .19, 1.1, 0, .17f, false)).toList();
     private static final List<SlotSpec> ANVIL_SLOTS = List.of(
             new SlotSpec(0, -.25, 1.12), new SlotSpec(1, 0.0, 1.12), new SlotSpec(2, .25, 1.12));
     private static final List<SlotSpec> ENCHANTING_SLOTS = List.of(
@@ -132,7 +138,8 @@ final class WorkstationLabels {
     static List<SlotSpec> layoutFor(String typeName) {
         return switch (typeName) {
             case "WORKBENCH" -> WORKBENCH_SLOTS;
-            case "CRAFTER" -> CRAFTER_SLOTS;
+            case "CRAFTER", "DISPENSER", "DROPPER" -> STORAGE_GRID;
+            case "HOPPER" -> HOPPER_SLOTS;
             case "ANVIL" -> ANVIL_SLOTS;
             case "ENCHANTING" -> ENCHANTING_SLOTS;
             case "LOOM" -> LOOM_SLOTS;
@@ -143,6 +150,19 @@ final class WorkstationLabels {
             case "CHEST", "ENDER_CHEST", "BARREL", "SHULKER_BOX" -> CONTAINER_SLOTS;
             case "BEACON" -> BEACON_SLOTS;
             default -> List.of();
+        };
+    }
+
+    static boolean canPreviewStorage(Inventory top, String type) {
+        // Plugins can use hopper and dispenser menus for unrelated private interfaces.
+        return switch (type) {
+            case "HOPPER" -> top.getHolder(false) instanceof Hopper hopper
+                    && LumiViewPlugin.safeToPreview(hopper);
+            case "DROPPER" -> top.getHolder(false) instanceof Dropper dropper
+                    && LumiViewPlugin.safeToPreview(dropper);
+            case "DISPENSER" -> top.getHolder(false) instanceof Dispenser dispenser
+                    && LumiViewPlugin.safeToPreview(dispenser);
+            default -> true;
         };
     }
 
@@ -163,6 +183,7 @@ final class WorkstationLabels {
             Inventory top = view.getTopInventory();
             String typeName = top.getType().name();
             if (layoutFor(typeName).isEmpty()) continue;
+            if (!canPreviewStorage(top, typeName)) continue;
             Location loc = top.getLocation();
             if (loc == null || loc.getWorld() == null) continue;
             active.putIfAbsent(loc.toBlockLocation(), new OpenStation(top, typeName, statusText(view)));
