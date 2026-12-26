@@ -189,17 +189,24 @@ class CollectGroupTest {
         verify(inventory, never()).addItem(bottom);
     }
 
-    @Test
-    void abortsWhenAProtectionListenerTeleportsThePlayer() {
+    @ParameterizedTest
+    @CsvSource({"true,false", "false,false", "false,true"})
+    void keepsTheGroupIfAProtectionListenerMovesOrKillsThePlayer(boolean crossWorld, boolean dies) throws IOException {
         place(Material.BOOK);
         place(Material.WRITTEN_BOOK);
+        Path file = folder.resolve("potions.yml");
+        String original = Files.readString(file);
         World other = mock(World.class);
         doAnswer(call -> {
-            when(player.getWorld()).thenReturn(other);
+            if (dies) when(player.isDead()).thenReturn(true);
+            else if (crossWorld) when(player.getWorld()).thenReturn(other);
+            else when(player.getZ()).thenReturn(300.0);
             return null;
         }).when(manager).callEvent(any(BlockBreakEvent.class));
         punch(targets.getFirst());
+        assertEquals(original, Files.readString(file));
         assertEquals(2, items.hoverTarget(targets.getFirst()).books());
         verify(inventory, never()).addItem(any(ItemStack[].class));
+        verify(world, never()).dropItemNaturally(any(), any());
     }
 }

@@ -258,11 +258,13 @@ final class PlacedItems implements Listener {
         if (stack == null || !loaded(location) || player.getGameMode() == GameMode.SPECTATOR
                 || player.getGameMode() == GameMode.ADVENTURE) return;
         // Match block-region checks as well as the original entity interaction checks.
+        double x = player.getX(), y = player.getY(), z = player.getZ();
         BlockBreakEvent breaking = new BlockBreakEvent(location.getBlock(), player);
         Bukkit.getPluginManager().callEvent(breaking);
         if (breaking.isCancelled() || placements.get(position) != stack) return;
         ItemStack retrieved = stack.items().get(index);
-        if (group && (!player.isOnline() || !collectingGroup(player) || !loaded(location)
+        if (group && (!player.isOnline() || player.isDead() || player.getX() != x || player.getY() != y || player.getZ() != z
+                || !collectingGroup(player) || !loaded(location)
                 || player.getWorld() != location.getWorld() || !location.getBlock().isEmpty())) return;
         PlacedStack remaining = group ? null : stack.without(index);
         if (!store(position, remaining)) return;
