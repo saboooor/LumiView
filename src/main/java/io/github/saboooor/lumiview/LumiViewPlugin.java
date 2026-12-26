@@ -316,15 +316,17 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (denied || event.getHand() != EquipmentSlot.HAND) return;
 
         // Give protection plugins the linked container interaction to authorize before opening.
-        PlayerInteractEvent containerEvent = new PlayerInteractEvent(event.getPlayer(), Action.RIGHT_CLICK_BLOCK,
+        Player player = event.getPlayer();
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        PlayerInteractEvent containerEvent = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
                 event.getItem(), container.getBlock(), event.getBlockFace(), EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(containerEvent);
         if (containerEvent.useInteractedBlock() == Event.Result.DENY) return;
 
-        // Listeners may change either block or its lock while authorizing the interaction.
-        Player player = event.getPlayer();
+        // A listener can move the player within this world or change either block.
         Block clicked = event.getClickedBlock();
-        if (!player.isOnline() || !clicked.getWorld().equals(player.getWorld())
+        if (!player.isOnline() || player.isDead() || !clicked.getWorld().equals(player.getWorld())
+                || player.getX() != x || player.getY() != y || player.getZ() != z
                 || !clicked.getWorld().isChunkLoaded(clicked.getX() >> 4, clicked.getZ() >> 4)
                 || !(clicked.getState() instanceof Shelf currentShelf) || !empty(currentShelf)) return;
         Container current = containerBehind(currentShelf);

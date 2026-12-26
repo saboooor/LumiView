@@ -25,7 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class ShelfInteractionTest {
-    enum Change { NONE, DENY, LOCK, LOOT, REPLACE, FILL_SHELF, UNLOAD, DISCONNECT }
+    enum Change { NONE, DENY, LOCK, LOOT, REPLACE, FILL_SHELF, UNLOAD, DISCONNECT, TELEPORT, DEATH }
 
     @ParameterizedTest
     @EnumSource(Change.class)
@@ -78,6 +78,8 @@ class ShelfInteractionTest {
                 case FILL_SHELF -> when(contents.isEmpty()).thenReturn(false);
                 case UNLOAD -> when(world.isChunkLoaded(0, 0)).thenReturn(false);
                 case DISCONNECT -> when(player.isOnline()).thenReturn(false);
+                case TELEPORT -> when(player.getX()).thenReturn(500.0);
+                case DEATH -> when(player.isDead()).thenReturn(true);
                 case NONE -> { }
             }
             return null;
