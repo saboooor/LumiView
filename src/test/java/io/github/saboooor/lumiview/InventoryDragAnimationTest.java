@@ -77,8 +77,9 @@ class InventoryDragAnimationTest {
     @Test
     void ignoresUnloadedRemoteAndCrossWorldDestinations() {
         when(world.isChunkLoaded(1, -1)).thenReturn(false, true);
-        when(player.getLocation()).thenReturn(new Location(world, 35, 66, 1),
-                new Location(mock(World.class), 16, 66, 1));
+        World other = mock(World.class);
+        when(player.getLocation()).thenReturn(new Location(world, 35, 66, 1))
+                .thenAnswer(call -> new Location(other, 16, 66, 1));
         for (int i = 0; i < 3; i++) labels.onInventoryDrag(drag);
         verify(top, never()).getHolder(false);
         verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
