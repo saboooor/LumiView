@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -66,7 +67,7 @@ class DroppedItemLabelsTest {
         when(viewer.getLocation()).thenReturn(location);
         when(viewer.canSee(item)).thenReturn(true);
         when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
-        when(world.getPlayers()).thenReturn(List.of(viewer));
+        when(item.getTrackedBy()).thenReturn(Set.of(viewer));
         var tracked = new DroppedItemLabels.Tracked(item);
 
         labels.update(tracked, location);
@@ -87,6 +88,59 @@ class DroppedItemLabelsTest {
                     anyInt(), anyFloat(), anyFloat(), any());
         }
         verify(sender, never()).updateText(any(), anyInt(), any());
+    }
+
+    @Test
+    void waitsForTheItemToBeTrackedAndCleansUpBeforeRemounting() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(31, 32);
+        var labels = new DroppedItemLabels(sender);
+        World world = mock(World.class);
+        Location location = new Location(world, 3, 64, 5);
+        Item item = mock(Item.class);
+        when(item.getEntityId()).thenReturn(77);
+        when(item.willAge()).thenReturn(true);
+        ItemStack stack = mock(ItemStack.class);
+        when(stack.effectiveName()).thenReturn(Component.text("Apple"));
+        when(stack.clone()).thenReturn(stack);
+        when(stack.isSimilar(stack)).thenReturn(true);
+        when(item.getItemStack()).thenReturn(stack);
+        Player first = mock(Player.class), second = mock(Player.class);
+        for (Player viewer : List.of(first, second)) {
+            when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+            when(viewer.getLocation()).thenReturn(location);
+            when(viewer.canSee(item)).thenReturn(true);
+            when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
+        }
+        when(world.getPlayers()).thenReturn(List.of(first, second));
+        var tracked = new DroppedItemLabels.Tracked(item);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(first.getUniqueId())).thenReturn(first);
+            bukkit.when(() -> Bukkit.getPlayer(second.getUniqueId())).thenReturn(second);
+            labels.update(tracked, location);
+            verifyNoInteractions(sender);
+
+            when(item.getTrackedBy()).thenReturn(Set.of(first, second));
+            labels.update(tracked, location);
+            verify(sender).mount(first, 77, 31, 32);
+            verify(sender).mount(second, 77, 31, 32);
+
+            when(item.getTrackedBy()).thenReturn(Set.of(second));
+            labels.update(tracked, location);
+            verify(sender).destroy(first, 31, 32);
+            verify(sender, never()).destroy(same(second), any(int[].class));
+
+            when(item.getTrackedBy()).thenReturn(Set.of(first, second));
+            labels.update(tracked, location);
+            verify(sender, times(2)).mount(first, 77, 31, 32);
+            verify(sender).mount(second, 77, 31, 32);
+            when(first.canSee(item)).thenReturn(false);
+            when(second.getLocation()).thenReturn(new Location(mock(World.class), 3, 64, 5));
+            labels.update(tracked, location);
+            verify(sender, times(2)).destroy(first, 31, 32);
+            verify(sender).destroy(second, 31, 32);
+            verify(world, never()).getPlayers();
+        }
     }
 
     @Test
@@ -127,7 +181,7 @@ class DroppedItemLabelsTest {
         when(far.isChunkSent(chunkKey)).thenReturn(true);
         when(near.getLocation()).thenReturn(new Location(world, 10.0, 64.0, 8.5));
         when(far.getLocation()).thenReturn(new Location(world, 40.0, 64.0, 8.5));
-        when(world.getPlayers()).thenReturn(List.of(near, far));
+        when(item.getTrackedBy()).thenReturn(Set.of(near, far));
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
 
         labels.track(item);
