@@ -18,7 +18,6 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
@@ -86,6 +85,7 @@ final class WorkstationLabels {
         final Location blockLocation;
         final Set<UUID> viewers = new HashSet<>();
         final Map<Integer, SlotDisplay> displays = new LinkedHashMap<>();
+        List<SlotSpec> layout;
         int textId;
         UUID textUuid;
         Component text;
@@ -125,8 +125,8 @@ final class WorkstationLabels {
 
     WorkstationLabels(PacketHolograms.Sender sender) { this.sender = sender; }
 
-    static List<SlotSpec> layoutFor(InventoryType type) {
-        return type == null ? List.of() : layoutFor(type.name());
+    String menuType(Inventory inventory) {
+        return inventory.getType().name();
     }
 
     static List<SlotSpec> layoutFor(String typeName) {
@@ -161,7 +161,7 @@ final class WorkstationLabels {
             InventoryView view = player.getOpenInventory();
             if (view == null) continue;
             Inventory top = view.getTopInventory();
-            String typeName = top.getType().name();
+            String typeName = menuType(top);
             if (layoutFor(typeName).isEmpty()) continue;
             Location loc = top.getLocation();
             if (loc == null || loc.getWorld() == null) continue;
@@ -189,6 +189,10 @@ final class WorkstationLabels {
     private void update(Station station, OpenStation open) {
         Inventory inv = open.inventory();
         List<SlotSpec> specs = layoutFor(open.typeName());
+        // A different menu can open at this location between refreshes. Its slot IDs
+        // may be reused with different positions, scales or billboard settings.
+        if (station.layout != null && !station.layout.equals(specs)) station.destroyAll(sender);
+        station.layout = specs;
         Component desiredText = open.statusText();
 
         boolean anyItem = false;
