@@ -114,7 +114,7 @@ class TileDisplayLabelsTest {
         when(hidden.getEyeLocation()).thenReturn(new Location(world, 8.5, 65.5, 10.0));
         when(world.getPlayers()).thenReturn(List.of(viewer, hidden));
 
-        PacketHolograms.toggleHidden(hidden);
+        PacketHolograms.setHidden(hidden, true);
         labels.track(base);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);

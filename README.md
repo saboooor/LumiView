@@ -36,6 +36,10 @@ All wood variants work. Shelves without a supported container, or shelves alread
 - Removing the support or obstructing any space occupied by the pile drops **all books in the pile**. Protection checks, full-inventory handling, and restart/chunk-load recovery work as they do for bottles.
 - Books share the existing `plugins/LumiView/potions.yml` storage file, with an ordered list per pile. Existing bottle records remain compatible.
 
+## Personal visibility
+
+Use `/lumiview toggle` to hide or show holograms and item animations for yourself. Your choice is saved with your player data and survives reconnects and server restarts. The `lumiview.toggle` permission is granted by default. Shelf previews and placed models remain visible.
+
 ## Hover labels
 
 Aim your crosshair at an item in a shelf or at a placed bottle/book pile from up to five blocks away to see a floating tooltip. Shelf labels follow the individual slot, including real stored items and container preview items. Names, enchantments, lore, and potion effects use the normal item tooltip, capped at six lines with an ellipsis for longer descriptions.

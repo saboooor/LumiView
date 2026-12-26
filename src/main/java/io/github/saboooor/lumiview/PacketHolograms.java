@@ -51,11 +51,9 @@ final class PacketHolograms {
         return player != null && !HIDDEN_VIEWERS.contains(player.getUniqueId());
     }
 
-    static boolean toggleHidden(Player player) {
-        UUID id = player.getUniqueId();
-        if (HIDDEN_VIEWERS.add(id)) return true;
-        HIDDEN_VIEWERS.remove(id);
-        return false;
+    static void setHidden(Player player, boolean hidden) {
+        if (hidden) HIDDEN_VIEWERS.add(player.getUniqueId());
+        else HIDDEN_VIEWERS.remove(player.getUniqueId());
     }
 
     static void clearHidden() {
