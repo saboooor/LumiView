@@ -66,6 +66,8 @@ With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` con
 - Set `inventory-animations: false` to hide animations between players and open inventories.
 - Set `transfer-labels: false` to hide item previews for automated transfers such as hoppers.
 
+Inserting a book into a lectern or taking it back also uses `inventory-animations`. Only the player handling the book sees it move. Books with hidden tooltips skip this animation.
+
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
 
 ## Behavior and limits
