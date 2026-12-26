@@ -181,6 +181,10 @@ final class WorkstationLabels {
         Component desiredText = open.statusText();
 
         int size = inv.getSize();
+        if (size == 0 && desiredText == null) {
+            station.destroyAll(sender);
+            return;
+        }
 
         Location base = station.blockLocation;
         if (base.getWorld() == null || !base.getWorld().isChunkLoaded(base.getBlockX() >> 4, base.getBlockZ() >> 4)) {
