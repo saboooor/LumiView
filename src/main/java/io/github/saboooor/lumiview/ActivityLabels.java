@@ -46,6 +46,8 @@ final class ActivityLabels implements Listener {
     static final float ANIMATION_SCALE = .26f;
     static final int ANIMATION_TICKS = 6;
 
+    private final boolean inventoryAnimationsDisabled;
+    private final boolean transferLabelsDisabled;
     private final LumiViewPlugin plugin;
     private final PacketHolograms.Sender sender;
     private final Map<Location, Transient> active = new HashMap<>();
@@ -79,6 +81,8 @@ final class ActivityLabels implements Listener {
     ActivityLabels(LumiViewPlugin plugin) { this(plugin, PacketHolograms.INSTANCE); }
 
     ActivityLabels(LumiViewPlugin plugin, PacketHolograms.Sender sender) {
+        inventoryAnimationsDisabled = plugin != null && !plugin.getConfig().getBoolean("inventory-animations", true);
+        transferLabelsDisabled = plugin != null && !plugin.getConfig().getBoolean("transfer-labels", true);
         this.plugin = plugin;
         this.sender = sender;
     }
@@ -153,6 +157,7 @@ final class ActivityLabels implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(InventoryMoveItemEvent event) {
+        if (transferLabelsDisabled) return;
         ItemStack item = event.getItem();
         if (item.isEmpty()) return;
         Location dest = event.getDestination().getLocation();
@@ -164,7 +169,7 @@ final class ActivityLabels implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInventoryClick(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (inventoryAnimationsDisabled || !(event.getWhoClicked() instanceof Player player)) return;
         Inventory top = event.getView().getTopInventory();
         Location loc = top.getLocation();
         if (loc == null || loc.getWorld() == null) return;
