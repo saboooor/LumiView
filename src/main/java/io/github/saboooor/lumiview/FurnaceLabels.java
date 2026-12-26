@@ -42,6 +42,8 @@ final class FurnaceLabels implements Listener {
     static final double FUEL_SIDE_OFFSET = 0.0;
     static final double COUNT_SIDE_OFFSET = .11;
     static final float COUNT_Y_OFFSET = -.04f;
+    private static final Component NO_FUEL = Component.text("No fuel", NamedTextColor.RED);
+    private static final Component FULL_OUTPUT = Component.text("Full →", NamedTextColor.GOLD);
 
     private final PacketHolograms.Sender sender;
     private final Map<Location, Tracked> furnaces = new HashMap<>();
@@ -193,6 +195,17 @@ final class FurnaceLabels implements Listener {
         return stack != null && !stack.isEmpty() ? stack : null;
     }
 
+    static Component status(Furnace furnace, FurnaceInventory inventory, ItemStack input, ItemStack output, ItemStack fuel) {
+        Component progress = progressBar(furnace);
+        if (progress != null || input == null) return progress;
+        if (output != null) {
+            int limit = Math.min(output.getMaxStackSize(), inventory.getMaxStackSize());
+            if (limit > 0 && output.getAmount() >= limit) return FULL_OUTPUT;
+        }
+        // The last fuel item can still be burning after its slot empties.
+        return fuel == null && furnace.getBurnTime() == 0 ? NO_FUEL : null;
+    }
+
     void refresh() {
         Iterator<Map.Entry<Location, Tracked>> iterator = furnaces.entrySet().iterator();
         while (iterator.hasNext()) {
@@ -257,7 +270,7 @@ final class FurnaceLabels implements Listener {
         syncSlot(viewers, tracked, tracked.input, inputItem, base, facing, rightX, rightZ, INPUT_SIDE_OFFSET, layout.topY(), yaw);
         syncSlot(viewers, tracked, tracked.output, outputItem, base, facing, rightX, rightZ, OUTPUT_SIDE_OFFSET, layout.topY(), yaw);
         syncSlot(viewers, tracked, tracked.fuel, fuelItem, base, facing, rightX, rightZ, FUEL_SIDE_OFFSET, layout.bottomY(), yaw);
-        syncText(viewers, tracked, tracked.progress, progressBar(furnace),
+        syncText(viewers, tracked, tracked.progress, status(furnace, inv, inputItem, outputItem, fuelItem),
                 faceLocation(base, facing, rightX, rightZ, FRONT_TEXT_OFFSET, 0.0, layout.topY(), yaw), PROGRESS_SCALE);
         tracked.viewers.addAll(viewers.keySet());
     }

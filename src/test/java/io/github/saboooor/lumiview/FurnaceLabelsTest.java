@@ -31,6 +31,39 @@ class FurnaceLabelsTest {
     }
 
     @Test
+    void showsMissingFuelOnlyWithInputAndNoRemainingBurnTime() {
+        Furnace furnace = mock(Furnace.class);
+        FurnaceInventory inventory = mock(FurnaceInventory.class);
+        ItemStack input = item(1);
+        assertNull(FurnaceLabels.status(furnace, inventory, null, null, null));
+        assertNull(FurnaceLabels.status(furnace, inventory, input, null, item(1)));
+        assertEquals(Component.text("No fuel", NamedTextColor.RED),
+                FurnaceLabels.status(furnace, inventory, input, null, null));
+        when(furnace.getBurnTime()).thenReturn((short) 1);
+        assertNull(FurnaceLabels.status(furnace, inventory, input, null, null));
+        verifyNoInteractions(inventory);
+    }
+
+    @Test
+    void checksBothStackLimitsAndKeepsActiveProgressInFrontOfHints() {
+        Furnace furnace = mock(Furnace.class);
+        FurnaceInventory inventory = mock(FurnaceInventory.class);
+        ItemStack input = item(1), output = item(16);
+        when(output.getMaxStackSize()).thenReturn(16);
+        when(inventory.getMaxStackSize()).thenReturn(64);
+        Component full = Component.text("Full →", NamedTextColor.GOLD);
+        assertEquals(full, FurnaceLabels.status(furnace, inventory, input, output, null));
+        assertNull(FurnaceLabels.status(furnace, inventory, null, output, null));
+        when(output.getMaxStackSize()).thenReturn(64);
+        assertNull(FurnaceLabels.status(furnace, inventory, input, output, item(1)));
+        when(inventory.getMaxStackSize()).thenReturn(16);
+        assertEquals(full, FurnaceLabels.status(furnace, inventory, input, output, item(1)));
+        when(furnace.getCookTime()).thenReturn((short) 20);
+        when(furnace.getCookTimeTotal()).thenReturn(100);
+        assertEquals(FurnaceLabels.progressBar(furnace), FurnaceLabels.status(furnace, inventory, input, output, null));
+    }
+
+    @Test
     void usesDistinctFrontFaceSectionHeightsAndFacingYaws() {
         var furnace = FurnaceLabels.layout(Material.FURNACE);
         var blast = FurnaceLabels.layout(Material.BLAST_FURNACE);
