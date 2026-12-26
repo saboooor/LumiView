@@ -137,7 +137,7 @@ class PlacedItemsTest {
         verify(item, never()).setAmount(anyInt());
     }
 
-    enum Change { CANCEL, DENY_BUILD, DISCONNECT, MODE, WORLD, UNLOAD, BORDER, STACK }
+    enum Change { CANCEL, DENY_BUILD, DISCONNECT, MODE, WORLD, TELEPORT, DEATH, UNLOAD, BORDER, STACK }
 
     private class Placement {
         final Player player = mock(Player.class);
@@ -195,6 +195,8 @@ class PlacedItemsTest {
                 case DISCONNECT -> when(setup.player.isOnline()).thenReturn(false);
                 case MODE -> when(setup.player.getGameMode()).thenReturn(GameMode.CREATIVE);
                 case WORLD -> when(setup.player.getWorld()).thenReturn(mock(World.class));
+                case TELEPORT -> when(setup.player.getZ()).thenReturn(600.0);
+                case DEATH -> when(setup.player.isDead()).thenReturn(true);
                 case UNLOAD -> when(setup.world.isChunkLoaded(0, 0)).thenReturn(false);
                 case BORDER -> when(setup.border.isInside(any())).thenReturn(false);
                 case STACK -> when(setup.item.isSimilar(setup.original)).thenReturn(false);
@@ -212,8 +214,9 @@ class PlacedItemsTest {
         }
     }
 
-    @Test
-    void changeOfModeDuringRetrievalKeepsTheSavedItemUntilTheNextValidClick() throws IOException {
+    @ParameterizedTest
+    @EnumSource(value = Change.class, names = {"MODE", "TELEPORT", "DEATH"})
+    void interruptedRetrievalKeepsTheSavedItemUntilTheNextValidClick(Change change) throws IOException {
         var setup = new Placement(Material.APPLE);
         var items = potions();
         var hitbox = mock(Interaction.class);
@@ -238,7 +241,12 @@ class PlacedItemsTest {
 
             when(setup.player.isSneaking()).thenReturn(false);
             doAnswer(call -> {
-                when(setup.player.getGameMode()).thenReturn(GameMode.CREATIVE);
+                switch (change) {
+                    case MODE -> when(setup.player.getGameMode()).thenReturn(GameMode.CREATIVE);
+                    case TELEPORT -> when(setup.player.getY()).thenReturn(240.0);
+                    case DEATH -> when(setup.player.isDead()).thenReturn(true);
+                    default -> fail("Unexpected change " + change);
+                }
                 return null;
             }).doNothing().when(setup.manager).callEvent(any(BlockBreakEvent.class));
             items.interact(new PlayerInteractEntityEvent(setup.player, hitbox));
@@ -247,6 +255,8 @@ class PlacedItemsTest {
             verify(setup.inventory, never()).addItem(any(ItemStack.class));
 
             when(setup.player.getGameMode()).thenReturn(GameMode.SURVIVAL);
+            when(setup.player.getY()).thenReturn(0.0);
+            when(setup.player.isDead()).thenReturn(false);
             items.interact(new PlayerInteractEntityEvent(setup.player, hitbox));
             verify(setup.inventory).addItem(returned);
             assertFalse(items.isHitbox(hitbox));

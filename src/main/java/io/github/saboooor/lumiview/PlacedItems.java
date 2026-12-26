@@ -154,8 +154,12 @@ final class PlacedItems implements Listener {
                 && target.getWorld().getWorldBorder().isInside(location) && target.isEmpty() && supported(target);
     }
 
-    private static boolean stillInteracting(Player player, GameMode mode, Location location) {
-        return player.isOnline() && player.getGameMode() == mode && player.getWorld().equals(location.getWorld());
+    private static boolean authorized(Event check, Player player, GameMode mode, Location location) {
+        // A protection callback can move the player without changing worlds.
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        return check.callEvent() && player.isOnline() && !player.isDead() && player.getGameMode() == mode
+                && player.getWorld().equals(location.getWorld())
+                && player.getX() == x && player.getY() == y && player.getZ() == z;
     }
 
     private void placeItem(Player player, EquipmentSlot hand, ItemStack offered, Block target, Block against) {
@@ -170,8 +174,7 @@ final class PlacedItems implements Listener {
         // Keep a separate snapshot. The event and player inventory may share a mutable stack.
         ItemStack original = offered.clone();
         BlockPlaceEvent placement = new BlockPlaceEvent(target, target.getState(), against, offered, player, true, hand);
-        Bukkit.getPluginManager().callEvent(placement);
-        if (placement.isCancelled() || !placement.canBuild() || !stillInteracting(player, mode, location)
+        if (!authorized(placement, player, mode, location) || !placement.canBuild()
                 || placements.get(position) != existing || !available(target, location)) return;
         ItemStack held = player.getInventory().getItem(hand);
         if (held == null || held.getAmount() <= 0 || !held.isSimilar(original)) return;
@@ -245,8 +248,7 @@ final class PlacedItems implements Listener {
                 || !location.getBlock().isEmpty()) return;
         // Match block-region checks as well as the original entity interaction checks.
         BlockBreakEvent breaking = new BlockBreakEvent(location.getBlock(), player);
-        Bukkit.getPluginManager().callEvent(breaking);
-        if (breaking.isCancelled() || !stillInteracting(player, mode, location)
+        if (!authorized(breaking, player, mode, location)
                 || placements.get(position) != stack || !loaded(location) || !location.getBlock().isEmpty()) return;
         ItemStack retrieved = stack.items().get(index);
         PlacedStack remaining = stack.without(index);
