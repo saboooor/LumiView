@@ -175,6 +175,9 @@ final class ActivityLabels implements Listener {
         if (loc == null || loc.getWorld() == null) return;
         Location blockCenter = loc.toBlockLocation().add(.5, 1.0, .5);
         Location playerHand = player.getLocation().add(0, 1.1, 0);
+        // Plugins can open inventories remotely. Only animate a local exchange.
+        if (!blockCenter.getWorld().equals(playerHand.getWorld())
+                || blockCenter.distanceSquared(playerHand) > RANGE * RANGE) return;
         Inventory clicked = event.getClickedInventory();
         if (clicked == null) return;
 
