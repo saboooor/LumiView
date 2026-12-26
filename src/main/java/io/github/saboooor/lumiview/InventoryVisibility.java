@@ -1,8 +1,10 @@
 package io.github.saboooor.lumiview;
 
 import org.bukkit.block.Chest;
+import org.bukkit.block.Container;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.Lockable;
+import org.bukkit.block.data.type.Chest.Type;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.loot.Lootable;
@@ -15,9 +17,18 @@ final class InventoryVisibility {
         InventoryHolder holder = inventory.getHolder(false);
         if (holder instanceof DoubleChest pair) {
             return pair.getLeftSide(false) instanceof Chest left && pair.getRightSide(false) instanceof Chest right
-                    && canDisplay(left) && canDisplay(right);
+                    && left.isPlaced() && right.isPlaced() && canDisplay(left) && canDisplay(right)
+                    && inventory.equals(pair.getInventory());
         }
-        return canDisplay(holder);
+        if (!canDisplay(holder)) return false;
+        if (!(holder instanceof Container container)) return true;
+        if (!container.isPlaced()) return false;
+        if (container instanceof Chest chest) {
+            // A half-only view cannot prove the other half is public. Avoid loading its chunk.
+            return chest.getBlockData() instanceof org.bukkit.block.data.type.Chest data
+                    && data.getType() == Type.SINGLE && inventory.equals(chest.getBlockInventory());
+        }
+        return inventory.equals(container.getInventory());
     }
 
     static boolean canDisplay(InventoryHolder holder) {
