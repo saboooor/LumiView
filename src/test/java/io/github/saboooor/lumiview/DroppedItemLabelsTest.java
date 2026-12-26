@@ -135,7 +135,9 @@ class DroppedItemLabelsTest {
             verify(sender, times(2)).mount(first, 77, 31, 32);
             verify(sender).mount(second, 77, 31, 32);
             when(first.canSee(item)).thenReturn(false);
-            when(second.getLocation()).thenReturn(new Location(mock(World.class), 3, 64, 5));
+            World other = mock(World.class);
+            when(second.getWorld()).thenReturn(other);
+            when(second.getLocation()).thenReturn(new Location(other, 3, 64, 5));
             labels.update(tracked, location);
             verify(sender, times(2)).destroy(first, 31, 32);
             verify(sender).destroy(second, 31, 32);
