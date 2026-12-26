@@ -33,7 +33,7 @@ final class BrewingStandLabels implements Listener {
     static final float INGREDIENT_SCALE = .24f;
     static final float FUEL_SCALE = .18f;
     static final float PROGRESS_SCALE = .22f;
-    static final int BAR_SEGMENTS = 5;
+    private static final ProgressBar PROGRESS = new ProgressBar(NamedTextColor.AQUA);
 
     private final PacketHolograms.Sender sender;
     private final Map<Location, Tracked> stands = new HashMap<>();
@@ -133,13 +133,7 @@ final class BrewingStandLabels implements Listener {
     static Component progressBar(BrewingStand stand) {
         int remaining = stand.getBrewingTime();
         int total = stand.getRecipeBrewTime();
-        if (remaining <= 0 || total <= 0) return null;
-        int elapsed = Math.max(0, total - remaining);
-        int filled = Math.clamp(Math.round((float) elapsed * BAR_SEGMENTS / total), 0, BAR_SEGMENTS);
-        Component bar = Component.empty();
-        if (filled > 0) bar = bar.append(Component.text("█".repeat(filled), NamedTextColor.AQUA));
-        if (filled < BAR_SEGMENTS) bar = bar.append(Component.text("█".repeat(BAR_SEGMENTS - filled), NamedTextColor.DARK_GRAY));
-        return bar;
+        return remaining <= 0 ? null : PROGRESS.at(total - remaining, total);
     }
 
     static Location slotLocation(Location base, int slot) {

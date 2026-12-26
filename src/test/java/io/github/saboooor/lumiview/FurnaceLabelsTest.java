@@ -53,6 +53,8 @@ class FurnaceLabelsTest {
         assertNull(FurnaceLabels.countText(null));
         assertNull(FurnaceLabels.countText(item(1)));
         assertEquals(Component.text("×8", NamedTextColor.WHITE), FurnaceLabels.countText(item(8)));
+        assertSame(FurnaceLabels.countText(item(64)), FurnaceLabels.countText(item(64)));
+        assertEquals(Component.text("×99", NamedTextColor.WHITE), FurnaceLabels.countText(item(99)));
 
         Furnace furnace = mock(Furnace.class);
         when(furnace.getCookTime()).thenReturn((short) 0);
