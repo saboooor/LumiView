@@ -3,6 +3,8 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 import org.bukkit.Bukkit;
@@ -17,6 +19,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
@@ -25,6 +28,8 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PlacedItemsTest {
     @TempDir Path folder;
@@ -205,6 +210,31 @@ class PlacedItemsTest {
         assertFalse(PlacedItems.supported(target));
         when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
         assertTrue(PlacedItems.supported(target));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "x: wrong", "x: 1.5", "x: 4294967296"})
+    void refusesMalformedCoordinatesBeforeLoadingItems(String x) throws IOException {
+        Path file = folder.resolve("potions.yml");
+        String saved = "0:\n  world: " + UUID.randomUUID() + "\n  y: 64\n  z: 8\n  " + x + "\n";
+        Files.writeString(file, saved);
+        var failure = assertThrows(IllegalStateException.class, potions()::enable);
+        assertTrue(failure.getCause().getMessage().contains("position"));
+        assertEquals(saved, Files.readString(file));
+    }
+
+    @Test
+    void readsExplicitZeroAndRejectsMissingOrShortWorldIds() {
+        var section = new YamlConfiguration().createSection("0");
+        section.set("x", 0);
+        section.set("y", -20);
+        section.set("z", 30);
+        assertThrows(IllegalArgumentException.class, () -> PlacedItems.Position.read(section));
+        section.set("world", "1-2-3-4-5");
+        assertThrows(IllegalArgumentException.class, () -> PlacedItems.Position.read(section));
+        UUID world = UUID.randomUUID();
+        section.set("world", world.toString());
+        assertEquals(new PlacedItems.Position(world, 0, -20, 30), PlacedItems.Position.read(section));
     }
 
     @Test
