@@ -9,6 +9,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Chest;
@@ -26,16 +27,20 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
+    private static final NamespacedKey HIDDEN = NamespacedKey.fromString("lumiview:hidden_holograms");
     private final Set<Location> shelves = new HashSet<>();
     private PlacedItems placedItems;
     private HoverLabels hoverLabels;
@@ -53,6 +58,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         var config = getConfig();
         shelvesEnabled = config.getBoolean("shelves", true);
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getOnlinePlayers().forEach(this::restoreVisibility);
         if (config.getBoolean("placed-items", true)) {
             placedItems = new PlacedItems(this);
             Bukkit.getPluginManager().registerEvents(placedItems, this);
@@ -121,6 +127,21 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         shelves.clear();
     }
 
+    private void restoreVisibility(Player player) {
+        boolean hidden = player.getPersistentDataContainer().has(HIDDEN, PersistentDataType.BYTE);
+        PacketHolograms.setHidden(player, hidden);
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        restoreVisibility(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        PacketHolograms.setHidden(event.getPlayer(), false);
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!command.getName().equalsIgnoreCase("lumiview")) return false;
@@ -132,7 +153,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             sender.sendMessage(Component.text("Usage: /" + label + " toggle", NamedTextColor.GRAY));
             return true;
         }
-        boolean hidden = PacketHolograms.toggleHidden(player);
+        boolean hidden = PacketHolograms.isVisible(player);
+        if (hidden) player.getPersistentDataContainer().set(HIDDEN, PersistentDataType.BYTE, (byte) 1);
+        else player.getPersistentDataContainer().remove(HIDDEN);
+        PacketHolograms.setHidden(player, hidden);
         player.sendMessage(Component.text(hidden ? "LumiView holograms hidden." : "LumiView holograms shown.",
                 hidden ? NamedTextColor.GRAY : NamedTextColor.GREEN));
         return true;
