@@ -165,10 +165,11 @@ class FishingHintsTest {
     @Test
     void skipsEarlyEventsHiddenHooksUnsentChunksAndDisabledHints() {
         when(event.getState()).thenReturn(State.LURED, State.BITE);
+        when(hook.isInvisible()).thenReturn(true, false);
         when(hook.isTrackedBy(angler)).thenReturn(false, true);
         when(angler.canSee(hook)).thenReturn(false, true);
         when(angler.isChunkSent(chunk)).thenReturn(false, true);
-        for (int i = 0; i < 4; i++) labels.onFish(event);
+        for (int i = 0; i < 5; i++) labels.onFish(event);
         var config = new YamlConfiguration();
         config.set("fishing-hints", false);
         var plugin = mock(LumiViewPlugin.class);

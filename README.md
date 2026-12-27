@@ -108,7 +108,7 @@ The countdown estimates time left using the standard 6,000-tick lifetime. Set `d
 
 While LumiView tracks a drop, a merge uses the younger stack’s remaining time and a cancelled despawn restarts the estimate. Reloading a chunk or restarting the server clears these adjustments. Custom server lifetimes can also differ from the estimate.
 
-Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. Labels pause while a drop carries a passenger so LumiView leaves the rider visible. The actual dropped stack and its entity name are unchanged.
+Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. Labels pause while a drop is invisible or carries a passenger. The actual dropped stack, riders and entity name are unchanged.
 
 ## Lectern labels
 

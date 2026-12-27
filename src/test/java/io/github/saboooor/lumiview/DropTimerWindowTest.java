@@ -18,6 +18,8 @@ import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class DropTimerWindowTest {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
@@ -126,22 +128,26 @@ class DropTimerWindowTest {
         }
     }
 
-    @Test
-    void neverReplacesRealPassengersAndResumesAfterTheyDismount() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void pausesForRealPassengersOrInvisibleDropsAndResumesWhenClear(boolean passenger) {
         var labels = new DroppedItemLabels(sender);
         track(labels);
         when(sender.nextEntityId()).thenReturn(41, 42, 43, 44);
-        when(item.isEmpty()).thenReturn(false, true, false, false, true);
+        if (passenger) when(item.isEmpty()).thenReturn(false, true, false, false, true);
+        else when(item.isInvisible()).thenReturn(true, false, true, true, false);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(viewer.getUniqueId())).thenReturn(viewer);
             labels.refresh();
             verifyNoInteractions(sender);
+            verify(item, never()).getItemStack();
             labels.refresh();
             verify(sender).mount(viewer, 7, 41, 42);
             labels.refresh();
             labels.refresh();
             verify(sender).destroy(viewer, 41, 42);
             verify(sender).mount(any(), anyInt(), any(int[].class));
+            verify(item).getItemStack();
             labels.refresh();
             verify(sender).mount(viewer, 7, 43, 44);
         }

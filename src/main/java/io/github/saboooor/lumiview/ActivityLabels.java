@@ -113,7 +113,8 @@ final class ActivityLabels implements Listener {
         var state = event.getState();
         if (state != PlayerFishEvent.State.BITE && state != PlayerFishEvent.State.CAUGHT_FISH) return;
         Player angler = event.getPlayer();
-        if (!HologramGroup.ACTIVITY.visibleTo(angler) || !hook.isTrackedBy(angler) || !angler.canSee(hook)) return;
+        if (!HologramGroup.ACTIVITY.visibleTo(angler) || hook.isInvisible()
+                || !hook.isTrackedBy(angler) || !angler.canSee(hook)) return;
         Location point = hook.getLocation();
         if (!angler.isChunkSent(Chunk.getChunkKey(point.getBlockX() >> 4, point.getBlockZ() >> 4))) return;
         point.add(0, .55, 0);

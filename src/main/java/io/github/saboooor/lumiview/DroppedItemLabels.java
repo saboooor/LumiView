@@ -189,7 +189,7 @@ final class DroppedItemLabels implements Listener {
             }
             viewers.clear();
             // A SetPassengers packet replaces the entire list. Leave real riders to the server.
-            if (item.isEmpty()) collectViewers(item, location, positions, viewers);
+            if (item.isEmpty() && !item.isInvisible()) collectViewers(item, location, positions, viewers);
             if (viewers.isEmpty()) {
                 if (tracked.entityId != 0) tracked.removeDisplay(sender);
                 continue;
