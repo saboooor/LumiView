@@ -202,6 +202,10 @@ final class WorkstationLabels {
 
     private void update(Station station, OpenStation open) {
         Inventory inv = open.inventory();
+        if (!InventoryVisibility.canDisplay(inv)) {
+            station.destroyAll(sender);
+            return;
+        }
         List<SlotSpec> specs = layoutFor(open.typeName());
         Component desiredText = open.statusText();
 

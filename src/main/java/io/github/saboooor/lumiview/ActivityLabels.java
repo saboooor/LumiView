@@ -35,6 +35,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
 /** Transient client-side holograms and item in/out animations for block and workstation activity. */
@@ -147,6 +148,7 @@ final class ActivityLabels implements Listener {
         Block block = event.getBlock();
         ItemStack item = event.getItem();
         if (item.isEmpty()) return;
+        if (block.getState(false) instanceof InventoryHolder holder && !InventoryVisibility.canDisplay(holder)) return;
         Location spawnLoc = block.getLocation().add(.5, .5, .5);
         if (block.getBlockData() instanceof Directional dir) {
             BlockFace facing = dir.getFacing();
@@ -164,7 +166,9 @@ final class ActivityLabels implements Listener {
         Location dest = event.getDestination().getLocation();
         if (dest == null || dest.getWorld() == null) return;
         Location key = dest.toBlockLocation();
-        if (transferCooldowns.putIfAbsent(key, tick + TRANSFER_COOLDOWN_TICKS) != null) return;
+        if (transferCooldowns.containsKey(key) || !InventoryVisibility.canDisplay(event.getSource())
+                || !InventoryVisibility.canDisplay(event.getDestination())) return;
+        transferCooldowns.put(key, tick + TRANSFER_COOLDOWN_TICKS);
         showItem(key, key.clone().add(.5, 1.12, .5), item, ITEM_SCALE, 14);
     }
 
@@ -176,6 +180,7 @@ final class ActivityLabels implements Listener {
         if (personal(top)) return;
         Location loc = top.getLocation();
         if (loc == null || loc.getWorld() == null) return;
+        if (!InventoryVisibility.canDisplay(top)) return;
         Location blockCenter = loc.toBlockLocation().add(.5, 1.0, .5);
         Location playerHand = player.getLocation().add(0, 1.1, 0);
         Inventory clicked = event.getClickedInventory();
