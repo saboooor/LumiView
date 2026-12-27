@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
@@ -172,49 +173,55 @@ final class DroppedItemLabels implements Listener {
     }
 
     void refresh() {
+        if (items.isEmpty()) return;
+        // Positions are stable for this synchronous pass. Never keep players across ticks.
+        Map<Player, Location> positions = new IdentityHashMap<>();
+        Map<UUID, Player> viewers = new HashMap<>();
         Iterator<Tracked> iterator = items.values().iterator();
         while (iterator.hasNext()) {
             Tracked tracked = iterator.next();
             Item item = tracked.item;
-            Location location = item.getLocation();
-            if (!item.isValid() || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)
-                    || item.getItemStack().isEmpty()) {
+            Location location = item.isValid() ? item.getLocation() : null;
+            if (location == null || !location.isChunkLoaded()) {
                 tracked.removeDisplay(sender);
                 iterator.remove();
                 continue;
             }
-            update(tracked, location);
+            viewers.clear();
+            // A SetPassengers packet replaces the entire list. Leave real riders to the server.
+            if (item.isEmpty()) collectViewers(item, location, positions, viewers);
+            if (viewers.isEmpty()) {
+                if (tracked.entityId != 0) tracked.removeDisplay(sender);
+                continue;
+            }
+            ItemStack stack = item.getItemStack();
+            if (stack.isEmpty()) {
+                tracked.removeDisplay(sender);
+                iterator.remove();
+                continue;
+            }
+            update(tracked, location, stack, viewers);
         }
     }
 
-    void update(Tracked tracked, Location location) {
-        Item item = tracked.item;
-        if (tracked.entityId != 0 && !location.getWorld().equals(tracked.world)) {
-            tracked.removeDisplay(sender);
-        }
-        // A SetPassengers packet replaces the entire list. Leave real riders to the server.
-        if (!item.isEmpty()) {
-            if (tracked.entityId != 0) tracked.removeDisplay(sender);
-            return;
-        }
+    private static void collectViewers(Item item, Location location, Map<Player, Location> positions,
+            Map<UUID, Player> viewers) {
         // A sent chunk does not guarantee the client has the item needed for a passenger packet.
-        Set<Player> tracking = item.getTrackedBy();
-        if (tracking.isEmpty()) {
-            if (tracked.entityId != 0) tracked.removeDisplay(sender);
-            return;
-        }
-        Map<UUID, Player> viewers = new HashMap<>();
         long chunkKey = Chunk.getChunkKey(location.getBlockX() >> 4, location.getBlockZ() >> 4);
-        for (Player player : tracking) {
-            Location viewer = player.getLocation();
+        for (Player player : item.getTrackedBy()) {
+            if (!PacketHolograms.isVisible(player)) continue;
+            Location viewer = positions.computeIfAbsent(player, Player::getLocation);
             if (location.getWorld().equals(viewer.getWorld()) && viewer.distanceSquared(location) <= RANGE * RANGE
-                    && PacketHolograms.isVisible(player) && player.canSee(item) && player.isChunkSent(chunkKey)) {
+                    && player.canSee(item) && player.isChunkSent(chunkKey)) {
                 viewers.put(player.getUniqueId(), player);
             }
         }
-        if (viewers.isEmpty()) {
+    }
+
+    void update(Tracked tracked, Location location, ItemStack stack, Map<UUID, Player> viewers) {
+        Item item = tracked.item;
+        if (tracked.entityId != 0 && !location.getWorld().equals(tracked.world)) {
             tracked.removeDisplay(sender);
-            return;
         }
         // Players who stopped tracking the vehicle no longer appear in the loop above.
         tracked.viewers.removeIf(id -> {
@@ -223,9 +230,6 @@ final class DroppedItemLabels implements Listener {
             if (player != null) sender.destroy(player, tracked.entityIds());
             return true;
         });
-        ItemStack stack = item.getItemStack();
-        Component currentTimer = timerText(item, tracked.ageOffset, timerWindowTicks);
-        int itemEntityId = item.getEntityId();
         boolean textChanged = !PacketHolograms.sameStack(tracked.snapshot, stack);
         if (textChanged) {
             tracked.hiddenTooltip = PacketHolograms.tooltipItem(stack) == null;
@@ -233,6 +237,7 @@ final class DroppedItemLabels implements Listener {
             tracked.snapshot = stack.clone();
         }
         if (tracked.hiddenTooltip) return;
+        Component currentTimer = timerText(item, tracked.ageOffset, timerWindowTicks);
         if (tracked.entityId == 0) {
             tracked.entityId = sender.nextEntityId();
             tracked.uuid = UUID.randomUUID();
@@ -253,6 +258,7 @@ final class DroppedItemLabels implements Listener {
         // visibility changes require passenger packets.
         boolean needsMount = tracked.viewers.size() != viewers.size() || addTimer || removedTimerId != 0;
         if (!needsMount && !textChanged && !timerChanged) return;
+        int itemEntityId = item.getEntityId();
         Component label = null;
         int[] passengers = needsMount ? tracked.entityIds() : null;
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -86,35 +87,30 @@ class DroppedItemLabelsTest {
         Location location = new Location(world, 3, 64, 5);
         Item item = mock(Item.class);
         when(item.getEntityId()).thenReturn(7);
-        when(item.isEmpty()).thenReturn(true);
         ItemStack stack = mock(ItemStack.class);
-        when(item.getItemStack()).thenReturn(stack);
         when(stack.clone()).thenReturn(stack);
         when(stack.isSimilar(stack)).thenReturn(true);
         when(stack.effectiveName()).thenReturn(Component.text("Apple"));
         Player viewer = mock(Player.class);
         when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
-        when(viewer.getLocation()).thenReturn(location);
-        when(viewer.canSee(item)).thenReturn(true);
-        when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
-        when(item.getTrackedBy()).thenReturn(Set.of(viewer));
         var tracked = new DroppedItemLabels.Tracked(item);
+        var viewers = Map.of(viewer.getUniqueId(), viewer);
 
-        labels.update(tracked, location);
+        labels.update(tracked, location, stack, viewers);
         verify(sender).mount(viewer, 7, 41);
         var stable = spy(tracked);
-        for (int i = 0; i < 10; i++) labels.update(stable, location);
+        for (int i = 0; i < 10; i++) labels.update(stable, location, stack, viewers);
         verify(stable, never()).entityIds();
         when(item.willAge()).thenReturn(true);
-        labels.update(tracked, location);
+        labels.update(tracked, location, stack, viewers);
         verify(sender).mount(viewer, 7, 41, 42);
         when(item.isUnlimitedLifetime()).thenReturn(true);
-        labels.update(tracked, location);
+        labels.update(tracked, location, stack, viewers);
         verify(sender).destroy(viewer, 42);
         verify(sender, times(2)).mount(viewer, 7, 41);
         when(item.isUnlimitedLifetime()).thenReturn(false);
-        labels.update(tracked, location);
-        labels.update(tracked, location);
+        labels.update(tracked, location, stack, viewers);
+        labels.update(tracked, location, stack, viewers);
         verify(sender).mount(viewer, 7, 41, 43);
         for (int id : new int[]{41, 42, 43}) {
             verify(sender).spawnText(same(viewer), eq(id), any(), eq(location), any(),
@@ -147,35 +143,86 @@ class DroppedItemLabelsTest {
             when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
         }
         when(world.getPlayers()).thenReturn(List.of(first, second));
-        var tracked = new DroppedItemLabels.Tracked(item);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(item.isValid()).thenReturn(true);
+        when(item.getLocation()).thenReturn(location);
+        when(item.getUniqueId()).thenReturn(UUID.randomUUID());
+        labels.track(item);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(first.getUniqueId())).thenReturn(first);
             bukkit.when(() -> Bukkit.getPlayer(second.getUniqueId())).thenReturn(second);
-            labels.update(tracked, location);
+            labels.refresh();
             verifyNoInteractions(sender);
 
             when(item.getTrackedBy()).thenReturn(Set.of(first, second));
-            labels.update(tracked, location);
+            labels.refresh();
             verify(sender).mount(first, 77, 31, 32);
             verify(sender).mount(second, 77, 31, 32);
 
             when(item.getTrackedBy()).thenReturn(Set.of(second));
-            labels.update(tracked, location);
+            labels.refresh();
             verify(sender).destroy(first, 31, 32);
             verify(sender, never()).destroy(same(second), any(int[].class));
 
             when(item.getTrackedBy()).thenReturn(Set.of(first, second));
-            labels.update(tracked, location);
+            labels.refresh();
             verify(sender, times(2)).mount(first, 77, 31, 32);
             verify(sender).mount(second, 77, 31, 32);
             when(first.canSee(item)).thenReturn(false);
             World other = mock(World.class);
             when(second.getWorld()).thenReturn(other);
             when(second.getLocation()).thenReturn(new Location(other, 3, 64, 5));
-            labels.update(tracked, location);
+            labels.refresh();
             verify(sender, times(2)).destroy(first, 31, 32);
             verify(sender).destroy(second, 31, 32);
             verify(world, never()).getPlayers();
+        }
+    }
+
+    @Test
+    void samplesEachPlayerOnceAndReadsOnlyStacksWithAnEligibleViewer() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(10, 11);
+        var labels = new DroppedItemLabels(sender, 0);
+        World world = mock(World.class);
+        Location location = new Location(world, 2, 64, 2);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        Player viewer = mock(Player.class);
+        when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(viewer.getLocation()).thenReturn(location);
+        when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
+        ItemStack stack = mock(ItemStack.class);
+        when(stack.clone()).thenReturn(stack);
+        when(stack.isSimilar(stack)).thenReturn(true);
+        when(stack.effectiveName()).thenReturn(Component.text("Apple"));
+        Item first = mock(Item.class), other = mock(Item.class), hidden = mock(Item.class), distant = mock(Item.class);
+        for (var item : List.of(first, other, hidden, distant)) {
+            when(item.getUniqueId()).thenReturn(UUID.randomUUID());
+            when(item.isValid()).thenReturn(true);
+            when(item.isEmpty()).thenReturn(true);
+            when(item.getLocation()).thenReturn(location);
+            when(item.getItemStack()).thenReturn(stack);
+            when(item.getTrackedBy()).thenReturn(Set.of(viewer));
+            when(viewer.canSee(item)).thenReturn(item != hidden);
+            labels.track(item);
+        }
+        when(distant.getTrackedBy()).thenReturn(Set.of());
+        labels.refresh();
+        verify(viewer).getLocation();
+        verify(first).getItemStack();
+        verify(other).getItemStack();
+        verify(hidden, never()).getItemStack();
+        verify(distant, never()).getItemStack();
+        verify(sender, times(2)).nextEntityId();
+
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(viewer.getUniqueId())).thenReturn(viewer);
+            when(viewer.getLocation()).thenReturn(location.clone().add(32, 0, 0));
+            labels.refresh();
+            verify(viewer, times(2)).getLocation();
+            verify(first).getItemStack();
+            verify(other).getItemStack();
+            verify(sender, times(2)).destroy(same(viewer), anyInt());
         }
     }
 

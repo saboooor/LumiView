@@ -25,7 +25,6 @@ class DropTimerWindowTest {
     private final Location location = new Location(world, 3, 64, 5);
     private final Item item = mock(Item.class);
     private final Player viewer = mock(Player.class);
-    private final DroppedItemLabels.Tracked tracked = new DroppedItemLabels.Tracked(item);
 
     @BeforeEach
     void setUp() {
@@ -50,7 +49,8 @@ class DropTimerWindowTest {
     @Test
     void zeroKeepsNamesAndCountsWithoutAllocatingOrReadingTimers() {
         var labels = new DroppedItemLabels(sender, 0);
-        labels.update(tracked, location);
+        track(labels);
+        labels.refresh();
         verify(sender).spawnText(same(viewer), eq(41), any(), eq(location),
                 eq(Component.text("Apple").append(Component.text(" × 3", NamedTextColor.GRAY))),
                 anyInt(), anyFloat(), anyFloat(), any());
@@ -62,16 +62,17 @@ class DropTimerWindowTest {
     @Test
     void mountsAtTheExactThresholdAndRemovesOnlyTheTimerAfterAnAgeReset() {
         var labels = new DroppedItemLabels(sender, 30);
+        track(labels);
         when(item.getTicksLived()).thenReturn(5399);
-        labels.update(tracked, location);
+        labels.refresh();
         verify(sender).mount(viewer, 7, 41);
         when(item.getTicksLived()).thenReturn(5400);
-        labels.update(tracked, location);
+        labels.refresh();
         verify(sender).spawnText(same(viewer), eq(42), any(), eq(location),
                 eq(Component.text("0:30", NamedTextColor.GRAY)), anyInt(), anyFloat(), anyFloat(), any());
         verify(sender).mount(viewer, 7, 41, 42);
         when(item.getTicksLived()).thenReturn(0);
-        labels.update(tracked, location);
+        labels.refresh();
         verify(sender).destroy(viewer, 42);
         verify(sender, times(2)).mount(viewer, 7, 41);
         verify(sender, times(2)).nextEntityId();
@@ -83,6 +84,24 @@ class DropTimerWindowTest {
         when(item.isValid()).thenReturn(true);
         when(item.getLocation()).thenReturn(location);
         labels.track(item);
+    }
+
+    @Test
+    void anEmptyStackClearsBothDisplaysAndStopsPollingTheDrop() {
+        var labels = new DroppedItemLabels(sender);
+        track(labels);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(viewer.getUniqueId())).thenReturn(viewer);
+            labels.refresh();
+            var empty = mock(ItemStack.class);
+            when(empty.isEmpty()).thenReturn(true);
+            when(item.getItemStack()).thenReturn(empty);
+            labels.refresh();
+            verify(sender).destroy(viewer, 41, 42);
+            clearInvocations(item);
+            labels.refresh();
+            verifyNoInteractions(item);
+        }
     }
 
     @Test

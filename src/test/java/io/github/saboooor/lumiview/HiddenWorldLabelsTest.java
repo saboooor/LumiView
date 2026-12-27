@@ -75,21 +75,25 @@ class HiddenWorldLabelsTest {
         when(viewer.canSee(drop)).thenReturn(true);
         when(world.getPlayers()).thenReturn(List.of(viewer));
         when(drop.getTrackedBy()).thenReturn(Set.of(viewer));
-        var tracked = new DroppedItemLabels.Tracked(drop);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(drop.isValid()).thenReturn(true);
+        when(drop.getLocation()).thenReturn(location);
+        when(drop.getUniqueId()).thenReturn(UUID.randomUUID());
+        labels.track(drop);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(viewer);
-            labels.update(tracked, location);
-            labels.update(tracked, location);
+            labels.refresh();
+            labels.refresh();
             verifyNoInteractions(sender);
             verify(hidden).getItemMeta();
-            labels.update(tracked, location);
+            labels.refresh();
             verify(sender).mount(viewer, 5, 10, 11);
-            labels.update(tracked, location);
-            labels.update(tracked, location);
+            labels.refresh();
+            labels.refresh();
             verify(sender).destroy(viewer, 10, 11);
             verify(hidden, times(2)).getItemMeta();
             verify(hidden, never()).effectiveName();
-            labels.update(tracked, location);
+            labels.refresh();
             verify(sender).mount(viewer, 5, 12, 13);
         }
     }
