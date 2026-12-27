@@ -426,11 +426,13 @@ final class PlacedItems implements Listener {
 
     @EventHandler
     public void unloadEntities(EntitiesUnloadEvent event) {
+        placements.deactivate(event.getChunk());
         placements.in(event.getChunk()).forEach(this::removeModel);
     }
 
     private void reconcile(Chunk chunk, List<Entity> loadedEntities) {
         List<Position> positions = placements.in(chunk);
+        if (!positions.isEmpty()) placements.activate(chunk);
         positions.forEach(this::removeModel);
         // Clean up only our models, including remnants from a previous reload.
         for (Entity entity : loadedEntities) {
@@ -581,7 +583,7 @@ final class PlacedItems implements Listener {
                     items.add(item);
                 }
                 if (placements.get(position) != null) throw new IllegalArgumentException("Duplicate placed stack: " + key);
-                placements.set(position, new PlacedStack(items, (float) section.getDouble("rotation", 90)));
+                placements.restore(position, new PlacedStack(items, (float) section.getDouble("rotation", 90)));
             }
         } catch (IOException | InvalidConfigurationException | IllegalArgumentException exception) {
             throw new IllegalStateException("Cannot load potions.yml; refusing to overwrite saved potions", exception);
