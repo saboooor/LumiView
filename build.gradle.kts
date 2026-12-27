@@ -4,7 +4,6 @@ plugins {
 
 group = "io.github.saboooor"
 version = "1.0.0"
-val pluginVersion = version.toString()
 
 repositories {
     mavenCentral()
@@ -56,6 +55,7 @@ tasks.register("lint") {
 }
 
 tasks.processResources {
+    val pluginVersion = project.version.toString()
     inputs.property("version", pluginVersion)
     filesMatching("plugin.yml") {
         expand("version" to pluginVersion)
