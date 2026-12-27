@@ -58,6 +58,10 @@ final class BlockViewers {
     }
 
     Map<UUID, Player> select(Location base, Location center, BlockFace facing) {
+        return select(base, center, facing, null);
+    }
+
+    Map<UUID, Player> select(Location base, Location center, BlockFace facing, UUID owner) {
         List<Viewer> candidates = candidates(base);
         if (candidates.isEmpty()) return Map.of();
         long key = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
@@ -68,6 +72,7 @@ final class BlockViewers {
             if (facing != null && (eye.getX() - center.getX()) * facing.getModX()
                     + (eye.getZ() - center.getZ()) * facing.getModZ() <= -.05) continue;
             Player player = viewer.player();
+            if (owner != null && !owner.equals(player.getUniqueId())) continue;
             if (player.isChunkSent(key)) viewers.put(player.getUniqueId(), player);
         }
         return viewers;

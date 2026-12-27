@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -126,6 +127,46 @@ class WorkstationLabelsTest {
             // Closing the crafting table destroys the active station displays.
             labels.refresh(Map.of());
             verify(sender).destroy(same(viewer), eq(20), eq(21));
+        }
+    }
+
+    @Test
+    void samplesPlayersOncePerRefreshAcrossOpenStationsAndClearsDepartures() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(56);
+        var labels = new WorkstationLabels(sender);
+        World world = mock(World.class);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        Player viewer = mock(Player.class);
+        UUID id = UUID.randomUUID();
+        when(viewer.getUniqueId()).thenReturn(id);
+        when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(true);
+        when(viewer.getEyeLocation()).thenReturn(new Location(world, 0, 65, 2), new Location(world, -100, 65, 2));
+        when(world.getPlayers()).thenReturn(List.of(viewer));
+        var active = new HashMap<WorkstationLabels.StationKey, WorkstationLabels.OpenStation>();
+        var inventory = mock(Inventory.class);
+        var plank = item();
+        when(inventory.getSize()).thenReturn(10);
+        when(inventory.getItem(1)).thenReturn(plank);
+        for (int i = 0; i < 36; i++) {
+            var base = new Location(world, i * 32 - 1, 64, 2);
+            active.put(WorkstationLabels.StationKey.forView(base, "WORKBENCH", viewer),
+                    new WorkstationLabels.OpenStation(inventory, "WORKBENCH", null));
+        }
+
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(viewer);
+            labels.refresh(active);
+            verify(world).getPlayers();
+            verify(viewer).getEyeLocation();
+            verify(sender).spawnItem(same(viewer), eq(56), any(), any(), same(plank), anyFloat(), any());
+
+            labels.refresh(active);
+            verify(world, times(2)).getPlayers();
+            verify(viewer, times(2)).getEyeLocation();
+            verify(sender).destroy(viewer, 56);
+            verify(inventory).getItem(1);
+            verify(inventory).getSize();
         }
     }
 

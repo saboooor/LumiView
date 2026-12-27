@@ -14,7 +14,6 @@ import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -122,11 +121,11 @@ final class WorkstationLabels {
         }
 
         void destroyAll(PacketHolograms.Sender sender) {
-            int[] ids = activeIds();
-            if (ids.length > 0) {
+            if (!viewers.isEmpty()) {
+                int[] ids = activeIds();
                 for (UUID viewerId : viewers) {
                     Player player = Bukkit.getPlayer(viewerId);
-                    if (player != null) sender.destroy(player, ids);
+                    if (player != null && ids.length > 0) sender.destroy(player, ids);
                 }
             }
             viewers.clear();
@@ -211,15 +210,24 @@ final class WorkstationLabels {
                 iterator.remove();
             }
         }
+        if (active.isEmpty()) return;
+        var nearby = new BlockViewers(RANGE, sender);
         for (Map.Entry<StationKey, OpenStation> entry : active.entrySet()) {
             Station station = stations.computeIfAbsent(entry.getKey(), Station::new);
-            update(station, entry.getValue());
+            update(nearby, station, entry.getValue());
         }
     }
 
-    private void update(Station station, OpenStation open) {
+    private void update(BlockViewers nearby, Station station, OpenStation open) {
+        Location base = station.key.location();
+        if (base.getWorld() == null || !base.getWorld().isChunkLoaded(base.getBlockX() >> 4, base.getBlockZ() >> 4)) {
+            station.destroyAll(sender);
+            return;
+        }
+        Location center = base.clone().add(.5, 1.0, .5);
+        Map<UUID, Player> viewers = nearby.select(base, center, null, station.key.privateViewer());
         Inventory inv = open.inventory();
-        if (!InventoryVisibility.canDisplay(inv)) {
+        if (viewers.isEmpty() || !InventoryVisibility.canDisplay(inv)) {
             station.destroyAll(sender);
             return;
         }
@@ -244,30 +252,7 @@ final class WorkstationLabels {
             return;
         }
 
-        Location base = station.key.location();
-        if (base.getWorld() == null || !base.getWorld().isChunkLoaded(base.getBlockX() >> 4, base.getBlockZ() >> 4)) {
-            station.destroyAll(sender);
-            return;
-        }
-        Location center = base.clone().add(.5, 1.0, .5);
-        Map<UUID, Player> viewers = new HashMap<>();
-        long chunkKey = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
-        UUID owner = station.key.privateViewer();
-        for (Player player : base.getWorld().getPlayers()) {
-            if (owner != null && !owner.equals(player.getUniqueId())) continue;
-            if (PacketHolograms.isVisible(player)
-                    && player.getEyeLocation().distanceSquared(center) <= RANGE * RANGE && player.isChunkSent(chunkKey)) {
-                viewers.put(player.getUniqueId(), player);
-            } else if (station.viewers.remove(player.getUniqueId())) {
-                int[] ids = station.activeIds();
-                if (ids.length > 0) sender.destroy(player, ids);
-            }
-        }
-        station.viewers.retainAll(viewers.keySet());
-        if (viewers.isEmpty()) {
-            station.destroyAll(sender);
-            return;
-        }
+        nearby.removeDeparted(station.viewers, viewers, station::activeIds);
 
         // Read each visible slot once, in layout order (crafting results come last).
         ItemStack[] items = new ItemStack[specs.size()];
@@ -368,6 +353,7 @@ final class WorkstationLabels {
             return;
         }
         boolean changed = !Objects.equals(station.text, desired);
+        if (!changed && viewers.size() == station.viewers.size()) return;
         if (changed) station.text = desired;
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {
             Player player = entry.getValue();
