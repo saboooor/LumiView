@@ -1,6 +1,6 @@
 # LumiView
 
-Paper **26.3**, Java **25**. Container previews on vanilla shelves and placeable bottles and book piles; no resource pack or client mod.
+Paper **26.3**, Java **25**. Container previews on vanilla shelves and placeable bottles, food, and book piles. No resource pack or client mod.
 
 ## Install
 
@@ -24,6 +24,14 @@ If Paper reports a missing `packetevents` dependency, check that the PacketEvent
 Supported blocks include chests, trapped chests, barrels, furnaces, blast furnaces, smokers, hoppers, dispensers, droppers, brewing stands, shulker boxes, and crafters. Support uses Bukkit's block `Container` interface. Ender chests and other shelves are excluded.
 
 All wood variants work. Shelves without a supported container, or shelves already holding real items, keep their normal behavior. Remove any stored shelf items before using a shelf as a preview. Breaking either block removes the preview; stored items remain in the container. No commands or registration are needed, and existing shelves are discovered when their chunks load.
+
+## Placement settings
+
+With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, or `place-foods` to `false` in `plugins/LumiView/config.yml`. All three default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
+
+## Placeable foods
+
+Sneak-right-click a solid block’s top face with food in either hand to set it down. Place up to four foods together by repeating the gesture on the support or an existing item. Right-click with an empty hand or punch to pick up the targeted item. Set `place-foods: false` if you prefer normal sneak-click actions with foods such as carrots and berries.
 
 ## Placeable bottles
 

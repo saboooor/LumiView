@@ -68,7 +68,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getOnlinePlayers().forEach(this::restoreVisibility);
         if (config.getBoolean("placed-items", true)) {
-            placedItems = new PlacedItems(this);
+            placedItems = new PlacedItems(this, new PlacedItems.Categories(config));
             Bukkit.getPluginManager().registerEvents(placedItems, this);
             placedItems.enable();
         }
@@ -362,7 +362,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 || !(event.getClickedBlock().getState() instanceof Shelf shelf)) return;
         Container container = containerBehind(shelf);
         if (container == null || !empty(shelf)) return;
-        if (placedItems != null && PlacedItems.isPlacement(event)) return;
+        if (placedItems != null && placedItems.handlesPlacement(event)) return;
         boolean denied = event.useInteractedBlock() == Event.Result.DENY;
         event.setUseInteractedBlock(Event.Result.DENY);
         event.setUseItemInHand(Event.Result.DENY);

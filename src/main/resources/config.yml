@@ -3,6 +3,10 @@ shelves: true
 # Allow anyone who can see a shelf preview to check the matching stock total.
 shelf-stock-counts: false
 placed-items: true
+# Control new placements and additions while existing models remain retrievable.
+place-books: true
+place-bottles: true
+place-foods: true
 hover-labels: true
 dropped-items: true
 # Negative shows the full countdown, 0 hides it, positive shows the final N seconds.
