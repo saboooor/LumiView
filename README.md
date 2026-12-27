@@ -66,6 +66,8 @@ Set `shelf-stock-counts: true` in `plugins/LumiView/config.yml` and restart to a
 
 Each hologram is visible only to the player looking at it. Looking away, targeting an empty slot, moving out of range, or disconnecting removes it. Walls block targeting, and locked/unopened-loot containers cannot expose items through hover labels. Labels update as displayed items change.
 
+**Sneak while aiming at an item frame or glow item frame** to read its item tooltip without rotating the item. Release sneak to dismiss it. This works on walls, floors and ceilings, even with `placed-items` disabled. Invisible frames and items with hidden tooltips stay private.
+
 ## Dropped item labels
 
 Dropped items show a small floating item name and stack count to viewers within 16 blocks. Labels follow moving items and refresh as stacks merge or are partly collected. Custom item names and translated vanilla names are preserved. Existing drops are found on startup and when their chunks load.
