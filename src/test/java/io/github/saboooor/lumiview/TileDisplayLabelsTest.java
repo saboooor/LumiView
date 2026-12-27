@@ -27,6 +27,33 @@ import org.junit.jupiter.api.Test;
 
 class TileDisplayLabelsTest {
     @Test
+    void onlyChecksForSmokeWhileHoneyIsFullAndClearsTheHintAfterHarvest() {
+        World world = mock(World.class);
+        Location base = new Location(world, 2, 64, 4);
+        Beehive hive = mock(Beehive.class);
+        var data = mock(org.bukkit.block.data.type.Beehive.class);
+        when(hive.getBlockData()).thenReturn(data);
+        when(hive.getMaxEntities()).thenReturn(3);
+        when(data.getFacing()).thenReturn(BlockFace.EAST);
+        when(data.getMaximumHoneyLevel()).thenReturn(5);
+        when(data.getHoneyLevel()).thenReturn(4, 5, 0);
+        when(hive.isSedated()).thenReturn(true);
+
+        var before = TileDisplayLabels.snapshot(hive, base);
+        verify(hive, never()).isSedated();
+        var full = TileDisplayLabels.snapshot(hive, base);
+        var harvested = TileDisplayLabels.snapshot(hive, base);
+        verify(hive).isSedated();
+        Component bees = Component.text("0/3 bees", NamedTextColor.YELLOW).append(Component.text(" · ", NamedTextColor.GRAY));
+        assertEquals(bees.append(Component.text("Honey 4/5", NamedTextColor.GOLD)), before.text());
+        assertEquals(bees.append(Component.text("Honey 5/5", NamedTextColor.GOLD))
+                .append(Component.newline()).append(Component.text("Smoke detected", NamedTextColor.GREEN)), full.text());
+        assertEquals(bees.append(Component.text("Honey 0/5", NamedTextColor.GOLD)), harvested.text());
+        assertEquals(before.textLoc(), full.textLoc());
+        assertSame(world, harvested.textLoc().getWorld());
+    }
+
+    @Test
     void buildsSnapshotsForBeaconJukeboxBeehiveAndLectern() {
         World world = mock(World.class);
         Location base = new Location(world, 2, 64, 4);
@@ -66,7 +93,8 @@ class TileDisplayLabelsTest {
         assertEquals(Display.Billboard.FIXED, hiveSnap.billboard());
         assertEquals(Component.text("3/3 bees", NamedTextColor.YELLOW)
                 .append(Component.text(" · ", NamedTextColor.GRAY))
-                .append(Component.text("Honey 5/5", NamedTextColor.GOLD)), hiveSnap.text());
+                .append(Component.text("Honey 5/5", NamedTextColor.GOLD))
+                .append(Component.newline()).append(Component.text("No smoke", NamedTextColor.RED)), hiveSnap.text());
 
         Lectern lectern = mock(Lectern.class);
         Inventory lecternInv = mock(Inventory.class);
