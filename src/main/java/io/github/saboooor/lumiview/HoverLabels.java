@@ -161,6 +161,11 @@ final class HoverLabels implements Listener {
                 NamedTextColor.GRAY));
     }
 
+    private static boolean hidden(ItemStack item) {
+        // A hidden tooltip must not fall back to a name or reveal a pile count.
+        return item.hasItemMeta() && item.getItemMeta().isHideTooltip();
+    }
+
     void update(Player player, Target target) {
         UUID id = player.getUniqueId();
         Label label = labels.get(id);
@@ -170,6 +175,7 @@ final class HoverLabels implements Listener {
             label = null;
         }
         if (label == null) {
+            if (hidden(target.item())) return;
             int entityId = sender.nextEntityId();
             sender.spawnText(player, entityId, UUID.randomUUID(), target.location(), text(target, player),
                     BACKGROUND_ARGB, 0f, .4f, Display.Billboard.CENTER);
@@ -177,13 +183,20 @@ final class HoverLabels implements Listener {
         } else {
             Location location = label.location();
             boolean moved = location.distanceSquared(target.location()) > .0001;
+            ItemStack item = label.item();
+            boolean textChanged = !item.isSimilar(target.item()) || item.getAmount() != target.item().getAmount()
+                    || label.books() != target.books() || label.stored() != target.stored();
+            if (textChanged) {
+                // Check only changed metadata, before sending the new position.
+                if (hidden(target.item())) {
+                    remove(player);
+                    return;
+                }
+            }
             if (moved) {
                 sender.teleport(player, label.entityId(), target.location());
                 location = target.location().clone();
             }
-            ItemStack item = label.item();
-            boolean textChanged = !item.isSimilar(target.item()) || item.getAmount() != target.item().getAmount()
-                    || label.books() != target.books() || label.stored() != target.stored();
             if (textChanged) {
                 sender.updateText(player, label.entityId(), text(target, player));
                 item = target.item().clone();
