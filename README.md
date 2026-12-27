@@ -139,6 +139,8 @@ In-game checks (require a Paper 26.3 server): test shelves in all four direction
 
 API references: [Paper project setup](https://docs.papermc.io/paper/dev/project-setup/), [Shelf inventory](https://jd.papermc.io/paper/26.3/org/bukkit/inventory/ShelfInventory.html), [Containers](https://jd.papermc.io/paper/26.3/org/bukkit/block/Container.html).
 
+With `world-displays` enabled, tune a note block through positions 0 to 24. Check that the label distinguishes the three F♯ positions, names each copper trumpet variant, and identifies mob heads without a tuning number.
+
 Hover checks: aim at each slot in shelves facing all four directions, including empty slots, real stored items, locked containers, and both halves of a double chest; hover named and enchanted items and potions with effects; test walls, range, simultaneous viewers, item changes, disconnects, chunk unloads, and plugin disable.
 
 With inventory animations enabled, double-click a stack to collect matching items from several slots. Check that a single item animation plays when some of the stack comes from public storage. Items gathered entirely from the player's own inventory stay private.

@@ -53,6 +53,7 @@ final class ActivityLabels implements Listener {
     static final float ITEM_SCALE = .24f;
     static final float ANIMATION_SCALE = .26f;
     static final int ANIMATION_TICKS = 6;
+    private static final Map<Note, String> TUNING = tuningSteps();
 
     private final boolean inventoryAnimationsDisabled;
     private final boolean transferLabelsDisabled;
@@ -123,9 +124,33 @@ final class ActivityLabels implements Listener {
         return noteText(instrument.name(), note);
     }
 
+    private static Map<Note, String> tuningSteps() {
+        // Use the public Note constructor instead of relying on Paper's internal numeric getter.
+        Map<Note, String> steps = new HashMap<>();
+        for (int step = 0; step <= 24; step++) {
+            Note note = new Note(step);
+            String tone = note.getTone().name() + (note.isSharped() ? "#" : "");
+            steps.put(note, tone + " · " + step + "/24");
+        }
+        return Map.copyOf(steps);
+    }
+
     static Component noteText(String instrumentName, Note note) {
-        String tone = note.getTone().name() + (note.isSharped() ? "#" : "");
-        String inst = switch (instrumentName) {
+        String label = switch (instrumentName) {
+            case "ZOMBIE" -> "Zombie Head";
+            case "SKELETON" -> "Skeleton Skull";
+            case "CREEPER" -> "Creeper Head";
+            case "DRAGON" -> "Dragon Head";
+            case "WITHER_SKELETON" -> "Wither Skeleton Skull";
+            case "PIGLIN" -> "Piglin Head";
+            case "CUSTOM_HEAD" -> "Player Head";
+            default -> TUNING.getOrDefault(note, "Note") + " · " + instrumentLabel(instrumentName);
+        };
+        return Component.text("♪ " + label, NamedTextColor.LIGHT_PURPLE);
+    }
+
+    private static String instrumentLabel(String instrumentName) {
+        return switch (instrumentName) {
             case "PIANO" -> "Harp";
             case "BASS_DRUM" -> "Bass Drum";
             case "SNARE_DRUM" -> "Snare";
@@ -142,9 +167,12 @@ final class ActivityLabels implements Listener {
             case "BIT" -> "Bit";
             case "BANJO" -> "Banjo";
             case "PLING" -> "Pling";
+            case "TRUMPET" -> "Trumpet";
+            case "TRUMPET_EXPOSED" -> "Exposed Trumpet";
+            case "TRUMPET_WEATHERED" -> "Weathered Trumpet";
+            case "TRUMPET_OXIDIZED" -> "Oxidized Trumpet";
             default -> "Note";
         };
-        return Component.text("♪ " + tone + " · " + inst, NamedTextColor.LIGHT_PURPLE);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
