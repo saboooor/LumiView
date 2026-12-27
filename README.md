@@ -101,6 +101,8 @@ With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` con
 - Set `inventory-animations: false` to hide animations between players and open inventories. Number-key and swap-offhand shortcuts show what changed in the targeted public container slot. A rejected swap leaves the slot unchanged and plays no animation.
 - Set `transfer-labels: false` to hide item previews for automated transfers such as hoppers.
 
+Dragging items across slots in a nearby public container plays one placement animation for the whole gesture. Drags confined to your personal inventory stay private.
+
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
 
 ## Campfire cooking
