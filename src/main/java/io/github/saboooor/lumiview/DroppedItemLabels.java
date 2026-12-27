@@ -96,7 +96,16 @@ final class DroppedItemLabels implements Listener {
         Bukkit.getWorlds().forEach(world -> world.getEntitiesByClass(Item.class).forEach(this::track));
     }
 
-    void track(Item item) { items.putIfAbsent(item.getUniqueId(), new Tracked(item)); }
+    void track(Item item) {
+        UUID id = item.getUniqueId();
+        Tracked previous = items.get(id);
+        // A reloaded drop keeps its UUID but the client sees a new vehicle.
+        if (previous != null) {
+            if (previous.item.getEntityId() == item.getEntityId()) return;
+            previous.removeDisplay(sender);
+        }
+        items.put(id, new Tracked(item));
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void spawn(ItemSpawnEvent event) { track(event.getEntity()); }
@@ -109,8 +118,12 @@ final class DroppedItemLabels implements Listener {
     @EventHandler
     public void unload(EntitiesUnloadEvent event) {
         event.getEntities().forEach(entity -> {
-            Tracked tracked = items.remove(entity.getUniqueId());
-            if (tracked != null) tracked.removeDisplay(sender);
+            if (!(entity instanceof Item item)) return;
+            UUID id = item.getUniqueId();
+            Tracked tracked = items.get(id);
+            if (tracked == null || tracked.item.getEntityId() != item.getEntityId()) return;
+            items.remove(id);
+            tracked.removeDisplay(sender);
         });
     }
 
