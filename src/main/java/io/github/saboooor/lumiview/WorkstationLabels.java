@@ -15,6 +15,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
@@ -161,12 +162,12 @@ final class WorkstationLabels {
     }
 
     static Component statusText(InventoryView view) {
-        if (view instanceof AnvilView anvil && anvil.getRepairCost() > 0) {
-            int cost = anvil.getRepairCost();
-            NamedTextColor color = cost > 39 ? NamedTextColor.RED : NamedTextColor.GREEN;
-            return Component.text(cost + (cost == 1 ? " level" : " levels"), color);
-        }
-        return null;
+        if (!(view instanceof AnvilView anvil)) return null;
+        int cost = anvil.getRepairCost();
+        if (cost <= 0) return null;
+        boolean tooExpensive = cost >= anvil.getMaximumRepairCost() && anvil.getPlayer().getGameMode() != GameMode.CREATIVE;
+        return Component.text(cost + (cost == 1 ? " level" : " levels"),
+                tooExpensive ? NamedTextColor.RED : NamedTextColor.GREEN);
     }
 
     void refresh() {
