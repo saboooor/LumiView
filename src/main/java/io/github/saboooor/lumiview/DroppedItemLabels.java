@@ -131,23 +131,32 @@ final class DroppedItemLabels implements Listener {
         if (tracked.entityId != 0 && !location.getWorld().equals(tracked.world)) {
             tracked.removeDisplay(sender);
         }
-        // Only send holograms while a nearby viewer can see the actual dropped item.
+        // A sent chunk does not guarantee the client has the item needed for a passenger packet.
+        Set<Player> tracking = item.getTrackedBy();
+        if (tracking.isEmpty()) {
+            if (tracked.entityId != 0) tracked.removeDisplay(sender);
+            return;
+        }
         Map<UUID, Player> viewers = new HashMap<>();
         long chunkKey = Chunk.getChunkKey(location.getBlockX() >> 4, location.getBlockZ() >> 4);
-        for (Player player : location.getWorld().getPlayers()) {
-            if (PacketHolograms.isVisible(player) && player.canSee(item)
-                    && player.getLocation().distanceSquared(location) <= RANGE * RANGE
-                    && player.isChunkSent(chunkKey)) {
+        for (Player player : tracking) {
+            Location viewer = player.getLocation();
+            if (location.getWorld().equals(viewer.getWorld()) && viewer.distanceSquared(location) <= RANGE * RANGE
+                    && PacketHolograms.isVisible(player) && player.canSee(item) && player.isChunkSent(chunkKey)) {
                 viewers.put(player.getUniqueId(), player);
-            } else if (tracked.viewers.remove(player.getUniqueId()) && tracked.entityId != 0) {
-                sender.destroy(player, tracked.entityIds());
             }
         }
-        tracked.viewers.retainAll(viewers.keySet());
         if (viewers.isEmpty()) {
             tracked.removeDisplay(sender);
             return;
         }
+        // Players who stopped tracking the vehicle no longer appear in the loop above.
+        tracked.viewers.removeIf(id -> {
+            if (viewers.containsKey(id)) return false;
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) sender.destroy(player, tracked.entityIds());
+            return true;
+        });
         ItemStack stack = item.getItemStack();
         Component currentTimer = timerText(item);
         int itemEntityId = item.getEntityId();
