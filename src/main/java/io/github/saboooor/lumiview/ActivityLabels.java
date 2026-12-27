@@ -59,6 +59,7 @@ final class ActivityLabels implements Listener {
     private final boolean fishingHintsDisabled;
     private final LumiViewPlugin plugin;
     private final PacketHolograms.Sender sender;
+    private final Map<UUID, Transient> privateLabels = new HashMap<>();
     private final Map<Location, Transient> active = new HashMap<>();
     private final Map<UUID, Transient> bites = new HashMap<>();
     private final List<Transient> animations = new ArrayList<>();
@@ -435,6 +436,18 @@ final class ActivityLabels implements Listener {
                 sender.spawnText(player, id, uuid, location, text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER));
     }
 
+    void showPrivateText(Player player, Location location, Component text, int durationTicks) {
+        if (!PacketHolograms.isVisible(player)) return;
+        UUID viewer = player.getUniqueId();
+        Transient previous = privateLabels.remove(viewer);
+        if (previous != null) previous.destroy(sender);
+        Transient entry = new Transient(sender.nextEntityId(), tick + durationTicks);
+        entry.viewers.add(viewer);
+        privateLabels.put(viewer, entry);
+        sender.spawnText(player, entry.entityId, UUID.randomUUID(), location, text, BACKGROUND_ARGB, 0f,
+                TEXT_SCALE, Display.Billboard.CENTER);
+    }
+
     void showItem(Location key, Location location, ItemStack item, float scale, int durationTicks) {
         if (location.getWorld() == null) return;
         replace(key, durationTicks, item, (player, id, uuid, snapshot) ->
@@ -485,6 +498,7 @@ final class ActivityLabels implements Listener {
         while (!transferCooldowns.isEmpty() && transferCooldowns.firstEntry().getValue() <= tick) {
             transferCooldowns.pollFirstEntry();
         }
+        if (!privateLabels.isEmpty()) tickList(privateLabels.values().iterator());
         tickList(active.values().iterator());
         tickList(bites.values().iterator());
         tickList(animations.iterator());
@@ -511,6 +525,8 @@ final class ActivityLabels implements Listener {
     }
 
     void disable() {
+        privateLabels.values().forEach(entry -> entry.destroy(sender));
+        privateLabels.clear();
         active.values().forEach(entry -> entry.destroy(sender));
         active.clear();
         bites.values().forEach(entry -> entry.destroy(sender));

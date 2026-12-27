@@ -26,6 +26,8 @@ animal-inspection: true
 # Show a short, private cue over the bobber when a fish bites.
 fishing-hints: true
 inventory-animations: true
+# After a successful deposit, show the decorated pot's fill level only to the player who added the item.
+pot-fill-hints: true
 transfer-labels: true
 # Briefly show settings when a player adjusts a redstone control.
 redstone-labels: true
