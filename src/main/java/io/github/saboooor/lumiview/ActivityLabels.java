@@ -20,6 +20,8 @@ import org.bukkit.Material;
 import org.bukkit.Note;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.Container;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Display;
@@ -171,6 +173,19 @@ final class ActivityLabels implements Listener {
         });
     }
 
+    // A virtual menu can name a block as its holder without exposing that block's inventory.
+    private static boolean publicStorage(Inventory inventory) {
+        var holder = inventory.getHolder(false);
+        if (holder instanceof DoubleChest pair) {
+            return pair.getLeftSide(false) instanceof org.bukkit.block.Chest left
+                    && pair.getRightSide(false) instanceof org.bukkit.block.Chest right
+                    && left.isPlaced() && right.isPlaced() && !left.isLocked() && !right.isLocked()
+                    && left.getLootTable() == null && right.getLootTable() == null && inventory.equals(pair.getInventory());
+        }
+        return holder instanceof Container container && container.isPlaced()
+                && LumiViewPlugin.safeToPreview(container) && inventory.equals(container.getInventory());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDispense(BlockDispenseEvent event) {
         Block block = event.getBlock();
@@ -231,6 +246,7 @@ final class ActivityLabels implements Listener {
                     transfer(loc, blockCenter, playerHand, event.getCurrentItem());
                     transfer(loc, playerHand, blockCenter, event.getCursor());
                 }
+                case HOTBAR_SWAP -> animateHotbarSwap(event, top, player, loc, blockCenter);
                 default -> { } // No definite transfer between this slot and the player.
             }
         }
@@ -245,6 +261,26 @@ final class ActivityLabels implements Listener {
         if (item != null && !item.isEmpty()) {
             animateItem(loc.toBlockLocation(), from, to, item, ANIMATION_SCALE, ANIMATION_TICKS);
         }
+    }
+
+    private void animateHotbarSwap(InventoryClickEvent event, Inventory top, Player player,
+            Location origin, Location center) {
+        int slot = event.getSlot();
+        if (plugin == null || slot < 0 || slot >= top.getSize() || !center.isChunkLoaded() || !publicStorage(top)) return;
+        ItemStack current = event.getCurrentItem();
+        ItemStack before = current == null || current.isEmpty() ? null : current.clone();
+        // The swap can be rejected by the slot. Observe only what entered public storage,
+        // without reading or broadcasting the player's hotbar or offhand contents.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!player.isOnline() || !center.isWorldLoaded() || !center.isChunkLoaded()) return;
+            Location hand = player.getLocation().add(0, 1.1, 0);
+            if (!center.getWorld().equals(hand.getWorld()) || center.distanceSquared(hand) > RANGE * RANGE
+                    || !top.equals(player.getOpenInventory().getTopInventory()) || !publicStorage(top)) return;
+            ItemStack after = top.getItem(slot);
+            boolean similar = before != null && after != null && before.isSimilar(after);
+            if (!similar || before.getAmount() > after.getAmount()) transfer(origin, center, hand, before);
+            if (!similar || before.getAmount() < after.getAmount()) transfer(origin, hand, center, after);
+        });
     }
 
     void animateItem(Location key, Location from, Location to, ItemStack item, float scale, int interpolationTicks) {
