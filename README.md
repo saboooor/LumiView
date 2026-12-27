@@ -50,6 +50,7 @@ Sneak-right-click a solid block’s top face with food in either hand to set it 
 - Right-click with no book in either hand, or punch, to retrieve **one book from the top**. Hover labels show the top book’s tooltip and the number of books in the pile.
 - **Sneak-right-click a book pile or food display with a stick in your main hand** to turn the items a quarter turn in place. Leave your other hand empty. The new facing survives restarts. The stick is reusable, and this gesture leaves bottles alone.
 - Survival placement uses one held book. Every book retains its own pages, author, title, enchantments, and other metadata. Creative placement/removal follows the same no-cost/no-return behavior as bottles.
+- For a public library, set `read-placed-books: true` and restart. Anyone who can interact with a pile can **sneak-right-click with both hands empty** to read the signed book on top without taking it. Ordinary right-click still picks it up. Unsigned books stay on the usual retrieval path. This option is off by default.
 - Removing the support or obstructing any space occupied by the pile drops **all books in the pile**. Protection checks, full-inventory handling, and restart/chunk-load recovery work as they do for bottles.
 - Books share the existing `plugins/LumiView/potions.yml` storage file, with an ordered list per pile. Existing bottle records remain compatible.
 

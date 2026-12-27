@@ -8,6 +8,8 @@ place-books: true
 place-bottles: true
 place-foods: true
 hover-labels: true
+# Allow players with both hands empty to sneak-click and read signed books on top of piles.
+read-placed-books: false
 dropped-items: true
 # Negative shows the full countdown, 0 hides it, positive shows the final N seconds.
 dropped-item-timer-window-seconds: -1
