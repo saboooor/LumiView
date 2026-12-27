@@ -120,6 +120,10 @@ With `world-displays` enabled, lit campfires and soul campfires show how many it
 - With `world-displays` enabled, filling, draining or washing items in a cauldron briefly shows nearby players the remaining water or powder snow level, a full lava cauldron, or **Empty**. Rain and dripstone filling do not trigger labels.
 - Designed for ordinary Paper servers, not Folia. Shelves placed by external world editors require a chunk reload or plugin restart to be discovered.
 
+## Checking crops
+
+With `world-displays` enabled, **sneak-right-click with both hands empty** to privately check wheat, carrots, potatoes, beetroot, melon or pumpkin stems, nether wart and cocoa. The label shows the current growth stage or **Fully grown**, plus soil moisture if farmland is underneath. You can also inspect farmland directly. Each reading lasts two seconds.
+
 ## Verification
 
 Run `./gradlew lint` to check production and test sources for Java compiler warnings. Warnings fail this task, except for dependency class files and annotation processing. Use `./gradlew clean lint build` to run it alongside a clean build and the full test suite.
