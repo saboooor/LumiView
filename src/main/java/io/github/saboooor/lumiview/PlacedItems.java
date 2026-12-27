@@ -108,14 +108,21 @@ final class PlacedItems implements Listener {
     }
 
     static boolean isPlacement(PlayerInteractEvent event) {
-        return event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getHand() != null
-                && (BookModel.isBook(event.getItem())
-                || event.getPlayer().isSneaking() && (isBottle(event.getItem()) || FoodModel.isFood(event.getItem())));
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() == null) return false;
+        ItemStack item = event.getItem();
+        if (BookModel.isBook(item)) {
+            Block clicked = event.getClickedBlock();
+            return event.getBlockFace() == BlockFace.UP && clicked != null && supportsModel(clicked);
+        }
+        return event.getPlayer().isSneaking() && (isBottle(item) || FoodModel.isFood(item));
+    }
+
+    private static boolean supportsModel(Block block) {
+        return block.getBlockData().isFaceSturdy(BlockFace.UP, BlockSupport.FULL);
     }
 
     static boolean supported(Block block) {
-        Block below = block.getRelative(BlockFace.DOWN);
-        return below.getBlockData().isFaceSturdy(BlockFace.UP, BlockSupport.FULL);
+        return supportsModel(block.getRelative(BlockFace.DOWN));
     }
 
     static boolean clearSpace(Block base, float height) {
