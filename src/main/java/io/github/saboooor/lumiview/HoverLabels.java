@@ -8,10 +8,14 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.ChiseledBookshelf;
 import org.bukkit.block.Shelf;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemFrame;
@@ -113,6 +117,12 @@ final class HoverLabels implements Listener {
                             -data.getFacing().getModX() * horizontalOffset);
             nearest = new Target(anchor, stock.item(), distance, 0, stock.total());
         }
+        if (blockHit != null && (nearest == null || obstruction < nearest.distance())) {
+            Block block = blockHit.getHitBlock();
+            if (block != null && block.getType() == Material.CHISELED_BOOKSHELF) {
+                return bookshelfTarget(player, block, blockHit, obstruction);
+            }
+        }
         return nearest;
     }
 
@@ -171,6 +181,24 @@ final class HoverLabels implements Listener {
             default -> -1;
         };
         return horizontal < 0 || horizontal > 1 ? -1 : Math.min(2, (int) (horizontal * 3));
+    }
+
+    private static Target bookshelfTarget(Player player, Block block, RayTraceResult hit, double distance) {
+        if (!player.isChunkSent(Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4))
+                || !(block.getBlockData() instanceof org.bukkit.block.data.type.ChiseledBookshelf data)
+                || hit.getHitBlockFace() != data.getFacing()
+                || !(block.getState(false) instanceof ChiseledBookshelf books)) return null;
+        Location base = block.getLocation();
+        int slot = books.getSlot(hit.getHitPosition().subtract(base.toVector()));
+        if (slot < 0 || slot >= 6 || !data.isSlotOccupied(slot)) return null;
+        ItemStack book = books.getInventory().getItem(slot);
+        if (book == null || book.isEmpty() || book.hasItemMeta() && book.getItemMeta().isHideTooltip()) return null;
+        BlockFace face = data.getFacing();
+        double offset = (slot % 3 - 1) / 3.0;
+        Location anchor = base.clone().add(.5, slot < 3 ? .93 : .43, .5)
+                .add(face.getDirection().multiply(.58))
+                .add(face.getModZ() * offset, 0, -face.getModX() * offset);
+        return new Target(anchor, book, distance);
     }
 
     static Component text(ItemStack item, Player player) {
