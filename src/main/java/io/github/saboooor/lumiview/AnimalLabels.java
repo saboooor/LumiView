@@ -1,0 +1,116 @@
+package io.github.saboooor.lumiview;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EquipmentSlot;
+
+/** A short, private reading above the animal a player inspects with a clock. */
+final class AnimalLabels implements Listener {
+    private record Reading(Animals animal, int id, Location point, Component text, long expiresAt) {}
+
+    private final PacketHolograms.Sender sender;
+    private final Map<UUID, Reading> readings = new HashMap<>();
+    private long tick;
+
+    AnimalLabels(PacketHolograms.Sender sender) {
+        this.sender = sender;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onInspect(PlayerInteractEntityEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof Animals animal)) return;
+        Player player = event.getPlayer();
+        if (!player.isSneaking() || player.getInventory().getItemInMainHand().getType() != Material.CLOCK) return;
+        Location point = visiblePoint(player, animal);
+        if (point == null) return;
+
+        Reading previous = readings.remove(player.getUniqueId());
+        if (previous != null) sender.destroy(player, previous.id());
+        int id = sender.nextEntityId();
+        Component text = status(animal);
+        sender.spawnText(player, id, UUID.randomUUID(), point, text, ActivityLabels.BACKGROUND_ARGB,
+                0f, .32f, Display.Billboard.CENTER);
+        readings.put(player.getUniqueId(), new Reading(animal, id, point, text, tick + 40));
+    }
+
+    private static Location visiblePoint(Player player, Animals animal) {
+        if (!PacketHolograms.isVisible(player) || !animal.isValid() || animal.isInvisible()
+                || player.getWorld() != animal.getWorld() || !player.canSee(animal) || !animal.isTrackedBy(player)) {
+            return null;
+        }
+        Location point = animal.getLocation().add(0, animal.getHeight() + .2, 0);
+        return player.isChunkSent(Chunk.getChunkKey(point.getBlockX() >> 4, point.getBlockZ() >> 4))
+                && player.getEyeLocation().distanceSquared(point) <= 8 * 8 ? point : null;
+    }
+
+    static Component status(Animals animal) {
+        int love = animal.getLoveModeTicks();
+        if (love > 0) return Component.text("In love · " + time(love), NamedTextColor.LIGHT_PURPLE);
+        int age = animal.getAge();
+        if (animal.getAgeLock()) {
+            return Component.text(age < 0 ? "Baby · Age locked" : "Adult · Age locked", NamedTextColor.GRAY);
+        }
+        if (age == 0) return Component.text("Adult", NamedTextColor.GREEN);
+        return Component.text((age < 0 ? "Growing · " : "Cooldown · ") + time(age), NamedTextColor.GOLD);
+    }
+
+    private static String time(int ticks) {
+        long seconds = Math.ceilDiv(Math.abs((long) ticks), 20);
+        return seconds < 60 ? seconds + "s" : seconds / 60 + "m " + seconds % 60 + "s";
+    }
+
+    void refresh() {
+        if (readings.isEmpty()) return;
+        tick += 2;
+        var iterator = readings.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            Player player = Bukkit.getPlayer(entry.getKey());
+            Reading reading = entry.getValue();
+            Location point = tick >= reading.expiresAt() ? null : visiblePoint(player, reading.animal());
+            if (point == null || !reading.point().isWorldLoaded() || point.getWorld() != reading.point().getWorld()) {
+                if (player != null) sender.destroy(player, reading.id());
+                iterator.remove();
+                continue;
+            }
+            Component text = status(reading.animal());
+            boolean moved = reading.point().distanceSquared(point) > .0001;
+            boolean changed = !reading.text().equals(text);
+            if (moved) sender.teleport(player, reading.id(), point);
+            if (changed) sender.updateText(player, reading.id(), text);
+            if (moved || changed) {
+                entry.setValue(new Reading(reading.animal(), reading.id(), point, text, reading.expiresAt()));
+            }
+        }
+    }
+
+    @EventHandler
+    public void quit(PlayerQuitEvent event) { readings.remove(event.getPlayer().getUniqueId()); }
+
+    @EventHandler
+    public void changeWorld(PlayerChangedWorldEvent event) { readings.remove(event.getPlayer().getUniqueId()); }
+
+    void disable() {
+        readings.forEach((viewer, reading) -> {
+            Player player = Bukkit.getPlayer(viewer);
+            if (player != null) sender.destroy(player, reading.id());
+        });
+        readings.clear();
+    }
+}
