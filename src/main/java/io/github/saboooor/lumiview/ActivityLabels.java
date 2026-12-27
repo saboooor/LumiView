@@ -375,6 +375,20 @@ final class ActivityLabels implements Listener {
 
         boolean inTop = clicked.equals(top);
         InventoryAction action = event.getAction();
+        if (action == InventoryAction.COLLECT_TO_CURSOR && plugin != null) {
+            if (!blockCenter.getWorld().equals(playerHand.getWorld())
+                    || blockCenter.distanceSquared(playerHand) > RANGE * RANGE || !blockCenter.isChunkLoaded()) return;
+            var collection = ContainerCollection.capture(top, event.getCursor());
+            if (collection == null) return;
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!player.isOnline() || !blockCenter.isWorldLoaded() || !blockCenter.isChunkLoaded()) return;
+                Location hand = player.getLocation().add(0, 1.1, 0);
+                if (blockCenter.getWorld().equals(hand.getWorld()) && blockCenter.distanceSquared(hand) <= RANGE * RANGE) {
+                    transfer(loc, blockCenter, hand, collection.collectedBy(player));
+                }
+            });
+            return;
+        }
         if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
             transfer(loc, inTop ? blockCenter : playerHand, inTop ? playerHand : blockCenter, event.getCurrentItem());
         } else if (inTop) {

@@ -141,6 +141,8 @@ API references: [Paper project setup](https://docs.papermc.io/paper/dev/project-
 
 Hover checks: aim at each slot in shelves facing all four directions, including empty slots, real stored items, locked containers, and both halves of a double chest; hover named and enchanted items and potions with effects; test walls, range, simultaneous viewers, item changes, disconnects, chunk unloads, and plugin disable.
 
+With inventory animations enabled, double-click a stack to collect matching items from several slots. Check that a single item animation plays when some of the stack comes from public storage. Items gathered entirely from the player's own inventory stay private.
+
 Book checks: mix all book types in a pile, including signed books and differently enchanted books; add books with either hand, reach the four-book limit, retrieve in reverse order, check hover counts, unload/reload chunks and restart, and remove the support to recover every book. Check denied placement/retrieval, creative/adventure mode, full inventories, and that bottles cannot be added to book piles. Group one to four mixed bottles, aim at and retrieve each bottle individually, test the four-bottle limit, and verify grouped metadata and restart/chunk-load recovery.
 
 Dropped-item checks: drop ordinary and named items, merge stacks, partially collect them with players and hoppers, move drops with water, test hidden items and multiple viewers, go beyond the 16-block range, unload/reload chunks, and verify pickup/despawn and plugin-disable cleanup.
