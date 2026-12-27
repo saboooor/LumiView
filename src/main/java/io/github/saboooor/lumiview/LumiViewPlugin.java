@@ -21,6 +21,7 @@ import org.bukkit.loot.Lootable;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.Furnace;
 import org.bukkit.block.Shelf;
+import org.bukkit.block.data.type.Chest.Type;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -268,12 +269,22 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     static boolean safeToPreview(Container container) {
         if (container.isLocked() || container instanceof Lootable lootable && lootable.getLootTable() != null) return false;
-        if (container.getInventory().getHolder() instanceof DoubleChest pair) {
-            return pair.getLeftSide() instanceof Chest left && pair.getRightSide() instanceof Chest right
-                    && !left.isLocked() && !right.isLocked()
-                    && left.getLootTable() == null && right.getLootTable() == null;
-        }
-        return true;
+        if (!(container instanceof Chest chest)) return true;
+        if (!(chest.getBlockData() instanceof org.bukkit.block.data.type.Chest data)) return false;
+        if (data.getType() == Type.SINGLE) return true;
+        DoubleChest pair = loadedPair(chest, data);
+        return pair != null && pair.getLeftSide() instanceof Chest left && pair.getRightSide() instanceof Chest right
+                && !left.isLocked() && !right.isLocked()
+                && left.getLootTable() == null && right.getLootTable() == null;
+    }
+
+    private static DoubleChest loadedPair(Chest chest, org.bukkit.block.data.type.Chest data) {
+        // Left and right are relative to the chest. A left half connects clockwise from its facing.
+        int side = data.getType() == Type.LEFT ? 1 : -1;
+        int x = chest.getX() - side * data.getFacing().getModZ();
+        int z = chest.getZ() + side * data.getFacing().getModX();
+        if (!chest.getWorld().isChunkLoaded(x >> 4, z >> 4)) return null;
+        return chest.getInventory().getHolder() instanceof DoubleChest pair ? pair : null;
     }
 
     static boolean blocked(Container container) {
@@ -286,12 +297,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             return false;
         }
-        if (chest.isBlocked()) return true;
-        if (chest.getInventory().getHolder() instanceof DoubleChest pair) {
-            return pair.getLeftSide() instanceof Chest left && left.isBlocked()
-                    || pair.getRightSide() instanceof Chest right && right.isBlocked();
-        }
-        return false;
+        if (!(chest.getBlockData() instanceof org.bukkit.block.data.type.Chest data)) return true;
+        if (data.getType() == Type.SINGLE) return chest.isBlocked();
+        DoubleChest pair = loadedPair(chest, data);
+        return pair == null || !(pair.getLeftSide() instanceof Chest left) || !(pair.getRightSide() instanceof Chest right)
+                || left.isBlocked() || right.isBlocked();
     }
 
     private void send(Shelf shelf) {
