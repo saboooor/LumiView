@@ -110,6 +110,35 @@ class ActivityLabelsTest {
     }
 
     @Test
+    void skipsRemoteAndCrossWorldInventoryAnimations() {
+        var labels = spy(new ActivityLabels(null, mock(PacketHolograms.Sender.class)));
+        var event = mock(InventoryClickEvent.class);
+        var top = mock(Inventory.class);
+        var view = mock(InventoryView.class);
+        var player = mock(Player.class);
+        var world = mock(World.class);
+        var other = mock(World.class);
+        var item = mock(ItemStack.class);
+        var base = new Location(world, 5, 64, 5);
+        when(event.getView()).thenReturn(view);
+        when(view.getTopInventory()).thenReturn(top);
+        when(event.getClickedInventory()).thenReturn(top);
+        when(event.getWhoClicked()).thenReturn(player);
+        when(top.getLocation()).thenReturn(base);
+        when(event.getAction()).thenReturn(InventoryAction.PICKUP_ALL);
+        when(event.getCurrentItem()).thenReturn(item);
+        when(player.getLocation()).thenReturn(new Location(other, 5, 64, 5),
+                new Location(world, 80, 64, 5), new Location(world, 6, 64, 5));
+
+        labels.onInventoryClick(event);
+        labels.onInventoryClick(event);
+        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        labels.onInventoryClick(event);
+        verify(labels).animateItem(eq(base), eq(base.clone().add(.5, 1, .5)),
+                eq(new Location(world, 6, 65.1, 5)), same(item), anyFloat(), anyInt());
+    }
+
+    @Test
     void animatesItemInAndOutAndCleansUpAfterInterpolation() {
         PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
         when(sender.nextEntityId()).thenReturn(71);
