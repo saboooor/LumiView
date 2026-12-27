@@ -48,6 +48,7 @@ final class TileDisplayLabels implements Listener {
     private static final class Tracked {
         final Location blockLocation;
         final Set<UUID> viewers = new HashSet<>();
+        Display.Billboard billboard;
         int textId;
         UUID textUuid;
         Location textLoc;
@@ -75,6 +76,7 @@ final class TileDisplayLabels implements Listener {
                 }
             }
             viewers.clear();
+            billboard = null;
             textId = 0;
             textUuid = null;
             textLoc = null;
@@ -234,6 +236,9 @@ final class TileDisplayLabels implements Listener {
 
     private void syncText(Map<UUID, Player> viewers, Tracked tracked,
             Component desiredText, Location desiredLoc, Display.Billboard billboard) {
+        // Teleport and text updates cannot change the billboard set at spawn.
+        if (tracked.billboard != null && tracked.billboard != billboard) tracked.destroyAll(sender);
+        tracked.billboard = billboard;
         if (desiredText == null) {
             if (tracked.textId != 0) {
                 for (UUID viewerId : tracked.viewers) {

@@ -163,4 +163,47 @@ class TileDisplayLabelsTest {
         }
         verify(sender).destroy(same(viewer), eq(30), eq(31));
     }
+
+    @Test
+    void replacesTheBillboardWhenSwitchingBetweenAHiveAndABeacon() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(50, 51, 52);
+        var labels = new TileDisplayLabels(sender);
+        World world = mock(World.class);
+        Location base = new Location(world, 8, 64, 8);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        Block block = mock(Block.class);
+        when(world.getBlockAt(any(Location.class))).thenReturn(block);
+        Beacon beacon = mock(Beacon.class);
+        when(beacon.getTier()).thenReturn(1);
+        Beehive hive = mock(Beehive.class);
+        var data = mock(org.bukkit.block.data.type.Beehive.class);
+        when(data.getFacing()).thenReturn(BlockFace.SOUTH);
+        when(hive.getBlockData()).thenReturn(data);
+        when(block.getState()).thenReturn(hive, beacon, beacon, hive);
+        when(block.getState(false)).thenReturn(hive, beacon, beacon, hive);
+        Player viewer = mock(Player.class);
+        var id = UUID.randomUUID();
+        when(viewer.getUniqueId()).thenReturn(id);
+        when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
+        when(viewer.getEyeLocation()).thenReturn(base.clone().add(.5, 1.5, 3));
+        when(world.getPlayers()).thenReturn(List.of(viewer));
+
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(viewer);
+            labels.track(base);
+            labels.refresh();
+            labels.refresh();
+            verify(sender).destroy(viewer, 50);
+            verify(sender).spawnText(same(viewer), eq(51), any(), any(), any(),
+                    anyInt(), anyFloat(), anyFloat(), eq(Display.Billboard.CENTER));
+            clearInvocations(sender);
+            labels.refresh();
+            verifyNoInteractions(sender);
+            labels.refresh();
+            verify(sender).destroy(viewer, 51);
+            verify(sender).spawnText(same(viewer), eq(52), any(), any(), any(),
+                    anyInt(), anyFloat(), anyFloat(), eq(Display.Billboard.FIXED));
+        }
+    }
 }
