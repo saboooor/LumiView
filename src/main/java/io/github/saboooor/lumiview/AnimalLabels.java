@@ -10,8 +10,14 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Animals;
+import org.bukkit.entity.Bee;
+import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Goat;
+import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Turtle;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -60,9 +66,28 @@ final class AnimalLabels implements Listener {
     }
 
     static Component status(Animals animal) {
+        int age = animal.getAge();
+        Component status = ageStatus(animal, age);
+        if (age < 0) return status;
+        String detail = switch (animal) {
+            case Chicken chicken when !chicken.isChickenJockey() -> {
+                int ticks = chicken.getEggLayTime();
+                yield ticks <= 0 ? "Egg due" : "Next egg · " + time(ticks);
+            }
+            case Sheep sheep -> sheep.readyToBeSheared() ? "Ready to shear" : "Sheared";
+            case MushroomCow cow when cow.hasEffectsForNextStew() -> "Suspicious stew ready";
+            case Bee bee when bee.hasNectar() -> "Carrying nectar";
+            case Turtle turtle when turtle.hasEgg() -> turtle.isLayingEgg() ? "Laying eggs" : "Carrying eggs";
+            case Goat goat -> "Horns " + ((goat.hasLeftHorn() ? 1 : 0) + (goat.hasRightHorn() ? 1 : 0)) + "/2";
+            default -> null;
+        };
+        if (detail == null) return status;
+        return status.append(Component.newline()).append(Component.text(detail, NamedTextColor.AQUA));
+    }
+
+    private static Component ageStatus(Animals animal, int age) {
         int love = animal.getLoveModeTicks();
         if (love > 0) return Component.text("In love · " + time(love), NamedTextColor.LIGHT_PURPLE);
-        int age = animal.getAge();
         if (animal.getAgeLock()) {
             return Component.text(age < 0 ? "Baby · Age locked" : "Adult · Age locked", NamedTextColor.GRAY);
         }

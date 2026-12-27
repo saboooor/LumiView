@@ -12,8 +12,14 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Animals;
+import org.bukkit.entity.Bee;
+import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Goat;
+import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Turtle;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -71,6 +77,59 @@ class AnimalLabelsTest {
         assertEquals(Component.text("Adult · Age locked", NamedTextColor.GRAY), AnimalLabels.status(animal));
         when(animal.getLoveModeTicks()).thenReturn(41);
         assertEquals(Component.text("In love · 3s", NamedTextColor.LIGHT_PURPLE), AnimalLabels.status(animal));
+    }
+
+    @Test
+    void showsTheEggTimerAlongsideBreedingStatusOnlyForLayingChickens() {
+        Chicken hen = mock(Chicken.class);
+        when(hen.getAge()).thenReturn(-1, 0, 21, 0);
+        when(hen.isChickenJockey()).thenReturn(true, false);
+        when(hen.getEggLayTime()).thenReturn(1201, 0);
+        assertEquals(Component.text("Growing · 1s", NamedTextColor.GOLD), AnimalLabels.status(hen));
+        assertEquals(Component.text("Adult", NamedTextColor.GREEN), AnimalLabels.status(hen));
+        verify(hen, never()).getEggLayTime();
+        assertEquals(Component.text("Cooldown · 2s", NamedTextColor.GOLD)
+                .append(Component.newline()).append(Component.text("Next egg · 1m 1s", NamedTextColor.AQUA)),
+                AnimalLabels.status(hen));
+        assertEquals(adultWith("Egg due"), AnimalLabels.status(hen));
+        verify(hen, never()).setEggLayTime(anyInt());
+    }
+
+    private static Component adultWith(String text) {
+        return Component.text("Adult", NamedTextColor.GREEN)
+                .append(Component.newline()).append(Component.text(text, NamedTextColor.AQUA));
+    }
+
+    @Test
+    void showsCurrentFarmResourcesWithoutUsingThemOrRevealingStewEffects() {
+        var sheep = mock(Sheep.class);
+        when(sheep.readyToBeSheared()).thenReturn(false, true);
+        assertEquals(adultWith("Sheared"), AnimalLabels.status(sheep));
+        assertEquals(adultWith("Ready to shear"), AnimalLabels.status(sheep));
+        verify(sheep, never()).shear();
+
+        var cow = mock(MushroomCow.class);
+        when(cow.hasEffectsForNextStew()).thenReturn(false, true);
+        assertEquals(Component.text("Adult", NamedTextColor.GREEN), AnimalLabels.status(cow));
+        assertEquals(adultWith("Suspicious stew ready"), AnimalLabels.status(cow));
+        verify(cow, never()).getStewEffects();
+
+        var bee = mock(Bee.class);
+        when(bee.hasNectar()).thenReturn(true, false);
+        assertEquals(adultWith("Carrying nectar"), AnimalLabels.status(bee));
+        assertEquals(Component.text("Adult", NamedTextColor.GREEN), AnimalLabels.status(bee));
+        verify(bee, never()).getHive();
+
+        var turtle = mock(Turtle.class);
+        when(turtle.hasEgg()).thenReturn(true);
+        when(turtle.isLayingEgg()).thenReturn(false, true);
+        assertEquals(adultWith("Carrying eggs"), AnimalLabels.status(turtle));
+        assertEquals(adultWith("Laying eggs"), AnimalLabels.status(turtle));
+
+        var goat = mock(Goat.class);
+        when(goat.hasLeftHorn()).thenReturn(true, false);
+        assertEquals(adultWith("Horns 1/2"), AnimalLabels.status(goat));
+        assertEquals(adultWith("Horns 0/2"), AnimalLabels.status(goat));
     }
 
     @Test

@@ -149,6 +149,12 @@ Check either half of a tall pitcher crop for the same soil reading. A torchflowe
 
 Use the same gesture on turtle or sniffer eggs to see their hatch stage. Turtle nests also show the number of eggs. Stage 3/3 means the egg has reached its last crack stage and still needs to hatch.
 
+## Checking animals
+
+**Sneak-right-click an animal with a clock in your main hand** to check growth, breeding cooldown or time in love mode. The private reading follows the animal for two seconds. This requires `world-displays` and `animal-inspection` (both enabled by default).
+
+Adult chickens show the time until their next egg, except for chicken jockeys. Sheep show shearing readiness and goats show remaining horns. Bees carrying nectar, turtles carrying or laying eggs, and mooshrooms ready to give suspicious stew also show that status. The reading leaves the animal and any resources untouched.
+
 ## Verification
 
 Run `./gradlew lint` to check production and test sources for Java compiler warnings. Warnings fail this task, except for dependency class files and annotation processing. Use `./gradlew clean lint build` to run it alongside a clean build and the full test suite.
@@ -169,4 +175,4 @@ Book checks: mix all book types in a pile, including signed books and differentl
 
 Dropped-item checks: drop ordinary and named items, merge stacks, partially collect them with players and hoppers, move drops with water, test hidden items and multiple viewers, go beyond the 16-block range, unload/reload chunks, and verify pickup/despawn and plugin-disable cleanup.
 
-With `world-displays` and `animal-inspection` enabled (the defaults), **sneak-right-click an animal with a clock in your main hand** to check its growth, breeding cooldown or remaining time in love mode. Check that the reading follows the animal for two seconds, only you see it and locked ages show no countdown.
+Inspect a chick and an adult chicken with a clock. Only the adult should show an egg timer. Check a sheep before and after shearing it, confirm a second player sees no reading and verify that locked ages show no growth countdown.
