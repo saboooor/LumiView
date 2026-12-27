@@ -40,6 +40,7 @@ import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -322,13 +323,13 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         return source == null ? null : PreviewItems.stock(source.contents(), source.offset() + slot, shelfStockCounts);
     }
 
-    private record PreviewSource(ItemStack[] contents, int offset) {}
+    private record PreviewSource(Inventory contents, int offset) {}
 
     private PreviewSource previewSource(Shelf shelf) {
         if (!shelvesEnabled) return null;
         Container container = containerBehind(shelf);
         if (container == null || !safeToPreview(container)) return null;
-        return new PreviewSource(container.getInventory().getStorageContents(),
+        return new PreviewSource(container.getInventory(),
                 container instanceof Chest chest ? previewOffset(chest) : 0);
     }
 

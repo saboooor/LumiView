@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.Arrays;
 import java.util.List;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class PreviewItemsTest {
         ItemStack air = item("air");
         when(air.isEmpty()).thenReturn(true);
 
-        List<ItemStack> preview = PreviewItems.select(new ItemStack[]{null, air, diamond, duplicate, gold}, 0);
+        List<ItemStack> preview = PreviewItems.select(Arrays.asList(null, air, diamond, duplicate, gold), 0);
 
         assertEquals(2, preview.size());
         verify(diamond).clone();
@@ -38,13 +39,13 @@ class PreviewItemsTest {
     void scansRepeatedStacksUpToTheLastVisibleSlot() {
         var contents = new ItemStack[54];
         var first = item("first");
-        java.util.Arrays.fill(contents, first);
+        Arrays.fill(contents, first);
         contents[48] = item("first");
         contents[49] = item("different metadata");
         contents[50] = item("third");
         contents[51] = item("unused");
 
-        assertEquals(3, PreviewItems.select(contents, 0).size());
+        assertEquals(3, PreviewItems.select(Arrays.asList(contents), 0).size());
         verify(first, never()).isSimilar(same(first));
         verify(first).isSimilar(contents[48]);
         verify(first).clone();
@@ -58,12 +59,12 @@ class PreviewItemsTest {
         ItemStack d = item("d"), e = item("e"), f = item("f"), g = item("g");
         ItemStack[] contents = {a, item("a"), b, c, item("b"), d, e, f, g};
 
-        assertEquals(3, PreviewItems.select(contents, 0).size());
+        assertEquals(3, PreviewItems.select(Arrays.asList(contents), 0).size());
         verify(a).clone();
         verify(b).clone();
         verify(c).clone();
         verify(d, never()).clone();
-        assertEquals(3, PreviewItems.select(contents, 3).size());
+        assertEquals(3, PreviewItems.select(Arrays.asList(contents), 3).size());
         verify(d).clone();
         verify(e).clone();
         verify(f).clone();
@@ -73,10 +74,10 @@ class PreviewItemsTest {
     @Test
     void keepsDifferentMetadataAndLeavesUnusedSecondShelfSlotsEmpty() {
         ItemStack[] contents = {item("plain sword"), item("named sword"), item("enchanted sword"), item("apple")};
-        assertEquals(3, PreviewItems.select(contents, 0).size());
-        assertEquals(1, PreviewItems.select(contents, 3).size());
-        assertTrue(PreviewItems.select(new ItemStack[]{contents[0]}, 3).isEmpty());
-        assertTrue(PreviewItems.select(new ItemStack[0], 0).isEmpty());
+        assertEquals(3, PreviewItems.select(Arrays.asList(contents), 0).size());
+        assertEquals(1, PreviewItems.select(Arrays.asList(contents), 3).size());
+        assertTrue(PreviewItems.select(List.of(contents[0]), 3).isEmpty());
+        assertTrue(PreviewItems.select(List.of(), 0).isEmpty());
     }
 
     @Test
@@ -94,16 +95,16 @@ class PreviewItemsTest {
         contents[5] = item("d");
         contents[53] = more;
 
-        assertEquals(0, PreviewItems.stock(contents, 3, false).total());
+        assertEquals(0, PreviewItems.stock(Arrays.asList(contents), 3, false).total());
         verify(more, never()).getAmount();
-        PreviewItems.Stock selected = PreviewItems.stock(contents, 3, true);
+        PreviewItems.Stock selected = PreviewItems.stock(Arrays.asList(contents), 3, true);
         assertEquals(121, selected.total());
         verify(selected.item()).setAmount(1);
         verify(plain, never()).setAmount(anyInt());
         verify(more, never()).clone();
         verify(named, never()).clone();
-        assertEquals(32, PreviewItems.stock(contents, 4, true).total());
-        assertNull(PreviewItems.stock(contents, 6, true));
-        assertNull(PreviewItems.stock(new ItemStack[]{plain, more}, 1, true));
+        assertEquals(32, PreviewItems.stock(Arrays.asList(contents), 4, true).total());
+        assertNull(PreviewItems.stock(Arrays.asList(contents), 6, true));
+        assertNull(PreviewItems.stock(List.of(plain, more), 1, true));
     }
 }
