@@ -42,6 +42,54 @@ class BrewingStandLabelsTest {
     }
 
     @Test
+    void warnsOnlyWhenAnIdleBatchHasNeitherFuelNorStoredCharges() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(1, 2, 3, 4, 5);
+        var labels = new BrewingStandLabels(sender);
+        World world = mock(World.class);
+        Location base = new Location(world, 3, 64, 2);
+        Block block = mock(Block.class);
+        BrewingStand stand = mock(BrewingStand.class);
+        BrewerInventory inventory = mock(BrewerInventory.class);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.getBlockAt(base)).thenReturn(block);
+        when(block.getState()).thenReturn(stand);
+        when(block.getState(false)).thenReturn(stand);
+        when(stand.getInventory()).thenReturn(inventory);
+        when(stand.getRecipeBrewTime()).thenReturn(400);
+        Player viewer = mock(Player.class);
+        when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(viewer.getEyeLocation()).thenReturn(base.clone().add(1, 1, 1));
+        when(viewer.isChunkSent(0L)).thenReturn(true);
+        when(world.getPlayers()).thenReturn(List.of(viewer));
+        labels.track(base);
+
+        ItemStack ingredient = item(), bottle = item(), powder = item();
+        when(inventory.getItem(3)).thenReturn(ingredient);
+        labels.refresh();
+        when(inventory.getItem(2)).thenReturn(bottle);
+        when(stand.getFuelLevel()).thenReturn(1);
+        labels.refresh();
+        when(stand.getFuelLevel()).thenReturn(0);
+        when(inventory.getItem(4)).thenReturn(powder);
+        labels.refresh();
+        verify(sender, never()).spawnText(any(), anyInt(), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
+
+        when(inventory.getItem(4)).thenReturn(null);
+        labels.refresh();
+        labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(4), any(), eq(base.clone().add(.5, 1.18, .5)),
+                eq(Component.text("Add blaze powder", NamedTextColor.GOLD)), anyInt(), anyFloat(), anyFloat(), any());
+        when(stand.getBrewingTime()).thenReturn(200);
+        labels.refresh();
+        verify(sender).updateText(viewer, 4, BrewingStandLabels.progressBar(stand));
+        when(stand.getBrewingTime()).thenReturn(0);
+        when(inventory.getItem(3)).thenReturn(null);
+        labels.refresh();
+        verify(sender).destroy(viewer, 4);
+    }
+
+    @Test
     void spawnsBottleIngredientFuelAndProgressAndCleansUpOnDisable() {
         PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
         when(sender.nextEntityId()).thenReturn(10, 11, 12, 13);

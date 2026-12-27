@@ -31,6 +31,7 @@ final class BrewingStandLabels implements Listener {
     static final float BOTTLE_SCALE = .22f;
     static final float INGREDIENT_SCALE = .24f;
     static final float FUEL_SCALE = .18f;
+    private static final Component NO_FUEL = Component.text("Add blaze powder", NamedTextColor.GOLD);
     static final float PROGRESS_SCALE = .22f;
     private static final ProgressBar PROGRESS = new ProgressBar(NamedTextColor.AQUA);
 
@@ -186,6 +187,12 @@ final class BrewingStandLabels implements Listener {
             }
         }
         Component desiredProgress = progressBar(stand);
+        // Fuel is consumed into a reserve. An empty powder slot alone does not mean the stand is out.
+        if (desiredProgress == null && desiredItems[3] != null && desiredItems[4] == null
+                && (desiredItems[0] != null || desiredItems[1] != null || desiredItems[2] != null)
+                && stand.getFuelLevel() <= 0 && stand.getBrewingTime() <= 0) {
+            desiredProgress = NO_FUEL;
+        }
         if (!any && desiredProgress == null) {
             tracked.destroyAll(sender);
             return;
