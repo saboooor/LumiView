@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -33,7 +34,9 @@ final class FurnaceLabels implements Listener {
     static final float ITEM_SCALE = .20f;
     static final float COUNT_SCALE = .20f;
     static final float PROGRESS_SCALE = .18f;
-    static final int BAR_SEGMENTS = 5;
+    private static final ProgressBar PROGRESS = new ProgressBar(NamedTextColor.GOLD);
+    private static final Component[] COUNTS = IntStream.rangeClosed(0, 64)
+            .mapToObj(FurnaceLabels::formatCount).toArray(Component[]::new);
     static final double FRONT_ITEM_OFFSET = .52;
     static final double FRONT_TEXT_OFFSET = .54;
     static final double INPUT_SIDE_OFFSET = -.22;
@@ -166,20 +169,19 @@ final class FurnaceLabels implements Listener {
     }
 
     static Component countText(ItemStack stack) {
-        return stack != null && !stack.isEmpty() && stack.getAmount() > 1
-                ? Component.text("×" + stack.getAmount(), NamedTextColor.WHITE)
-                : null;
+        if (stack == null || stack.isEmpty()) return null;
+        int amount = stack.getAmount();
+        if (amount <= 1) return null;
+        return amount < COUNTS.length ? COUNTS[amount] : formatCount(amount);
+    }
+
+    private static Component formatCount(int amount) {
+        return Component.text("×" + amount, NamedTextColor.WHITE);
     }
 
     static Component progressBar(Furnace furnace) {
         int cook = furnace.getCookTime();
-        int total = furnace.getCookTimeTotal();
-        if (cook <= 0 || total <= 0) return null;
-        int filled = Math.clamp(Math.round((float) cook * BAR_SEGMENTS / total), 0, BAR_SEGMENTS);
-        Component bar = Component.empty();
-        if (filled > 0) bar = bar.append(Component.text("█".repeat(filled), NamedTextColor.GOLD));
-        if (filled < BAR_SEGMENTS) bar = bar.append(Component.text("█".repeat(BAR_SEGMENTS - filled), NamedTextColor.DARK_GRAY));
-        return bar;
+        return cook <= 0 ? null : PROGRESS.at(cook, furnace.getCookTimeTotal());
     }
 
     private static ItemStack present(ItemStack stack) {
@@ -254,13 +256,9 @@ final class FurnaceLabels implements Listener {
             Location base, BlockFace facing, int rightX, int rightZ, double sideOffset, float yOffset, float yaw) {
         syncItem(viewers, tracked, slot, desiredItem,
                 faceLocation(base, facing, rightX, rightZ, FRONT_ITEM_OFFSET, sideOffset, yOffset, yaw));
-        syncCount(viewers, tracked, slot, countText(desiredItem),
-                faceLocation(base, facing, rightX, rightZ, FRONT_TEXT_OFFSET, sideOffset + COUNT_SIDE_OFFSET, yOffset + COUNT_Y_OFFSET, yaw));
-    }
-
-    private void syncCount(Map<UUID, Player> viewers, Tracked tracked, SlotState slot,
-            Component desiredText, Location desiredLocation) {
-        syncText(viewers, tracked, slot, desiredText, desiredLocation, COUNT_SCALE);
+        syncText(viewers, tracked, slot, countText(desiredItem),
+                faceLocation(base, facing, rightX, rightZ, FRONT_TEXT_OFFSET, sideOffset + COUNT_SIDE_OFFSET,
+                        yOffset + COUNT_Y_OFFSET, yaw), COUNT_SCALE);
     }
 
     private void syncItem(Map<UUID, Player> viewers, Tracked tracked, SlotState slot,
