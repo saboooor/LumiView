@@ -35,6 +35,24 @@ class PreviewItemsTest {
     }
 
     @Test
+    void scansRepeatedStacksUpToTheLastVisibleSlot() {
+        var contents = new ItemStack[54];
+        var first = item("first");
+        java.util.Arrays.fill(contents, first);
+        contents[48] = item("first");
+        contents[49] = item("different metadata");
+        contents[50] = item("third");
+        contents[51] = item("unused");
+
+        assertEquals(3, PreviewItems.select(contents, 0).size());
+        verify(first, never()).isSimilar(same(first));
+        verify(first).isSimilar(contents[48]);
+        verify(first).clone();
+        verify(contents[48], never()).clone();
+        verifyNoInteractions(contents[51]);
+    }
+
+    @Test
     void twoShelvesShowSixDistinctItemsAcrossDuplicateFilledInventory() {
         ItemStack a = item("a"), b = item("b"), c = item("c");
         ItemStack d = item("d"), e = item("e"), f = item("f"), g = item("g");

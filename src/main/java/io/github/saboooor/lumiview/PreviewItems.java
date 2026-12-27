@@ -35,7 +35,7 @@ final class PreviewItems {
         for (ItemStack stack : contents) {
             if (stack == null || stack.isEmpty()) continue;
             // Ignore stack counts, but preserve differences such as names and enchantments.
-            if (unique.stream().anyMatch(item -> item.isSimilar(stack))) continue;
+            if (containsSimilar(unique, stack)) continue;
             unique.add(stack);
             if (unique.size() == limit) break;
         }
@@ -46,5 +46,13 @@ final class PreviewItems {
         ItemStack display = source.clone();
         display.setAmount(1);
         return display;
+    }
+
+    private static boolean containsSimilar(List<ItemStack> items, ItemStack stack) {
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack item = items.get(i);
+            if (item == stack || item.isSimilar(stack)) return true;
+        }
+        return false;
     }
 }
