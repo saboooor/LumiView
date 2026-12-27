@@ -88,6 +88,8 @@ Dropped items show a small floating item name and stack count to viewers within 
 
 The countdown estimates time left using the standard 6,000-tick lifetime. Set `dropped-item-timer-window-seconds` in `plugins/LumiView/config.yml` and restart to change when it appears. A negative value (default `-1`) shows the full countdown. Use `30` for just the final 30 seconds or `0` to keep only names and counts. This setting leaves actual item lifetimes unchanged. Unlimited and non-aging drops never show a countdown.
 
+While LumiView tracks a drop, a merge uses the younger stack’s remaining time and a cancelled despawn restarts the estimate. Reloading a chunk or restarting the server clears these adjustments. Custom server lifetimes can also differ from the estimate.
+
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. The actual dropped stack and its entity name are unchanged.
 
 ## Lectern labels

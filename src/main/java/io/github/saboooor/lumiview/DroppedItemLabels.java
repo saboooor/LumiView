@@ -21,6 +21,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.ItemDespawnEvent;
+import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
@@ -52,6 +54,8 @@ final class DroppedItemLabels implements Listener {
         ItemStack snapshot;
         boolean hiddenTooltip;
         Component timerText;
+        // Paper tracks entity ticks separately from the age used for despawning.
+        long ageOffset;
 
         Tracked(Item item) { this.item = item; }
 
@@ -87,12 +91,6 @@ final class DroppedItemLabels implements Listener {
         this.timerWindowTicks = 20L * timerWindowSeconds;
     }
 
-    private Component visibleTimer(Item item) {
-        if (timerWindowTicks == 0) return null;
-        if (timerWindowTicks > 0 && (long) DESPAWN_TICKS - item.getTicksLived() > timerWindowTicks) return null;
-        return timerText(item);
-    }
-
     void enable() {
         Bukkit.getWorlds().forEach(world -> world.getEntitiesByClass(Item.class).forEach(this::track));
     }
@@ -111,6 +109,29 @@ final class DroppedItemLabels implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void spawn(ItemSpawnEvent event) { track(event.getEntity()); }
 
+    private Tracked tracked(Item item) {
+        Tracked tracked = items.get(item.getUniqueId());
+        return tracked != null && tracked.item.getEntityId() == item.getEntityId() ? tracked : null;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void merge(ItemMergeEvent event) {
+        if (timerWindowTicks == 0) return;
+        Tracked survivor = tracked(event.getTarget());
+        if (survivor == null) return;
+        // The merged stack inherits the younger despawn age, even across repeated merges.
+        Tracked source = tracked(event.getEntity());
+        long incomingAge = event.getEntity().getTicksLived() - (source == null ? 0L : source.ageOffset);
+        survivor.ageOffset = Math.max(survivor.ageOffset, survivor.item.getTicksLived() - incomingAge);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void despawn(ItemDespawnEvent event) {
+        if (timerWindowTicks == 0 || !event.isCancelled()) return;
+        Tracked tracked = tracked(event.getEntity());
+        if (tracked != null) tracked.ageOffset = tracked.item.getTicksLived();
+    }
+
     @EventHandler
     public void load(EntitiesLoadEvent event) {
         event.getEntities().forEach(entity -> { if (entity instanceof Item item) track(item); });
@@ -120,10 +141,9 @@ final class DroppedItemLabels implements Listener {
     public void unload(EntitiesUnloadEvent event) {
         event.getEntities().forEach(entity -> {
             if (!(entity instanceof Item item)) return;
-            UUID id = item.getUniqueId();
-            Tracked tracked = items.get(id);
-            if (tracked == null || tracked.item.getEntityId() != item.getEntityId()) return;
-            items.remove(id);
+            Tracked tracked = tracked(item);
+            if (tracked == null) return;
+            items.remove(item.getUniqueId());
             tracked.removeDisplay(sender);
         });
     }
@@ -134,8 +154,13 @@ final class DroppedItemLabels implements Listener {
     }
 
     static Component timerText(Item item) {
-        if (item.isUnlimitedLifetime() || !item.willAge()) return null;
-        long ticks = (long) DESPAWN_TICKS - item.getTicksLived();
+        return timerText(item, 0, -1);
+    }
+
+    private static Component timerText(Item item, long ageOffset, long windowTicks) {
+        if (windowTicks == 0 || item.isUnlimitedLifetime() || !item.willAge()) return null;
+        long ticks = DESPAWN_TICKS + ageOffset - item.getTicksLived();
+        if (windowTicks > 0 && ticks > windowTicks) return null;
         int seconds = (int) Math.max(0, (ticks + 19) / 20);
         // A custom negative age can extend the lifetime beyond the standard five minutes.
         return seconds < COUNTDOWN.length ? COUNTDOWN[seconds] : formatTime(seconds);
@@ -194,7 +219,7 @@ final class DroppedItemLabels implements Listener {
             return true;
         });
         ItemStack stack = item.getItemStack();
-        Component currentTimer = visibleTimer(item);
+        Component currentTimer = timerText(item, tracked.ageOffset, timerWindowTicks);
         int itemEntityId = item.getEntityId();
         boolean textChanged = !PacketHolograms.sameStack(tracked.snapshot, stack);
         if (textChanged) {

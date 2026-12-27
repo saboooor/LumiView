@@ -12,6 +12,8 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.ItemDespawnEvent;
+import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,5 +73,69 @@ class DropTimerWindowTest {
         verify(sender).destroy(viewer, 42);
         verify(sender, times(2)).mount(viewer, 7, 41);
         verify(sender, times(2)).nextEntityId();
+    }
+
+    private void track(DroppedItemLabels labels) {
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(item.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(item.isValid()).thenReturn(true);
+        when(item.getLocation()).thenReturn(location);
+        labels.track(item);
+    }
+
+    @Test
+    void aYoungerMergeResetsTheWindowAndAnOlderMergeCannotShortenIt() {
+        var labels = new DroppedItemLabels(sender, 30);
+        track(labels);
+        when(sender.nextEntityId()).thenReturn(41, 42, 43);
+        when(item.getTicksLived()).thenReturn(5980);
+        labels.refresh();
+        verify(sender).mount(viewer, 7, 41, 42);
+
+        Item incoming = mock(Item.class);
+        when(incoming.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(incoming.getTicksLived()).thenReturn(20);
+        labels.merge(new ItemMergeEvent(incoming, item));
+        labels.refresh();
+        verify(sender).destroy(viewer, 42);
+        verify(sender).mount(viewer, 7, 41);
+
+        when(incoming.getTicksLived()).thenReturn(5900);
+        labels.merge(new ItemMergeEvent(incoming, item));
+        when(item.getTicksLived()).thenReturn(11359);
+        labels.refresh();
+        verify(sender, times(2)).nextEntityId();
+        when(item.getTicksLived()).thenReturn(11360);
+        labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(43), any(), eq(location),
+                eq(Component.text("0:30", NamedTextColor.GRAY)), anyInt(), anyFloat(), anyFloat(), any());
+        verify(item, never()).setTicksLived(anyInt());
+    }
+
+    @Test
+    void cancelledDespawnRestartsTheTimerAndTheAdjustedAgeSurvivesAnotherMerge() {
+        var labels = new DroppedItemLabels(sender);
+        track(labels);
+        Item source = mock(Item.class);
+        when(source.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(source.getLocation()).thenReturn(location);
+        when(source.getTicksLived()).thenReturn(6000);
+        labels.track(source);
+        var despawn = new ItemDespawnEvent(source, location);
+        despawn.setCancelled(true);
+        labels.despawn(despawn);
+        when(source.getTicksLived()).thenReturn(6020);
+        when(item.getTicksLived()).thenReturn(3000);
+        labels.merge(new ItemMergeEvent(source, item));
+        labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(42), any(), eq(location),
+                eq(Component.text("4:59", NamedTextColor.GRAY)), anyInt(), anyFloat(), anyFloat(), any());
+
+        when(item.getTicksLived()).thenReturn(8980);
+        var retry = new ItemDespawnEvent(item, location);
+        retry.setCancelled(true);
+        labels.despawn(retry);
+        labels.refresh();
+        verify(sender).updateText(viewer, 42, Component.text("5:00", NamedTextColor.GRAY));
     }
 }
