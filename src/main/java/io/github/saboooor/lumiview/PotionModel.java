@@ -2,6 +2,8 @@ package io.github.saboooor.lumiview;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
@@ -14,6 +16,10 @@ final class PotionModel {
     static final float WIDTH = .4375f * HORIZONTAL_SCALE;
     private static final float VERTICAL_SCALE = .8f;
     static final float HEIGHT = .625f * VERTICAL_SCALE;
+    private static final Map<Variant, List<Part>> MODELS = new ConcurrentHashMap<>();
+
+    // Custom colors are already reduced to the vanilla glass palette before lookup.
+    private record Variant(Material bottle, Material liquid) {}
 
     // Translations are relative to the center of the supporting block's top face.
     record Part(Material material, float x, float y, float z, float width, float height, float depth) {}
@@ -75,6 +81,11 @@ final class PotionModel {
     }
 
     static List<Part> parts(Material potion, Material liquid) {
+        return MODELS.computeIfAbsent(new Variant(potion, liquid), PotionModel::buildParts);
+    }
+
+    private static List<Part> buildParts(Variant variant) {
+        Material potion = variant.bottle(), liquid = variant.liquid();
         boolean empty = potion == Material.GLASS_BOTTLE;
         boolean dragon = potion == Material.DRAGON_BREATH;
         boolean honey = potion == Material.HONEY_BOTTLE;

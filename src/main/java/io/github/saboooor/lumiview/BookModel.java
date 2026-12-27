@@ -2,6 +2,8 @@ package io.github.saboooor.lumiview;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.inventory.ItemStack;
@@ -10,6 +12,8 @@ import org.bukkit.inventory.ItemStack;
 final class BookModel {
     static final float WIDTH = .8f;
     static final float THICKNESS = .1875f;
+    private static final Map<Material, List<PotionModel.Part>> MODELS = new ConcurrentHashMap<>();
+
     private BookModel() {}
 
     static boolean isBook(ItemStack item) {
@@ -33,6 +37,10 @@ final class BookModel {
     }
 
     static List<PotionModel.Part> parts(Material type) {
+        return MODELS.computeIfAbsent(type, BookModel::buildParts);
+    }
+
+    private static List<PotionModel.Part> buildParts(Material type) {
         Material cover = switch (type) {
             case ENCHANTED_BOOK -> Material.PURPLE_WOOL;
             case WRITABLE_BOOK -> Material.LIGHT_GRAY_WOOL;
