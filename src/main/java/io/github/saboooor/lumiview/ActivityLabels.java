@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -440,21 +441,14 @@ final class ActivityLabels implements Listener {
         boolean inTop = clicked.equals(top);
         InventoryAction action = event.getAction();
         if (action == InventoryAction.COLLECT_TO_CURSOR && plugin != null) {
-            if (!blockCenter.getWorld().equals(playerHand.getWorld())
-                    || blockCenter.distanceSquared(playerHand) > RANGE * RANGE || !blockCenter.isChunkLoaded()) return;
+            if (!blockCenter.isChunkLoaded()) return;
             var collection = ContainerCollection.capture(top, event.getCursor());
             if (collection == null) return;
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!player.isOnline() || !blockCenter.isWorldLoaded() || !blockCenter.isChunkLoaded()) return;
-                Location hand = player.getLocation().add(0, 1.1, 0);
-                if (blockCenter.getWorld().equals(hand.getWorld()) && blockCenter.distanceSquared(hand) <= RANGE * RANGE) {
-                    transfer(loc, blockCenter, hand, collection.collectedBy(player));
-                }
-            });
+            afterClick(player, blockCenter, hand -> transfer(loc, blockCenter, hand, collection.collectedBy(player)));
             return;
         }
         if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
-            transfer(loc, inTop ? blockCenter : playerHand, inTop ? playerHand : blockCenter, event.getCurrentItem());
+            animateShiftClick(event, top, clicked, player, loc, blockCenter);
         } else if (inTop) {
             switch (action) {
                 case PICKUP_ALL, PICKUP_SOME, PICKUP_HALF, PICKUP_ONE ->
@@ -482,6 +476,49 @@ final class ActivityLabels implements Listener {
         }
     }
 
+    private void afterClick(Player player, Location center, Consumer<Location> action) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!player.isOnline() || !center.isWorldLoaded() || !center.isChunkLoaded()) return;
+            Location hand = player.getLocation().add(0, 1.1, 0);
+            if (center.getWorld().equals(hand.getWorld()) && center.distanceSquared(hand) <= RANGE * RANGE) {
+                action.accept(hand);
+            }
+        });
+    }
+
+    private void animateShiftClick(InventoryClickEvent event, Inventory top, Inventory source,
+            Player player, Location origin, Location center) {
+        int slot = event.getSlot();
+        if (plugin == null || slot < 0 || slot >= source.getSize() || !center.isChunkLoaded()) return;
+        ItemStack current = event.getCurrentItem();
+        if (current == null || current.isEmpty()) return;
+        ItemStack before = current.clone();
+        boolean outgoing = source.equals(top);
+        long total = outgoing ? 0 : MatchingStacks.in(top, before).total();
+        afterClick(player, center, hand -> {
+            if (!top.equals(player.getOpenInventory().getTopInventory()) || !InventoryVisibility.canDisplay(top)) return;
+            // The event describes an attempt. Full inventories and incompatible slots can reject it.
+            ItemStack remaining = source.getItem(slot);
+            int moved = before.getAmount();
+            if (remaining != null && !remaining.isEmpty()) {
+                if (!before.isSimilar(remaining)) return;
+                moved -= remaining.getAmount();
+            }
+            if (moved <= 0) return;
+            if (outgoing) {
+                before.setAmount(moved);
+                transfer(origin, center, hand, before);
+            } else {
+                // A shift-click can also just move between the player's main inventory and hotbar.
+                MatchingStacks after = MatchingStacks.in(top, before);
+                if (after.first() == null || after.total() - total != moved) return;
+                ItemStack deposited = after.first().clone();
+                deposited.setAmount(moved);
+                transfer(origin, hand, center, deposited);
+            }
+        });
+    }
+
     private void animateHotbarSwap(InventoryClickEvent event, Inventory top, Player player,
             Location origin, Location center) {
         int slot = event.getSlot();
@@ -490,11 +527,8 @@ final class ActivityLabels implements Listener {
         ItemStack before = current == null || current.isEmpty() ? null : current.clone();
         // The swap can be rejected by the slot. Observe only what entered public storage,
         // without reading or broadcasting the player's hotbar or offhand contents.
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!player.isOnline() || !center.isWorldLoaded() || !center.isChunkLoaded()) return;
-            Location hand = player.getLocation().add(0, 1.1, 0);
-            if (!center.getWorld().equals(hand.getWorld()) || center.distanceSquared(hand) > RANGE * RANGE
-                    || !top.equals(player.getOpenInventory().getTopInventory()) || !publicStorage(top)) return;
+        afterClick(player, center, hand -> {
+            if (!top.equals(player.getOpenInventory().getTopInventory()) || !publicStorage(top)) return;
             ItemStack after = top.getItem(slot);
             boolean similar = before != null && after != null && before.isSimilar(after);
             if (!similar || before.getAmount() > after.getAmount()) transfer(origin, center, hand, before);

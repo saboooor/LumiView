@@ -106,7 +106,7 @@ With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` con
 - Set `transfer-labels: false` to hide item previews for automated transfers such as hoppers.
 - Armor stand swaps, equipment placement and retrieval also use `inventory-animations`. Only the player handling the stand sees the animation.
 
-Dragging items across slots in a nearby public container plays one placement animation for the whole gesture. Drags confined to your personal inventory stay private.
+Dragging items across slots in a nearby public container plays one placement animation for the whole gesture. Shift-clicks show only the amount moved after the click succeeds. Rejected transfers and moves confined to your personal inventory stay private.
 
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
 

@@ -103,8 +103,6 @@ class ActivityLabelsTest {
             "PICKUP_HALF, true, 1, 0",
             "PLACE_ONE, true, 0, 1",
             "SWAP_WITH_CURSOR, true, 1, 1",
-            "MOVE_TO_OTHER_INVENTORY, true, 1, 0",
-            "MOVE_TO_OTHER_INVENTORY, false, 0, 1",
             "PLACE_ALL, false, 0, 0"
     })
     void onlyAnimatesTransfersInTheRequestedDirection(InventoryAction action, boolean inTop, int out, int in) {

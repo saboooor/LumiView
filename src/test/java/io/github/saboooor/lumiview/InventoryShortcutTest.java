@@ -22,10 +22,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
-class HotbarSwapTest {
+class InventoryShortcutTest {
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final BukkitScheduler scheduler = mock(BukkitScheduler.class);
     private final InventoryClickEvent event = mock(InventoryClickEvent.class);
@@ -75,6 +76,70 @@ class HotbarSwapTest {
         verify(scheduler).runTask(same(plugin), task.capture());
         verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
         return task.getValue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void shiftClicksAnimateOnlyThePartThatCrossedTheInventoryBoundary(boolean fromTop) {
+        Inventory source = fromTop ? top : mock(Inventory.class);
+        if (!fromTop) when(source.getSize()).thenReturn(36);
+        when(event.getClickedInventory()).thenReturn(source);
+        when(event.getAction()).thenReturn(InventoryAction.MOVE_TO_OTHER_INVENTORY);
+        ItemStack offered = mock(ItemStack.class);
+        when(offered.clone()).thenReturn(before);
+        when(event.getCurrentItem()).thenReturn(offered);
+        when(before.getAmount()).thenReturn(8);
+        when(before.isSimilar(offered)).thenReturn(true);
+        when(before.isSimilar(after)).thenReturn(true);
+        when(offered.getAmount()).thenReturn(8);
+        when(top.getStorageContents()).thenReturn(new ItemStack[]{offered});
+        ItemStack publicCopy = mock(ItemStack.class);
+        when(after.clone()).thenReturn(publicCopy);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            when(source.getItem(3)).thenReturn(offered);
+            task.run(); // The other inventory was full.
+            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+
+            when(offered.getAmount()).thenReturn(5);
+            when(after.getAmount()).thenReturn(fromTop ? 5 : 11);
+            when(top.getStorageContents()).thenReturn(new ItemStack[]{after});
+            task.run();
+            var moved = fromTop ? before : publicCopy;
+            verify(moved).setAmount(3);
+            verify(labels).animateItem(base, fromTop ? center : hand, fromTop ? hand : center, moved, .26f, 6);
+            verify(offered, never()).setAmount(anyInt());
+            verify(after, never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
+    void aRejectedShiftClickDoesNotRevealAStackWhenAnotherPlayerDepositsTheSameItem() {
+        Inventory bottom = mock(Inventory.class);
+        when(bottom.getSize()).thenReturn(36);
+        when(event.getClickedInventory()).thenReturn(bottom);
+        when(event.getAction()).thenReturn(InventoryAction.MOVE_TO_OTHER_INVENTORY);
+        when(before.getAmount()).thenReturn(4);
+        when(before.isSimilar(before)).thenReturn(true);
+        when(before.isSimilar(after)).thenReturn(true);
+        when(bottom.getItem(3)).thenReturn(before);
+        when(after.getAmount()).thenReturn(3);
+        when(top.getStorageContents()).thenReturn(new ItemStack[0]);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            when(top.getStorageContents()).thenReturn(new ItemStack[]{after});
+            task.run();
+            // Moving all four items within the bottom inventory also leaves the slot empty.
+            when(bottom.getItem(3)).thenReturn(null);
+            task.run();
+            when(after.getAmount()).thenReturn(4);
+            when(barrel.isLocked()).thenReturn(true);
+            task.run();
+            when(barrel.isLocked()).thenReturn(false);
+            when(player.getOpenInventory().getTopInventory()).thenReturn(mock(Inventory.class));
+            task.run();
+            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        }
     }
 
     @ParameterizedTest
