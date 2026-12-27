@@ -35,9 +35,10 @@ class ContainerShelvesTest {
         when(behind.getWorld()).thenReturn(world);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         Container container = mock(type);
-        when(behind.getState()).thenReturn(container);
+        when(behind.getState(false)).thenReturn(container);
 
         assertSame(container, LumiViewPlugin.containerBehind(shelf));
+        verify(behind, never()).getState();
 
         when(world.isChunkLoaded(0, 0)).thenReturn(false);
         assertNull(LumiViewPlugin.containerBehind(shelf));
@@ -55,7 +56,7 @@ class ContainerShelvesTest {
         when(block.getRelative(BlockFace.SOUTH)).thenReturn(behind);
         when(behind.getWorld()).thenReturn(world);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        when(behind.getState()).thenReturn(mock(Shelf.class));
+        when(behind.getState(false)).thenReturn(mock(Shelf.class));
         assertNull(LumiViewPlugin.containerBehind(shelf));
     }
 
@@ -92,7 +93,7 @@ class ContainerShelvesTest {
         when(chest.getBlockData()).thenReturn(data);
         Inventory inventory = mock(Inventory.class);
         when(chest.getInventory()).thenReturn(inventory);
-        when(inventory.getHolder()).thenReturn(chest);
+        when(inventory.getHolder(false)).thenReturn(chest);
 
         assertFalse(LumiViewPlugin.safeToPreview(chest));
         assertTrue(LumiViewPlugin.blocked(chest));
@@ -131,9 +132,9 @@ class ContainerShelvesTest {
         Inventory inventory = mock(Inventory.class);
         DoubleChest pair = mock(DoubleChest.class);
         when(chest.getInventory()).thenReturn(inventory);
-        when(inventory.getHolder()).thenReturn(pair);
-        when(pair.getLeftSide()).thenReturn(chest);
-        when(pair.getRightSide()).thenReturn(other);
+        when(inventory.getHolder(false)).thenReturn(pair);
+        when(pair.getLeftSide(false)).thenReturn(chest);
+        when(pair.getRightSide(false)).thenReturn(other);
         assertTrue(LumiViewPlugin.safeToPreview(chest));
         assertFalse(LumiViewPlugin.blocked(chest));
         when(other.isBlocked()).thenReturn(true);

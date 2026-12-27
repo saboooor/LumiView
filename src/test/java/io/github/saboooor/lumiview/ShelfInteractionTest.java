@@ -51,13 +51,13 @@ class ShelfInteractionTest {
         when(data.getFacing()).thenReturn(BlockFace.NORTH);
         when(shelf.getBlockData()).thenReturn(data);
         when(shelf.getBlock()).thenReturn(front);
-        when(front.getState()).thenReturn(shelf);
+        when(front.getState(false)).thenReturn(shelf);
         ShelfInventory contents = mock(ShelfInventory.class);
         when(shelf.getInventory()).thenReturn(contents);
         when(contents.isEmpty()).thenReturn(true);
 
         Barrel before = mock(Barrel.class), after = mock(Barrel.class);
-        when(behind.getState()).thenReturn(before);
+        when(behind.getState(false)).thenReturn(before);
         when(before.getBlock()).thenReturn(behind);
         when(after.getBlock()).thenReturn(behind);
         when(before.getType()).thenReturn(Material.BARREL);
@@ -69,12 +69,12 @@ class ShelfInteractionTest {
         doAnswer(call -> {
             PlayerInteractEvent check = call.getArgument(0);
             assertSame(behind, check.getClickedBlock());
-            when(behind.getState()).thenReturn(after);
+            when(behind.getState(false)).thenReturn(after);
             switch (change) {
                 case DENY -> check.setUseInteractedBlock(Event.Result.DENY);
                 case LOCK -> when(after.isLocked()).thenReturn(true);
                 case LOOT -> when(after.getLootTable()).thenReturn(mock(LootTable.class));
-                case REPLACE -> when(behind.getState()).thenReturn(mock(org.bukkit.block.Furnace.class));
+                case REPLACE -> when(behind.getState(false)).thenReturn(mock(org.bukkit.block.Furnace.class));
                 case FILL_SHELF -> when(contents.isEmpty()).thenReturn(false);
                 case UNLOAD -> when(world.isChunkLoaded(0, 0)).thenReturn(false);
                 case DISCONNECT -> when(player.isOnline()).thenReturn(false);
@@ -95,9 +95,11 @@ class ShelfInteractionTest {
             assertEquals(Event.Result.DENY, click.useInteractedBlock());
             verify(manager).callEvent(any(PlayerInteractEvent.class));
             verify(before, never()).getInventory();
+            verify(front, never()).getState();
+            verify(behind, never()).getState();
             if (change == Change.NONE) verify(player).openInventory(currentInventory);
             else verify(player, never()).openInventory(any(Inventory.class));
-            if (change == Change.UNLOAD) verify(front).getState();
+            if (change == Change.UNLOAD) verify(front).getState(false);
         }
     }
 }

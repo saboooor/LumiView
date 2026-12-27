@@ -6,11 +6,15 @@ import static org.mockito.Mockito.*;
 import java.util.Arrays;
 import java.util.List;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.block.Shelf;
+import org.bukkit.block.data.type.Chest.Type;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -27,6 +31,8 @@ class ShelfStockTest {
     private final ShelfInventory real = mock(ShelfInventory.class);
     private final Barrel barrel = mock(Barrel.class);
     private final Inventory storage = mock(Inventory.class);
+    private final World world = mock(World.class);
+    private final Block behind = mock(Block.class);
 
     @BeforeEach
     void setUp() {
@@ -38,13 +44,12 @@ class ShelfStockTest {
         var data = mock(org.bukkit.block.data.type.Shelf.class);
         when(shelf.getBlockData()).thenReturn(data);
         when(data.getFacing()).thenReturn(BlockFace.NORTH);
-        Block front = mock(Block.class), behind = mock(Block.class);
+        Block front = mock(Block.class);
         when(shelf.getBlock()).thenReturn(front);
         when(front.getRelative(BlockFace.SOUTH)).thenReturn(behind);
-        World world = mock(World.class);
         when(behind.getWorld()).thenReturn(world);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        when(behind.getState()).thenReturn(barrel);
+        when(behind.getState(false)).thenReturn(barrel);
         when(barrel.getInventory()).thenReturn(storage);
     }
 
@@ -77,6 +82,60 @@ class ShelfStockTest {
         assertEquals(3, preview.nextIndex());
         assertEquals(1, hover.nextIndex());
         verify(storage, never()).getStorageContents();
+    }
+
+    @Test
+    void theSecondChestShelfUsesTheNextThreeItemsOnlyWhenTheFirstShelfIsEmpty() {
+        enable(false);
+        Chest left = mock(Chest.class), right = mock(Chest.class);
+        var pair = mock(DoubleChest.class);
+        when(storage.getHolder(false)).thenReturn(pair);
+        when(pair.getLeftSide(false)).thenReturn(left);
+        when(pair.getRightSide(false)).thenReturn(right);
+        for (Chest chest : List.of(left, right)) {
+            int x = chest == left ? 3 : 4;
+            when(chest.getX()).thenReturn(x);
+            when(chest.getWorld()).thenReturn(world);
+            when(chest.getLocation()).thenReturn(new Location(world, x, 64, 4));
+            when(chest.getInventory()).thenReturn(storage);
+            var data = mock(org.bukkit.block.data.type.Chest.class);
+            when(data.getType()).thenReturn(chest == left ? Type.LEFT : Type.RIGHT);
+            when(data.getFacing()).thenReturn(BlockFace.NORTH);
+            when(chest.getBlockData()).thenReturn(data);
+        }
+        when(behind.getState(false)).thenReturn(left, right);
+        var contents = new ItemStack[6];
+        var previews = new ItemStack[6];
+        for (int i = 0; i < 6; i++) {
+            contents[i] = mock(ItemStack.class);
+            previews[i] = mock(ItemStack.class);
+            when(contents[i].clone()).thenReturn(previews[i]);
+        }
+        when(storage.iterator()).thenAnswer(call -> Arrays.asList(contents).listIterator());
+        assertArrayEquals(Arrays.copyOf(previews, 3), plugin.shelfItems(shelf));
+        verify(right, never()).getBlock();
+
+        Block partner = mock(Block.class), front = mock(Block.class);
+        when(left.getBlock()).thenReturn(partner);
+        when(partner.getRelative(BlockFace.NORTH)).thenReturn(front);
+        when(front.getWorld()).thenReturn(world);
+        var firstShelf = mock(Shelf.class);
+        var firstInventory = mock(ShelfInventory.class);
+        var facing = mock(org.bukkit.block.data.type.Shelf.class);
+        when(front.getState(false)).thenReturn(firstShelf);
+        when(firstShelf.getInventory()).thenReturn(firstInventory);
+        when(firstInventory.isEmpty()).thenReturn(true, false);
+        when(firstShelf.getBlockData()).thenReturn(facing);
+        when(facing.getFacing()).thenReturn(BlockFace.NORTH);
+        when(firstShelf.getBlock()).thenReturn(front);
+        when(front.getRelative(BlockFace.SOUTH)).thenReturn(partner);
+        when(partner.getWorld()).thenReturn(world);
+        when(partner.getState(false)).thenReturn(left);
+        assertArrayEquals(Arrays.copyOfRange(previews, 3, 6), plugin.shelfItems(shelf));
+        assertArrayEquals(Arrays.copyOf(previews, 3), plugin.shelfItems(shelf));
+        verify(front, never()).getState();
+        verify(pair, never()).getLeftSide();
+        verify(pair, never()).getRightSide();
     }
 
     @Test

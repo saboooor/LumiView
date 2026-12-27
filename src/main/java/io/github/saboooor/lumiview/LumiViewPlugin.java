@@ -20,7 +20,6 @@ import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
-import org.bukkit.loot.Lootable;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.Furnace;
 import org.bukkit.block.Shelf;
@@ -256,7 +255,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         Block behind = shelf.getBlock().getRelative(data.getFacing().getOppositeFace());
         // Do not load adjacent chunks just to show a preview.
         if (!behind.getWorld().isChunkLoaded(behind.getX() >> 4, behind.getZ() >> 4)) return null;
-        if (!(behind.getState() instanceof Container container) || container instanceof Shelf) return null;
+        if (!(behind.getState(false) instanceof Container container) || container instanceof Shelf) return null;
         // Chests retain their front-facing rule; other containers can have a shelf on any side.
         if (container instanceof Chest chest
                 && (!(chest.getBlockData() instanceof org.bukkit.block.data.type.Chest chestData)
@@ -290,6 +289,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 if (!(block.getBlockData() instanceof org.bukkit.block.data.type.Shelf)) iterator.remove();
                 continue;
             }
+            // Only this state is edited for the outgoing packet. Keep it detached from the live shelf.
             if (!(block.getState() instanceof Shelf shelf)) {
                 iterator.remove();
                 continue;
@@ -329,36 +329,32 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (!shelvesEnabled) return null;
         Container container = containerBehind(shelf);
         if (container == null || !safeToPreview(container)) return null;
-        return new PreviewSource(container.getInventory(),
-                container instanceof Chest chest ? previewOffset(chest) : 0);
+        Inventory inventory = container.getInventory();
+        return new PreviewSource(inventory, container instanceof Chest chest ? previewOffset(chest, inventory) : 0);
     }
 
-    private int previewOffset(Chest chest) {
-        if (!(chest.getInventory().getHolder() instanceof DoubleChest pair)
-                || !(pair.getLeftSide() instanceof Chest left)
-                || !(pair.getRightSide() instanceof Chest right)) return 0;
-        boolean isLeft = chest.getLocation().equals(left.getLocation());
-        Chest partner = isLeft ? right : left;
-        var data = (org.bukkit.block.data.type.Chest) partner.getBlockData();
+    private int previewOffset(Chest chest, Inventory inventory) {
+        // Only the second shelf needs to look for a partner. The first always starts at slot zero.
+        if (!(inventory.getHolder(false) instanceof DoubleChest pair)
+                || !(pair.getLeftSide(false) instanceof Chest partner)
+                || chest.getLocation().equals(partner.getLocation())
+                || !(partner.getBlockData() instanceof org.bukkit.block.data.type.Chest data)) return 0;
         Block partnerBlock = partner.getBlock().getRelative(data.getFacing());
         if (!partnerBlock.getWorld().isChunkLoaded(partnerBlock.getX() >> 4, partnerBlock.getZ() >> 4)
-                || !(partnerBlock.getState() instanceof Shelf partnerShelf)
+                || !(partnerBlock.getState(false) instanceof Shelf partnerShelf)
                 || !empty(partnerShelf)) return 0;
         Container partnerBehind = containerBehind(partnerShelf);
-        if (partnerBehind == null || !partnerBehind.getLocation().equals(partner.getLocation())) return 0;
-        // Bukkit's double-chest half order is stable, regardless of which shelf refreshes first.
-        return isLeft ? 0 : 3;
+        return partnerBehind != null && partnerBehind.getLocation().equals(partner.getLocation()) ? 3 : 0;
     }
 
     static boolean safeToPreview(Container container) {
-        if (container.isLocked() || container instanceof Lootable lootable && lootable.getLootTable() != null) return false;
+        if (!InventoryVisibility.canDisplay(container)) return false;
         if (!(container instanceof Chest chest)) return true;
         if (!(chest.getBlockData() instanceof org.bukkit.block.data.type.Chest data)) return false;
         if (data.getType() == Type.SINGLE) return true;
         DoubleChest pair = loadedPair(chest, data);
-        return pair != null && pair.getLeftSide() instanceof Chest left && pair.getRightSide() instanceof Chest right
-                && !left.isLocked() && !right.isLocked()
-                && left.getLootTable() == null && right.getLootTable() == null;
+        return pair != null && pair.getLeftSide(false) instanceof Chest left && pair.getRightSide(false) instanceof Chest right
+                && InventoryVisibility.canDisplay(left) && InventoryVisibility.canDisplay(right);
     }
 
     private static DoubleChest loadedPair(Chest chest, org.bukkit.block.data.type.Chest data) {
@@ -367,7 +363,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         int x = chest.getX() - side * data.getFacing().getModZ();
         int z = chest.getZ() + side * data.getFacing().getModX();
         if (!chest.getWorld().isChunkLoaded(x >> 4, z >> 4)) return null;
-        return chest.getInventory().getHolder() instanceof DoubleChest pair ? pair : null;
+        return chest.getInventory().getHolder(false) instanceof DoubleChest pair ? pair : null;
     }
 
     static boolean blocked(Container container) {
@@ -383,14 +379,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (!(chest.getBlockData() instanceof org.bukkit.block.data.type.Chest data)) return true;
         if (data.getType() == Type.SINGLE) return chest.isBlocked();
         DoubleChest pair = loadedPair(chest, data);
-        return pair == null || !(pair.getLeftSide() instanceof Chest left) || !(pair.getRightSide() instanceof Chest right)
+        return pair == null || !(pair.getLeftSide(false) instanceof Chest left) || !(pair.getRightSide(false) instanceof Chest right)
                 || left.isBlocked() || right.isBlocked();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent event) {
         if (!shelvesEnabled || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
-                || !(event.getClickedBlock().getState() instanceof Shelf shelf)) return;
+                || !(event.getClickedBlock().getState(false) instanceof Shelf shelf)) return;
         Container container = containerBehind(shelf);
         if (container == null || !empty(shelf)) return;
         if (placedItems != null && placedItems.handlesPlacement(event)) return;
@@ -412,7 +408,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (!player.isOnline() || player.isDead() || !clicked.getWorld().equals(player.getWorld())
                 || player.getX() != x || player.getY() != y || player.getZ() != z
                 || !clicked.getWorld().isChunkLoaded(clicked.getX() >> 4, clicked.getZ() >> 4)
-                || !(clicked.getState() instanceof Shelf currentShelf) || !empty(currentShelf)) return;
+                || !(clicked.getState(false) instanceof Shelf currentShelf) || !empty(currentShelf)) return;
         Container current = containerBehind(currentShelf);
         if (current == null || container.getType() != current.getType()
                 || !container.getBlock().equals(current.getBlock())
