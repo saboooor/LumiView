@@ -1,17 +1,13 @@
 package io.github.saboooor.lumiview;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
-import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.BlockState;
-import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -19,34 +15,14 @@ import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 
 /** Track block positions by chunk, allocating display state only while viewers are nearby. */
-abstract class BlockLabels<T extends BlockLabels.Tracked> implements Listener {
-    abstract static class Tracked {
-        final Location blockLocation;
-        final Set<UUID> viewers = new HashSet<>();
-
-        Tracked(Location blockLocation) { this.blockLocation = blockLocation; }
-
-        abstract int[] activeIds();
-        abstract void reset();
-
-        final void destroyAll(PacketHolograms.Sender sender) {
-            if (!viewers.isEmpty()) {
-                int[] ids = activeIds();
-                for (UUID id : viewers) {
-                    Player player = Bukkit.getPlayer(id);
-                    if (player != null && ids.length > 0) sender.destroy(player, ids);
-                }
-                viewers.clear();
-            }
-            reset();
-        }
-    }
+abstract class BlockLabels implements Listener {
+    static final int BACKGROUND_ARGB = Color.fromARGB(75, 0, 0, 0).asARGB();
 
     private record Key(World world, int x, int z) {}
 
     private final class Group {
         // A null value is a discovered position with no client-side state yet.
-        final Map<Location, T> blocks = new HashMap<>();
+        final Map<Location, BlockHolograms> blocks = new HashMap<>();
         boolean active;
 
         void refresh(BlockViewers nearby) {
@@ -55,13 +31,13 @@ abstract class BlockLabels<T extends BlockLabels.Tracked> implements Listener {
             while (iterator.hasNext()) {
                 var block = iterator.next();
                 Location base = block.getKey();
-                T tracked = block.getValue();
+                BlockHolograms tracked = block.getValue();
                 if (tracked == null) {
-                    tracked = create.apply(base);
+                    tracked = new BlockHolograms(base, sender, capacity);
                     block.setValue(tracked);
                 }
                 if (!refreshBlock(nearby, tracked, base.getBlock().getState(false))) {
-                    tracked.destroyAll(sender);
+                    tracked.destroyAll();
                     iterator.remove();
                 }
             }
@@ -70,22 +46,22 @@ abstract class BlockLabels<T extends BlockLabels.Tracked> implements Listener {
         void hide() {
             if (!active) return;
             blocks.replaceAll((location, tracked) -> {
-                if (tracked != null) tracked.destroyAll(sender);
+                if (tracked != null) tracked.destroyAll();
                 return null;
             });
             active = false;
         }
     }
 
-    final PacketHolograms.Sender sender;
+    private final PacketHolograms.Sender sender;
     private final double range;
-    private final Function<Location, T> create;
+    private final int capacity;
     private final Map<Key, Group> chunks = new HashMap<>();
 
-    BlockLabels(PacketHolograms.Sender sender, double range, Function<Location, T> create) {
+    BlockLabels(PacketHolograms.Sender sender, double range, int capacity) {
         this.sender = sender;
         this.range = range;
-        this.create = create;
+        this.capacity = capacity;
     }
 
     final void track(Location location) {
@@ -130,13 +106,13 @@ abstract class BlockLabels<T extends BlockLabels.Tracked> implements Listener {
     }
 
     /** Return false when the block has been replaced and should no longer be tracked. */
-    abstract boolean refreshBlock(BlockViewers nearby, T tracked, BlockState state);
+    abstract boolean refreshBlock(BlockViewers nearby, BlockHolograms tracked, BlockState state);
 
     final void forgetViewer(UUID id) {
         for (Group group : chunks.values()) {
             if (!group.active) continue;
-            for (T tracked : group.blocks.values()) {
-                if (tracked != null) tracked.viewers.remove(id);
+            for (BlockHolograms tracked : group.blocks.values()) {
+                if (tracked != null) tracked.forgetViewer(id);
             }
         }
     }

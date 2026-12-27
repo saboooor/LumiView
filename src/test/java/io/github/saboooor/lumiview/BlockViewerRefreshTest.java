@@ -3,10 +3,12 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -16,6 +18,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BrewingStand;
 import org.bukkit.block.Furnace;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
@@ -108,6 +111,90 @@ class BlockViewerRefreshTest {
         verify(sender).updateItem(first, 1, last);
         verify(sender).spawnItem(same(second), eq(1), any(), any(), same(last), anyFloat(), any());
         verify(sender, never()).updateItem(same(second), anyInt(), any());
+    }
+
+    @Test
+    void stableSlotsSkipThePerViewerPacketLoop() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(1, 2);
+        var nearby = new BlockViewers(12, sender);
+        World world = mock(World.class);
+        var base = new Location(world, -1, 64, -1);
+        var display = new BlockHolograms(base, sender, 2);
+        var viewers = spy(new HashMap<UUID, Player>());
+        Player player = viewer(world, 1);
+        viewers.put(player.getUniqueId(), player);
+        var item = mock(ItemStack.class);
+        when(item.clone()).thenReturn(item);
+        when(item.isSimilar(item)).thenReturn(true);
+        Runnable refresh = () -> {
+            display.begin(nearby, viewers, Display.Billboard.CENTER);
+            display.item(viewers, 0, item, base.clone(), .2f);
+            display.text(viewers, 1, Component.text("Ready"), base.clone(), .2f);
+            display.finish(viewers);
+        };
+        refresh.run();
+        clearInvocations(sender, viewers);
+        refresh.run();
+        verifyNoInteractions(sender);
+        verify(viewers, never()).entrySet();
+        verify(viewers, never()).keySet();
+        verify(viewers, never()).values();
+        verify(item).clone();
+    }
+
+    @Test
+    void rotatingAFurnaceMovesExistingDisplaysAndSwapsViewersWithoutStaleCounts() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(41, 42);
+        var labels = new FurnaceLabels(sender);
+        World world = mock(World.class);
+        Location base = new Location(world, -1, 64, -1);
+        when(world.isChunkLoaded(-1, -1)).thenReturn(true);
+        Player stays = viewer(world, 1), leaves = viewer(world, 2), arrives = viewer(world, 3);
+        when(world.getPlayers()).thenReturn(List.of(stays, leaves)).thenReturn(List.of(stays, arrives));
+        var block = mock(Block.class);
+        var furnace = mock(Furnace.class);
+        var data = mock(org.bukkit.block.data.type.Furnace.class);
+        var inventory = mock(FurnaceInventory.class);
+        when(world.getBlockAt(base)).thenReturn(block);
+        when(block.getState(false)).thenReturn(furnace);
+        when(furnace.getType()).thenReturn(Material.FURNACE);
+        when(furnace.getBlockData()).thenReturn(data);
+        when(data.getFacing()).thenReturn(BlockFace.SOUTH, BlockFace.EAST);
+        when(furnace.getInventory()).thenReturn(inventory);
+        var pair = mock(ItemStack.class);
+        when(pair.getAmount()).thenReturn(2);
+        when(pair.clone()).thenReturn(pair);
+        when(pair.isSimilar(pair)).thenReturn(true);
+        when(inventory.getFuel()).thenReturn(pair);
+        labels.track(base);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(leaves.getUniqueId())).thenReturn(leaves);
+            labels.refresh();
+            clearInvocations(sender);
+            labels.refresh();
+            verify(sender).destroy(leaves, 41, 42);
+            verify(sender).teleport(same(stays), eq(41), argThat(at -> at.getYaw() == -90f));
+            verify(sender).teleport(same(stays), eq(42), argThat(at -> at.getYaw() == -90f));
+            verify(sender).spawnItem(same(arrives), eq(41), any(), any(), same(pair), anyFloat(), any());
+            verify(sender).spawnText(same(arrives), eq(42), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
+            verifyNoMoreInteractions(sender);
+
+            clearInvocations(sender);
+            labels.refresh();
+            verifyNoInteractions(sender);
+            var last = mock(ItemStack.class);
+            when(last.getAmount()).thenReturn(1);
+            when(last.clone()).thenReturn(last);
+            when(inventory.getFuel()).thenReturn(last);
+            labels.refresh();
+            for (Player viewer : List.of(stays, arrives)) {
+                verify(sender).destroy(viewer, 42);
+                verify(sender).updateItem(viewer, 41, last);
+            }
+            verifyNoMoreInteractions(sender);
+        }
     }
 
     @Test

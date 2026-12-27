@@ -1,11 +1,9 @@
 package io.github.saboooor.lumiview;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.BrewingStand;
@@ -15,9 +13,9 @@ import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.ItemStack;
 
 /** Client-side item previews and brewing progress holograms for brewing stands. */
-final class BrewingStandLabels extends BlockLabels<BrewingStandLabels.Tracked> {
+final class BrewingStandLabels extends BlockLabels {
     static final double RANGE = 12;
-    static final int BACKGROUND_ARGB = Color.fromARGB(75, 0, 0, 0).asARGB();
+    private static final int ITEM_SLOTS = 5;
     static final float BOTTLE_SCALE = .22f;
     static final float INGREDIENT_SCALE = .24f;
     static final float FUEL_SCALE = .18f;
@@ -25,52 +23,9 @@ final class BrewingStandLabels extends BlockLabels<BrewingStandLabels.Tracked> {
     static final float PROGRESS_SCALE = .22f;
     private static final ProgressBar PROGRESS = new ProgressBar(NamedTextColor.AQUA);
 
-    private static final class ItemSlot {
-        int entityId;
-        UUID uuid;
-        ItemStack item;
-
-        void reset() {
-            entityId = 0;
-            uuid = null;
-            item = null;
-        }
-    }
-
-    static final class Tracked extends BlockLabels.Tracked {
-        final ItemSlot[] items = {new ItemSlot(), new ItemSlot(), new ItemSlot(), new ItemSlot(), new ItemSlot()};
-        int progressId;
-        UUID progressUuid;
-        Component progressText;
-
-        Tracked(Location blockLocation) { super(blockLocation); }
-
-        @Override
-        int[] activeIds() {
-            int[] buffer = new int[6];
-            int count = 0;
-            for (ItemSlot slot : items) {
-                if (slot.entityId != 0) buffer[count++] = slot.entityId;
-            }
-            if (progressId != 0) buffer[count++] = progressId;
-            if (count == 6) return buffer;
-            int[] trimmed = new int[count];
-            System.arraycopy(buffer, 0, trimmed, 0, count);
-            return trimmed;
-        }
-
-        @Override
-        void reset() {
-            for (ItemSlot slot : items) slot.reset();
-            progressId = 0;
-            progressUuid = null;
-            progressText = null;
-        }
-    }
-
     BrewingStandLabels() { this(PacketHolograms.INSTANCE); }
 
-    BrewingStandLabels(PacketHolograms.Sender sender) { super(sender, RANGE, Tracked::new); }
+    BrewingStandLabels(PacketHolograms.Sender sender) { super(sender, RANGE, ITEM_SLOTS + 1); }
 
     static Component progressBar(BrewingStand stand) {
         int remaining = stand.getBrewingTime();
@@ -97,27 +52,27 @@ final class BrewingStandLabels extends BlockLabels<BrewingStandLabels.Tracked> {
     }
 
     @Override
-    boolean refreshBlock(BlockViewers nearby, Tracked tracked, BlockState state) {
+    boolean refreshBlock(BlockViewers nearby, BlockHolograms tracked, BlockState state) {
         if (!(state instanceof BrewingStand stand)) return false;
         update(nearby, tracked, stand);
         return true;
     }
 
-    private void update(BlockViewers nearby, Tracked tracked, BrewingStand stand) {
+    private void update(BlockViewers nearby, BlockHolograms tracked, BrewingStand stand) {
         Location base = tracked.blockLocation;
         Map<UUID, Player> viewers = nearby.select(base, base.clone().add(.5, .6, .5), null);
         if (viewers.isEmpty()) {
-            if (!tracked.viewers.isEmpty()) tracked.destroyAll(sender);
+            tracked.destroyAll();
             return;
         }
         if (!LumiViewPlugin.safeToPreview(stand)) {
-            tracked.destroyAll(sender);
+            tracked.destroyAll();
             return;
         }
         BrewerInventory inv = stand.getInventory();
-        ItemStack[] desiredItems = new ItemStack[5];
+        ItemStack[] desiredItems = new ItemStack[ITEM_SLOTS];
         boolean any = false;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < ITEM_SLOTS; i++) {
             ItemStack item = inv.getItem(i);
             if (item != null && !item.isEmpty()) {
                 desiredItems[i] = item;
@@ -132,84 +87,17 @@ final class BrewingStandLabels extends BlockLabels<BrewingStandLabels.Tracked> {
             desiredProgress = NO_FUEL;
         }
         if (!any && desiredProgress == null) {
-            tracked.destroyAll(sender);
+            tracked.destroyAll();
             return;
         }
 
-        nearby.removeDeparted(tracked.viewers, viewers, tracked::activeIds);
-        for (int i = 0; i < 5; i++) {
-            syncItem(viewers, tracked, tracked.items[i], desiredItems[i], slotLocation(base, i), slotScale(i));
+        tracked.begin(nearby, viewers, Display.Billboard.CENTER);
+        for (int i = 0; i < ITEM_SLOTS; i++) {
+            Location location = desiredItems[i] == null ? null : slotLocation(base, i);
+            tracked.item(viewers, i, desiredItems[i], location, slotScale(i));
         }
-        syncProgress(viewers, tracked, desiredProgress, base.clone().add(.5, 1.18, .5));
-        tracked.viewers.addAll(viewers.keySet());
-    }
-
-    private void syncItem(Map<UUID, Player> viewers, Tracked tracked, ItemSlot slot,
-            ItemStack desired, Location location, float scale) {
-        if (desired == null) {
-            if (slot.entityId != 0) {
-                for (UUID viewerId : tracked.viewers) {
-                    Player player = viewers.get(viewerId);
-                    if (player != null) sender.destroy(player, slot.entityId);
-                }
-                slot.reset();
-            }
-            return;
-        }
-        if (slot.entityId == 0) {
-            slot.entityId = sender.nextEntityId();
-            slot.uuid = UUID.randomUUID();
-            slot.item = desired.clone();
-            for (Player player : viewers.values()) {
-                sender.spawnItem(player, slot.entityId, slot.uuid, location, slot.item, scale, Display.Billboard.CENTER);
-            }
-            return;
-        }
-        boolean changed = !PacketHolograms.sameStack(slot.item, desired);
-        if (changed) slot.item = desired.clone();
-        for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {
-            Player player = entry.getValue();
-            if (!tracked.viewers.contains(entry.getKey())) {
-                sender.spawnItem(player, slot.entityId, slot.uuid, location, slot.item, scale, Display.Billboard.CENTER);
-            } else if (changed) {
-                sender.updateItem(player, slot.entityId, slot.item);
-            }
-        }
-    }
-
-    private void syncProgress(Map<UUID, Player> viewers, Tracked tracked, Component desired, Location location) {
-        if (desired == null) {
-            if (tracked.progressId != 0) {
-                for (UUID viewerId : tracked.viewers) {
-                    Player player = viewers.get(viewerId);
-                    if (player != null) sender.destroy(player, tracked.progressId);
-                }
-                tracked.progressId = 0;
-                tracked.progressUuid = null;
-                tracked.progressText = null;
-            }
-            return;
-        }
-        if (tracked.progressId == 0) {
-            tracked.progressId = sender.nextEntityId();
-            tracked.progressUuid = UUID.randomUUID();
-            tracked.progressText = desired;
-            for (Player player : viewers.values()) {
-                sender.spawnText(player, tracked.progressId, tracked.progressUuid, location, desired,
-                        BACKGROUND_ARGB, 0f, PROGRESS_SCALE, Display.Billboard.CENTER);
-            }
-            return;
-        }
-        boolean changed = !Objects.equals(tracked.progressText, desired);
-        if (changed) tracked.progressText = desired;
-        for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {
-            Player player = entry.getValue();
-            if (!tracked.viewers.contains(entry.getKey())) {
-                sender.spawnText(player, tracked.progressId, tracked.progressUuid, location, desired,
-                        BACKGROUND_ARGB, 0f, PROGRESS_SCALE, Display.Billboard.CENTER);
-            } else if (changed) {
-                sender.updateText(player, tracked.progressId, desired);
-            }
-        }
+        Location progressLocation = desiredProgress == null ? null : base.clone().add(.5, 1.18, .5);
+        tracked.text(viewers, ITEM_SLOTS, desiredProgress, progressLocation, PROGRESS_SCALE);
+        tracked.finish(viewers);
     }
 }
