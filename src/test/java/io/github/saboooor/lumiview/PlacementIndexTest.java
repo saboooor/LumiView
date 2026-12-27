@@ -41,7 +41,14 @@ class PlacementIndexTest {
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getWorld(id)).thenReturn(world);
             when(world.isChunkLoaded(-2, 1)).thenReturn(true);
+            when(world.getChunkAt(-2, 1)).thenReturn(chunk);
+            assertTrue(index.loadedPositions().isEmpty());
+            when(chunk.isEntitiesLoaded()).thenReturn(true);
             assertEquals(List.of(first), index.loadedPositions());
+            when(chunk.isEntitiesLoaded()).thenReturn(false);
+            assertTrue(index.loadedPositions().isEmpty());
+            verify(world, never()).getChunkAt(-1, 1);
+            verify(chunk, never()).getEntities();
         }
         var saved = new HashMap<Position, PlacedStack>();
         index.forEach((number, position, value) -> {
