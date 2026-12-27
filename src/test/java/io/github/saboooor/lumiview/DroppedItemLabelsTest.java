@@ -86,6 +86,7 @@ class DroppedItemLabelsTest {
         Location location = new Location(world, 3, 64, 5);
         Item item = mock(Item.class);
         when(item.getEntityId()).thenReturn(7);
+        when(item.isEmpty()).thenReturn(true);
         ItemStack stack = mock(ItemStack.class);
         when(item.getItemStack()).thenReturn(stack);
         when(stack.clone()).thenReturn(stack);
@@ -131,6 +132,7 @@ class DroppedItemLabelsTest {
         Location location = new Location(world, 3, 64, 5);
         Item item = mock(Item.class);
         when(item.getEntityId()).thenReturn(77);
+        when(item.isEmpty()).thenReturn(true);
         when(item.willAge()).thenReturn(true);
         ItemStack stack = mock(ItemStack.class);
         when(stack.effectiveName()).thenReturn(Component.text("Apple"));
@@ -191,6 +193,7 @@ class DroppedItemLabelsTest {
         UUID itemId = UUID.randomUUID();
         when(item.getUniqueId()).thenReturn(itemId);
         when(item.getEntityId()).thenReturn(777);
+        when(item.isEmpty()).thenReturn(true);
         when(item.isValid()).thenReturn(true);
         when(item.willAge()).thenReturn(true);
         when(item.isUnlimitedLifetime()).thenReturn(false);

@@ -44,6 +44,7 @@ class DropReplacementTest {
             when(drop.getItemStack()).thenReturn(stack);
             when(drop.getLocation()).thenReturn(location);
             when(drop.isValid()).thenReturn(true);
+            when(drop.isEmpty()).thenReturn(true);
             when(drop.getTrackedBy()).thenReturn(Set.of(viewer));
             when(viewer.canSee(drop)).thenReturn(true);
         }

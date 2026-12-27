@@ -59,6 +59,7 @@ class HiddenWorldLabelsTest {
         Location location = new Location(world, 2, 65, 2);
         Item drop = mock(Item.class);
         when(drop.getEntityId()).thenReturn(5);
+        when(drop.isEmpty()).thenReturn(true);
         when(drop.willAge()).thenReturn(true);
         ItemStack visible = mock(ItemStack.class);
         when(visible.clone()).thenReturn(visible);

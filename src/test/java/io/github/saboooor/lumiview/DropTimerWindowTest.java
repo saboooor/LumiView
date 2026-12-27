@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -30,6 +31,7 @@ class DropTimerWindowTest {
     void setUp() {
         when(sender.nextEntityId()).thenReturn(41, 42);
         when(item.getEntityId()).thenReturn(7);
+        when(item.isEmpty()).thenReturn(true);
         when(item.willAge()).thenReturn(true);
         ItemStack stack = mock(ItemStack.class);
         when(item.getItemStack()).thenReturn(stack);
@@ -81,6 +83,27 @@ class DropTimerWindowTest {
         when(item.isValid()).thenReturn(true);
         when(item.getLocation()).thenReturn(location);
         labels.track(item);
+    }
+
+    @Test
+    void neverReplacesRealPassengersAndResumesAfterTheyDismount() {
+        var labels = new DroppedItemLabels(sender);
+        track(labels);
+        when(sender.nextEntityId()).thenReturn(41, 42, 43, 44);
+        when(item.isEmpty()).thenReturn(false, true, false, false, true);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(viewer.getUniqueId())).thenReturn(viewer);
+            labels.refresh();
+            verifyNoInteractions(sender);
+            labels.refresh();
+            verify(sender).mount(viewer, 7, 41, 42);
+            labels.refresh();
+            labels.refresh();
+            verify(sender).destroy(viewer, 41, 42);
+            verify(sender).mount(any(), anyInt(), any(int[].class));
+            labels.refresh();
+            verify(sender).mount(viewer, 7, 43, 44);
+        }
     }
 
     @Test

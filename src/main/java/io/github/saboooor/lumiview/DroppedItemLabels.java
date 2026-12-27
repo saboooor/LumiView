@@ -192,6 +192,11 @@ final class DroppedItemLabels implements Listener {
         if (tracked.entityId != 0 && !location.getWorld().equals(tracked.world)) {
             tracked.removeDisplay(sender);
         }
+        // A SetPassengers packet replaces the entire list. Leave real riders to the server.
+        if (!item.isEmpty()) {
+            if (tracked.entityId != 0) tracked.removeDisplay(sender);
+            return;
+        }
         // A sent chunk does not guarantee the client has the item needed for a passenger packet.
         Set<Player> tracking = item.getTrackedBy();
         if (tracking.isEmpty()) {
