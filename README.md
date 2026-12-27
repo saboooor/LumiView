@@ -46,7 +46,9 @@ All wood variants work. Shelves without a supported container, or shelves alread
 
 ## Personal visibility
 
-Use `/lumiview toggle` to hide or show holograms and item animations for yourself. Your choice is saved with your player data and survives reconnects and server restarts. The `lumiview.toggle` permission is granted by default. Shelf previews and placed models remain visible.
+Use `/lumiview hide` or `/lumiview show` to set your preference for holograms and item animations. Repeating either command keeps the same setting. Use `/lumiview status` to check it or `/lumiview toggle` to switch it.
+
+Your choice survives reconnects and server restarts. All four commands use the `lumiview.toggle` permission, granted by default. Shelf previews and placed models remain visible.
 
 ## Hover labels
 
