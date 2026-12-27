@@ -53,6 +53,7 @@ Sneak-right-click a solid block’s top face with food in either hand to set it 
 - Survival placement uses one held book. Every book retains its own pages, author, title, enchantments, and other metadata. Creative placement/removal follows the same no-cost/no-return behavior as bottles.
 - For a public library, set `read-placed-books: true` and restart. Anyone who can interact with a pile can **sneak-right-click with both hands empty** to read the signed book on top without taking it. Ordinary right-click still picks it up. Unsigned books stay on the usual retrieval path. This option is off by default.
 - Removing the support or obstructing any space occupied by the pile drops **all books in the pile**. Protection checks, full-inventory handling, and restart/chunk-load recovery work as they do for bottles.
+- With `world-displays` and `inventory-animations` enabled, only the player inserting or taking a book at a lectern sees it move. Books with hidden tooltips skip this animation.
 - Books share the existing `plugins/LumiView/potions.yml` storage file, with an ordered list per pile. Existing bottle records remain compatible.
 
 ## Redstone controls

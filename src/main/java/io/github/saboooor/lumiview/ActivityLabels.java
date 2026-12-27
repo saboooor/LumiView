@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import io.papermc.paper.event.player.PlayerInsertLecternBookEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -252,6 +254,40 @@ final class ActivityLabels implements Listener {
         Block block = event.getBlock();
         Location loc = block.getLocation().add(.5, 1.25, .5);
         showText(block.getLocation().toBlockLocation(), loc, noteText(event.getInstrument(), event.getNote()), 30);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onInsertBook(PlayerInsertLecternBookEvent event) {
+        if (inventoryAnimationsDisabled) return;
+        animateBook(event.getPlayer(), event.getBlock().getLocation(), event::getBook, true);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTakeBook(org.bukkit.event.player.PlayerTakeLecternBookEvent event) {
+        if (inventoryAnimationsDisabled || !event.getLectern().isPlaced()) return;
+        animateBook(event.getPlayer(), event.getLectern().getLocation(), event::getBook, false);
+    }
+
+    private void animateBook(Player player, Location base, Supplier<ItemStack> source, boolean inserting) {
+        if (!player.isOnline() || !PacketHolograms.isVisible(player) || player.getWorld() != base.getWorld()
+                || !base.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(base))) return;
+        Location top = base.clone().add(.5, 1.1, .5);
+        Location hand = player.getLocation().add(0, player.getHeight() * .6, 0);
+        if (hand.distanceSquared(top) > RANGE * RANGE || base.getBlock().getType() != Material.LECTERN) return;
+        // Taking a book reads the live inventory. Only look it up after checking the lectern.
+        ItemStack book = source.get();
+        if (book == null || book.isEmpty()) return;
+        Material type = book.getType();
+        if (type != Material.WRITTEN_BOOK && type != Material.WRITABLE_BOOK) return;
+        if (book.hasItemMeta() && book.getItemMeta().isHideTooltip()) return;
+
+        // Book metadata may contain private pages. Only send it to the player handling the book.
+        int id = sender.nextEntityId();
+        Transient entry = new Transient(id, tick + ANIMATION_TICKS + 2);
+        entry.viewers.add(player.getUniqueId());
+        animations.add(entry);
+        sender.animateItem(player, id, UUID.randomUUID(), inserting ? hand : top, inserting ? top : hand,
+                book, ANIMATION_SCALE, ANIMATION_TICKS);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
