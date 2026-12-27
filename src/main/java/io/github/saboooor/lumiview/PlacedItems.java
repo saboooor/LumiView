@@ -513,7 +513,7 @@ final class PlacedItems implements Listener {
         try {
             boolean books = effective.books();
             boolean foods = effective.foods();
-            if (!model.entities.isEmpty()) model.trimToLayers(books && !foods ? model.matchingLayers(effective) : 0);
+            if (!model.entities.isEmpty()) model.trimToLayers(books ? model.matchingLayers(effective) : 0);
             for (int layer = 0; layer < effective.items().size(); layer++) {
                 ItemStack item = effective.items().get(layer);
                 PotionModel.Offset offset = books ? new PotionModel.Offset(0, 0)

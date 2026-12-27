@@ -149,6 +149,30 @@ class PlacedStackTest {
     }
 
     @Test
+    void customEdibleBooksKeepBookGeometryAndCannotJoinNewFoodGroups() {
+        ItemStack book = item(Material.WRITTEN_BOOK, mock(ItemMeta.class), 1);
+        ItemStack apple = item(Material.APPLE, mock(ItemMeta.class), 1);
+        try (var food = mockStatic(FoodModel.class)) {
+            // Simulate a custom FOOD component without loading Paper's component registry.
+            food.when(() -> FoodModel.isFood(any())).thenReturn(true);
+            PlacedStack pile = new PlacedStack(List.of(book, book));
+            assertTrue(pile.books());
+            assertFalse(pile.foods());
+            assertEquals(2 * BookModel.THICKNESS, pile.height());
+            assertFalse(new PlacedStack(List.of(apple)).canAdd(book));
+
+            // Older versions allowed these groups. Every item must remain retrievable.
+            PlacedStack legacy = new PlacedStack(List.of(apple, book, apple, book));
+            assertFalse(legacy.books());
+            assertTrue(legacy.foods());
+            PlacedStack remaining = legacy.without(0);
+            assertTrue(remaining.foods());
+            assertFalse(remaining.books());
+            assertTrue(remaining.without(1).books());
+        }
+    }
+
+    @Test
     void groupsMixedFoodsUpToFourAndRejectsMixingWithBottlesOrBooks() {
         ItemStack apple = item(Material.APPLE, mock(ItemMeta.class), 1);
         ItemStack steak = item(Material.COOKED_BEEF, mock(ItemMeta.class), 1);

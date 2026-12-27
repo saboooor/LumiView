@@ -16,14 +16,12 @@ record PlacedStack(List<ItemStack> items, float rotation) {
     PlacedStack {
         if (!Float.isFinite(rotation)) throw new IllegalArgumentException("Invalid placed stack rotation");
         if (items.isEmpty() || items.size() > LEGACY_MAX_BOOKS) throw new IllegalArgumentException("Invalid placed stack size");
-        ItemStack first = items.getFirst();
-        boolean books = BookModel.isBook(first);
-        boolean foods = !books && FoodModel.isFood(first);
+        boolean books = allBooks(items);
+        boolean foods = !books && FoodModel.isFood(items.getFirst());
         List<ItemStack> copies = new ArrayList<>();
         for (ItemStack item : items) {
-            boolean valid = books ? BookModel.isBook(item)
-                    : foods ? items.size() <= MAX_FOODS && FoodModel.isFood(item)
-                    : items.size() <= MAX_BOTTLES && PlacedItems.isBottle(item);
+            boolean valid = books || (foods ? items.size() <= MAX_FOODS && FoodModel.isFood(item)
+                    : items.size() <= MAX_BOTTLES && PlacedItems.isBottle(item));
             if (!valid) throw new IllegalArgumentException("A placed stack must contain books, bottles, or foods");
             ItemStack copy = item.clone();
             copy.setAmount(1);
@@ -32,14 +30,21 @@ record PlacedStack(List<ItemStack> items, float rotation) {
         items = List.copyOf(copies);
     }
 
+    // A custom FOOD component used to allow books into a food group. Keep those saves
+    // usable in any retrieval order, and prefer a pile whenever only books remain.
+    private static boolean allBooks(List<ItemStack> items) {
+        for (ItemStack item : items) if (!BookModel.isBook(item)) return false;
+        return true;
+    }
+
     ItemStack top() { return items.getLast(); }
-    boolean books() { return BookModel.isBook(top()); }
-    boolean foods() { return FoodModel.isFood(top()); }
+    boolean books() { return allBooks(items); }
+    boolean foods() { return !books() && FoodModel.isFood(top()); }
     float height() { return books() ? items.size() * BookModel.THICKNESS : foods() ? FoodModel.HEIGHT : PotionModel.HEIGHT; }
     float width() { return books() ? BookModel.WIDTH : foods() ? FoodModel.WIDTH : PotionModel.WIDTH; }
     boolean canAdd(ItemStack item) {
         return books() ? BookModel.isBook(item) && items.size() < MAX_BOOKS
-                : foods() ? FoodModel.isFood(item) && items.size() < MAX_FOODS
+                : foods() ? !BookModel.isBook(item) && FoodModel.isFood(item) && items.size() < MAX_FOODS
                 : PlacedItems.isBottle(item) && items.size() < MAX_BOTTLES;
     }
 
