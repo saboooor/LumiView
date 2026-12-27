@@ -102,7 +102,7 @@ class TileDisplayLabelsTest {
         when(disc.effectiveName()).thenReturn(Component.text("Cat"));
         when(jukebox.isPlaying()).thenReturn(true);
         when(jukebox.getRecord()).thenReturn(disc);
-        when(block.getState()).thenReturn(jukebox);
+        when(block.getState(false)).thenReturn(jukebox);
 
         Player viewer = mock(Player.class), hidden = mock(Player.class);
         UUID viewerId = UUID.randomUUID(), hiddenId = UUID.randomUUID();

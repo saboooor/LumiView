@@ -88,7 +88,7 @@ class FurnaceLabelsTest {
         when(data.getFacing()).thenReturn(BlockFace.SOUTH);
         when(furnace.getBlockData()).thenReturn(data);
         when(furnace.getType()).thenReturn(Material.BLAST_FURNACE);
-        when(block.getState()).thenReturn(furnace);
+        when(block.getState(false)).thenReturn(furnace);
 
         FurnaceInventory inv = mock(FurnaceInventory.class);
         ItemStack input = item(4);

@@ -154,22 +154,29 @@ final class BrewingStandLabels implements Listener {
     }
 
     void refresh() {
+        BlockViewers nearby = new BlockViewers(RANGE, sender);
         Iterator<Map.Entry<Location, Tracked>> iterator = stands.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<Location, Tracked> entry = iterator.next();
             Location location = entry.getKey();
             Tracked tracked = entry.getValue();
             if (location.getWorld() == null || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)
-                    || !(location.getBlock().getState() instanceof BrewingStand stand)) {
+                    || !(location.getBlock().getState(false) instanceof BrewingStand stand)) {
                 tracked.destroyAll(sender);
                 iterator.remove();
                 continue;
             }
-            update(tracked, stand);
+            update(nearby, tracked, stand);
         }
     }
 
-    void update(Tracked tracked, BrewingStand stand) {
+    private void update(BlockViewers nearby, Tracked tracked, BrewingStand stand) {
+        Location base = tracked.blockLocation;
+        Map<UUID, Player> viewers = nearby.select(base, base.clone().add(.5, .6, .5), null);
+        if (viewers.isEmpty()) {
+            if (!tracked.viewers.isEmpty()) tracked.destroyAll(sender);
+            return;
+        }
         if (!LumiViewPlugin.safeToPreview(stand)) {
             tracked.destroyAll(sender);
             return;
@@ -190,25 +197,7 @@ final class BrewingStandLabels implements Listener {
             return;
         }
 
-        Location base = tracked.blockLocation;
-        Location center = base.clone().add(.5, .6, .5);
-        Map<UUID, Player> viewers = new HashMap<>();
-        long chunkKey = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
-        for (Player player : base.getWorld().getPlayers()) {
-            if (PacketHolograms.isVisible(player)
-                    && player.getEyeLocation().distanceSquared(center) <= RANGE * RANGE && player.isChunkSent(chunkKey)) {
-                viewers.put(player.getUniqueId(), player);
-            } else if (tracked.viewers.remove(player.getUniqueId())) {
-                int[] ids = tracked.activeIds();
-                if (ids.length > 0) sender.destroy(player, ids);
-            }
-        }
-        tracked.viewers.retainAll(viewers.keySet());
-        if (viewers.isEmpty()) {
-            tracked.destroyAll(sender);
-            return;
-        }
-
+        nearby.removeDeparted(tracked.viewers, viewers, tracked::activeIds);
         for (int i = 0; i < 5; i++) {
             syncItem(viewers, tracked, tracked.items[i], desiredItems[i], slotLocation(base, i), slotScale(i));
         }

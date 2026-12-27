@@ -187,23 +187,38 @@ final class FurnaceLabels implements Listener {
     }
 
     void refresh() {
+        BlockViewers nearby = new BlockViewers(RANGE, sender);
         Iterator<Map.Entry<Location, Tracked>> iterator = furnaces.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<Location, Tracked> entry = iterator.next();
             Location location = entry.getKey();
             Tracked tracked = entry.getValue();
             if (location.getWorld() == null || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)
-                    || !(location.getBlock().getState() instanceof Furnace furnace)
+                    || !(location.getBlock().getState(false) instanceof Furnace furnace)
                     || !(furnace.getBlockData() instanceof org.bukkit.block.data.type.Furnace data)) {
                 tracked.destroyAll(sender);
                 iterator.remove();
                 continue;
             }
-            update(tracked, furnace, data.getFacing());
+            update(nearby, tracked, furnace, data.getFacing());
         }
     }
 
-    void update(Tracked tracked, Furnace furnace, BlockFace facing) {
+    private void update(BlockViewers nearby, Tracked tracked, Furnace furnace, BlockFace facing) {
+        Location base = tracked.blockLocation;
+        Layout layout = layout(furnace.getType());
+        float yaw = yawFor(facing);
+        int rightX = facing.getModZ();
+        int rightZ = -facing.getModX();
+        double frontX = base.getX() + .5 + facing.getModX() * FRONT_TEXT_OFFSET;
+        double frontZ = base.getZ() + .5 + facing.getModZ() * FRONT_TEXT_OFFSET;
+
+        Location center = new Location(base.getWorld(), frontX, base.getY() + layout.topY(), frontZ);
+        Map<UUID, Player> viewers = nearby.select(base, center, facing);
+        if (viewers.isEmpty()) {
+            if (!tracked.viewers.isEmpty()) tracked.destroyAll(sender);
+            return;
+        }
         if (!LumiViewPlugin.safeToPreview(furnace)) {
             tracked.destroyAll(sender);
             return;
@@ -217,36 +232,7 @@ final class FurnaceLabels implements Listener {
             return;
         }
 
-        Location base = tracked.blockLocation;
-        Layout layout = layout(furnace.getType());
-        float yaw = yawFor(facing);
-        int rightX = facing.getModZ();
-        int rightZ = -facing.getModX();
-        double frontX = base.getX() + .5 + facing.getModX() * FRONT_TEXT_OFFSET;
-        double frontZ = base.getZ() + .5 + facing.getModZ() * FRONT_TEXT_OFFSET;
-
-        Map<UUID, Player> viewers = new HashMap<>();
-        long chunkKey = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
-        Location checkCenter = new Location(base.getWorld(), frontX, base.getY() + layout.topY(), frontZ);
-        for (Player player : base.getWorld().getPlayers()) {
-            Location eye = player.getEyeLocation();
-            double dx = eye.getX() - frontX;
-            double dz = eye.getZ() - frontZ;
-            boolean inFront = dx * facing.getModX() + dz * facing.getModZ() > -.05;
-            if (PacketHolograms.isVisible(player) && inFront
-                    && eye.distanceSquared(checkCenter) <= RANGE * RANGE && player.isChunkSent(chunkKey)) {
-                viewers.put(player.getUniqueId(), player);
-            } else if (tracked.viewers.remove(player.getUniqueId())) {
-                int[] ids = tracked.activeIds();
-                if (ids.length > 0) sender.destroy(player, ids);
-            }
-        }
-        tracked.viewers.retainAll(viewers.keySet());
-        if (viewers.isEmpty()) {
-            tracked.destroyAll(sender);
-            return;
-        }
-
+        nearby.removeDeparted(tracked.viewers, viewers, tracked::activeIds);
         syncSlot(viewers, tracked, tracked.input, inputItem, base, facing, rightX, rightZ, INPUT_SIDE_OFFSET, layout.topY(), yaw);
         syncSlot(viewers, tracked, tracked.output, outputItem, base, facing, rightX, rightZ, OUTPUT_SIDE_OFFSET, layout.topY(), yaw);
         syncSlot(viewers, tracked, tracked.fuel, fuelItem, base, facing, rightX, rightZ, FUEL_SIDE_OFFSET, layout.bottomY(), yaw);
