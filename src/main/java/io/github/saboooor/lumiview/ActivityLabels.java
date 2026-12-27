@@ -302,13 +302,35 @@ final class ActivityLabels implements Listener {
             if (!key.isWorldLoaded() || !key.isChunkLoaded() || block.getType() != Material.COMPOSTER
                     || !(block.getBlockData() instanceof Levelled levelled)) return;
             if (levelled.getLevel() == 0) {
-                Transient previous = active.remove(key);
-                if (previous != null) previous.destroy(sender);
+                clear(key);
                 return;
             }
             showText(key, key.clone().add(.5, 1.15, .5),
                     composterText(levelled.getLevel(), levelled.getMaximumLevel()), 40);
+            // The final layer matures one second later without another interaction.
+            Transient hint = active.get(key);
+            if (hint != null && levelled.getLevel() == levelled.getMaximumLevel() - 1) {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> checkCompost(key, block, hint), 20L);
+            }
         });
+    }
+
+    private void checkCompost(Location key, Block block, Transient hint) {
+        if (active.get(key) != hint || !key.isWorldLoaded() || !key.isChunkLoaded()) return;
+        if (block.getType() != Material.COMPOSTER || !(block.getBlockData() instanceof Levelled data)
+                || data.getLevel() == 0) {
+            clear(key);
+            return;
+        }
+        if (data.getLevel() != data.getMaximumLevel()) return;
+        Component ready = composterText(data.getLevel(), data.getMaximumLevel());
+        for (UUID id : hint.viewers) {
+            Player player = Bukkit.getPlayer(id);
+            if (PacketHolograms.isVisible(player) && player.getWorld() == key.getWorld()
+                    && player.isChunkSent(Chunk.getChunkKey(key))) {
+                sender.updateText(player, hint.entityId, ready);
+            }
+        }
     }
 
     // A virtual menu can name a block as its holder without exposing that block's inventory.
@@ -571,9 +593,13 @@ final class ActivityLabels implements Listener {
         void spawn(Player player, int entityId, UUID uuid, ItemStack snapshot);
     }
 
-    private void replace(Location key, int durationTicks, ItemStack item, Spawner spawner) {
+    private void clear(Location key) {
         Transient existing = active.remove(key);
         if (existing != null) existing.destroy(sender);
+    }
+
+    private void replace(Location key, int durationTicks, ItemStack item, Spawner spawner) {
+        clear(key);
         Transient entry = spawn(key, durationTicks, item, spawner);
         if (entry != null) active.put(key, entry);
     }

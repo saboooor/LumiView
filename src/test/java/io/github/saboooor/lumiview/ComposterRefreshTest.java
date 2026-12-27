@@ -18,16 +18,18 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 class ComposterRefreshTest {
+    private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block block = mock(Block.class);
     private final UUID worldId = UUID.randomUUID();
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
+    private final BukkitScheduler scheduler = mock(BukkitScheduler.class);
+    private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
 
     private Runnable schedule() {
-        var scheduler = mock(BukkitScheduler.class);
-        var plugin = mock(LumiViewPlugin.class);
         when(plugin.getConfig()).thenReturn(new YamlConfiguration());
         var labels = new ActivityLabels(plugin, sender);
         var event = mock(PlayerInteractEvent.class);
@@ -70,24 +72,52 @@ class ComposterRefreshTest {
         }
     }
 
+    private Levelled visibleComposter(MockedStatic<Bukkit> bukkit, int level) {
+        bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+        when(world.isChunkLoaded(-1, 2)).thenReturn(true);
+        var data = mock(Levelled.class);
+        when(block.getBlockData()).thenReturn(data);
+        when(data.getMaximumLevel()).thenReturn(8);
+        when(data.getLevel()).thenReturn(level);
+        when(player.getWorld()).thenReturn(world);
+        UUID id = UUID.randomUUID();
+        when(player.getUniqueId()).thenReturn(id);
+        when(player.getEyeLocation()).thenReturn(new Location(world, -1, 65, 32));
+        when(player.isChunkSent(Chunk.getChunkKey(-1, 2))).thenReturn(true);
+        when(world.getPlayersSeeingChunk(-1, 2)).thenReturn(List.of(player));
+        bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
+        return data;
+    }
+
+    @Test
+    void lastLayerUpdatesWhenCompostMaturesAndIgnoresAnObsoleteCallback() {
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable click = schedule();
+            var data = visibleComposter(bukkit, 7);
+            when(sender.nextEntityId()).thenReturn(40, 41);
+            click.run();
+            click.run();
+            var tasks = ArgumentCaptor.forClass(Runnable.class);
+            verify(scheduler, times(2)).runTaskLater(same(plugin), tasks.capture(), eq(20L));
+            clearInvocations(block, sender);
+            when(data.getLevel()).thenReturn(8);
+            tasks.getAllValues().getFirst().run();
+            verifyNoInteractions(block, sender);
+            var latest = tasks.getValue();
+            when(world.isChunkLoaded(-1, 2)).thenReturn(false, true);
+            latest.run();
+            verifyNoInteractions(block, sender);
+            latest.run();
+            verify(sender).updateText(player, 41, ActivityLabels.composterText(8, 8));
+            verify(sender, never()).nextEntityId();
+        }
+    }
+
     @Test
     void showsTheNewLevelAndClearsItWhenEmptied() {
         try (var bukkit = mockStatic(Bukkit.class)) {
             Runnable task = schedule();
-            bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
-            when(world.isChunkLoaded(-1, 2)).thenReturn(true);
-            var data = mock(Levelled.class);
-            when(block.getBlockData()).thenReturn(data);
-            when(data.getMaximumLevel()).thenReturn(8);
-            when(data.getLevel()).thenReturn(8);
-            var player = mock(Player.class);
-            UUID id = UUID.randomUUID();
-            when(player.getUniqueId()).thenReturn(id);
-            when(player.getEyeLocation()).thenReturn(new Location(world, -1, 65, 32));
-            when(player.isChunkSent(Chunk.getChunkKey(-1, 2))).thenReturn(true);
-            when(world.getPlayers()).thenReturn(List.of(player));
-            when(world.getPlayersSeeingChunk(-1, 2)).thenReturn(List.of(player));
-            bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
+            var data = visibleComposter(bukkit, 8);
             when(sender.nextEntityId()).thenReturn(42);
 
             task.run();
@@ -97,6 +127,7 @@ class ComposterRefreshTest {
             task.run();
             verify(sender).destroy(player, 42);
             verify(sender).nextEntityId();
+            verify(scheduler, never()).runTaskLater(any(), any(Runnable.class), anyLong());
         }
     }
 }
