@@ -84,15 +84,9 @@ final class WorkstationLabels {
         return List.copyOf(list);
     }
 
-    private static final class SlotDisplay {
-        int entityId;
-        UUID uuid;
-        ItemStack item;
-
-        void reset() {
-            entityId = 0;
-            uuid = null;
-            item = null;
+    record SlotDisplay(int entityId, UUID uuid, ItemStack item) {
+        boolean matches(ItemStack desired) {
+            return item.getAmount() == desired.getAmount() && item.isSimilar(desired);
         }
     }
 
@@ -110,14 +104,9 @@ final class WorkstationLabels {
         int[] activeIds() {
             int[] buffer = new int[displays.size() + (textId != 0 ? 1 : 0)];
             int index = 0;
-            for (SlotDisplay slot : displays.values()) {
-                if (slot.entityId != 0) buffer[index++] = slot.entityId;
-            }
-            if (textId != 0) buffer[index++] = textId;
-            if (index == buffer.length) return buffer;
-            int[] trimmed = new int[index];
-            System.arraycopy(buffer, 0, trimmed, 0, index);
-            return trimmed;
+            for (SlotDisplay slot : displays.values()) buffer[index++] = slot.entityId();
+            if (textId != 0) buffer[index] = textId;
+            return buffer;
         }
 
         void destroyAll(PacketHolograms.Sender sender) {
@@ -213,18 +202,8 @@ final class WorkstationLabels {
         station.layout = specs;
         Component desiredText = open.statusText();
 
-        boolean anyItem = false;
         int size = inv.getSize();
-        for (SlotSpec spec : specs) {
-            if (spec.slot() < size) {
-                ItemStack stack = inv.getItem(spec.slot());
-                if (stack != null && !stack.isEmpty()) {
-                    anyItem = true;
-                    break;
-                }
-            }
-        }
-        if (!anyItem && desiredText == null) {
+        if (size == 0 && desiredText == null) {
             station.destroyAll(sender);
             return;
         }
@@ -254,49 +233,61 @@ final class WorkstationLabels {
             return;
         }
 
-        for (SlotSpec spec : specs) {
-            ItemStack item = spec.slot() < size ? inv.getItem(spec.slot()) : null;
-            if (item != null && item.isEmpty()) item = null;
-            Location loc = new Location(base.getWorld(),
-                    base.getX() + .5 + spec.dx(), base.getY() + spec.dy(), base.getZ() + .5 + spec.dz(),
-                    0f, spec.flat() ? -90f : 0f);
-            Display.Billboard billboard = spec.flat() ? Display.Billboard.FIXED : Display.Billboard.CENTER;
-            syncItem(viewers, station, spec.slot(), item, loc, spec.scale(), billboard);
+        // Read each visible slot once, in layout order (crafting results come last).
+        ItemStack[] items = new ItemStack[specs.size()];
+        boolean anyItem = false;
+        for (int i = 0; i < specs.size(); i++) {
+            int slot = specs.get(i).slot();
+            ItemStack item = slot < size ? inv.getItem(slot) : null;
+            if (item != null && !item.isEmpty()) {
+                items[i] = item;
+                anyItem = true;
+            }
         }
-        syncText(viewers, station, desiredText, base.clone().add(.5, 1.36, .5));
+        if (!anyItem && desiredText == null) {
+            if (!station.viewers.isEmpty()) station.destroyAll(sender);
+            return;
+        }
+        for (int i = 0; i < specs.size(); i++) {
+            syncItem(viewers, station, specs.get(i), items[i], base);
+        }
+        if (desiredText != null || station.textId != 0) {
+            syncText(viewers, station, desiredText, base.clone().add(.5, 1.36, .5));
+        }
         station.viewers.addAll(viewers.keySet());
     }
 
-    private void syncItem(Map<UUID, Player> viewers, Station station, int slotIndex,
-            ItemStack desired, Location location, float scale, Display.Billboard billboard) {
-        SlotDisplay slot = station.displays.computeIfAbsent(slotIndex, k -> new SlotDisplay());
+    private void syncItem(Map<UUID, Player> viewers, Station station, SlotSpec spec,
+            ItemStack desired, Location base) {
         if (desired == null) {
-            if (slot.entityId != 0) {
-                for (UUID viewerId : station.viewers) {
-                    Player player = viewers.get(viewerId);
-                    if (player != null) sender.destroy(player, slot.entityId);
-                }
-                slot.reset();
+            SlotDisplay removed = station.displays.remove(spec.slot());
+            if (removed != null) {
+                for (UUID viewerId : station.viewers) sender.destroy(viewers.get(viewerId), removed.entityId());
             }
             return;
         }
-        if (slot.entityId == 0) {
-            slot.entityId = sender.nextEntityId();
-            slot.uuid = UUID.randomUUID();
-            slot.item = desired.clone();
-            for (Player player : viewers.values()) {
-                sender.spawnItem(player, slot.entityId, slot.uuid, location, slot.item, scale, billboard);
-            }
-            return;
+        SlotDisplay slot = station.displays.get(spec.slot());
+        boolean created = slot == null;
+        boolean changed = created || !slot.matches(desired);
+        // Departed viewers have already been removed, so equal sizes mean no arrivals.
+        if (!changed && viewers.size() == station.viewers.size()) return;
+        if (changed) {
+            slot = created ? new SlotDisplay(sender.nextEntityId(), UUID.randomUUID(), desired.clone())
+                    : new SlotDisplay(slot.entityId(), slot.uuid(), desired.clone());
+            station.displays.put(spec.slot(), slot);
         }
-        boolean changed = slot.item == null || !slot.item.isSimilar(desired);
-        if (changed) slot.item = desired.clone();
+        Location location = null;
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {
             Player player = entry.getValue();
-            if (!station.viewers.contains(entry.getKey())) {
-                sender.spawnItem(player, slot.entityId, slot.uuid, location, slot.item, scale, billboard);
+            if (created || !station.viewers.contains(entry.getKey())) {
+                if (location == null) {
+                    location = new Location(base.getWorld(), base.getX() + .5 + spec.dx(),
+                            base.getY() + spec.dy(), base.getZ() + .5 + spec.dz(), 0f, spec.flat() ? -90f : 0f);
+                }
+                sender.spawnItem(player, slot.entityId(), slot.uuid(), location, slot.item(), spec.scale(),
+                        spec.flat() ? Display.Billboard.FIXED : Display.Billboard.CENTER);
             } else if (changed) {
-                sender.updateItem(player, slot.entityId, slot.item);
+                sender.updateItem(player, slot.entityId(), slot.item());
             }
         }
     }
