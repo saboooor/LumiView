@@ -104,6 +104,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             activityLabels = new ActivityLabels(this);
             Bukkit.getPluginManager().registerEvents(activityLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, activityLabels::refresh, 2L, 2L);
+            if (config.getBoolean("redstone-labels", true)) {
+                Bukkit.getPluginManager().registerEvents(new RedstoneLabels(this, activityLabels), this);
+            }
         }
         if (tracksBlockEntities()) {
             Bukkit.getWorlds().forEach(world -> {

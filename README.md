@@ -52,6 +52,10 @@ Sneak-right-click a solid block’s top face with food in either hand to set it 
 - Removing the support or obstructing any space occupied by the pile drops **all books in the pile**. Protection checks, full-inventory handling, and restart/chunk-load recovery work as they do for bottles.
 - Books share the existing `plugins/LumiView/potions.yml` storage file, with an ordered list per pile. Existing bottle records remain compatible.
 
+## Redstone controls
+
+Adjust a repeater, comparator, lever or daylight detector to briefly show its new delay or mode above the block. Automatic power changes do not trigger labels. Set `redstone-labels: false` to disable these hints independently of other `world-displays` effects.
+
 ## Personal visibility
 
 Use `/lumiview hide` or `/lumiview show` to set your preference for holograms and item animations. Repeating either command keeps the same setting. Use `/lumiview status` to check it or `/lumiview toggle` to switch it.
