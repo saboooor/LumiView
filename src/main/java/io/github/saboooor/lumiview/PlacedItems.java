@@ -377,13 +377,18 @@ final class PlacedItems implements Listener {
 
     boolean store(Position position, PlacedStack stack) {
         PlacedStack previous = placements.set(position, stack);
+        if (persist()) return true;
+        placements.set(position, previous);
+        return false;
+    }
+
+    private boolean persist() {
         try {
             save();
             return true;
         } catch (IOException | RuntimeException exception) {
             // Building the YAML snapshot can fail before the first file operation.
-            placements.set(position, previous);
-            plugin.getLogger().severe("Cannot save placed items; action cancelled: " + exception.getMessage());
+            plugin.getLogger().severe("Cannot save placed items: " + exception.getMessage());
             return false;
         }
     }
@@ -398,25 +403,62 @@ final class PlacedItems implements Listener {
         return limited;
     }
 
-    private void validate() {
-        for (Position position : placements.loadedPositions()) {
+    private record Displaced(Position position, Location location, PlacedStack stack) {}
+
+    void validate() {
+        var positions = placements.loadedPositions();
+        if (positions.isEmpty()) return;
+        List<Displaced> displaced = new ArrayList<>();
+        List<Position> repairs = new ArrayList<>();
+        for (Position position : positions) {
             PlacedStack stack = placements.get(position);
             Location location = position.location();
             if (stack == null || !loaded(location)) continue;
-            PlacedStack current = normalize(position, stack);
-            if (current == null) continue;
-            if (!fits(position, current) || !supported(location.getBlock())) {
-                if (store(position, null)) {
-                    removeModel(position);
-                    for (ItemStack item : current.items()) {
-                        location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), item.clone());
-                    }
-                }
+            Block block = location.getBlock();
+            PlacedStack limited = stack.limited();
+            if (!clearSpace(block, limited.height()) || !supported(block)) {
+                displaced.add(new Displaced(position, location, stack));
             } else {
                 Model model = models.get(position);
-                if (model == null || !model.valid()) rebuild(position, current);
+                if (limited != stack || model == null || !model.valid()) repairs.add(position);
             }
         }
+        // Entity callbacks can change other placements. Finish the scan and save first.
+        if (!displaced.isEmpty()) dropDisplaced(displaced);
+        for (Position position : repairs) {
+            PlacedStack current = placements.get(position);
+            if (current != null) rebuild(position, current);
+        }
+    }
+
+    private void dropDisplaced(List<Displaced> displaced) {
+        for (Displaced entry : displaced) placements.set(entry.position(), null);
+        if (!persist()) {
+            for (Displaced entry : displaced) placements.set(entry.position(), entry.stack());
+            return;
+        }
+        boolean restored = false;
+        for (Displaced entry : displaced) {
+            List<ItemStack> drops = entry.stack().items();
+            int next = 0;
+            try {
+                if (placements.get(entry.position()) == null) removeModel(entry.position());
+                for (; next < drops.size() && loaded(entry.location()); next++) {
+                    dropNearby(entry.location(), drops.get(next).clone());
+                }
+            } catch (RuntimeException exception) {
+                plugin.getLogger().severe("Cannot drop placed items at " + entry.position() + ": " + exception.getMessage());
+            }
+            // A spawn callback can unload the chunk. Preserve only the undelivered items,
+            // and never overwrite a new placement made by the callback.
+            if (next < drops.size() && placements.get(entry.position()) == null) {
+                placements.set(entry.position(), next == 0 ? entry.stack()
+                        : new PlacedStack(drops.subList(next, drops.size()), entry.stack().rotation()));
+                restored = true;
+            }
+        }
+        // If this recovery write fails, keep the pending items in memory for the next validation.
+        if (restored) persist();
     }
 
     @EventHandler

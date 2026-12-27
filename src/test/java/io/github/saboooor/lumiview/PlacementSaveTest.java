@@ -10,7 +10,12 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Logger;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +60,102 @@ class PlacementSaveTest {
         assertTrue(saved.contains(position.world().toString()));
         assertTrue(saved.contains("rotation: 90.0"));
         assertTrue(saved.contains("rotation: 180.0"));
+    }
+
+    private World obstructedWorld() {
+        World world = mock(World.class);
+        Chunk chunk = mock(Chunk.class);
+        Block obstruction = mock(Block.class);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.getChunkAt(0, 0)).thenReturn(chunk);
+        when(chunk.isEntitiesLoaded()).thenReturn(true);
+        when(world.getMaxHeight()).thenReturn(320);
+        when(world.getBlockAt(any(Location.class))).thenReturn(obstruction);
+        when(obstruction.getWorld()).thenReturn(world);
+        when(obstruction.getY()).thenReturn(70);
+        when(obstruction.isEmpty()).thenReturn(false);
+        return world;
+    }
+
+    @Test
+    void retriesOnlyTheUndeliveredPartOfAPileAfterADropFails() throws IOException {
+        World world = obstructedWorld();
+        var first = book(90).top();
+        var second = book(90).top();
+        var other = book(180);
+        assertTrue(items.store(position, new PlacedStack(List.of(first, second))));
+        assertTrue(items.store(new Position(position.world(), 3, 70, 4), other));
+        when(world.dropItemNaturally(any(), same(second)))
+                .thenThrow(new IllegalStateException("cannot spawn")).thenReturn(null);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+            items.validate();
+            String saved = Files.readString(folder.resolve("potions.yml"));
+            assertTrue(saved.contains("rotation: 90.0"));
+            assertFalse(saved.contains("rotation: 180.0"));
+            verify(logger).severe(contains("cannot spawn"));
+            items.validate();
+            items.validate();
+            verify(world).dropItemNaturally(any(), same(first));
+            verify(world, times(2)).dropItemNaturally(any(), same(second));
+            verify(world).dropItemNaturally(any(), same(other.top()));
+            assertFalse(Files.readString(folder.resolve("potions.yml")).contains("rotation"));
+        }
+    }
+
+    @Test
+    void aFailedRecoveryWriteDoesNotForgetThePendingDrop() throws IOException {
+        World world = obstructedWorld();
+        assertTrue(items.store(position, book(90)));
+        Path temporary = folder.resolve("potions.yml.tmp");
+        when(world.dropItemNaturally(any(), any())).thenAnswer(call -> {
+            Files.createDirectory(temporary);
+            throw new IllegalStateException("cannot spawn");
+        }).thenReturn(null);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+            items.validate();
+            verify(logger).severe(contains("Cannot save placed items"));
+            Files.delete(temporary);
+            items.validate();
+            items.validate();
+            verify(world, times(2)).dropItemNaturally(any(), any());
+        }
+    }
+
+    @Test
+    void aFailedBatchKeepsAllDisplacedItemsUntilOneSuccessfulWrite() throws IOException {
+        World world = obstructedWorld();
+        Position next = new Position(position.world(), 3, 70, 4);
+        Position unloaded = new Position(position.world(), 32, 70, 4);
+        PlacedStack first = book(90), second = book(180);
+        var untouched = spy(book(270));
+        assertTrue(items.store(position, first));
+        assertTrue(items.store(next, second));
+        assertTrue(items.store(unloaded, untouched));
+        Path file = folder.resolve("potions.yml");
+        String original = Files.readString(file);
+        Path blocked = Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+            items.validate();
+            verify(logger).severe(contains("Cannot save placed items"));
+            verify(world, never()).dropItemNaturally(any(), any());
+            assertEquals(original, Files.readString(file));
+
+            Files.delete(blocked);
+            clearInvocations(untouched);
+            items.validate();
+            items.validate();
+            verify(untouched).books(); // The untouched record is serialized just once.
+            verify(world).dropItemNaturally(new Location(world, 2.5, 70.2, 4.5), first.top());
+            verify(world).dropItemNaturally(new Location(world, 3.5, 70.2, 4.5), second.top());
+            verify(world, times(2)).dropItemNaturally(any(), any());
+            String saved = Files.readString(file);
+            assertTrue(saved.contains("rotation: 270.0"));
+            assertFalse(saved.contains("rotation: 90.0"));
+            assertFalse(saved.contains("rotation: 180.0"));
+        }
     }
 
     @Test
