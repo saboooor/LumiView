@@ -14,7 +14,9 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.block.data.Hatchable;
 import org.bukkit.block.data.type.Farmland;
+import org.bukkit.block.data.type.TurtleEgg;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -23,6 +25,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class FarmInspectionTest {
     private final World world = mock(World.class);
@@ -65,6 +69,39 @@ class FarmInspectionTest {
         when(click.getAction()).thenReturn(Action.RIGHT_CLICK_BLOCK);
         when(click.getClickedBlock()).thenReturn(plant);
         when(sender.nextEntityId()).thenReturn(88, 89);
+    }
+
+    @Test
+    void inspectingASnifferEggShowsItsCurrentStageOnlyToTheViewer() {
+        var egg = mock(Hatchable.class);
+        when(plant.getType()).thenReturn(Material.SNIFFER_EGG);
+        when(plant.getBlockData()).thenReturn(egg);
+        when(egg.getHatch()).thenReturn(1);
+        when(egg.getMaximumHatch()).thenReturn(2);
+        labels.onFarmInspect(click);
+        verify(sender).spawnText(same(viewer), eq(88), any(), eq(new Location(world, -.5, 66.1, 4.5)),
+                eq(Component.text("Sniffer egg", NamedTextColor.AQUA)
+                        .append(Component.text(" · Hatch stage 2/3", NamedTextColor.GOLD))),
+                anyInt(), anyFloat(), anyFloat(), any());
+        verify(world, never()).getPlayers();
+        verify(egg, never()).setHatch(anyInt());
+        verify(click, never()).setCancelled(anyBoolean());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,0,1 turtle egg,1", "4,2,4 turtle eggs,3"})
+    void reportsTheNumberOfTurtleEggsSeparatelyFromTheirHatchStage(int count, int hatch, String name, int stage) {
+        var eggs = mock(TurtleEgg.class);
+        when(plant.getType()).thenReturn(Material.TURTLE_EGG);
+        when(plant.getBlockData()).thenReturn(eggs);
+        when(eggs.getEggs()).thenReturn(count);
+        when(eggs.getHatch()).thenReturn(hatch);
+        when(eggs.getMaximumHatch()).thenReturn(2);
+        assertEquals(Component.text(name, NamedTextColor.AQUA)
+                .append(Component.text(" · Hatch stage " + stage + "/3", NamedTextColor.GOLD)),
+                ActivityLabels.farmText(plant));
+        verify(plant, never()).getRelative(any(BlockFace.class));
+        verify(eggs, never()).setEggs(anyInt());
     }
 
     @Test

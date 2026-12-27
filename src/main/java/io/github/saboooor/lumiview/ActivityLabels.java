@@ -24,8 +24,10 @@ import org.bukkit.Note;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Directional;
+import org.bukkit.block.data.Hatchable;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.type.Farmland;
+import org.bukkit.block.data.type.TurtleEgg;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -213,6 +215,17 @@ final class ActivityLabels implements Listener {
     static Component farmText(Block block) {
         return switch (block.getType()) {
             case FARMLAND -> moisture(block);
+            case TURTLE_EGG, SNIFFER_EGG -> {
+                if (!(block.getBlockData() instanceof Hatchable egg)) yield null;
+                String name = "Sniffer egg";
+                if (egg instanceof TurtleEgg turtles) {
+                    int count = turtles.getEggs();
+                    name = count + (count == 1 ? " turtle egg" : " turtle eggs");
+                }
+                // The last crack stage is still an egg. Hatch timing varies with server settings.
+                String stage = " · Hatch stage " + (egg.getHatch() + 1) + "/" + (egg.getMaximumHatch() + 1);
+                yield Component.text(name, NamedTextColor.AQUA).append(Component.text(stage, NamedTextColor.GOLD));
+            }
             case WHEAT, CARROTS, POTATOES, BEETROOTS, MELON_STEM, PUMPKIN_STEM, NETHER_WART, COCOA -> {
                 if (!(block.getBlockData() instanceof org.bukkit.block.data.Ageable crop)) yield null;
                 int age = crop.getAge(), maximum = crop.getMaximumAge();
