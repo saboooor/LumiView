@@ -234,6 +234,10 @@ final class PlacedItems implements Listener {
         } else if (event.getHand() == EquipmentSlot.HAND) {
             // Allow the offhand placement gesture to run without first retrieving the pile.
             if (addingGesture(player, player.getInventory().getItemInOffHand())) return;
+            if (player.isSneaking() && held != null && held.getType() == Material.STICK) {
+                rotate(player, position, held);
+                return;
+            }
             retrieve(player, position, hit.index());
         }
     }
@@ -255,6 +259,34 @@ final class PlacedItems implements Listener {
         if (hit == null) return;
         event.setCancelled(true);
         retrieve(event.getPlayer(), hit.position(), hit.index());
+    }
+
+    private void rotate(Player player, Position position, ItemStack stick) {
+        PlacedStack stack = placements.get(position);
+        GameMode mode = player.getGameMode();
+        if (stack == null || !(stack.books() || stack.foods())
+                || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
+                || !canRotate(player, mode, position, stack)) return;
+        Block target = position.location().getBlock();
+        BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
+                stick.clone(), player, true, EquipmentSlot.HAND);
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        Bukkit.getPluginManager().callEvent(change);
+        if (change.isCancelled() || !change.canBuild() || player.getX() != x || player.getY() != y || player.getZ() != z
+                || !canRotate(player, mode, position, stack)) return;
+        PlacedStack turned = stack.quarterTurn();
+        if (!store(position, turned)) return;
+        rebuild(position, turned);
+        player.swingHand(EquipmentSlot.HAND);
+    }
+
+    private boolean canRotate(Player player, GameMode mode, Position position, PlacedStack stack) {
+        if (!player.isOnline() || player.isDead() || player.getGameMode() != mode || !player.isSneaking()
+                || placements.get(position) != stack || !fits(position, stack)) return false;
+        Location location = position.location();
+        ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
+        return held != null && held.getType() == Material.STICK && player.getWorld().equals(location.getWorld())
+                && location.getWorld().getWorldBorder().isInside(location) && supported(location.getBlock());
     }
 
     record HoverTarget(Location location, ItemStack item, int books) {}

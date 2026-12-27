@@ -42,6 +42,20 @@ class PlacedStackTest {
     }
 
     @Test
+    void turningPreservesLayerOrderMetadataAndFractionalFacing() {
+        ItemMeta bottom = mock(ItemMeta.class), top = mock(ItemMeta.class);
+        PlacedStack original = new PlacedStack(List.of(
+                item(Material.BOOK, bottom, 1), item(Material.WRITTEN_BOOK, top, 1)), -95.5f);
+        PlacedStack turned = original.quarterTurn();
+        assertEquals(354.5f, turned.rotation());
+        assertEquals(84.5f, turned.quarterTurn().rotation());
+        assertEquals(-95.5f, original.rotation());
+        assertSame(top, turned.top().getItemMeta());
+        assertSame(bottom, turned.withoutTop().top().getItemMeta());
+        assertNotSame(original.top(), turned.top());
+    }
+
+    @Test
     void capsBookStacksAndTracksDoubleThicknessHeight() {
         ItemStack book = item(Material.BOOK, mock(ItemMeta.class), 64);
         PlacedStack stack = new PlacedStack(List.of(book));

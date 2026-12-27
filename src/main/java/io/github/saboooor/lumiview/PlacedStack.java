@@ -66,4 +66,9 @@ record PlacedStack(List<ItemStack> items, float rotation) {
     }
 
     PlacedStack withoutTop() { return without(items.size() - 1); }
+
+    PlacedStack quarterTurn() {
+        float turned = (rotation % 360 + 90) % 360;
+        return new PlacedStack(items, turned < 0 ? turned + 360 : turned);
+    }
 }
