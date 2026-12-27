@@ -17,6 +17,8 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.BrewingStand;
 import org.bukkit.block.Furnace;
 import org.bukkit.entity.Player;
+import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.FurnaceInventory;
 import org.bukkit.inventory.ItemStack;
@@ -52,7 +54,7 @@ class BlockViewerRefreshTest {
         verify(world).getPlayers();
         verify(edge, times(2)).isChunkSent(CHUNK);
         World other = mock(World.class);
-        assertFalse(viewers.hasCandidates(new Location(other, -1, 64, -1)));
+        assertFalse(viewers.hasCandidates(other, -1, -1));
     }
 
     @ParameterizedTest
@@ -109,6 +111,69 @@ class BlockViewerRefreshTest {
     }
 
     @Test
+    void skipsAllBlockReadsInUnwatchedChunksAndPrunesReplacementsOnReturn() {
+        var sender = mock(PacketHolograms.Sender.class);
+        var furnaces = new FurnaceLabels(sender);
+        var stands = new BrewingStandLabels(sender);
+        var tiles = new TileDisplayLabels(sender);
+        World world = mock(World.class);
+        when(world.isChunkLoaded(-1, -1)).thenReturn(true);
+        Block block = mock(Block.class);
+        when(world.getBlockAt(any(Location.class))).thenReturn(block);
+        for (int x = -8; x < 0; x++) {
+            for (int z = -8; z < 0; z++) {
+                furnaces.track(new Location(world, x, 64, z));
+                stands.track(new Location(world, x, 65, z));
+                tiles.track(new Location(world, x, 66, z));
+            }
+        }
+        Player player = viewer(world, 90);
+        when(world.getPlayers()).thenReturn(List.of(player));
+        Runnable refresh = () -> {
+            furnaces.refresh();
+            stands.refresh();
+            tiles.refresh();
+        };
+        refresh.run();
+        verify(block, never()).getState(false);
+        verify(world, never()).getBlockAt(any(Location.class));
+        verify(world, times(3)).isChunkLoaded(-1, -1);
+        when(player.getEyeLocation()).thenReturn(new Location(world, -4, 65, -4));
+        refresh.run(); // All 192 blocks were replaced while the player was away.
+        refresh.run();
+        verify(block, times(192)).getState(false);
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void chunkAndWorldUnloadsRemoveOnlyTheirOwnLocations() {
+        var labels = new BrewingStandLabels(mock(PacketHolograms.Sender.class));
+        World first = mock(World.class), other = mock(World.class);
+        for (World world : List.of(first, other)) {
+            when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+            Player player = viewer(world, 0);
+            when(world.getPlayers()).thenReturn(List.of(player));
+            when(world.getBlockAt(any(Location.class))).thenReturn(mock(Block.class));
+            labels.track(new Location(world, -1, 64, -1));
+            labels.track(new Location(world, 0, 64, -1));
+        }
+        Chunk chunk = mock(Chunk.class);
+        when(chunk.getWorld()).thenReturn(first);
+        when(chunk.getX()).thenReturn(-1);
+        when(chunk.getZ()).thenReturn(-1);
+        var unload = mock(ChunkUnloadEvent.class);
+        when(unload.getChunk()).thenReturn(chunk);
+        labels.onUnload(unload);
+        var unloadWorld = mock(WorldUnloadEvent.class);
+        when(unloadWorld.getWorld()).thenReturn(other);
+        labels.onWorldUnload(unloadWorld);
+        labels.refresh();
+        verify(first).getBlockAt(new Location(first, 0, 64, -1));
+        verify(first, never()).getBlockAt(new Location(first, -1, 64, -1));
+        verify(other, never()).getBlockAt(any(Location.class));
+    }
+
+    @Test
     void samplesEachPlayerOnceForManyStandsAndCleansUpDepartures() {
         var sender = mock(PacketHolograms.Sender.class);
         AtomicInteger ids = new AtomicInteger();
@@ -158,6 +223,21 @@ class BlockViewerRefreshTest {
             labels.refresh();
             verify(sender, times(72)).spawnItem(same(second), anyInt(), any(), any(), any(), anyFloat(), any());
             verify(world, times(4)).getPlayers();
+
+            clearInvocations(sender, block);
+            when(world.getPlayers()).thenReturn(List.of(distant));
+            labels.refresh();
+            labels.refresh();
+            verify(sender, times(36)).destroy(same(second), anyInt());
+            verifyNoInteractions(block);
+
+            when(world.getPlayers()).thenReturn(List.of(second));
+            labels.refresh();
+            verify(sender, times(36)).spawnItem(same(second), anyInt(), any(), any(), any(), anyFloat(), any());
+            when(world.isChunkLoaded(-1, -1)).thenReturn(false);
+            labels.refresh();
+            verify(sender, times(72)).destroy(same(second), anyInt());
+            verify(block, times(36)).getState(false);
         }
     }
 }

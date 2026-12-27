@@ -53,8 +53,8 @@ final class BlockViewers {
         return worlds.computeIfAbsent(base.getWorld(), this::index).getOrDefault(key, List.of());
     }
 
-    boolean hasCandidates(Location base) {
-        return !candidates(base).isEmpty();
+    boolean hasCandidates(World world, int chunkX, int chunkZ) {
+        return worlds.computeIfAbsent(world, this::index).containsKey(Chunk.getChunkKey(chunkX, chunkZ));
     }
 
     Map<UUID, Player> select(Location base, Location center, BlockFace facing) {

@@ -1,16 +1,10 @@
 package io.github.saboooor.lumiview;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.block.Beacon;
@@ -23,32 +17,22 @@ import org.bukkit.block.Lectern;
 import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
-import org.bukkit.event.world.ChunkUnloadEvent;
-import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.WritableBookMeta;
 import org.bukkit.potion.PotionEffect;
 
 /** Client-side holograms and item previews for supported block entities. */
-final class TileDisplayLabels implements Listener {
+final class TileDisplayLabels extends BlockLabels<TileDisplayLabels.Tracked> {
     static final double RANGE = 12;
     static final int BACKGROUND_ARGB = Color.fromARGB(75, 0, 0, 0).asARGB();
     static final float TEXT_SCALE = .26f;
     static final float DISC_SCALE = .28f;
     private static final double FRONT_OFFSET = .54;
 
-    private final PacketHolograms.Sender sender;
-    private final Map<Location, Tracked> tiles = new HashMap<>();
-
     record Snapshot(Component text, Location textLoc, Display.Billboard billboard,
             ItemStack item, Location itemLoc) {}
 
-    private static final class Tracked {
-        final Location blockLocation;
-        final Set<UUID> viewers = new HashSet<>();
+    static final class Tracked extends BlockLabels.Tracked {
         Display.Billboard billboard;
         int textId;
         UUID textUuid;
@@ -59,8 +43,9 @@ final class TileDisplayLabels implements Listener {
         Location itemLoc;
         ItemStack item;
 
-        Tracked(Location blockLocation) { this.blockLocation = blockLocation; }
+        Tracked(Location blockLocation) { super(blockLocation); }
 
+        @Override
         int[] activeIds() {
             if (textId != 0 && itemId != 0) return new int[] {textId, itemId};
             if (textId != 0) return new int[] {textId};
@@ -68,15 +53,8 @@ final class TileDisplayLabels implements Listener {
             return new int[0];
         }
 
-        void destroyAll(PacketHolograms.Sender sender) {
-            int[] ids = activeIds();
-            if (ids.length > 0) {
-                for (UUID viewerId : viewers) {
-                    Player player = Bukkit.getPlayer(viewerId);
-                    if (player != null) sender.destroy(player, ids);
-                }
-            }
-            viewers.clear();
+        @Override
+        void reset() {
             billboard = null;
             textId = 0;
             textUuid = null;
@@ -91,42 +69,11 @@ final class TileDisplayLabels implements Listener {
 
     TileDisplayLabels() { this(PacketHolograms.INSTANCE); }
 
-    TileDisplayLabels(PacketHolograms.Sender sender) { this.sender = sender; }
+    TileDisplayLabels(PacketHolograms.Sender sender) { super(sender, RANGE, Tracked::new); }
 
     static boolean isSupported(BlockState state) {
         return state instanceof Beacon || state instanceof Jukebox
                 || state instanceof Beehive || state instanceof Lectern || state instanceof Campfire;
-    }
-
-    void track(Location location) {
-        tiles.computeIfAbsent(location.toBlockLocation(), Tracked::new);
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onUnload(ChunkUnloadEvent event) {
-        Chunk chunk = event.getChunk();
-        Iterator<Map.Entry<Location, Tracked>> iterator = tiles.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Location, Tracked> entry = iterator.next();
-            Location loc = entry.getKey();
-            if (loc.getWorld().equals(chunk.getWorld()) && loc.getBlockX() >> 4 == chunk.getX()
-                    && loc.getBlockZ() >> 4 == chunk.getZ()) {
-                entry.getValue().destroyAll(sender);
-                iterator.remove();
-            }
-        }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onWorldUnload(WorldUnloadEvent event) {
-        Iterator<Map.Entry<Location, Tracked>> iterator = tiles.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Location, Tracked> entry = iterator.next();
-            if (entry.getKey().getWorld().equals(event.getWorld())) {
-                entry.getValue().destroyAll(sender);
-                iterator.remove();
-            }
-        }
     }
 
     static Snapshot snapshot(BlockState state, Location base) {
@@ -223,31 +170,16 @@ final class TileDisplayLabels implements Listener {
         return new Snapshot(text, base.clone().add(.5, 1.25, .5), Display.Billboard.CENTER, null, null);
     }
 
-    void refresh() {
-        BlockViewers nearby = new BlockViewers(RANGE, sender);
-        Iterator<Map.Entry<Location, Tracked>> iterator = tiles.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Location, Tracked> entry = iterator.next();
-            Location location = entry.getKey();
-            Tracked tracked = entry.getValue();
-            if (location.getWorld() == null || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
-                tracked.destroyAll(sender);
-                iterator.remove();
-                continue;
-            }
-            BlockState state = location.getBlock().getState(false);
-            if (!isSupported(state)) {
-                tracked.destroyAll(sender);
-                iterator.remove();
-                continue;
-            }
-            update(nearby, tracked, state);
-        }
+    @Override
+    boolean refreshBlock(BlockViewers nearby, Tracked tracked, BlockState state) {
+        if (!isSupported(state)) return false;
+        update(nearby, tracked, state);
+        return true;
     }
 
     private void update(BlockViewers nearby, Tracked tracked, BlockState state) {
         Location base = tracked.blockLocation;
-        Snapshot snap = nearby.hasCandidates(base) ? snapshot(state, base) : null;
+        Snapshot snap = snapshot(state, base);
         if (snap == null) {
             if (!tracked.viewers.isEmpty()) tracked.destroyAll(sender);
             return;
@@ -351,14 +283,5 @@ final class TileDisplayLabels implements Listener {
                 if (changed) sender.updateItem(player, tracked.itemId, tracked.item);
             }
         }
-    }
-
-    void forgetViewer(UUID id) {
-        tiles.values().forEach(display -> display.viewers.remove(id));
-    }
-
-    void disable() {
-        tiles.values().forEach(tracked -> tracked.destroyAll(sender));
-        tiles.clear();
     }
 }

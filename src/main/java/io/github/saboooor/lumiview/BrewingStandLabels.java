@@ -1,31 +1,21 @@
 package io.github.saboooor.lumiview;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.block.BlockState;
 import org.bukkit.block.BrewingStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
-import org.bukkit.event.world.ChunkUnloadEvent;
-import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.ItemStack;
 
 /** Client-side item previews and brewing progress holograms for brewing stands. */
-final class BrewingStandLabels implements Listener {
+final class BrewingStandLabels extends BlockLabels<BrewingStandLabels.Tracked> {
     static final double RANGE = 12;
     static final int BACKGROUND_ARGB = Color.fromARGB(75, 0, 0, 0).asARGB();
     static final float BOTTLE_SCALE = .22f;
@@ -34,9 +24,6 @@ final class BrewingStandLabels implements Listener {
     private static final Component NO_FUEL = Component.text("Add blaze powder", NamedTextColor.GOLD);
     static final float PROGRESS_SCALE = .22f;
     private static final ProgressBar PROGRESS = new ProgressBar(NamedTextColor.AQUA);
-
-    private final PacketHolograms.Sender sender;
-    private final Map<Location, Tracked> stands = new HashMap<>();
 
     private static final class ItemSlot {
         int entityId;
@@ -50,16 +37,15 @@ final class BrewingStandLabels implements Listener {
         }
     }
 
-    private static final class Tracked {
-        final Location blockLocation;
-        final Set<UUID> viewers = new HashSet<>();
+    static final class Tracked extends BlockLabels.Tracked {
         final ItemSlot[] items = {new ItemSlot(), new ItemSlot(), new ItemSlot(), new ItemSlot(), new ItemSlot()};
         int progressId;
         UUID progressUuid;
         Component progressText;
 
-        Tracked(Location blockLocation) { this.blockLocation = blockLocation; }
+        Tracked(Location blockLocation) { super(blockLocation); }
 
+        @Override
         int[] activeIds() {
             int[] buffer = new int[6];
             int count = 0;
@@ -73,15 +59,8 @@ final class BrewingStandLabels implements Listener {
             return trimmed;
         }
 
-        void destroyAll(PacketHolograms.Sender sender) {
-            int[] ids = activeIds();
-            if (ids.length > 0) {
-                for (UUID viewerId : viewers) {
-                    Player player = Bukkit.getPlayer(viewerId);
-                    if (player != null) sender.destroy(player, ids);
-                }
-            }
-            viewers.clear();
+        @Override
+        void reset() {
             for (ItemSlot slot : items) slot.reset();
             progressId = 0;
             progressUuid = null;
@@ -91,38 +70,7 @@ final class BrewingStandLabels implements Listener {
 
     BrewingStandLabels() { this(PacketHolograms.INSTANCE); }
 
-    BrewingStandLabels(PacketHolograms.Sender sender) { this.sender = sender; }
-
-    void track(Location location) {
-        stands.computeIfAbsent(location.toBlockLocation(), Tracked::new);
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onUnload(ChunkUnloadEvent event) {
-        Chunk chunk = event.getChunk();
-        Iterator<Map.Entry<Location, Tracked>> iterator = stands.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Location, Tracked> entry = iterator.next();
-            Location loc = entry.getKey();
-            if (loc.getWorld().equals(chunk.getWorld()) && loc.getBlockX() >> 4 == chunk.getX()
-                    && loc.getBlockZ() >> 4 == chunk.getZ()) {
-                entry.getValue().destroyAll(sender);
-                iterator.remove();
-            }
-        }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onWorldUnload(WorldUnloadEvent event) {
-        Iterator<Map.Entry<Location, Tracked>> iterator = stands.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Location, Tracked> entry = iterator.next();
-            if (entry.getKey().getWorld().equals(event.getWorld())) {
-                entry.getValue().destroyAll(sender);
-                iterator.remove();
-            }
-        }
-    }
+    BrewingStandLabels(PacketHolograms.Sender sender) { super(sender, RANGE, Tracked::new); }
 
     static Component progressBar(BrewingStand stand) {
         int remaining = stand.getBrewingTime();
@@ -148,21 +96,11 @@ final class BrewingStandLabels implements Listener {
         };
     }
 
-    void refresh() {
-        BlockViewers nearby = new BlockViewers(RANGE, sender);
-        Iterator<Map.Entry<Location, Tracked>> iterator = stands.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Location, Tracked> entry = iterator.next();
-            Location location = entry.getKey();
-            Tracked tracked = entry.getValue();
-            if (location.getWorld() == null || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)
-                    || !(location.getBlock().getState(false) instanceof BrewingStand stand)) {
-                tracked.destroyAll(sender);
-                iterator.remove();
-                continue;
-            }
-            update(nearby, tracked, stand);
-        }
+    @Override
+    boolean refreshBlock(BlockViewers nearby, Tracked tracked, BlockState state) {
+        if (!(state instanceof BrewingStand stand)) return false;
+        update(nearby, tracked, stand);
+        return true;
     }
 
     private void update(BlockViewers nearby, Tracked tracked, BrewingStand stand) {
@@ -273,14 +211,5 @@ final class BrewingStandLabels implements Listener {
                 sender.updateText(player, tracked.progressId, desired);
             }
         }
-    }
-
-    void forgetViewer(UUID id) {
-        stands.values().forEach(display -> display.viewers.remove(id));
-    }
-
-    void disable() {
-        stands.values().forEach(tracked -> tracked.destroyAll(sender));
-        stands.clear();
     }
 }
