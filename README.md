@@ -62,6 +62,10 @@ Use `/lumiview hide` or `/lumiview show` to set your preference for holograms an
 
 Your choice survives reconnects and server restarts. All four commands use the `lumiview.toggle` permission, granted by default. Shelf previews and placed models remain visible.
 
+## Fishing
+
+When a fish bites, **Bite!** appears above your bobber for up to one second. Only you see it. Reeling in or missing the catch clears it early. The cue respects personal visibility and requires `world-displays`. Set `fishing-hints: false` to switch it off server-wide.
+
 ## Hover labels
 
 Aim at one of the six slots on the front of a **chiseled bookshelf** to read the book’s tooltip. Looking at a book leaves it in place and preserves the shelf’s comparator output.
