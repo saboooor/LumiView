@@ -148,6 +148,15 @@ class DisplayRotationTest {
     }
 
     @Test
+    void inspectingAPileChecksTheCurrentBlockOnce() {
+        place(Material.BOOK);
+        clearInvocations(world);
+        assertNotNull(items.hoverTarget(hitbox));
+        verify(world).isChunkLoaded(0, 0);
+        verify(world).getBlockAt(any(Location.class));
+    }
+
+    @Test
     void hoverSearchesEntitiesOnlyInReachOfAnActivePlacementOrWhileCheckingFrames() {
         var labels = new HoverLabels(mock(LumiViewPlugin.class), items, mock(PacketHolograms.Sender.class));
         bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(player));

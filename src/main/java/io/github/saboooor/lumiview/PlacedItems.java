@@ -157,14 +157,18 @@ final class PlacedItems implements Listener {
         return true;
     }
 
-    private boolean fits(Position position, PlacedStack stack) {
-        Location location = position.location();
-        return stack.items().size() <= PlacedStack.MAX_BOOKS
-                && loaded(location) && clearSpace(location.getBlock(), stack.height());
+    private static boolean fits(Block target, PlacedStack stack) {
+        return stack.items().size() <= PlacedStack.MAX_BOOKS && clearSpace(target, stack.height());
     }
 
-    private boolean loaded(Location location) {
-        return location != null && location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4);
+    private static boolean loaded(Location location) {
+        return location != null && location.isChunkLoaded();
+    }
+
+    private static Block supportedSpace(Location location, PlacedStack stack) {
+        if (!loaded(location)) return null;
+        Block target = location.getBlock();
+        return fits(target, stack) && supported(target) ? target : null;
     }
 
     boolean handlesPlacement(PlayerInteractEvent event) {
@@ -216,7 +220,7 @@ final class PlacedItems implements Listener {
         if (held == null || held.getAmount() <= 0 || !held.isSimilar(original)) return;
         PlacedStack placed = existing == null
                 ? new PlacedStack(List.of(held), BookModel.rotationFor(player.getFacing())) : existing.add(held);
-        if (!fits(position, placed) || !store(position, placed)) return;
+        if (!fits(target, placed) || !store(position, placed)) return;
         if (mode != GameMode.CREATIVE) held.setAmount(held.getAmount() - 1);
         rebuild(position, placed);
         player.swingHand(hand);
@@ -278,28 +282,27 @@ final class PlacedItems implements Listener {
         PlacedStack stack = placements.get(position);
         GameMode mode = player.getGameMode();
         if (stack == null || !(stack.books() || stack.foods())
-                || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
-                || !canRotate(player, mode, position, stack)) return;
-        Block target = position.location().getBlock();
+                || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE || !player.isOnline() || player.isDead()) return;
+        Block target = rotationTarget(player, position, stack);
+        if (target == null) return;
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                 stick.clone(), player, true, EquipmentSlot.HAND);
-        double x = player.getX(), y = player.getY(), z = player.getZ();
-        Bukkit.getPluginManager().callEvent(change);
-        if (change.isCancelled() || !change.canBuild() || player.getX() != x || player.getY() != y || player.getZ() != z
-                || !canRotate(player, mode, position, stack)) return;
+        if (!authorized(change, player, mode, target.getLocation()) || !change.canBuild()
+                || rotationTarget(player, position, stack) == null) return;
         PlacedStack turned = stack.quarterTurn();
         if (!store(position, turned)) return;
         rebuild(position, turned);
         player.swingHand(EquipmentSlot.HAND);
     }
 
-    private boolean canRotate(Player player, GameMode mode, Position position, PlacedStack stack) {
-        if (!player.isOnline() || player.isDead() || player.getGameMode() != mode || !player.isSneaking()
-                || placements.get(position) != stack || !fits(position, stack)) return false;
-        Location location = position.location();
+    private Block rotationTarget(Player player, Position position, PlacedStack stack) {
+        if (!player.isSneaking() || placements.get(position) != stack) return null;
         ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
-        return held != null && held.getType() == Material.STICK && player.getWorld().equals(location.getWorld())
-                && location.getWorld().getWorldBorder().isInside(location) && supported(location.getBlock());
+        if (held == null || held.getType() != Material.STICK) return null;
+        Location location = position.location();
+        if (location == null || !player.getWorld().equals(location.getWorld())
+                || !location.getWorld().getWorldBorder().isInside(location)) return null;
+        return supportedSpace(location, stack);
     }
 
     record HoverTarget(Location location, ItemStack item, int books) {}
@@ -316,8 +319,7 @@ final class PlacedItems implements Listener {
         Position position = hit.position();
         PlacedStack stack = placements.get(position);
         Location location = position.location();
-        if (stack == null || !loaded(location) || !fits(position, stack)
-                || !supported(location.getBlock())) return null;
+        if (stack == null || supportedSpace(location, stack) == null) return null;
         PotionModel.Offset offset = stack.books() ? new PotionModel.Offset(0, 0)
                 : PotionModel.offset(stack.items().size(), hit.index());
         return new HoverTarget(location.add(.5 + offset.x(), stack.height() + .07, .5 + offset.z()),
@@ -354,14 +356,11 @@ final class PlacedItems implements Listener {
         if (stack == null || !loaded(location) || mode == GameMode.SPECTATOR || mode == GameMode.ADVENTURE
                 || !location.getBlock().isEmpty()) return;
         // Match block-region checks as well as the original entity interaction checks.
-        double x = player.getX(), y = player.getY(), z = player.getZ();
         BlockBreakEvent breaking = new BlockBreakEvent(location.getBlock(), player);
         if (!authorized(breaking, player, mode, location)
-                || placements.get(position) != stack || !loaded(location) || !location.getBlock().isEmpty()) return;
+                || placements.get(position) != stack || !loaded(location) || !location.getBlock().isEmpty()
+                || group && !collectingGroup(player)) return;
         ItemStack retrieved = stack.items().get(index);
-        if (group && (!player.isOnline() || player.isDead() || player.getX() != x || player.getY() != y || player.getZ() != z
-                || !collectingGroup(player) || !loaded(location)
-                || player.getWorld() != location.getWorld() || !location.getBlock().isEmpty())) return;
         PlacedStack remaining = group ? null : stack.without(index);
         if (!store(position, remaining)) return;
         rebuild(position, remaining);

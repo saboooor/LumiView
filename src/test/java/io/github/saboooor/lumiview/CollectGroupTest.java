@@ -139,8 +139,12 @@ class CollectGroupTest {
         var leftovers = new HashMap<Integer, ItemStack>();
         leftovers.put(0, extra);
         when(inventory.addItem(extra)).thenReturn(leftovers);
+        clearInvocations(player);
+        clearInvocations(world);
         punch(targets.getFirst());
         verify(manager).callEvent(any(BlockBreakEvent.class));
+        verify(player, times(2)).getZ();
+        verify(world, times(2)).isChunkLoaded(0, 0);
         var order = inOrder(inventory);
         order.verify(inventory).addItem(selected);
         order.verify(inventory).addItem(extra);
