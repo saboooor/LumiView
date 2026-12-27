@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
@@ -32,10 +33,11 @@ final class HoverLabels implements Listener {
     private final PacketHolograms.Sender sender;
     private final Map<UUID, Label> labels = new HashMap<>();
 
-    record Target(Location location, ItemStack item, double distance, int books) {
-        Target(Location location, ItemStack item, double distance) { this(location, item, distance, 0); }
+    record Target(Location location, ItemStack item, double distance, int books, long stored) {
+        Target(Location location, ItemStack item, double distance) { this(location, item, distance, 0, 0); }
+        Target(Location location, ItemStack item, double distance, int books) { this(location, item, distance, books, 0); }
     }
-    private record Label(int entityId, Location location, ItemStack item, int books) {}
+    private record Label(int entityId, Location location, ItemStack item, int books, long stored) {}
 
     HoverLabels(LumiViewPlugin plugin, PlacedItems placedItems) {
         this(plugin, placedItems, PacketHolograms.INSTANCE);
@@ -92,14 +94,14 @@ final class HoverLabels implements Listener {
             Vector local = hit.getHitPosition().clone().subtract(location.toVector());
             int slot = shelfSlot(data.getFacing(), local);
             if (slot < 0) continue;
-            ItemStack[] contents = plugin.shelfItems(shelf);
-            if (slot >= contents.length || contents[slot] == null || contents[slot].isEmpty()) continue;
+            PreviewItems.Stock stock = plugin.shelfStock(shelf, slot);
+            if (stock == null) continue;
             double horizontalOffset = (slot - 1) / 3.0;
             Location anchor = location.clone().add(.5, .78, .5)
                     .add(data.getFacing().getDirection().multiply(.3))
                     .add(data.getFacing().getModZ() * horizontalOffset, 0,
                             -data.getFacing().getModX() * horizontalOffset);
-            nearest = new Target(anchor, contents[slot], distance);
+            nearest = new Target(anchor, stock.item(), distance, 0, stock.total());
         }
         return nearest;
     }
@@ -150,10 +152,13 @@ final class HoverLabels implements Listener {
 
     static Component text(Target target, Player player) {
         Component tooltip = text(target.item(), player);
+        if (target.stored() > 0) {
+            return tooltip.append(Component.newline()).append(Component.text(target.stored() + " stored", NamedTextColor.GRAY));
+        }
         if (target.books() == 0) return tooltip;
         return tooltip.append(Component.newline()).append(Component.text(
                 target.books() + (target.books() == 1 ? " book" : " books") + " · top book",
-                net.kyori.adventure.text.format.NamedTextColor.GRAY));
+                NamedTextColor.GRAY));
     }
 
     void update(Player player, Target target) {
@@ -168,7 +173,7 @@ final class HoverLabels implements Listener {
             int entityId = sender.nextEntityId();
             sender.spawnText(player, entityId, UUID.randomUUID(), target.location(), text(target, player),
                     BACKGROUND_ARGB, 0f, .4f, Display.Billboard.CENTER);
-            labels.put(id, new Label(entityId, target.location().clone(), target.item().clone(), target.books()));
+            labels.put(id, new Label(entityId, target.location().clone(), target.item().clone(), target.books(), target.stored()));
         } else {
             Location location = label.location();
             boolean moved = location.distanceSquared(target.location()) > .0001;
@@ -177,15 +182,13 @@ final class HoverLabels implements Listener {
                 location = target.location().clone();
             }
             ItemStack item = label.item();
-            int books = label.books();
             boolean textChanged = !item.isSimilar(target.item()) || item.getAmount() != target.item().getAmount()
-                    || books != target.books();
+                    || label.books() != target.books() || label.stored() != target.stored();
             if (textChanged) {
                 sender.updateText(player, label.entityId(), text(target, player));
                 item = target.item().clone();
-                books = target.books();
             }
-            if (moved || textChanged) labels.put(id, new Label(label.entityId(), location, item, books));
+            if (moved || textChanged) labels.put(id, new Label(label.entityId(), location, item, target.books(), target.stored()));
         }
     }
 

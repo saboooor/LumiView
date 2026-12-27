@@ -57,12 +57,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private TileDisplayLabels tileDisplayLabels;
     private ActivityLabels activityLabels;
     private boolean shelvesEnabled = true;
+    private boolean shelfStockCounts;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         var config = getConfig();
         shelvesEnabled = config.getBoolean("shelves", true);
+        shelfStockCounts = config.getBoolean("shelf-stock-counts", false);
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getOnlinePlayers().forEach(this::restoreVisibility);
         if (config.getBoolean("placed-items", true)) {
@@ -275,11 +277,29 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     ItemStack[] shelfItems(Shelf shelf) {
         if (!empty(shelf)) return shelf.getInventory().getContents();
-        if (!shelvesEnabled) return new ItemStack[0];
+        PreviewSource source = previewSource(shelf);
+        return source == null ? new ItemStack[0]
+                : PreviewItems.select(source.contents(), source.offset()).toArray(ItemStack[]::new);
+    }
+
+    PreviewItems.Stock shelfStock(Shelf shelf, int slot) {
+        if (slot < 0 || slot >= 3) return null;
+        if (!empty(shelf)) {
+            ItemStack item = shelf.getInventory().getItem(slot);
+            return item == null || item.isEmpty() ? null : new PreviewItems.Stock(item, 0);
+        }
+        PreviewSource source = previewSource(shelf);
+        return source == null ? null : PreviewItems.stock(source.contents(), source.offset() + slot, shelfStockCounts);
+    }
+
+    private record PreviewSource(ItemStack[] contents, int offset) {}
+
+    private PreviewSource previewSource(Shelf shelf) {
+        if (!shelvesEnabled) return null;
         Container container = containerBehind(shelf);
-        if (container == null || !safeToPreview(container)) return new ItemStack[0];
-        return PreviewItems.select(container.getInventory().getStorageContents(),
-                container instanceof Chest chest ? previewOffset(chest) : 0).toArray(ItemStack[]::new);
+        if (container == null || !safeToPreview(container)) return null;
+        return new PreviewSource(container.getInventory().getStorageContents(),
+                container instanceof Chest chest ? previewOffset(chest) : 0);
     }
 
     private int previewOffset(Chest chest) {

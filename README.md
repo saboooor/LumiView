@@ -54,6 +54,8 @@ Your choice survives reconnects and server restarts. All four commands use the `
 
 Aim your crosshair at an item in a shelf or at a placed bottle/book pile from up to five blocks away to see a floating tooltip. Shelf labels follow the individual slot, including real stored items and container preview items. Names, enchantments, lore, and potion effects use the normal item tooltip, capped at six lines with an ellipsis for longer descriptions.
 
+Set `shelf-stock-counts: true` in `plugins/LumiView/config.yml` and restart to add a stored count to container preview tooltips. This is off by default because anyone who can see the preview can read the total. Counts include all matching stacks across both halves of a double chest. The total follows the same name, enchantment, and metadata rules as the preview. Real items on a shelf keep their own tooltip without a container total.
+
 Each hologram is visible only to the player looking at it. Looking away, targeting an empty slot, moving out of range, or disconnecting removes it. Walls block targeting, and locked/unopened-loot containers cannot expose items through hover labels. Labels update as displayed items change.
 
 ## Dropped item labels
