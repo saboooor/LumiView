@@ -273,6 +273,52 @@ final class ActivityLabels implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onArmorStand(org.bukkit.event.player.PlayerArmorStandManipulateEvent event) {
+        if (inventoryAnimationsDisabled || plugin == null) return;
+        Player player = event.getPlayer();
+        var stand = event.getRightClicked();
+        if (!canSeeStand(player, stand)) return;
+        var slot = event.getSlot();
+        double height = switch (slot) {
+            case HEAD -> .9;
+            case CHEST -> .65;
+            case HAND, OFF_HAND -> .5;
+            case LEGS -> .35;
+            case FEET -> .1;
+            default -> 0;
+        };
+        if (height == 0) return;
+        ItemStack before = event.getArmorStandItem().clone();
+        ItemStack offered = event.getPlayerItem().clone();
+        if (before.isEmpty() ? offered.isEmpty() : before.isSimilar(offered)) return;
+        // A manipulation can leave the slot unchanged. Confirm the exchange before animating it.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!canSeeStand(player, stand)) return;
+            Location target = stand.getLocation().add(0, stand.getHeight() * height, 0);
+            Location hand = player.getLocation().add(0, player.getHeight() * .6, 0);
+            if (target.distanceSquared(hand) > RANGE * RANGE) return;
+            ItemStack after = stand.getEquipment().getItem(slot);
+            if (offered.isEmpty() ? !after.isEmpty() : !offered.isSimilar(after)) return;
+            if (!before.isEmpty()) animateEquipment(player, target, hand, before);
+            if (!after.isEmpty()) animateEquipment(player, hand, target, after.clone());
+        });
+    }
+
+    private static boolean canSeeStand(Player player, org.bukkit.entity.ArmorStand stand) {
+        return player.isOnline() && PacketHolograms.isVisible(player) && stand.isValid()
+                && !stand.isMarker() && stand.isVisible() && player.getWorld() == stand.getWorld()
+                && player.canSee(stand) && stand.isTrackedBy(player);
+    }
+
+    private void animateEquipment(Player player, Location from, Location to, ItemStack item) {
+        int id = sender.nextEntityId();
+        Transient entry = new Transient(id, tick + ANIMATION_TICKS + 2);
+        entry.viewers.add(player.getUniqueId());
+        animations.add(entry);
+        sender.animateItem(player, id, UUID.randomUUID(), from, to, item, ANIMATION_SCALE, ANIMATION_TICKS);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(InventoryMoveItemEvent event) {
         if (transferLabelsDisabled) return;
         ItemStack item = event.getItem();
