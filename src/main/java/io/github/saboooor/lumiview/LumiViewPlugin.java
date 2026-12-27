@@ -1,8 +1,10 @@
 package io.github.saboooor.lumiview;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -10,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.BrewingStand;
@@ -105,7 +108,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             });
         }
         if (shelvesEnabled) {
-            Bukkit.getScheduler().runTaskTimer(this, this::refresh, 1L, 10L);
+            Bukkit.getScheduler().runTaskTimer(this, () -> sendShelves(shelves, true), 1L, 10L);
         }
     }
 
@@ -120,11 +123,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (hoverLabels != null) hoverLabels.disable();
         if (placedItems != null) placedItems.disable();
         PacketHolograms.clearHidden();
-        // Restore real (empty) shelf inventories in clients when disabling/reloading.
-        for (Location location : shelves) {
-            if (location.isWorldLoaded() && location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)
-                    && location.getBlock().getState() instanceof Shelf shelf) send(shelf);
-        }
+        // Restore real shelf inventories on clients when disabling or reloading.
+        sendShelves(shelves, false);
         shelves.clear();
     }
 
@@ -220,26 +220,43 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     private boolean empty(Shelf shelf) { return shelf.getInventory().isEmpty(); }
 
-    private void refresh() {
-        Iterator<Location> iterator = shelves.iterator();
+    private record ShelfChunk(World world, int x, int z) {
+        List<Player> viewers() {
+            long key = Chunk.getChunkKey(x, z);
+            return world.getPlayersSeeingChunk(x, z).stream().filter(player -> player.isChunkSent(key)).toList();
+        }
+    }
+
+    void sendShelves(Set<Location> locations, boolean includePreviews) {
+        Map<ShelfChunk, List<Player>> audiences = new HashMap<>();
+        Iterator<Location> iterator = locations.iterator();
         while (iterator.hasNext()) {
             Location location = iterator.next();
             if (!location.isWorldLoaded() || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
                 iterator.remove();
                 continue;
             }
-            if (!(location.getBlock().getState() instanceof Shelf shelf)) {
+            ShelfChunk chunk = new ShelfChunk(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4);
+            List<Player> viewers = audiences.computeIfAbsent(chunk, ShelfChunk::viewers);
+            Block block = location.getBlock();
+            if (viewers.isEmpty()) {
+                // Still prune replaced shelves in permanently loaded chunks.
+                if (!(block.getBlockData() instanceof org.bukkit.block.data.type.Shelf)) iterator.remove();
+                continue;
+            }
+            if (!(block.getState() instanceof Shelf shelf)) {
                 iterator.remove();
                 continue;
             }
-            if (empty(shelf)) {
+            if (includePreviews && empty(shelf)) {
                 ItemStack[] items = shelfItems(shelf);
-                for (int slot = 0; slot < items.length; slot++) {
-                    shelf.getSnapshotInventory().setItem(slot, items[slot]);
+                if (items.length > 0) {
+                    var snapshot = shelf.getSnapshotInventory();
+                    for (int slot = 0; slot < items.length; slot++) snapshot.setItem(slot, items[slot]);
                 }
             }
             // Sending the actual snapshot also clears a previous preview after unlinking.
-            send(shelf);
+            for (Player viewer : viewers) viewer.sendBlockUpdate(location, shelf);
         }
     }
 
@@ -304,15 +321,6 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         DoubleChest pair = loadedPair(chest, data);
         return pair == null || !(pair.getLeftSide() instanceof Chest left) || !(pair.getRightSide() instanceof Chest right)
                 || left.isBlocked() || right.isBlocked();
-    }
-
-    private void send(Shelf shelf) {
-        Location location = shelf.getLocation();
-        for (Player player : location.getWorld().getPlayers()) {
-            if (player.isChunkSent(Chunk.getChunkKey(location.getBlockX() >> 4, location.getBlockZ() >> 4))) {
-                player.sendBlockUpdate(location, shelf);
-            }
-        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
