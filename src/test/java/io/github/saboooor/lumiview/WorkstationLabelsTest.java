@@ -81,7 +81,8 @@ class WorkstationLabelsTest {
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
 
-            labels.refresh(Map.of(tableLoc, new WorkstationLabels.OpenStation(inv, "WORKBENCH", null)));
+            var key = WorkstationLabels.StationKey.forView(tableLoc, "WORKBENCH", viewer);
+            labels.refresh(Map.of(key, new WorkstationLabels.OpenStation(inv, "WORKBENCH", null)));
             Location expectedInputLoc = new Location(world, 6.5 + (-1 * .22), 64.0 + 1.02, 12.5 + (-1 * .22), 0f, -90f);
             Location expectedResultLoc = new Location(world, 6.5, 64.0 + 1.28, 12.5, 0f, 0f);
             verify(sender).spawnItem(same(viewer), eq(20), any(UUID.class), eq(expectedInputLoc),
@@ -93,5 +94,56 @@ class WorkstationLabelsTest {
             labels.refresh(Map.of());
             verify(sender).destroy(same(viewer), eq(20), eq(21));
         }
+    }
+
+    @Test
+    void personalInventoriesAreExcludedFromPublicActivity() {
+        for (String type : List.of("ENDER_CHEST", "PLAYER", "CRAFTING", "CREATIVE")) {
+            assertTrue(WorkstationLabels.personal(type));
+        }
+        for (String type : List.of("CHEST", "HOPPER", "WORKBENCH", "CRAFTER")) {
+            assertFalse(WorkstationLabels.personal(type));
+        }
+    }
+
+    @Test
+    void enderChestPreviewsStayPrivateEvenWhenTwoPlayersUseTheSameBlock() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(70, 71);
+        var labels = new WorkstationLabels(sender);
+        World world = mock(World.class);
+        Location base = new Location(world, 3, 64, 5);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        Player first = mock(Player.class), second = mock(Player.class), nearby = mock(Player.class);
+        when(world.getPlayers()).thenReturn(List.of(first, second, nearby));
+        for (Player player : world.getPlayers()) {
+            when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+            when(player.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
+            when(player.getEyeLocation()).thenReturn(base);
+        }
+
+        Inventory one = mock(Inventory.class), two = mock(Inventory.class);
+        ItemStack apple = item(), diamond = item();
+        when(one.getSize()).thenReturn(27);
+        when(two.getSize()).thenReturn(27);
+        when(one.getItem(0)).thenReturn(apple);
+        when(two.getItem(0)).thenReturn(diamond);
+        var firstKey = WorkstationLabels.StationKey.forView(base, "ENDER_CHEST", first);
+        var secondKey = WorkstationLabels.StationKey.forView(base, "ENDER_CHEST", second);
+        var firstView = new WorkstationLabels.OpenStation(one, "ENDER_CHEST", null);
+        var secondView = new WorkstationLabels.OpenStation(two, "ENDER_CHEST", null);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(first.getUniqueId())).thenReturn(first);
+            bukkit.when(() -> Bukkit.getPlayer(second.getUniqueId())).thenReturn(second);
+            labels.refresh(Map.of(firstKey, firstView, secondKey, secondView));
+            verify(sender).spawnItem(same(first), anyInt(), any(), any(), same(apple), anyFloat(), any());
+            verify(sender).spawnItem(same(second), anyInt(), any(), any(), same(diamond), anyFloat(), any());
+            verify(sender, times(2)).spawnItem(any(), anyInt(), any(), any(), any(), anyFloat(), any());
+            labels.refresh(Map.of(secondKey, secondView));
+            verify(sender).destroy(same(first), anyInt());
+            verify(sender, never()).destroy(same(second), anyInt());
+        }
+        assertEquals(WorkstationLabels.StationKey.forView(base, "CHEST", first),
+                WorkstationLabels.StationKey.forView(base, "CHEST", second));
     }
 }

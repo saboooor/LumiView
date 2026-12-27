@@ -32,13 +32,27 @@ final class WorkstationLabels {
     private static final float DEFAULT_ITEM_SCALE = .22f;
 
     private final PacketHolograms.Sender sender;
-    private final Map<Location, Station> stations = new HashMap<>();
+    private final Map<StationKey, Station> stations = new HashMap<>();
 
     record SlotSpec(int slot, double dx, double dy, double dz, float scale, boolean flat) {
         SlotSpec(int slot, double dx, double dy) { this(slot, dx, dy, 0.0, DEFAULT_ITEM_SCALE, false); }
     }
 
     record OpenStation(Inventory inventory, String typeName, Component statusText) {}
+
+    // Players opening the same Ender chest see distinct inventories at the same block.
+    record StationKey(Location location, UUID privateViewer) {
+        static StationKey forView(Location location, String typeName, Player player) {
+            return new StationKey(location.toBlockLocation(), personal(typeName) ? player.getUniqueId() : null);
+        }
+    }
+
+    static boolean personal(String typeName) {
+        return switch (typeName) {
+            case "ENDER_CHEST", "PLAYER", "CRAFTING", "CREATIVE" -> true;
+            default -> false;
+        };
+    }
 
     private static final List<SlotSpec> WORKBENCH_SLOTS = buildGrid(1, true);
     private static final List<SlotSpec> CRAFTER_SLOTS = buildGrid(0, false);
@@ -83,14 +97,14 @@ final class WorkstationLabels {
     }
 
     private static final class Station {
-        final Location blockLocation;
+        final StationKey key;
         final Set<UUID> viewers = new HashSet<>();
         final Map<Integer, SlotDisplay> displays = new LinkedHashMap<>();
         int textId;
         UUID textUuid;
         Component text;
 
-        Station(Location blockLocation) { this.blockLocation = blockLocation; }
+        Station(StationKey key) { this.key = key; }
 
         int[] activeIds() {
             int[] buffer = new int[displays.size() + (textId != 0 ? 1 : 0)];
@@ -156,7 +170,7 @@ final class WorkstationLabels {
     }
 
     void refresh() {
-        Map<Location, OpenStation> active = new HashMap<>();
+        Map<StationKey, OpenStation> active = new HashMap<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             InventoryView view = player.getOpenInventory();
             if (view == null) continue;
@@ -165,23 +179,22 @@ final class WorkstationLabels {
             if (layoutFor(typeName).isEmpty()) continue;
             Location loc = top.getLocation();
             if (loc == null || loc.getWorld() == null) continue;
-            active.putIfAbsent(loc.toBlockLocation(), new OpenStation(top, typeName, statusText(view)));
+            active.putIfAbsent(StationKey.forView(loc, typeName, player), new OpenStation(top, typeName, statusText(view)));
         }
         refresh(active);
     }
 
-    void refresh(Map<Location, OpenStation> active) {
-        Iterator<Map.Entry<Location, Station>> iterator = stations.entrySet().iterator();
+    void refresh(Map<StationKey, OpenStation> active) {
+        Iterator<Map.Entry<StationKey, Station>> iterator = stations.entrySet().iterator();
         while (iterator.hasNext()) {
-            Map.Entry<Location, Station> entry = iterator.next();
+            Map.Entry<StationKey, Station> entry = iterator.next();
             if (!active.containsKey(entry.getKey())) {
                 entry.getValue().destroyAll(sender);
                 iterator.remove();
             }
         }
-        for (Map.Entry<Location, OpenStation> entry : active.entrySet()) {
-            Location loc = entry.getKey();
-            Station station = stations.computeIfAbsent(loc, Station::new);
+        for (Map.Entry<StationKey, OpenStation> entry : active.entrySet()) {
+            Station station = stations.computeIfAbsent(entry.getKey(), Station::new);
             update(station, entry.getValue());
         }
     }
@@ -207,7 +220,7 @@ final class WorkstationLabels {
             return;
         }
 
-        Location base = station.blockLocation;
+        Location base = station.key.location();
         if (base.getWorld() == null || !base.getWorld().isChunkLoaded(base.getBlockX() >> 4, base.getBlockZ() >> 4)) {
             station.destroyAll(sender);
             return;
@@ -215,7 +228,9 @@ final class WorkstationLabels {
         Location center = base.clone().add(.5, 1.0, .5);
         Map<UUID, Player> viewers = new HashMap<>();
         long chunkKey = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
+        UUID owner = station.key.privateViewer();
         for (Player player : base.getWorld().getPlayers()) {
+            if (owner != null && !owner.equals(player.getUniqueId())) continue;
             if (PacketHolograms.isVisible(player)
                     && player.getEyeLocation().distanceSquared(center) <= RANGE * RANGE && player.isChunkSent(chunkKey)) {
                 viewers.put(player.getUniqueId(), player);
