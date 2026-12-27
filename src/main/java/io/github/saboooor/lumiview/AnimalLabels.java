@@ -50,7 +50,7 @@ final class AnimalLabels implements Listener {
     }
 
     private static Location visiblePoint(Player player, Animals animal) {
-        if (!PacketHolograms.isVisible(player) || !animal.isValid() || animal.isInvisible()
+        if (!HologramGroup.ACTIVITY.visibleTo(player) || !animal.isValid() || animal.isInvisible()
                 || player.getWorld() != animal.getWorld() || !player.canSee(animal) || !animal.isTrackedBy(player)) {
             return null;
         }

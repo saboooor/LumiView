@@ -75,8 +75,9 @@ class FishingHintsTest {
         }
     }
 
-    @Test
-    void aDifferentHookCannotDismissTheCueAndHidingClearsIt() {
+    @ParameterizedTest
+    @EnumSource(value = HologramGroup.class, names = {"GLOBAL", "ACTIVITY"})
+    void aDifferentHookCannotDismissTheCueAndHidingClearsIt(HologramGroup group) {
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(angler);
             labels.onFish(event);
@@ -84,14 +85,14 @@ class FishingHintsTest {
             when(hook.getUniqueId()).thenReturn(UUID.randomUUID());
             labels.onFish(event);
             verify(sender, never()).destroy(any(), anyInt());
-            PacketHolograms.setHidden(angler, true);
+            group.setHidden(angler, true);
             labels.refresh();
             verify(sender).destroy(angler, 87);
             when(event.getState()).thenReturn(State.BITE);
             labels.onFish(event);
             verify(sender).nextEntityId();
         } finally {
-            PacketHolograms.setHidden(angler, false);
+            group.setHidden(angler, false);
         }
     }
 

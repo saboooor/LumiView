@@ -58,7 +58,8 @@ final class PotDeposits implements Listener {
     }
 
     private static DecoratedPotInventory visiblePot(Player player, Block block) {
-        if (!player.isOnline() || !PacketHolograms.isVisible(player) || player.getWorld() != block.getWorld()) return null;
+        if (!player.isOnline() || !HologramGroup.ACTIVITY.visibleTo(player)
+                || player.getWorld() != block.getWorld()) return null;
         int x = block.getX() >> 4, z = block.getZ() >> 4;
         if (!block.getWorld().isChunkLoaded(x, z) || !player.isChunkSent(Chunk.getChunkKey(x, z))
                 || player.getEyeLocation().distanceSquared(block.getLocation().add(.5, .5, .5)) > 8 * 8) return null;

@@ -98,11 +98,11 @@ class LecternBookTransferTest {
         when(reader.getLocation()).thenReturn(new Location(world, 40, 64, 20));
         labels.onTakeBook(take);
         when(reader.getLocation()).thenReturn(new Location(world, -1, 64, 20));
-        PacketHolograms.setHidden(reader, true);
+        HologramGroup.GLOBAL.setHidden(reader, true);
         try {
             labels.onInsertBook(insert);
         } finally {
-            PacketHolograms.setHidden(reader, false);
+            HologramGroup.GLOBAL.setHidden(reader, false);
         }
         verify(insert, never()).getBook();
         verify(take, never()).getBook();

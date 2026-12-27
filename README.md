@@ -64,7 +64,17 @@ Adjust a repeater, comparator, lever or daylight detector to briefly show its ne
 
 Use `/lumiview hide` or `/lumiview show` to set your preference for holograms and item animations. Repeating either command keeps the same setting. Use `/lumiview status` to check it or `/lumiview toggle` to switch it.
 
-Your choice survives reconnects and server restarts. All four commands use the `lumiview.toggle` permission, granted by default. Shelf previews and placed models remain visible.
+Add a group name to any of the four commands to adjust just that group. For example, `/lumiview hide drops` keeps your other labels, and `/lumiview status drops` checks the saved setting. Use Tab to complete a group name.
+
+| Group | What it controls |
+| --- | --- |
+| `hover` | Tooltips on shelves, chiseled bookshelves, placed items and item frames |
+| `drops` | Floating item names, counts and despawn timers |
+| `blocks` | Furnace, brewing stand, beacon, hive, jukebox, lectern and campfire displays |
+| `workstations` | Item previews and status text above open menus |
+| `activity` | Temporary hints, inspections, inventory animations and transfer effects |
+
+Your choices survive reconnects and server restarts. The global `/lumiview hide` switch remembers your group choices, and `/lumiview show` restores only the groups you enabled. Server settings still apply. All four commands use the `lumiview.toggle` permission, granted by default. Shelf previews and placed models remain visible.
 
 ## Fishing
 

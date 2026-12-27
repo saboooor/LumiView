@@ -41,8 +41,28 @@ class BlockViewerRefreshTest {
     }
 
     @Test
+    void workstationPreviewsAndBlockLabelsFilterViewersSeparately() {
+        var sender = mock(PacketHolograms.Sender.class);
+        World world = mock(World.class);
+        var base = new Location(world, -1, 64, -1);
+        var blocks = viewer(world, .5);
+        var stations = viewer(world, .5);
+        when(world.getPlayers()).thenReturn(List.of(blocks, stations));
+        try {
+            HologramGroup.BLOCKS.setHidden(stations, true);
+            HologramGroup.WORKSTATIONS.setHidden(blocks, true);
+            assertEquals(Set.of(blocks.getUniqueId()), new BlockViewers(12, sender, HologramGroup.BLOCKS)
+                    .select(base, base, null).keySet());
+            assertEquals(Set.of(stations.getUniqueId()), new BlockViewers(12, sender, HologramGroup.WORKSTATIONS)
+                    .select(base, base, null).keySet());
+        } finally {
+            HologramGroup.clear();
+        }
+    }
+
+    @Test
     void usesTheBlockChunkAndExactDistanceWhenTheLabelCrossesAnEdge() {
-        BlockViewers viewers = new BlockViewers(12, mock(PacketHolograms.Sender.class));
+        BlockViewers viewers = new BlockViewers(12, mock(PacketHolograms.Sender.class), HologramGroup.BLOCKS);
         World world = mock(World.class);
         Location base = new Location(world, -1, 64, -1);
         Location center = new Location(world, .04, 65, -.5);
@@ -117,7 +137,7 @@ class BlockViewerRefreshTest {
     void stableSlotsSkipThePerViewerPacketLoop() {
         var sender = mock(PacketHolograms.Sender.class);
         when(sender.nextEntityId()).thenReturn(1, 2);
-        var nearby = new BlockViewers(12, sender);
+        var nearby = new BlockViewers(12, sender, HologramGroup.BLOCKS);
         World world = mock(World.class);
         var base = new Location(world, -1, 64, -1);
         var display = new BlockHolograms(base, sender, 2);

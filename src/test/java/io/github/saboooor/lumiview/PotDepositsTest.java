@@ -83,7 +83,7 @@ class PotDepositsTest {
     @AfterEach
     void close() {
         bukkit.close();
-        PacketHolograms.setHidden(viewer, false);
+        HologramGroup.GLOBAL.setHidden(viewer, false);
     }
 
     private Runnable schedule() {
@@ -152,9 +152,9 @@ class PotDepositsTest {
     @Test
     void rechecksThePlayerChunkAndBlockBeforeReadingTheResult() {
         Runnable check = schedule();
-        PacketHolograms.setHidden(viewer, true);
+        HologramGroup.GLOBAL.setHidden(viewer, true);
         check.run();
-        PacketHolograms.setHidden(viewer, false);
+        HologramGroup.GLOBAL.setHidden(viewer, false);
         when(world.isChunkLoaded(-1, 0)).thenReturn(false, true);
         check.run();
         when(viewer.getEyeLocation()).thenReturn(new Location(world, -20, 64, 2), new Location(world, -2, 65, 2));

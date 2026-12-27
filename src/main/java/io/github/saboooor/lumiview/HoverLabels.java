@@ -57,7 +57,7 @@ final class HoverLabels implements Listener {
 
     void refresh() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            Target target = player.isDead() || !PacketHolograms.isVisible(player) ? null : target(player);
+            Target target = player.isDead() || !HologramGroup.HOVER.visibleTo(player) ? null : target(player);
             update(player, target);
         }
     }

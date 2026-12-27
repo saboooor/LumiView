@@ -116,11 +116,11 @@ class FarmInspectionTest {
         when(offhand.isEmpty()).thenReturn(false, true);
         when(viewer.isChunkSent(anyLong())).thenReturn(false, true);
         for (int i = 0; i < 5; i++) labels.onFarmInspect(click);
-        PacketHolograms.setHidden(viewer, true);
+        HologramGroup.GLOBAL.setHidden(viewer, true);
         try {
             labels.onFarmInspect(click);
         } finally {
-            PacketHolograms.setHidden(viewer, false);
+            HologramGroup.GLOBAL.setHidden(viewer, false);
         }
         verify(plant, never()).getBlockData();
         verifyNoInteractions(sender);

@@ -71,6 +71,19 @@ class ItemFrameHoverTest {
     }
 
     @Test
+    void hidingHoverLabelsStopsTargetingAndClearsTheCurrentFrame() {
+        refresh();
+        try {
+            HologramGroup.HOVER.setHidden(player, true);
+            refresh();
+            verify(sender).destroy(player, 61);
+            verify(world).rayTraceEntities(any(), any(), anyDouble(), anyDouble(), any());
+        } finally {
+            HologramGroup.clear();
+        }
+    }
+
+    @Test
     void sneakingShowsOnePrivateLabelAndReleasingDismissesIt() {
         refresh();
         refresh();

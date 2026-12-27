@@ -20,9 +20,11 @@ final class BlockViewers {
 
     private final Map<World, Map<Long, List<Viewer>>> worlds = new HashMap<>();
     private final double range;
+    private final HologramGroup group;
     private final PacketHolograms.Sender sender;
 
-    BlockViewers(double range, PacketHolograms.Sender sender) {
+    BlockViewers(double range, PacketHolograms.Sender sender, HologramGroup group) {
+        this.group = group;
         this.range = range;
         this.sender = sender;
     }
@@ -32,7 +34,7 @@ final class BlockViewers {
         // Front-facing text can sit just outside its block, including across a chunk edge.
         double radius = range + 1;
         for (Player player : world.getPlayers()) {
-            if (!PacketHolograms.isVisible(player)) continue;
+            if (!group.visibleTo(player)) continue;
             Location eye = player.getEyeLocation();
             Viewer viewer = new Viewer(player, eye);
             int minX = Location.locToBlock(eye.getX() - radius) >> 4;

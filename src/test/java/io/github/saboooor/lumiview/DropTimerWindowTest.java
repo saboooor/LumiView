@@ -87,6 +87,28 @@ class DropTimerWindowTest {
     }
 
     @Test
+    void hidesAnExistingDropAndRestoresItWithNewPassengerIds() {
+        var labels = new DroppedItemLabels(sender);
+        track(labels);
+        when(sender.nextEntityId()).thenReturn(41, 42, 43, 44);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(viewer.getUniqueId())).thenReturn(viewer);
+            labels.refresh();
+            verify(sender).mount(viewer, 7, 41, 42);
+            HologramGroup.DROPS.setHidden(viewer, true);
+            labels.refresh();
+            labels.refresh();
+            verify(sender).destroy(viewer, 41, 42);
+            verify(item).getItemStack();
+            HologramGroup.DROPS.setHidden(viewer, false);
+            labels.refresh();
+            verify(sender).mount(viewer, 7, 43, 44);
+        } finally {
+            HologramGroup.clear();
+        }
+    }
+
+    @Test
     void anEmptyStackClearsBothDisplaysAndStopsPollingTheDrop() {
         var labels = new DroppedItemLabels(sender);
         track(labels);

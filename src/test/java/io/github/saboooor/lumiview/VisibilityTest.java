@@ -17,10 +17,12 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class VisibilityTest {
     @AfterEach
-    void reset() { PacketHolograms.clearHidden(); }
+    void reset() { HologramGroup.clear(); }
 
     @Test
     void savesOnlyOptOutAndRestoresItAfterSessionCleanup() {
@@ -41,20 +43,20 @@ class VisibilityTest {
         when(quit.getPlayer()).thenReturn(player);
 
         plugin.onJoin(join);
-        assertTrue(PacketHolograms.isVisible(player));
+        assertTrue(HologramGroup.GLOBAL.visibleTo(player));
         plugin.onCommand(player, command, "lumiview", new String[]{"toggle"});
         verify(data).set(key, PersistentDataType.BYTE, (byte) 1);
-        assertFalse(PacketHolograms.isVisible(player));
+        assertFalse(HologramGroup.GLOBAL.visibleTo(player));
         plugin.onQuit(quit);
-        assertTrue(PacketHolograms.isVisible(player));
+        assertTrue(HologramGroup.GLOBAL.visibleTo(player));
         verify(data, never()).remove(key);
 
         when(data.has(key, PersistentDataType.BYTE)).thenReturn(true);
         plugin.onJoin(join);
-        assertFalse(PacketHolograms.isVisible(player));
+        assertFalse(HologramGroup.GLOBAL.visibleTo(player));
         plugin.onCommand(player, command, "lumiview", new String[]{"toggle"});
         verify(data).remove(key);
-        assertTrue(PacketHolograms.isVisible(player));
+        assertTrue(HologramGroup.GLOBAL.visibleTo(player));
     }
 
     @Test
@@ -75,13 +77,91 @@ class VisibilityTest {
         plugin.onCommand(player, command, "lumiview", new String[]{"HIDE"});
         plugin.onCommand(player, command, "lumiview", new String[]{"hide"});
         plugin.onCommand(player, command, "lumiview", new String[]{"StAtUs"});
-        assertFalse(PacketHolograms.isVisible(player));
+        assertFalse(HologramGroup.GLOBAL.visibleTo(player));
         verify(player, times(3)).sendMessage(Component.text("LumiView holograms hidden.", NamedTextColor.GRAY));
         verify(data).set(key, PersistentDataType.BYTE, (byte) 1);
 
         plugin.onCommand(player, command, "lumiview", new String[]{"show"});
         plugin.onCommand(player, command, "lumiview", new String[]{"SHOW"});
-        assertTrue(PacketHolograms.isVisible(player));
+        assertTrue(HologramGroup.GLOBAL.visibleTo(player));
+        verify(data).remove(key);
+        verifyNoMoreInteractions(data);
+    }
+
+    @Test
+    void groupPreferencesSurviveTheGlobalSwitchAndReconnect() {
+        var plugin = mock(LumiViewPlugin.class, CALLS_REAL_METHODS);
+        var command = mock(Command.class);
+        when(command.getName()).thenReturn("lumiview");
+        var viewer = mock(Player.class);
+        var id = UUID.randomUUID();
+        when(viewer.getUniqueId()).thenReturn(id);
+        var data = mock(PersistentDataContainer.class);
+        when(viewer.getPersistentDataContainer()).thenReturn(data);
+        var drops = NamespacedKey.fromString("lumiview:hidden_drops");
+        var master = NamespacedKey.fromString("lumiview:hidden_holograms");
+        plugin.onCommand(viewer, command, "lv", new String[]{"hide", "DrOpS"});
+        plugin.onCommand(viewer, command, "lv", new String[]{"HIDE", "drops"});
+        verify(data).set(drops, PersistentDataType.BYTE, (byte) 1);
+        assertFalse(HologramGroup.DROPS.visibleTo(viewer));
+        assertTrue(HologramGroup.HOVER.visibleTo(viewer));
+        plugin.onCommand(viewer, command, "lv", new String[]{"hide"});
+        assertFalse(HologramGroup.HOVER.visibleTo(viewer));
+        plugin.onCommand(viewer, command, "lv", new String[]{"status", "hover"});
+        verify(viewer).sendMessage(Component.text("LumiView hover labels enabled. Run /lv show to restore enabled groups.",
+                NamedTextColor.GRAY));
+        plugin.onCommand(viewer, command, "lv", new String[]{"show"});
+        assertTrue(HologramGroup.HOVER.visibleTo(viewer));
+        assertFalse(HologramGroup.DROPS.visibleTo(viewer));
+        verify(viewer).sendMessage(Component.text("LumiView holograms shown except for drops.",
+                NamedTextColor.GREEN));
+        verify(data).set(master, PersistentDataType.BYTE, (byte) 1);
+        verify(data).remove(master);
+        verifyNoMoreInteractions(data);
+
+        var quit = mock(PlayerQuitEvent.class);
+        when(quit.getPlayer()).thenReturn(viewer);
+        plugin.onQuit(quit);
+        assertTrue(HologramGroup.DROPS.visibleTo(viewer));
+        var reconnect = mock(Player.class);
+        when(reconnect.getUniqueId()).thenReturn(id);
+        when(reconnect.getPersistentDataContainer()).thenReturn(data);
+        when(data.has(drops, PersistentDataType.BYTE)).thenReturn(true);
+        var join = mock(PlayerJoinEvent.class);
+        when(join.getPlayer()).thenReturn(reconnect);
+        plugin.onJoin(join);
+        assertFalse(HologramGroup.DROPS.visibleTo(reconnect));
+        plugin.onCommand(reconnect, command, "lv", new String[]{"status", "drops"});
+        verify(reconnect).sendMessage(Component.text("LumiView dropped item labels hidden.", NamedTextColor.GRAY));
+        plugin.onCommand(reconnect, command, "lv", new String[]{"toggle", "drops"});
+        verify(data).remove(drops);
+        verify(reconnect).sendMessage(Component.text("LumiView dropped item labels shown.", NamedTextColor.GREEN));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"hover", "drops", "blocks", "workstations", "activity"})
+    void explicitCategorySwitchesAreIdempotent(String group) {
+        var plugin = mock(LumiViewPlugin.class, CALLS_REAL_METHODS);
+        var command = mock(Command.class);
+        when(command.getName()).thenReturn("lumiview");
+        var player = mock(Player.class);
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        var data = mock(PersistentDataContainer.class);
+        when(player.getPersistentDataContainer()).thenReturn(data);
+        var key = NamespacedKey.fromString("lumiview:hidden_" + group);
+        var other = mock(Player.class);
+        when(other.getUniqueId()).thenReturn(UUID.randomUUID());
+        var selected = HologramGroup.parse(group);
+        for (var action : List.of("hide", "hide", "status", "show", "show", "status")) {
+            plugin.onCommand(player, command, "lv", new String[]{action, group});
+            for (var category : HologramGroup.values()) {
+                assertTrue(category.visibleTo(other));
+                if (!action.equals("status")) {
+                    assertEquals(action.equals("show") || category != selected, category.visibleTo(player));
+                }
+            }
+        }
+        verify(data).set(key, PersistentDataType.BYTE, (byte) 1);
         verify(data).remove(key);
         verifyNoMoreInteractions(data);
     }
@@ -95,16 +175,21 @@ class VisibilityTest {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         Command command = mock(Command.class);
         when(command.getName()).thenReturn("lumiview");
-        for (String[] args : List.of(new String[0], new String[]{"other"}, new String[]{"toggle", "player"})) {
+        for (String[] args : List.of(new String[0], new String[]{"other"}, new String[]{"toggle", "player"},
+                new String[]{"hide", "drops", "extra"}, new String[]{"no", "drops"})) {
             assertTrue(plugin.onCommand(player, command, "lv", args));
         }
         verify(player, never()).getPersistentDataContainer();
-        assertTrue(PacketHolograms.isVisible(player));
+        assertTrue(HologramGroup.GLOBAL.visibleTo(player));
         assertEquals(List.of("toggle", "show", "hide", "status"),
                 plugin.onTabComplete(player, command, "lv", new String[]{""}));
         assertEquals(List.of("show", "status"), plugin.onTabComplete(player, command, "lv", new String[]{"S"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"z"}).isEmpty());
-        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"hide", ""}).isEmpty());
+        assertEquals(List.of("hover", "drops", "blocks", "workstations", "activity"),
+                plugin.onTabComplete(player, command, "lv", new String[]{"hide", ""}));
+        assertEquals(List.of("workstations"), plugin.onTabComplete(player, command, "lv", new String[]{"SHOW", "Wo"}));
+        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"unknown", "w"}).isEmpty());
+        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"show", "drops", ""}).isEmpty());
         var console = mock(CommandSender.class);
         assertTrue(plugin.onCommand(console, command, "lv", new String[]{"hide"}));
         verify(console).sendMessage(any(Component.class));

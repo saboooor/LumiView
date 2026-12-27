@@ -13,9 +13,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -45,11 +43,6 @@ final class PacketHolograms {
     private static final byte ITEM_DISPLAY_FIXED = (byte) ItemDisplay.ItemDisplayTransform.FIXED.ordinal();
 
     static final Sender INSTANCE = new PacketEventsSender();
-    private static final Set<UUID> HIDDEN_VIEWERS = new HashSet<>();
-
-    static boolean isVisible(Player player) {
-        return player != null && !HIDDEN_VIEWERS.contains(player.getUniqueId());
-    }
 
     // Item displays send the full stack, including the count used by some item models.
     static boolean sameStack(ItemStack snapshot, ItemStack current) {
@@ -59,15 +52,6 @@ final class PacketHolograms {
     // Public item labels must not reconstruct a name that the item's tooltip conceals.
     static ItemStack tooltipItem(ItemStack item) {
         return item != null && item.hasItemMeta() && item.getItemMeta().isHideTooltip() ? null : item;
-    }
-
-    static void setHidden(Player player, boolean hidden) {
-        if (hidden) HIDDEN_VIEWERS.add(player.getUniqueId());
-        else HIDDEN_VIEWERS.remove(player.getUniqueId());
-    }
-
-    static void clearHidden() {
-        HIDDEN_VIEWERS.clear();
     }
 
     interface Sender {

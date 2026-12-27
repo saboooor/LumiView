@@ -111,7 +111,7 @@ final class ActivityLabels implements Listener {
         if (previous != null) previous.destroy(sender);
         if (event.getState() != PlayerFishEvent.State.BITE) return;
         Player angler = event.getPlayer();
-        if (!PacketHolograms.isVisible(angler) || !hook.isTrackedBy(angler) || !angler.canSee(hook)) return;
+        if (!HologramGroup.ACTIVITY.visibleTo(angler) || !hook.isTrackedBy(angler) || !angler.canSee(hook)) return;
         Location point = hook.getLocation();
         if (!angler.isChunkSent(Chunk.getChunkKey(point.getBlockX() >> 4, point.getBlockZ() >> 4))) return;
         Transient hint = new Transient(sender.nextEntityId(), tick + 20);
@@ -182,7 +182,7 @@ final class ActivityLabels implements Listener {
                 || event.hasItem()) return;
         Player player = event.getPlayer();
         Block block = event.getClickedBlock();
-        if (block == null || !player.isSneaking() || !PacketHolograms.isVisible(player)
+        if (block == null || !player.isSneaking() || !HologramGroup.ACTIVITY.visibleTo(player)
                 || !player.getInventory().getItemInOffHand().isEmpty()
                 || !player.isChunkSent(Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4))) return;
         Component text = farmText(block);
@@ -268,7 +268,7 @@ final class ActivityLabels implements Listener {
     }
 
     private void animateBook(Player player, Location base, Supplier<ItemStack> source, boolean inserting) {
-        if (!player.isOnline() || !PacketHolograms.isVisible(player) || player.getWorld() != base.getWorld()
+        if (!player.isOnline() || !HologramGroup.ACTIVITY.visibleTo(player) || player.getWorld() != base.getWorld()
                 || !base.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(base))) return;
         Location top = base.clone().add(.5, 1.1, .5);
         Location hand = player.getLocation().add(0, player.getHeight() * .6, 0);
@@ -324,7 +324,7 @@ final class ActivityLabels implements Listener {
         Component ready = composterText(data.getLevel(), data.getMaximumLevel());
         for (UUID id : hint.viewers) {
             Player player = Bukkit.getPlayer(id);
-            if (PacketHolograms.isVisible(player) && player.getWorld() == key.getWorld()
+            if (HologramGroup.ACTIVITY.visibleTo(player) && player.getWorld() == key.getWorld()
                     && player.isChunkSent(Chunk.getChunkKey(key))) {
                 sender.updateText(player, hint.entityId, ready);
             }
@@ -378,7 +378,7 @@ final class ActivityLabels implements Listener {
     }
 
     private static boolean canSeeStand(Player player, org.bukkit.entity.ArmorStand stand) {
-        return player.isOnline() && PacketHolograms.isVisible(player) && stand.isValid()
+        return player.isOnline() && HologramGroup.ACTIVITY.visibleTo(player) && stand.isValid()
                 && !stand.isMarker() && stand.isVisible() && player.getWorld() == stand.getWorld()
                 && player.canSee(stand) && stand.isTrackedBy(player);
     }
@@ -561,7 +561,7 @@ final class ActivityLabels implements Listener {
     }
 
     void showPrivateText(Player player, Location location, Component text, int durationTicks) {
-        if (!PacketHolograms.isVisible(player)) return;
+        if (!HologramGroup.ACTIVITY.visibleTo(player)) return;
         UUID viewer = player.getUniqueId();
         Transient previous = privateLabels.remove(viewer);
         if (previous != null) previous.destroy(sender);
@@ -606,7 +606,7 @@ final class ActivityLabels implements Listener {
         UUID uuid = null;
         ItemStack snapshot = null;
         for (Player player : viewers) {
-            if (!PacketHolograms.isVisible(player) || !player.isChunkSent(chunkKey)
+            if (!HologramGroup.ACTIVITY.visibleTo(player) || !player.isChunkSent(chunkKey)
                     || player.getEyeLocation().distanceSquared(center) > RANGE * RANGE) continue;
             if (entry == null) {
                 // Allocate once for all qualifying viewers, even for a multi-player animation.
@@ -643,7 +643,7 @@ final class ActivityLabels implements Listener {
                 Iterator<UUID> viewerIter = entry.viewers.iterator();
                 while (viewerIter.hasNext()) {
                     Player player = Bukkit.getPlayer(viewerIter.next());
-                    if (player == null || !PacketHolograms.isVisible(player)) {
+                    if (player == null || !HologramGroup.ACTIVITY.visibleTo(player)) {
                         if (player != null) sender.destroy(player, entry.entityId);
                         viewerIter.remove();
                     }

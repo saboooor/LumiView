@@ -151,18 +151,18 @@ class AnimalLabelsTest {
             labels.onInspect(event);
             labels.onInspect(event);
             verify(sender).destroy(viewer, 11);
-            PacketHolograms.setHidden(viewer, true);
+            HologramGroup.GLOBAL.setHidden(viewer, true);
             labels.refresh();
             verify(sender).destroy(viewer, 12);
             clearInvocations(sender);
             labels.onInspect(event);
             verifyNoInteractions(sender);
-            PacketHolograms.setHidden(viewer, false);
+            HologramGroup.GLOBAL.setHidden(viewer, false);
             labels.onInspect(event);
             labels.disable();
             verify(sender).destroy(viewer, 12);
         } finally {
-            PacketHolograms.setHidden(viewer, false);
+            HologramGroup.GLOBAL.setHidden(viewer, false);
         }
     }
 }

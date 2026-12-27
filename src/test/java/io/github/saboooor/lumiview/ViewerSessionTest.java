@@ -45,7 +45,7 @@ class ViewerSessionTest {
 
     @AfterEach
     void cleanup() throws Exception {
-        PacketHolograms.clearHidden();
+        HologramGroup.clear();
         mocks.close();
     }
 
@@ -94,9 +94,9 @@ class ViewerSessionTest {
         Player player = viewer(id);
         PlayerChangedWorldEvent change = mock(PlayerChangedWorldEvent.class);
         when(change.getPlayer()).thenReturn(player);
-        PacketHolograms.setHidden(player, true);
+        HologramGroup.GLOBAL.setHidden(player, true);
         plugin.onWorldChange(change);
-        assertFalse(PacketHolograms.isVisible(player));
+        assertFalse(HologramGroup.GLOBAL.visibleTo(player));
         verify(tiles).forgetViewer(id);
         verify(stations).forgetViewer(id);
         verify(drops).forgetViewer(id);

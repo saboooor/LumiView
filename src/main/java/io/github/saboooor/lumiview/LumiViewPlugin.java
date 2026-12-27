@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
@@ -11,7 +12,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -41,13 +41,11 @@ import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> VISIBILITY_ACTIONS = List.of("toggle", "show", "hide", "status");
-    private static final NamespacedKey HIDDEN = NamespacedKey.fromString("lumiview:hidden_holograms");
     private final Set<Location> shelves = new HashSet<>();
     private PlacedItems placedItems;
     private HoverLabels hoverLabels;
@@ -68,7 +66,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         shelvesEnabled = config.getBoolean("shelves", true);
         shelfStockCounts = config.getBoolean("shelf-stock-counts", false);
         Bukkit.getPluginManager().registerEvents(this, this);
-        Bukkit.getOnlinePlayers().forEach(this::restoreVisibility);
+        Bukkit.getOnlinePlayers().forEach(HologramGroup::restore);
         if (config.getBoolean("placed-items", true)) {
             placedItems = new PlacedItems(this, new PlacedItems.Categories(config));
             Bukkit.getPluginManager().registerEvents(placedItems, this);
@@ -139,26 +137,21 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (droppedItemLabels != null) droppedItemLabels.disable();
         if (hoverLabels != null) hoverLabels.disable();
         if (placedItems != null) placedItems.disable();
-        PacketHolograms.clearHidden();
+        HologramGroup.clear();
         // Restore real shelf inventories on clients when disabling or reloading.
         sendShelves(shelves, false);
         shelves.clear();
     }
 
-    private void restoreVisibility(Player player) {
-        boolean hidden = player.getPersistentDataContainer().has(HIDDEN, PersistentDataType.BYTE);
-        PacketHolograms.setHidden(player, hidden);
-    }
-
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        restoreVisibility(event.getPlayer());
+        HologramGroup.restore(event.getPlayer());
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         forgetDisplays(event.getPlayer());
-        PacketHolograms.setHidden(event.getPlayer(), false);
+        HologramGroup.forget(event.getPlayer());
     }
 
     @EventHandler
@@ -183,34 +176,32 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             sender.sendMessage(Component.text("Only players can manage personal holograms.", NamedTextColor.RED));
             return true;
         }
-        String action = args.length == 1 ? args[0] : "";
-        boolean wasHidden = !PacketHolograms.isVisible(player);
-        boolean hidden;
-        if (action.equalsIgnoreCase("toggle")) hidden = !wasHidden;
-        else if (action.equalsIgnoreCase("show")) hidden = false;
-        else if (action.equalsIgnoreCase("hide")) hidden = true;
-        else if (action.equalsIgnoreCase("status")) hidden = wasHidden;
-        else {
-            sender.sendMessage(Component.text("Use /" + label + " <" + String.join("|", VISIBILITY_ACTIONS) + ">",
-                    NamedTextColor.GRAY));
-            return true;
+        String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        HologramGroup group = switch (args.length) {
+            case 1 -> HologramGroup.GLOBAL;
+            case 2 -> HologramGroup.parse(args[1]);
+            default -> null;
+        };
+        if (group == null || !VISIBILITY_ACTIONS.contains(action)) {
+            player.sendMessage(Component.text("Use /" + label + " <" + String.join("|", VISIBILITY_ACTIONS)
+                    + "> [" + String.join("|", HologramGroup.OPTIONS) + "]", NamedTextColor.GRAY));
+        } else {
+            group.apply(player, action, label);
         }
-        if (hidden != wasHidden) {
-            if (hidden) player.getPersistentDataContainer().set(HIDDEN, PersistentDataType.BYTE, (byte) 1);
-            else player.getPersistentDataContainer().remove(HIDDEN);
-            PacketHolograms.setHidden(player, hidden);
-        }
-        player.sendMessage(Component.text(hidden ? "LumiView holograms hidden." : "LumiView holograms shown.",
-                hidden ? NamedTextColor.GRAY : NamedTextColor.GREEN));
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!command.getName().equalsIgnoreCase("lumiview") || args.length != 1) return List.of();
-        String prefix = args[0];
-        return VISIBILITY_ACTIONS.stream()
-                .filter(action -> action.regionMatches(true, 0, prefix, 0, prefix.length())).toList();
+        if (!command.getName().equalsIgnoreCase("lumiview")) return List.of();
+        List<String> options;
+        if (args.length == 1) options = VISIBILITY_ACTIONS;
+        else if (args.length == 2 && VISIBILITY_ACTIONS.contains(args[0].toLowerCase(Locale.ROOT))) {
+            options = HologramGroup.OPTIONS;
+        } else return List.of();
+        String prefix = args[args.length - 1];
+        return options.stream()
+                .filter(option -> option.regionMatches(true, 0, prefix, 0, prefix.length())).toList();
     }
 
     private boolean tracksBlockEntities() {

@@ -172,7 +172,7 @@ class TileDisplayLabelsTest {
         when(hidden.getEyeLocation()).thenReturn(new Location(world, 8.5, 65.5, 10.0));
         when(world.getPlayers()).thenReturn(List.of(viewer, hidden));
 
-        PacketHolograms.setHidden(hidden, true);
+        HologramGroup.GLOBAL.setHidden(hidden, true);
         labels.track(base);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
@@ -187,7 +187,7 @@ class TileDisplayLabelsTest {
 
             labels.disable();
         } finally {
-            PacketHolograms.clearHidden();
+            HologramGroup.clear();
         }
         verify(sender).destroy(same(viewer), eq(30), eq(31));
     }

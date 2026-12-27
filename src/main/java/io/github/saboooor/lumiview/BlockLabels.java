@@ -87,7 +87,7 @@ abstract class BlockLabels implements Listener {
 
     final void refresh() {
         if (chunks.isEmpty()) return;
-        BlockViewers nearby = new BlockViewers(range, sender);
+        BlockViewers nearby = new BlockViewers(range, sender, HologramGroup.BLOCKS);
         var iterator = chunks.entrySet().iterator();
         while (iterator.hasNext()) {
             var entry = iterator.next();

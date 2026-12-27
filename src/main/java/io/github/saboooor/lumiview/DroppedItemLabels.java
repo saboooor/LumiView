@@ -209,7 +209,7 @@ final class DroppedItemLabels implements Listener {
         // A sent chunk does not guarantee the client has the item needed for a passenger packet.
         long chunkKey = Chunk.getChunkKey(location.getBlockX() >> 4, location.getBlockZ() >> 4);
         for (Player player : item.getTrackedBy()) {
-            if (!PacketHolograms.isVisible(player)) continue;
+            if (!HologramGroup.DROPS.visibleTo(player)) continue;
             Location viewer = positions.computeIfAbsent(player, Player::getLocation);
             if (location.getWorld().equals(viewer.getWorld()) && viewer.distanceSquared(location) <= RANGE * RANGE
                     && player.canSee(item) && player.isChunkSent(chunkKey)) {
