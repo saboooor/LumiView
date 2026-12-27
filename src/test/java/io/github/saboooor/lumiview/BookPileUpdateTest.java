@@ -1,0 +1,145 @@
+package io.github.saboooor.lumiview;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import io.github.saboooor.lumiview.PlacedItems.Position;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.logging.Logger;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Interaction;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentMatchers;
+import org.mockito.MockedStatic;
+
+class BookPileUpdateTest {
+    private final World world = mock(World.class);
+    private final Position position = new Position(UUID.randomUUID(), 1, 68, 2);
+    private final List<BlockDisplay> displays = new ArrayList<>();
+    private final List<Interaction> hitboxes = new ArrayList<>();
+    private PlacedItems items;
+    private MockedStatic<Bukkit> bukkit;
+    private int failAt = -1;
+
+    @BeforeEach
+    void setUp(@TempDir File folder) {
+        var plugin = mock(LumiViewPlugin.class);
+        when(plugin.namespace()).thenReturn("lumiview");
+        when(plugin.getDataFolder()).thenReturn(folder);
+        when(plugin.getLogger()).thenReturn(mock(Logger.class));
+        items = new PlacedItems(plugin);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.spawn(any(Location.class), eq(BlockDisplay.class), ArgumentMatchers.<Consumer<BlockDisplay>>any()))
+                .thenAnswer(call -> {
+                    if (displays.size() == failAt) throw new IllegalStateException("Spawn cancelled");
+                    BlockDisplay display = mock(BlockDisplay.class);
+                    when(display.isValid()).thenReturn(true);
+                    displays.add(display);
+                    return display;
+                });
+        when(world.spawn(any(Location.class), eq(Interaction.class), ArgumentMatchers.<Consumer<Interaction>>any()))
+                .thenAnswer(call -> {
+                    Interaction hitbox = mock(Interaction.class);
+                    when(hitbox.isValid()).thenReturn(true);
+                    when(hitbox.getUniqueId()).thenReturn(UUID.randomUUID());
+                    when(hitbox.getPersistentDataContainer()).thenReturn(mock(PersistentDataContainer.class));
+                    call.<Consumer<Interaction>>getArgument(2).accept(hitbox);
+                    hitboxes.add(hitbox);
+                    return hitbox;
+                });
+        bukkit = mockStatic(Bukkit.class);
+        bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+    }
+
+    @AfterEach
+    void tearDown() {
+        bukkit.close();
+    }
+
+    private ItemStack book(Material material) {
+        ItemStack item = mock(ItemStack.class);
+        when(item.getType()).thenReturn(material);
+        when(item.getAmount()).thenReturn(1);
+        when(item.clone()).thenReturn(item);
+        return item;
+    }
+
+    @Test
+    void addingAndRetrievingTheTopBookPreservesLowerDisplays() {
+        ItemStack book = book(Material.BOOK);
+        PlacedStack three = new PlacedStack(List.of(book, book, book));
+        PlacedStack four = three.add(book(Material.ENCHANTED_BOOK));
+        items.rebuild(position, three);
+        int lowerParts = displays.size();
+        items.rebuild(position, four);
+        int total = lowerParts + BookModel.parts(Material.ENCHANTED_BOOK).size();
+        assertEquals(total, displays.size());
+        assertFalse(items.isHitbox(hitboxes.getFirst()));
+        assertTrue(items.isHitbox(hitboxes.getLast()));
+        verify(hitboxes.getLast()).setInteractionHeight(four.height());
+
+        items.rebuild(position, three);
+        assertEquals(total, displays.size());
+        verify(hitboxes.getLast()).setInteractionHeight(three.height());
+        displays.subList(0, lowerParts).forEach(display -> verify(display, never()).remove());
+        displays.subList(lowerParts, total).forEach(display -> verify(display).remove());
+        items.rebuild(position, null);
+        displays.forEach(display -> verify(display).remove());
+        hitboxes.forEach(hitbox -> assertFalse(items.isHitbox(hitbox)));
+    }
+
+    @Test
+    void replacesInvalidOrRotatedLayers() {
+        PlacedStack one = new PlacedStack(List.of(book(Material.WRITTEN_BOOK)), 90);
+        items.rebuild(position, one);
+        int parts = displays.size();
+        when(displays.getFirst().isValid()).thenReturn(false);
+        items.rebuild(position, one);
+        assertEquals(parts * 2, displays.size());
+        items.rebuild(position, new PlacedStack(one.items(), 180));
+        assertEquals(parts * 3, displays.size());
+        displays.subList(0, parts * 2).forEach(display -> verify(display).remove());
+    }
+
+    @Test
+    void keepsOnlyTheMatchingPrefixWhenABookCoverChanges() {
+        ItemStack book = book(Material.BOOK);
+        items.rebuild(position, new PlacedStack(List.of(book, book)));
+        int parts = BookModel.parts(Material.BOOK).size();
+        items.rebuild(position, new PlacedStack(List.of(book, book(Material.WRITTEN_BOOK))));
+        assertEquals(2 * parts + BookModel.parts(Material.WRITTEN_BOOK).size(), displays.size());
+        displays.subList(0, parts).forEach(display -> verify(display, never()).remove());
+        displays.subList(parts, 2 * parts).forEach(display -> verify(display).remove());
+    }
+
+    @Test
+    void failedAppendCleansBothRetainedAndNewDisplaysBeforeRecovery() {
+        PlacedStack one = new PlacedStack(List.of(book(Material.BOOK)));
+        PlacedStack two = one.add(book(Material.BOOK));
+        items.rebuild(position, one);
+        int parts = displays.size();
+        failAt = parts + 3;
+        items.rebuild(position, two);
+        displays.forEach(display -> verify(display).remove());
+        assertFalse(items.isHitbox(hitboxes.getFirst()));
+        failAt = -1;
+        items.rebuild(position, two);
+        assertEquals(parts * 3 + 3, displays.size());
+        assertTrue(items.isHitbox(hitboxes.getLast()));
+        items.disable();
+        displays.forEach(display -> verify(display).remove());
+    }
+}
