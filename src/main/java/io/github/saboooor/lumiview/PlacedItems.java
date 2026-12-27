@@ -261,7 +261,17 @@ final class PlacedItems implements Listener {
         Hit hit = hitboxes.get(event.getAttacked().getUniqueId());
         if (hit == null) return;
         event.setCancelled(true);
-        retrieve(event.getPlayer(), hit.position(), hit.index());
+        Player player = event.getPlayer();
+        retrieve(player, hit.position(), hit.index(), collectingGroup(player));
+    }
+
+    private static boolean collectingGroup(Player player) {
+        return player.getGameMode() == GameMode.SURVIVAL && player.isSneaking()
+                && player.getInventory().getItemInMainHand().isEmpty();
+    }
+
+    private static void dropNearby(Location location, ItemStack leftover) {
+        location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover);
     }
 
     private void rotate(Player player, Position position, ItemStack stick) {
@@ -330,22 +340,38 @@ final class PlacedItems implements Listener {
     }
 
     private void retrieve(Player player, Position position, int index) {
+        retrieve(player, position, index, false);
+    }
+
+    private void retrieve(Player player, Position position, int index, boolean group) {
         PlacedStack stack = placements.get(position);
         Location location = position.location();
         GameMode mode = player.getGameMode();
         if (stack == null || !loaded(location) || mode == GameMode.SPECTATOR || mode == GameMode.ADVENTURE
                 || !location.getBlock().isEmpty()) return;
         // Match block-region checks as well as the original entity interaction checks.
+        double x = player.getX(), y = player.getY(), z = player.getZ();
         BlockBreakEvent breaking = new BlockBreakEvent(location.getBlock(), player);
         if (!authorized(breaking, player, mode, location)
                 || placements.get(position) != stack || !loaded(location) || !location.getBlock().isEmpty()) return;
         ItemStack retrieved = stack.items().get(index);
-        PlacedStack remaining = stack.without(index);
+        if (group && (!player.isOnline() || player.isDead() || player.getX() != x || player.getY() != y || player.getZ() != z
+                || !collectingGroup(player) || !loaded(location)
+                || player.getWorld() != location.getWorld() || !location.getBlock().isEmpty())) return;
+        PlacedStack remaining = group ? null : stack.without(index);
         if (!store(position, remaining)) return;
         rebuild(position, remaining);
         if (mode != GameMode.CREATIVE) {
             player.getInventory().addItem(retrieved.clone()).values().forEach(leftover ->
-                    location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover));
+                    dropNearby(location, leftover));
+            if (group) {
+                // Give the targeted item priority, then work down from the top of the pile.
+                for (int i = stack.items().size() - 1; i >= 0; i--) {
+                    if (i == index) continue;
+                    ItemStack item = stack.items().get(i).clone();
+                    player.getInventory().addItem(item).values().forEach(leftover -> dropNearby(location, leftover));
+                }
+            }
         }
     }
 
