@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 
 /** Keeps chunk events local even when most saved placements are in other worlds or unloaded chunks. */
 final class PlacementIndex {
@@ -41,6 +42,21 @@ final class PlacementIndex {
 
     void deactivate(Chunk chunk) {
         active.remove(key(chunk));
+    }
+
+    // The five-block hover search can overlap at most four chunks, even at a corner.
+    boolean hasActiveNear(Location origin, double range) {
+        UUID world = origin.getWorld().getUID();
+        int minX = Location.locToBlock(origin.getX() - range) >> 4;
+        int maxX = Location.locToBlock(origin.getX() + range) >> 4;
+        int minZ = Location.locToBlock(origin.getZ() - range) >> 4;
+        int maxZ = Location.locToBlock(origin.getZ() + range) >> 4;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (active.contains(new Key(world, x, z))) return true;
+            }
+        }
+        return false;
     }
 
     PlacedStack get(Position position) {

@@ -18,6 +18,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.ChiseledBookshelf;
 import org.bukkit.block.Shelf;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -70,11 +71,12 @@ final class HoverLabels implements Listener {
         double obstruction = blockHit == null ? range : blockHit.getHitPosition().distance(start);
         Target nearest = null;
         boolean inspectFrames = player.isSneaking();
-        RayTraceResult entityHit = placedItems == null && !inspectFrames ? null
+        boolean traceEntities = inspectFrames || placedItems != null && placedItems.hasNearbyHitboxes(eye, range);
+        RayTraceResult entityHit = !traceEntities ? null
                 : eye.getWorld().rayTraceEntities(eye, direction, range, 0, entity -> {
                     boolean target = entity instanceof ItemFrame frame
                             ? inspectFrames && frame.isVisible()
-                            : placedItems != null && placedItems.isHitbox(entity);
+                            : entity instanceof Interaction && placedItems != null && placedItems.isHitbox(entity);
                     return target && entity.isTrackedBy(player) && player.canSee(entity);
                 });
         if (entityHit != null && entityHit.getHitEntity() != null) {

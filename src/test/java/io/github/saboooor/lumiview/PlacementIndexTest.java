@@ -9,10 +9,39 @@ import java.util.List;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.junit.jupiter.api.Test;
 
 class PlacementIndexTest {
+    @Test
+    void hoverCandidatesFollowChunkActivationRemovalAndWorldBoundaries() {
+        var index = new PlacementIndex();
+        var id = UUID.randomUUID();
+        var world = mock(World.class);
+        when(world.getUID()).thenReturn(id);
+        var chunk = mock(Chunk.class);
+        when(chunk.getWorld()).thenReturn(world);
+        when(chunk.getX()).thenReturn(-2);
+        when(chunk.getZ()).thenReturn(1);
+        var position = new Position(id, -17, 64, 16);
+        var stack = mock(PlacedStack.class);
+        var eye = new Location(world, -14, 65, 14);
+        index.set(new Position(UUID.randomUUID(), -14, 64, 14), stack);
+        index.restore(position, stack);
+        assertFalse(index.hasActiveNear(eye, 5));
+        index.activate(chunk);
+        assertTrue(index.hasActiveNear(eye, 5));
+        assertFalse(index.hasActiveNear(eye, 1));
+        index.deactivate(chunk);
+        assertFalse(index.hasActiveNear(eye, 5));
+        index.set(position, stack);
+        assertTrue(index.hasActiveNear(eye, 5));
+        index.set(position, null);
+        assertFalse(index.hasActiveNear(eye, 5));
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+    }
+
     @Test
     void isolatesChunkSnapshotsAndRestoresRemovedEntries() {
         var index = new PlacementIndex();

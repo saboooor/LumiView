@@ -304,6 +304,10 @@ final class PlacedItems implements Listener {
 
     record HoverTarget(Location location, ItemStack item, int books) {}
 
+    boolean hasNearbyHitboxes(Location eye, double range) {
+        return !hitboxes.isEmpty() && placements.hasActiveNear(eye, range);
+    }
+
     boolean isHitbox(Entity entity) { return hitboxes.containsKey(entity.getUniqueId()); }
 
     HoverTarget hoverTarget(Entity entity) {

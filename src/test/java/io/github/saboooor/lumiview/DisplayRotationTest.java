@@ -148,6 +148,30 @@ class DisplayRotationTest {
     }
 
     @Test
+    void hoverSearchesEntitiesOnlyInReachOfAnActivePlacementOrWhileCheckingFrames() {
+        var labels = new HoverLabels(mock(LumiViewPlugin.class), items, mock(PacketHolograms.Sender.class));
+        bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(player));
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        var near = new Location(world, -1, 70, -1, -45, 0);
+        when(player.getEyeLocation()).thenReturn(near);
+        when(player.isSneaking()).thenReturn(false);
+        labels.refresh();
+        verify(world, never()).rayTraceEntities(any(), any(), anyDouble(), anyDouble(), any());
+
+        when(player.isSneaking()).thenReturn(true);
+        place(Material.BOOK);
+        when(player.isSneaking()).thenReturn(false);
+        labels.refresh();
+        verify(world).rayTraceEntities(any(), any(), anyDouble(), anyDouble(), any());
+        when(player.getEyeLocation()).thenReturn(near.clone().add(64, 0, 0));
+        labels.refresh();
+        verify(world).rayTraceEntities(any(), any(), anyDouble(), anyDouble(), any());
+        when(player.isSneaking()).thenReturn(true);
+        labels.refresh();
+        verify(world, times(2)).rayTraceEntities(any(), any(), anyDouble(), anyDouble(), any());
+    }
+
+    @Test
     void rechecksProtectionAndSpaceBeforeWriting() throws IOException {
         place(Material.BOOK);
         String original = Files.readString(folder.resolve("potions.yml"));
