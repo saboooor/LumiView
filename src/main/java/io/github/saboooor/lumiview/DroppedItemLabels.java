@@ -196,8 +196,7 @@ final class DroppedItemLabels implements Listener {
         ItemStack stack = item.getItemStack();
         Component currentTimer = visibleTimer(item);
         int itemEntityId = item.getEntityId();
-        boolean textChanged = tracked.snapshot == null
-                || tracked.snapshot.getAmount() != stack.getAmount() || !tracked.snapshot.isSimilar(stack);
+        boolean textChanged = !PacketHolograms.sameStack(tracked.snapshot, stack);
         if (textChanged) {
             tracked.hiddenTooltip = PacketHolograms.tooltipItem(stack) == null;
             if (tracked.hiddenTooltip && tracked.entityId != 0) tracked.removeDisplay(sender);

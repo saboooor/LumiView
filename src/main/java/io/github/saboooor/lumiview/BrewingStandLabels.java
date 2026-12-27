@@ -227,7 +227,7 @@ final class BrewingStandLabels implements Listener {
             }
             return;
         }
-        boolean changed = slot.item == null || !slot.item.isSimilar(desired);
+        boolean changed = !PacketHolograms.sameStack(slot.item, desired);
         if (changed) slot.item = desired.clone();
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {
             Player player = entry.getValue();

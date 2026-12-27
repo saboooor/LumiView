@@ -302,7 +302,7 @@ final class FurnaceLabels implements Listener {
         }
         boolean moved = slot.itemLocation == null || slot.itemLocation.distanceSquared(desiredLocation) > .0001
                 || Float.compare(slot.itemLocation.getYaw(), desiredLocation.getYaw()) != 0;
-        boolean itemChanged = slot.item == null || !slot.item.isSimilar(desiredItem);
+        boolean itemChanged = !PacketHolograms.sameStack(slot.item, desiredItem);
         if (moved) slot.itemLocation = desiredLocation;
         if (itemChanged) slot.item = desiredItem.clone();
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {

@@ -249,7 +249,7 @@ final class HoverLabels implements Listener {
             Location location = label.location();
             boolean moved = location.distanceSquared(target.location()) > .0001;
             ItemStack item = label.item();
-            boolean textChanged = !item.isSimilar(target.item()) || item.getAmount() != target.item().getAmount()
+            boolean textChanged = !PacketHolograms.sameStack(item, target.item())
                     || label.books() != target.books() || label.stored() != target.stored();
             if (textChanged) {
                 // Check only changed metadata, before sending the new position.

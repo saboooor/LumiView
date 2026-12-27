@@ -338,7 +338,7 @@ final class TileDisplayLabels implements Listener {
             return;
         }
         boolean moved = tracked.itemLoc == null || tracked.itemLoc.distanceSquared(desiredLoc) > .0001;
-        boolean changed = tracked.item == null || !tracked.item.isSimilar(desiredItem);
+        boolean changed = !PacketHolograms.sameStack(tracked.item, desiredItem);
         if (moved) tracked.itemLoc = desiredLoc;
         if (changed) tracked.item = desiredItem.clone();
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {

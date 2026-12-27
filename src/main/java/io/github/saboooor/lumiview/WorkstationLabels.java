@@ -98,7 +98,7 @@ final class WorkstationLabels {
 
     record SlotDisplay(int entityId, UUID uuid, ItemStack item) {
         boolean matches(ItemStack desired) {
-            return item.getAmount() == desired.getAmount() && item.isSimilar(desired);
+            return PacketHolograms.sameStack(item, desired);
         }
     }
 

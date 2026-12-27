@@ -51,6 +51,11 @@ final class PacketHolograms {
         return player != null && !HIDDEN_VIEWERS.contains(player.getUniqueId());
     }
 
+    // Item displays send the full stack, including the count used by some item models.
+    static boolean sameStack(ItemStack snapshot, ItemStack current) {
+        return snapshot != null && snapshot.getAmount() == current.getAmount() && snapshot.isSimilar(current);
+    }
+
     // Public item labels must not reconstruct a name that the item's tooltip conceals.
     static ItemStack tooltipItem(ItemStack item) {
         return item != null && item.hasItemMeta() && item.getItemMeta().isHideTooltip() ? null : item;
