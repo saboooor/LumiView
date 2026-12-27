@@ -35,7 +35,6 @@ import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -317,13 +316,23 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (denied || event.getHand() != EquipmentSlot.HAND) return;
 
         // Give protection plugins the linked container interaction to authorize before opening.
-        PlayerInteractEvent containerEvent = new PlayerInteractEvent(event.getPlayer(), Action.RIGHT_CLICK_BLOCK,
+        Player player = event.getPlayer();
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        PlayerInteractEvent containerEvent = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
                 event.getItem(), container.getBlock(), event.getBlockFace(), EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(containerEvent);
-        if (containerEvent.useInteractedBlock() == Event.Result.DENY || blocked(container)) return;
-        // Fail closed for locked/unopened loot containers; direct inventory opening skips vanilla checks.
-        if (!safeToPreview(container)) return;
-        Inventory inventory = container.getInventory();
-        event.getPlayer().openInventory(inventory);
+        if (containerEvent.useInteractedBlock() == Event.Result.DENY) return;
+
+        // A listener can move the player within this world or change either block.
+        Block clicked = event.getClickedBlock();
+        if (!player.isOnline() || player.isDead() || !clicked.getWorld().equals(player.getWorld())
+                || player.getX() != x || player.getY() != y || player.getZ() != z
+                || !clicked.getWorld().isChunkLoaded(clicked.getX() >> 4, clicked.getZ() >> 4)
+                || !(clicked.getState() instanceof Shelf currentShelf) || !empty(currentShelf)) return;
+        Container current = containerBehind(currentShelf);
+        if (current == null || container.getType() != current.getType()
+                || !container.getBlock().equals(current.getBlock())
+                || !safeToPreview(current) || blocked(current)) return;
+        player.openInventory(current.getInventory());
     }
 }
