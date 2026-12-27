@@ -275,6 +275,10 @@ final class BrewingStandLabels implements Listener {
         }
     }
 
+    void forgetViewer(UUID id) {
+        stands.values().forEach(display -> display.viewers.remove(id));
+    }
+
     void disable() {
         stands.values().forEach(tracked -> tracked.destroyAll(sender));
         stands.clear();

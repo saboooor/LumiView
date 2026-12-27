@@ -380,6 +380,10 @@ final class WorkstationLabels {
         }
     }
 
+    void forgetViewer(UUID id) {
+        stations.values().forEach(display -> display.viewers.remove(id));
+    }
+
     void disable() {
         stations.values().forEach(station -> station.destroyAll(sender));
         stations.clear();

@@ -32,6 +32,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -153,7 +154,23 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        forgetDisplays(event.getPlayer());
         PacketHolograms.setHidden(event.getPlayer(), false);
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        forgetDisplays(event.getPlayer());
+    }
+
+    // The client discards its entities even if this UUID is back before the next refresh.
+    private void forgetDisplays(Player player) {
+        var id = player.getUniqueId();
+        if (droppedItemLabels != null) droppedItemLabels.forgetViewer(id);
+        if (furnaceLabels != null) furnaceLabels.forgetViewer(id);
+        if (brewingStandLabels != null) brewingStandLabels.forgetViewer(id);
+        if (workstationLabels != null) workstationLabels.forgetViewer(id);
+        if (tileDisplayLabels != null) tileDisplayLabels.forgetViewer(id);
     }
 
     @Override

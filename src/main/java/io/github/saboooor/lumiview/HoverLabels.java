@@ -22,6 +22,7 @@ import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
@@ -271,6 +272,9 @@ final class HoverLabels implements Listener {
 
     @EventHandler
     public void quit(PlayerQuitEvent event) { labels.remove(event.getPlayer().getUniqueId()); }
+
+    @EventHandler
+    public void changeWorld(PlayerChangedWorldEvent event) { labels.remove(event.getPlayer().getUniqueId()); }
 
     private void remove(Player player) {
         Label label = labels.remove(player.getUniqueId());

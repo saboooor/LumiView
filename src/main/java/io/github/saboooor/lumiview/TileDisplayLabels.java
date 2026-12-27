@@ -353,6 +353,10 @@ final class TileDisplayLabels implements Listener {
         }
     }
 
+    void forgetViewer(UUID id) {
+        tiles.values().forEach(display -> display.viewers.remove(id));
+    }
+
     void disable() {
         tiles.values().forEach(tracked -> tracked.destroyAll(sender));
         tiles.clear();
