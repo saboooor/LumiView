@@ -548,6 +548,13 @@ final class ActivityLabels implements Listener {
                 sender.spawnText(player, id, uuid, location, text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER));
     }
 
+    static boolean canInspect(Player player, Location block) {
+        return player.isOnline() && !player.isDead() && HologramGroup.ACTIVITY.visibleTo(player)
+                && player.getWorld() == block.getWorld() && block.isChunkLoaded()
+                && player.isChunkSent(Chunk.getChunkKey(block))
+                && player.getEyeLocation().distanceSquared(block.clone().add(.5, .5, .5)) <= 8 * 8;
+    }
+
     void showPrivateText(Player player, Location location, Component text, int durationTicks) {
         if (!HologramGroup.ACTIVITY.visibleTo(player)) return;
         UUID viewer = player.getUniqueId();

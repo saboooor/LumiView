@@ -17,9 +17,30 @@ import org.bukkit.inventory.ShelfInventory;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 class ModuleSettingsTest {
+    @ParameterizedTest
+    @CsvSource({"true, true", "true, false", "false, true"})
+    void anchorHintsRequireBothSettings(boolean displays, boolean hints) {
+        LumiViewPlugin plugin = mock(LumiViewPlugin.class);
+        FileConfiguration config = mock(FileConfiguration.class);
+        when(config.getBoolean("world-displays", true)).thenReturn(displays);
+        when(config.getBoolean("anchor-charge-hints", true)).thenReturn(hints);
+        when(plugin.getConfig()).thenReturn(config);
+        doCallRealMethod().when(plugin).onEnable();
+        var manager = mock(PluginManager.class);
+        var scheduler = mock(BukkitScheduler.class);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            plugin.onEnable();
+            verify(manager, times(displays && hints ? 1 : 0)).registerEvents(isA(AnchorCharges.class), same(plugin));
+        }
+    }
+
     @Test
     void hoverWorksWithoutPlacementAndDisabledShelvesOnlyExposeRealContents() {
         LumiViewPlugin plugin = mock(LumiViewPlugin.class);

@@ -3,7 +3,6 @@ package io.github.saboooor.lumiview;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.DecoratedPot;
@@ -58,11 +57,7 @@ final class PotDeposits implements Listener {
     }
 
     private static DecoratedPotInventory visiblePot(Player player, Block block) {
-        if (!player.isOnline() || !HologramGroup.ACTIVITY.visibleTo(player)
-                || player.getWorld() != block.getWorld()) return null;
-        int x = block.getX() >> 4, z = block.getZ() >> 4;
-        if (!block.getWorld().isChunkLoaded(x, z) || !player.isChunkSent(Chunk.getChunkKey(x, z))
-                || player.getEyeLocation().distanceSquared(block.getLocation().add(.5, .5, .5)) > 8 * 8) return null;
+        if (!ActivityLabels.canInspect(player, block.getLocation())) return null;
         if (!(block.getState(false) instanceof DecoratedPot pot) || pot.getLootTable() != null) return null;
         return pot.getInventory();
     }

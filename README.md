@@ -56,6 +56,12 @@ Sneak-right-click a solid block’s top face with food in either hand to set it 
 - With `world-displays` and `inventory-animations` enabled, only the player inserting or taking a book at a lectern sees it move. Books with hidden tooltips skip this animation.
 - Books share the existing `plugins/LumiView/potions.yml` storage file, with an ordered list per pile. Existing bottle records remain compatible.
 
+## Respawn anchors
+
+After adding glowstone to a respawn anchor or respawning at one, look above the anchor for its remaining charge count. Only you see the reading. A full anchor shows **Full** in green and spending the last charge shows **Empty** in red. The label reports charge only. Normal dimension and respawn rules still apply.
+
+These hints require `world-displays` and respect `/lumiview hide activity`. Set `anchor-charge-hints: false` to turn them off server-wide.
+
 ## Redstone controls
 
 Adjust a repeater, comparator, lever or daylight detector to briefly show its new delay or mode above the block. Automatic power changes do not trigger labels. Set `redstone-labels: false` to disable these hints independently of other `world-displays` effects.

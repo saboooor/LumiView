@@ -28,6 +28,8 @@ fishing-hints: true
 inventory-animations: true
 # After a successful deposit, show the decorated pot's fill level only to the player who added the item.
 pot-fill-hints: true
+# Privately show remaining charges after adding glowstone or respawning at an anchor.
+anchor-charge-hints: true
 transfer-labels: true
 # Briefly show settings when a player adjusts a redstone control.
 redstone-labels: true
