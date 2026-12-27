@@ -78,7 +78,9 @@ Your choices survive reconnects and server restarts. The global `/lumiview hide`
 
 ## Fishing
 
-When a fish bites, **Bite!** appears above your bobber for up to one second. Only you see it. Reeling in or missing the catch clears it early. The cue respects personal visibility and requires `world-displays`. Set `fishing-hints: false` to switch it off server-wide.
+When a fish bites, **Bite!** appears above your bobber for up to one second. Reeling in or missing the catch clears it early. A successful catch briefly shows the item's name, count for stacks, and any fishing XP at the bobber's last position. Items with hidden tooltips stay private.
+
+Only the angler sees these hints. Use `/lumiview hide activity` to hide them along with other temporary effects. Fishing hints require `world-displays`. Set `fishing-hints: false` to switch them off server-wide.
 
 ## Hover labels
 

@@ -23,7 +23,7 @@ world-displays: true
 animal-inspection: true
 
 # These effects also require world-displays.
-# Show a short, private cue over the bobber when a fish bites.
+# Show private bite cues and caught items with fishing XP above the bobber.
 fishing-hints: true
 inventory-animations: true
 # After a successful deposit, show the decorated pot's fill level only to the player who added the item.

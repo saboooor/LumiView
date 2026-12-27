@@ -27,6 +27,7 @@ import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -109,15 +110,28 @@ final class ActivityLabels implements Listener {
         UUID hookId = hook.getUniqueId();
         Transient previous = bites.remove(hookId);
         if (previous != null) previous.destroy(sender);
-        if (event.getState() != PlayerFishEvent.State.BITE) return;
+        var state = event.getState();
+        if (state != PlayerFishEvent.State.BITE && state != PlayerFishEvent.State.CAUGHT_FISH) return;
         Player angler = event.getPlayer();
         if (!HologramGroup.ACTIVITY.visibleTo(angler) || !hook.isTrackedBy(angler) || !angler.canSee(hook)) return;
         Location point = hook.getLocation();
         if (!angler.isChunkSent(Chunk.getChunkKey(point.getBlockX() >> 4, point.getBlockZ() >> 4))) return;
+        point.add(0, .55, 0);
+        if (state == PlayerFishEvent.State.CAUGHT_FISH) {
+            // Paper fires this event before spawning the loot. Only the bobber is tracked yet.
+            if (!(event.getCaught() instanceof Item caught) || !angler.canSee(caught) || caught.isInvisible()) return;
+            ItemStack stack = PacketHolograms.tooltipItem(caught.getItemStack());
+            if (stack == null || stack.isEmpty()) return;
+            Component text = DroppedItemLabels.text(stack);
+            int xp = event.getExpToDrop();
+            if (xp > 0) text = text.append(Component.text(" · +" + xp + " XP", NamedTextColor.GREEN));
+            showPrivateText(angler, point, text, 30);
+            return;
+        }
         Transient hint = new Transient(sender.nextEntityId(), tick + 20);
         hint.viewers.add(angler.getUniqueId());
         bites.put(hookId, hint);
-        sender.spawnText(angler, hint.entityId, UUID.randomUUID(), point.add(0, .55, 0),
+        sender.spawnText(angler, hint.entityId, UUID.randomUUID(), point,
                 Component.text("Bite!", NamedTextColor.GOLD), BACKGROUND_ARGB, 0f, .4f, Display.Billboard.CENTER);
     }
 
