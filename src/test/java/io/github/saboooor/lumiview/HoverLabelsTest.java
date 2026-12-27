@@ -7,13 +7,16 @@ import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.Shelf;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
@@ -63,6 +66,46 @@ class HoverLabelsTest {
                 new Location(world, -1, 64, -1), new Location(world, -1, 64, 0)), visited);
         verify(block, times(4)).getState(false);
         verify(block, never()).getState();
+    }
+
+    @Test
+    void readsShelfStockOnlyWhileTheViewerHasTheShelfChunk() {
+        var plugin = mock(LumiViewPlugin.class);
+        var sender = mock(PacketHolograms.Sender.class);
+        var labels = new HoverLabels(plugin, null, sender);
+        Player viewer = mock(Player.class);
+        World world = mock(World.class);
+        when(viewer.getEyeLocation()).thenReturn(new Location(world, -.5, 64.5, -2));
+        when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        var air = mock(Block.class);
+        when(air.isEmpty()).thenReturn(true);
+        var block = mock(Block.class);
+        var shelf = mock(Shelf.class);
+        var data = mock(org.bukkit.block.data.type.Shelf.class);
+        when(world.getBlockAt(any(Location.class))).thenAnswer(call ->
+                call.<Location>getArgument(0).getBlockZ() == 0 ? block : air);
+        when(block.getState(false)).thenReturn(shelf);
+        when(block.getBoundingBox()).thenReturn(new BoundingBox(-1, 64, 0, 0, 65, 1));
+        when(shelf.getBlock()).thenReturn(block);
+        when(shelf.getBlockData()).thenReturn(data);
+        when(data.getFacing()).thenReturn(BlockFace.NORTH);
+        var stack = mock(ItemStack.class);
+        when(stack.clone()).thenReturn(stack);
+        when(stack.computeTooltipLines(any(), same(viewer))).thenReturn(List.of(Component.text("Apple")));
+        when(plugin.shelfStock(shelf, 1)).thenReturn(new PreviewItems.Stock(stack, 10));
+        when(sender.nextEntityId()).thenReturn(55);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            labels.refresh();
+            verifyNoInteractions(sender);
+            when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(true, false);
+            labels.refresh();
+            verify(sender).spawnText(same(viewer), eq(55), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
+            labels.refresh();
+            verify(sender).destroy(viewer, 55);
+            verify(plugin).shelfStock(shelf, 1);
+        }
     }
 
     @Test

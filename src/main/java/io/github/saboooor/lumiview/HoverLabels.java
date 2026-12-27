@@ -108,7 +108,7 @@ final class HoverLabels implements Listener {
             if ((!sameShelf && !visible(distance, obstruction)) || nearest != null && distance >= nearest.distance()) continue;
             Vector local = hit.getHitPosition().clone().subtract(location.toVector());
             int slot = shelfSlot(data.getFacing(), local);
-            if (slot < 0) continue;
+            if (slot < 0 || !player.isChunkSent(Chunk.getChunkKey(x >> 4, z >> 4))) continue;
             PreviewItems.Stock stock = plugin.shelfStock(shelf, slot);
             if (stock == null) continue;
             double horizontalOffset = (slot - 1) / 3.0;
