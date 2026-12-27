@@ -455,6 +455,14 @@ final class PlacedItems implements Listener {
     private final class Model {
         final List<Entity> entities = new ArrayList<>();
         final List<BookLayer> books = new ArrayList<>();
+        boolean building;
+
+        boolean add(Position position, Entity entity) {
+            // Paper can return a discarded entity after a cancelled spawn. A synchronous
+            // spawn listener can also replace this entire model or unload its chunk.
+            entities.add(entity);
+            return !entity.isDead() && models.get(position) == this;
+        }
 
         boolean valid() {
             for (Entity entity : entities) {
@@ -496,13 +504,16 @@ final class PlacedItems implements Listener {
         PlacedStack effective = normalize(position, stack);
         if (effective == null) return;
         base.add(.5, 0, .5);
-        Model model = models.remove(position);
-        if (model == null) model = new Model();
-        List<Entity> entities = model.entities;
+        Model model = models.get(position);
+        if (model == null || model.building) {
+            model = new Model();
+            models.put(position, model);
+        }
+        model.building = true;
         try {
             boolean books = effective.books();
             boolean foods = effective.foods();
-            if (!entities.isEmpty()) model.trimToLayers(books && !foods ? model.matchingLayers(effective) : 0);
+            if (!model.entities.isEmpty()) model.trimToLayers(books && !foods ? model.matchingLayers(effective) : 0);
             for (int layer = 0; layer < effective.items().size(); layer++) {
                 ItemStack item = effective.items().get(layer);
                 PotionModel.Offset offset = books ? new PotionModel.Offset(0, 0)
@@ -517,7 +528,7 @@ final class PlacedItems implements Listener {
                         entity.setTransformationMatrix(FoodModel.transform(offset.x(), offset.z(), effective.rotation(), foodLayer));
                         entity.setShadowRadius(0);
                     });
-                    entities.add(display);
+                    if (!model.add(position, display)) return;
                 } else if (layer >= model.books.size()) {
                     List<PotionModel.Part> parts = books ? BookModel.parts(item.getType())
                             : PotionModel.parts(item.getType(), PotionModel.liquid(item));
@@ -532,9 +543,9 @@ final class PlacedItems implements Listener {
                                     .translate(part.x(), part.y(), part.z()).scale(part.width(), part.height(), part.depth()));
                             entity.setShadowRadius(0);
                         });
-                        entities.add(display);
+                        if (!model.add(position, display)) return;
                     }
-                    if (books) model.books.add(new BookLayer(item.getType(), rotation, entities.size()));
+                    if (books) model.books.add(new BookLayer(item.getType(), rotation, model.entities.size()));
                 }
                 if (!books || layer == effective.items().size() - 1) {
                     Interaction hitbox = base.getWorld().spawn(base.clone().add(offset.x(), 0, offset.z()), Interaction.class, entity -> {
@@ -543,21 +554,29 @@ final class PlacedItems implements Listener {
                         entity.setInteractionHeight(effective.height());
                         entity.setResponsive(true);
                     });
-                    entities.add(hitbox);
-                    hitboxes.put(hitbox.getUniqueId(), new Hit(position, layer));
+                    if (!model.add(position, hitbox)) return;
                 }
             }
-            models.put(position, model);
+            // Only complete models can be clicked. A book pile has a single top hitbox.
+            int index = books ? effective.items().size() - 1 : 0;
+            for (Entity entity : model.entities) {
+                if (entity instanceof Interaction) hitboxes.put(entity.getUniqueId(), new Hit(position, index++));
+            }
+            model.building = false;
         } catch (RuntimeException exception) {
-            // A saved item can be rebuilt on the next refresh; leave no partial model behind.
-            model.trimToLayers(0);
             plugin.getLogger().warning("Cannot build placed item model: " + exception.getMessage());
+        } finally {
+            if (model.building) {
+                models.remove(position, model);
+                model.trimToLayers(0);
+            }
         }
     }
 
     private void removeModel(Position position) {
         Model model = models.remove(position);
-        if (model != null) model.trimToLayers(0);
+        // An in-progress build owns its partial entities until spawn returns.
+        if (model != null && !model.building) model.trimToLayers(0);
     }
 
     private void load() {

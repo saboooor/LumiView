@@ -33,6 +33,8 @@ class BookPileUpdateTest {
     private PlacedItems items;
     private MockedStatic<Bukkit> bukkit;
     private int failAt = -1;
+    private int cancelAt = -1;
+    private Runnable onNextSpawn;
 
     @BeforeEach
     void setUp(@TempDir File folder) {
@@ -46,8 +48,15 @@ class BookPileUpdateTest {
                 .thenAnswer(call -> {
                     if (displays.size() == failAt) throw new IllegalStateException("Spawn cancelled");
                     BlockDisplay display = mock(BlockDisplay.class);
-                    when(display.isValid()).thenReturn(true);
+                    boolean cancelled = displays.size() == cancelAt;
+                    when(display.isDead()).thenReturn(cancelled);
+                    when(display.isValid()).thenReturn(!cancelled);
                     displays.add(display);
+                    if (onNextSpawn != null) {
+                        Runnable callback = onNextSpawn;
+                        onNextSpawn = null;
+                        callback.run();
+                    }
                     return display;
                 });
         when(world.spawn(any(Location.class), eq(Interaction.class), ArgumentMatchers.<Consumer<Interaction>>any()))
@@ -123,6 +132,44 @@ class BookPileUpdateTest {
         assertEquals(2 * parts + BookModel.parts(Material.WRITTEN_BOOK).size(), displays.size());
         displays.subList(0, parts).forEach(display -> verify(display, never()).remove());
         displays.subList(parts, 2 * parts).forEach(display -> verify(display).remove());
+    }
+
+    @Test
+    void aDiscardedSpawnStopsTheBuildAndLeavesNoPartialPileOrHitbox() {
+        PlacedStack one = new PlacedStack(List.of(book(Material.BOOK)));
+        cancelAt = 2;
+        items.rebuild(position, one);
+        assertEquals(3, displays.size());
+        displays.subList(0, 2).forEach(display -> verify(display).remove());
+        assertTrue(hitboxes.isEmpty());
+
+        items.rebuild(position, one);
+        assertTrue(items.isHitbox(hitboxes.getFirst()));
+        assertEquals(3 + BookModel.parts(Material.BOOK).size(), displays.size());
+    }
+
+    @Test
+    void disablingDuringSpawnAlsoRemovesTheEntityThatHasNotReturnedYet() {
+        onNextSpawn = items::disable;
+        items.rebuild(position, new PlacedStack(List.of(book(Material.BOOK))));
+        assertEquals(1, displays.size());
+        verify(displays.getFirst()).remove();
+        assertTrue(hitboxes.isEmpty());
+    }
+
+    @Test
+    void aNestedRebuildKeepsTheNewerModelAndDiscardsTheInterruptedOne() {
+        PlacedStack one = new PlacedStack(List.of(book(Material.BOOK)));
+        PlacedStack two = one.add(book(Material.WRITTEN_BOOK));
+        onNextSpawn = () -> items.rebuild(position, two);
+        items.rebuild(position, one);
+        verify(displays.getFirst()).remove();
+        assertTrue(items.isHitbox(hitboxes.getFirst()));
+        verify(hitboxes.getFirst()).setInteractionHeight(two.height());
+        assertEquals(1, hitboxes.stream().filter(items::isHitbox).count());
+        items.disable();
+        displays.forEach(display -> verify(display).remove());
+        hitboxes.forEach(hitbox -> verify(hitbox).remove());
     }
 
     @Test
