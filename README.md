@@ -111,6 +111,7 @@ With `world-displays` enabled, lit campfires and soul campfires show how many it
 
 ## Behavior and limits
 
+- An idle furnace, blast furnace or smoker with input shows **No fuel** when the fuel slot is empty and the last fuel has burned out. **Full →** points to an output stack at its limit. The progress bar takes priority during cooking.
 - Shelf preview stacks are sent only to clients. They are never inserted into the shelf inventory, so breaking a shelf, hoppers, and redstone cannot extract preview items.
 - A shelf has three display slots; a pair in front of a double chest shares six. Extra unique items beyond that capacity are not shown. Separate shelves on other containers each show the same first three unique items.
 - Locked containers and containers with pending loot tables do not show previews or open through shelves. Open a loot container normally first. Both halves of a double chest are checked. Workstation previews, inventory animations, hopper transfers and dispenser effects also hide items from locked containers and containers with pending loot.
