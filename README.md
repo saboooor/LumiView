@@ -74,6 +74,10 @@ The countdown estimates time left using the standard 6,000-tick lifetime. Set `d
 
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. The actual dropped stack and its entity name are unchanged.
 
+## Lectern labels
+
+With `world-displays` enabled, a lectern shows the book’s name and reading progress, such as **Journal · p.3/12**. Both signed books and books in progress are supported. If the page count is unavailable, the label shows just the current page beside the name.
+
 ## Inventory activity settings
 
 Ender chest previews are private to the player viewing that inventory, even when two people use the same block. LumiView skips public click animations and transfer labels for Ender chests, player inventories, personal crafting grids and creative inventories.

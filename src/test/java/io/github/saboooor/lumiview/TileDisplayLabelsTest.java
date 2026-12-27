@@ -21,6 +21,8 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BookMeta;
+import org.bukkit.inventory.meta.WritableBookMeta;
 import org.junit.jupiter.api.Test;
 
 class TileDisplayLabelsTest {
@@ -78,6 +80,34 @@ class TileDisplayLabelsTest {
         assertNotNull(lecternSnap);
         assertEquals(Component.text("Journal").append(Component.text(" · p.3", NamedTextColor.GRAY)),
                 lecternSnap.text());
+    }
+
+    @Test
+    void showsCurrentAndTotalLecternPagesForWritableAndSignedBooks() {
+        World world = mock(World.class);
+        Location base = new Location(world, 1, 64, 2);
+        Lectern lectern = mock(Lectern.class);
+        Inventory inventory = mock(Inventory.class);
+        when(lectern.getInventory()).thenReturn(inventory);
+        assertNull(TileDisplayLabels.snapshot(lectern, base));
+        ItemStack item = mock(ItemStack.class);
+        Component name = Component.text("Trail log", NamedTextColor.GOLD);
+        when(item.effectiveName()).thenReturn(name);
+        when(inventory.getItem(0)).thenReturn(item);
+        for (WritableBookMeta book : List.of(mock(WritableBookMeta.class), mock(BookMeta.class))) {
+            when(item.getItemMeta()).thenReturn(book);
+            when(book.getPageCount()).thenReturn(12);
+            when(lectern.getPage()).thenReturn(0, 11, 2);
+            assertEquals(name.append(Component.text(" · p.1/12", NamedTextColor.GRAY)),
+                    TileDisplayLabels.snapshot(lectern, base).text());
+            assertEquals(name.append(Component.text(" · p.12/12", NamedTextColor.GRAY)),
+                    TileDisplayLabels.snapshot(lectern, base).text());
+            when(book.getPageCount()).thenReturn(0);
+            assertEquals(name.append(Component.text(" · p.3", NamedTextColor.GRAY)),
+                    TileDisplayLabels.snapshot(lectern, base).text());
+            verify(book, times(3)).getPageCount();
+            verifyNoMoreInteractions(book);
+        }
     }
 
     @Test
