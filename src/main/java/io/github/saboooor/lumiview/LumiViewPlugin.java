@@ -170,6 +170,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (brewingStandLabels != null) brewingStandLabels.forgetViewer(id);
         if (workstationLabels != null) workstationLabels.forgetViewer(id);
         if (tileDisplayLabels != null) tileDisplayLabels.forgetViewer(id);
+        if (activityLabels != null) activityLabels.forgetViewer(id);
     }
 
     @Override

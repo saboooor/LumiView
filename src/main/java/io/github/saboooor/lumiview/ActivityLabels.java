@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -643,8 +644,18 @@ final class ActivityLabels implements Listener {
                         viewerIter.remove();
                     }
                 }
+                if (entry.viewers.isEmpty()) iterator.remove();
             }
         }
+    }
+
+    void forgetViewer(UUID id) {
+        privateLabels.remove(id);
+        inspections.remove(id);
+        Predicate<Transient> abandoned = entry -> entry.viewers.remove(id) && entry.viewers.isEmpty();
+        active.values().removeIf(abandoned);
+        bites.values().removeIf(abandoned);
+        animations.removeIf(abandoned);
     }
 
     void disable() {

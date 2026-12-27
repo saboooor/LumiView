@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -28,6 +29,7 @@ class ViewerSessionTest {
     private final World world = mock(World.class);
     private final UUID id = UUID.randomUUID();
     @Spy private final TileDisplayLabels tiles = new TileDisplayLabels(sender);
+    @Spy private final ActivityLabels activity = new ActivityLabels(null, sender);
     @Mock private DroppedItemLabels drops;
     @Mock private FurnaceLabels furnaces;
     @Mock private BrewingStandLabels stands;
@@ -90,6 +92,32 @@ class ViewerSessionTest {
     }
 
     @Test
+    void expiredActivityNeverSendsOldPacketsToAReconnectedViewer() {
+        Player first = viewer(id);
+        Player other = viewer(UUID.randomUUID());
+        Location key = new Location(world, 8, 64, 8);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(first, other));
+        activity.showText(key, key, Component.text("Note"), 2);
+        activity.showPrivateText(first, key, Component.text("Private"), 2);
+        verify(sender, times(3)).spawnText(any(), anyInt(), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
+        clearInvocations(sender);
+
+        PlayerQuitEvent quit = mock(PlayerQuitEvent.class);
+        when(quit.getPlayer()).thenReturn(first);
+        plugin.onQuit(quit);
+        Player reconnect = viewer(id);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(reconnect);
+            bukkit.when(() -> Bukkit.getPlayer(other.getUniqueId())).thenReturn(other);
+            activity.refresh();
+            activity.disable();
+            verify(sender).destroy(other, 17);
+            verifyNoMoreInteractions(sender);
+        }
+    }
+
+    @Test
     void worldChangesResetClientEntitiesWithoutChangingPersonalVisibility() {
         Player player = viewer(id);
         PlayerChangedWorldEvent change = mock(PlayerChangedWorldEvent.class);
@@ -97,6 +125,7 @@ class ViewerSessionTest {
         HologramGroup.GLOBAL.setHidden(player, true);
         plugin.onWorldChange(change);
         assertFalse(HologramGroup.GLOBAL.visibleTo(player));
+        verify(activity).forgetViewer(id);
         verify(tiles).forgetViewer(id);
         verify(stations).forgetViewer(id);
         verify(drops).forgetViewer(id);
