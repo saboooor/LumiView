@@ -50,6 +50,7 @@ final class DroppedItemLabels implements Listener {
         UUID timerUuid;
         World world;
         ItemStack snapshot;
+        boolean hiddenTooltip;
         Component timerText;
 
         Tracked(Item item) { this.item = item; }
@@ -195,15 +196,19 @@ final class DroppedItemLabels implements Listener {
         ItemStack stack = item.getItemStack();
         Component currentTimer = visibleTimer(item);
         int itemEntityId = item.getEntityId();
+        boolean textChanged = tracked.snapshot == null
+                || tracked.snapshot.getAmount() != stack.getAmount() || !tracked.snapshot.isSimilar(stack);
+        if (textChanged) {
+            tracked.hiddenTooltip = PacketHolograms.tooltipItem(stack) == null;
+            if (tracked.hiddenTooltip && tracked.entityId != 0) tracked.removeDisplay(sender);
+            tracked.snapshot = stack.clone();
+        }
+        if (tracked.hiddenTooltip) return;
         if (tracked.entityId == 0) {
             tracked.entityId = sender.nextEntityId();
             tracked.uuid = UUID.randomUUID();
             tracked.world = location.getWorld();
         }
-        boolean textChanged = tracked.snapshot == null
-                || tracked.snapshot.getAmount() != stack.getAmount() || !tracked.snapshot.isSimilar(stack);
-        if (textChanged) tracked.snapshot = stack.clone();
-
         boolean addTimer = currentTimer != null && tracked.timerEntityId == 0;
         int removedTimerId = currentTimer == null ? tracked.timerEntityId : 0;
         if (addTimer) {
