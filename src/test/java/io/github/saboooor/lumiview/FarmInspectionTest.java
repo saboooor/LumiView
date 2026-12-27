@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -14,8 +15,11 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Hatchable;
 import org.bukkit.block.data.type.Farmland;
+import org.bukkit.block.data.type.PitcherCrop;
 import org.bukkit.block.data.type.TurtleEgg;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
@@ -99,20 +103,74 @@ class FarmInspectionTest {
         when(eggs.getMaximumHatch()).thenReturn(2);
         assertEquals(Component.text(name, NamedTextColor.AQUA)
                 .append(Component.text(" · Hatch stage " + stage + "/3", NamedTextColor.GOLD)),
-                ActivityLabels.farmText(plant));
+                FarmInspection.text(plant));
         verify(plant, never()).getRelative(any(BlockFace.class));
         verify(eggs, never()).setEggs(anyInt());
+    }
+
+    @Test
+    void theLastTorchflowerCropStageStillNeedsToBloom() {
+        when(plant.getType()).thenReturn(Material.TORCHFLOWER_CROP);
+        when(crop.getAge()).thenReturn(1);
+        when(crop.getMaximumAge()).thenReturn(1);
+        var moisture = Component.text("Moisture 5/7", NamedTextColor.AQUA);
+        assertEquals(Component.text("Growth 1/2", NamedTextColor.GOLD)
+                .append(Component.text(" · ", NamedTextColor.GRAY)).append(moisture), FarmInspection.text(plant));
+        when(plant.getType()).thenReturn(Material.TORCHFLOWER);
+        assertEquals(Component.text("Fully grown", NamedTextColor.GREEN)
+                .append(Component.text(" · ", NamedTextColor.GRAY)).append(moisture), FarmInspection.text(plant));
+    }
+
+    @Test
+    void bothHalvesOfAPitcherCropUseTheSoilBelowTheLowerHalf() {
+        var lower = mock(Block.class);
+        var topData = mock(PitcherCrop.class);
+        var bottomData = mock(PitcherCrop.class);
+        when(plant.getType()).thenReturn(Material.PITCHER_CROP);
+        when(plant.getBlockData()).thenReturn(topData);
+        when(plant.getRelative(BlockFace.DOWN)).thenReturn(lower);
+        when(lower.getType()).thenReturn(Material.PITCHER_CROP);
+        when(lower.getY()).thenReturn(64);
+        when(lower.getWorld()).thenReturn(world);
+        when(lower.getRelative(BlockFace.DOWN)).thenReturn(ground);
+        when(lower.getBlockData()).thenReturn(bottomData);
+        when(topData.getHalf()).thenReturn(Bisected.Half.TOP);
+        when(bottomData.getHalf()).thenReturn(Bisected.Half.BOTTOM);
+        for (var half : List.of(topData, bottomData)) {
+            when(half.getAge()).thenReturn(3);
+            when(half.getMaximumAge()).thenReturn(4);
+        }
+        var expected = Component.text("Growth 3/4", NamedTextColor.GOLD)
+                .append(Component.text(" · ", NamedTextColor.GRAY))
+                .append(Component.text("Moisture 5/7", NamedTextColor.AQUA));
+        assertEquals(expected, FarmInspection.text(plant));
+        assertEquals(expected, FarmInspection.text(lower));
+        when(world.getMinHeight()).thenReturn(64);
+        assertEquals(Component.text("Growth 3/4", NamedTextColor.GOLD), FarmInspection.text(plant));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ATTACHED_MELON_STEM,EAST,Melon to the east", "ATTACHED_PUMPKIN_STEM,NORTH,Pumpkin to the north"})
+    void attachedStemsReportFruitDirectionWithoutReadingTheAdjacentChunk(Material type, BlockFace face, String label) {
+        Directional data = mock(Directional.class);
+        when(plant.getType()).thenReturn(type);
+        when(plant.getBlockData()).thenReturn(data);
+        when(data.getFacing()).thenReturn(face);
+        assertEquals(Component.text(label, NamedTextColor.GREEN)
+                .append(Component.text(" · ", NamedTextColor.GRAY))
+                .append(Component.text("Moisture 5/7", NamedTextColor.AQUA)), FarmInspection.text(plant));
+        verify(plant, never()).getRelative(face);
     }
 
     @Test
     void combinesGrowthAndMoistureAndFlagsDrySoil() {
         assertEquals(Component.text("Growth 4/7", NamedTextColor.GOLD)
                 .append(Component.text(" · ", NamedTextColor.GRAY))
-                .append(Component.text("Moisture 5/7", NamedTextColor.AQUA)), ActivityLabels.farmText(plant));
+                .append(Component.text("Moisture 5/7", NamedTextColor.AQUA)), FarmInspection.text(plant));
         when(soil.getMoisture()).thenReturn(0);
-        assertEquals(Component.text("Moisture 0/7", NamedTextColor.RED), ActivityLabels.farmText(ground));
+        assertEquals(Component.text("Moisture 0/7", NamedTextColor.RED), FarmInspection.text(ground));
         when(ground.getBlockData()).thenReturn(null);
-        assertEquals(Component.text("Growth 4/7", NamedTextColor.GOLD), ActivityLabels.farmText(plant));
+        assertEquals(Component.text("Growth 4/7", NamedTextColor.GOLD), FarmInspection.text(plant));
     }
 
     @Test
@@ -120,9 +178,9 @@ class FarmInspectionTest {
         when(crop.getAge()).thenReturn(3);
         when(crop.getMaximumAge()).thenReturn(3);
         when(plant.getType()).thenReturn(Material.NETHER_WART);
-        assertEquals(Component.text("Fully grown", NamedTextColor.GREEN), ActivityLabels.farmText(plant));
+        assertEquals(Component.text("Fully grown", NamedTextColor.GREEN), FarmInspection.text(plant));
         when(plant.getType()).thenReturn(Material.CACTUS);
-        assertNull(ActivityLabels.farmText(plant));
+        assertNull(FarmInspection.text(plant));
         verify(plant, never()).getRelative(any(BlockFace.class));
     }
 

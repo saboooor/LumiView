@@ -24,10 +24,7 @@ import org.bukkit.Note;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Directional;
-import org.bukkit.block.data.Hatchable;
 import org.bukkit.block.data.Levelled;
-import org.bukkit.block.data.type.Farmland;
-import org.bukkit.block.data.type.TurtleEgg;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -201,7 +198,7 @@ final class ActivityLabels implements Listener {
         if (block == null || !player.isSneaking() || !HologramGroup.ACTIVITY.visibleTo(player)
                 || !player.getInventory().getItemInOffHand().isEmpty()
                 || !player.isChunkSent(Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4))) return;
-        Component text = farmText(block);
+        Component text = FarmInspection.text(block);
         if (text == null) return;
         UUID id = player.getUniqueId();
         Transient hint = new Transient(sender.nextEntityId(), tick + 40);
@@ -210,42 +207,6 @@ final class ActivityLabels implements Listener {
         if (previous != null) previous.destroy(sender);
         sender.spawnText(player, hint.entityId, UUID.randomUUID(), block.getLocation().add(.5, 1.1, .5),
                 text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER);
-    }
-
-    static Component farmText(Block block) {
-        return switch (block.getType()) {
-            case FARMLAND -> moisture(block);
-            case TURTLE_EGG, SNIFFER_EGG -> {
-                if (!(block.getBlockData() instanceof Hatchable egg)) yield null;
-                String name = "Sniffer egg";
-                if (egg instanceof TurtleEgg turtles) {
-                    int count = turtles.getEggs();
-                    name = count + (count == 1 ? " turtle egg" : " turtle eggs");
-                }
-                // The last crack stage is still an egg. Hatch timing varies with server settings.
-                String stage = " · Hatch stage " + (egg.getHatch() + 1) + "/" + (egg.getMaximumHatch() + 1);
-                yield Component.text(name, NamedTextColor.AQUA).append(Component.text(stage, NamedTextColor.GOLD));
-            }
-            case WHEAT, CARROTS, POTATOES, BEETROOTS, MELON_STEM, PUMPKIN_STEM, NETHER_WART, COCOA -> {
-                if (!(block.getBlockData() instanceof org.bukkit.block.data.Ageable crop)) yield null;
-                int age = crop.getAge(), maximum = crop.getMaximumAge();
-                Component growth = age == maximum
-                        ? Component.text("Fully grown", NamedTextColor.GREEN)
-                        : Component.text("Growth " + age + "/" + maximum, NamedTextColor.GOLD);
-                if (block.getType() == Material.COCOA || block.getType() == Material.NETHER_WART
-                        || block.getY() <= block.getWorld().getMinHeight()) yield growth;
-                Component soil = moisture(block.getRelative(BlockFace.DOWN));
-                yield soil == null ? growth : growth.append(Component.text(" · ", NamedTextColor.GRAY)).append(soil);
-            }
-            default -> null;
-        };
-    }
-
-    private static Component moisture(Block block) {
-        if (!(block.getBlockData() instanceof Farmland soil)) return null;
-        int level = soil.getMoisture();
-        return Component.text("Moisture " + level + "/" + soil.getMaximumMoisture(),
-                level == 0 ? NamedTextColor.RED : NamedTextColor.AQUA);
     }
 
     static Component composterText(int level, int maxLevel) {
