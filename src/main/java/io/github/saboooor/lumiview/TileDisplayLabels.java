@@ -17,6 +17,7 @@ import org.bukkit.block.Beacon;
 import org.bukkit.block.Beehive;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.Campfire;
 import org.bukkit.block.Jukebox;
 import org.bukkit.block.Lectern;
 import org.bukkit.block.data.Directional;
@@ -31,7 +32,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.WritableBookMeta;
 import org.bukkit.potion.PotionEffect;
 
-/** Client-side holograms and item previews for beacons, jukeboxes, beehives, and lecterns. */
+/** Client-side holograms and item previews for supported block entities. */
 final class TileDisplayLabels implements Listener {
     static final double RANGE = 12;
     static final int BACKGROUND_ARGB = Color.fromARGB(75, 0, 0, 0).asARGB();
@@ -94,7 +95,7 @@ final class TileDisplayLabels implements Listener {
 
     static boolean isSupported(BlockState state) {
         return state instanceof Beacon || state instanceof Jukebox
-                || state instanceof Beehive || state instanceof Lectern;
+                || state instanceof Beehive || state instanceof Lectern || state instanceof Campfire;
     }
 
     void track(Location location) {
@@ -129,11 +130,35 @@ final class TileDisplayLabels implements Listener {
     }
 
     static Snapshot snapshot(BlockState state, Location base) {
+        if (state instanceof Campfire campfire) return campfireSnapshot(campfire, base);
         if (state instanceof Beacon beacon) return beaconSnapshot(beacon, base);
         if (state instanceof Jukebox jukebox) return jukeboxSnapshot(jukebox, base);
         if (state instanceof Beehive beehive) return beehiveSnapshot(beehive, base);
         if (state instanceof Lectern lectern) return lecternSnapshot(lectern, base);
         return null;
+    }
+
+    private static Snapshot campfireSnapshot(Campfire campfire, Location base) {
+        if (!(campfire.getBlockData() instanceof org.bukkit.block.data.type.Campfire data) || !data.isLit()) {
+            return null;
+        }
+        int cooking = 0;
+        int next = Integer.MAX_VALUE;
+        for (int i = 0; i < campfire.getSize(); i++) {
+            ItemStack item = campfire.getItem(i);
+            if (item == null || item.isEmpty() || campfire.isCookingDisabled(i)) continue;
+            int total = campfire.getCookTimeTotal(i);
+            if (total <= 0) continue;
+            cooking++;
+            next = Math.min(next, total - Math.max(0, campfire.getCookTime(i)));
+        }
+        if (cooking == 0) return null;
+        String prefix = cooking > 1 ? "Next in " : "";
+        String time = next <= 0 ? "Ready" : prefix + Math.ceilDiv(next, 20) + "s";
+        Component text = Component.text(cooking + " cooking", NamedTextColor.GOLD)
+                .append(Component.text(" · ", NamedTextColor.GRAY))
+                .append(Component.text(time, NamedTextColor.WHITE));
+        return new Snapshot(text, base.clone().add(.5, 1.05, .5), Display.Billboard.CENTER, null, null);
     }
 
     private static Snapshot beaconSnapshot(Beacon beacon, Location base) {
