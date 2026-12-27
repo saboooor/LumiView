@@ -62,6 +62,8 @@ Each hologram is visible only to the player looking at it. Looking away, targeti
 
 Dropped items show a small floating item name and stack count to viewers within 16 blocks. Labels follow moving items and refresh as stacks merge or are partly collected. Custom item names and translated vanilla names are preserved. Existing drops are found on startup and when their chunks load.
 
+The countdown estimates time left using the standard 6,000-tick lifetime. Set `dropped-item-timer-window-seconds` in `plugins/LumiView/config.yml` and restart to change when it appears. A negative value (default `-1`) shows the full countdown. Use `30` for just the final 30 seconds or `0` to keep only names and counts. This setting leaves actual item lifetimes unchanged. Unlimited and non-aging drops never show a countdown.
+
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. The actual dropped stack and its entity name are unchanged.
 
 ## Inventory activity settings

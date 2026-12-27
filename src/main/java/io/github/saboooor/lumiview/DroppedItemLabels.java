@@ -38,6 +38,7 @@ final class DroppedItemLabels implements Listener {
     private static final Component[] COUNTDOWN = IntStream.rangeClosed(0, DESPAWN_TICKS / 20)
             .mapToObj(DroppedItemLabels::formatTime).toArray(Component[]::new);
     private final PacketHolograms.Sender sender;
+    private final long timerWindowTicks;
     private final Map<UUID, Tracked> items = new HashMap<>();
 
     static final class Tracked {
@@ -76,9 +77,20 @@ final class DroppedItemLabels implements Listener {
         }
     }
 
-    DroppedItemLabels() { this(PacketHolograms.INSTANCE); }
+    DroppedItemLabels(int timerWindowSeconds) { this(PacketHolograms.INSTANCE, timerWindowSeconds); }
 
-    DroppedItemLabels(PacketHolograms.Sender sender) { this.sender = sender; }
+    DroppedItemLabels(PacketHolograms.Sender sender) { this(sender, -1); }
+
+    DroppedItemLabels(PacketHolograms.Sender sender, int timerWindowSeconds) {
+        this.sender = sender;
+        this.timerWindowTicks = 20L * timerWindowSeconds;
+    }
+
+    private Component visibleTimer(Item item) {
+        if (timerWindowTicks == 0) return null;
+        if (timerWindowTicks > 0 && (long) DESPAWN_TICKS - item.getTicksLived() > timerWindowTicks) return null;
+        return timerText(item);
+    }
 
     void enable() {
         Bukkit.getWorlds().forEach(world -> world.getEntitiesByClass(Item.class).forEach(this::track));
@@ -168,7 +180,7 @@ final class DroppedItemLabels implements Listener {
             return true;
         });
         ItemStack stack = item.getItemStack();
-        Component currentTimer = timerText(item);
+        Component currentTimer = visibleTimer(item);
         int itemEntityId = item.getEntityId();
         if (tracked.entityId == 0) {
             tracked.entityId = sender.nextEntityId();
