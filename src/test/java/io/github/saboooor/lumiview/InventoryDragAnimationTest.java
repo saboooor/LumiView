@@ -88,6 +88,23 @@ class InventoryDragAnimationTest {
     }
 
     @Test
+    void checksSingleChestStorageWithoutResolvingAnAdjacentChest() {
+        var chest = mock(Chest.class);
+        var data = mock(org.bukkit.block.data.type.Chest.class);
+        when(top.getHolder(false)).thenReturn(chest);
+        when(chest.isPlaced()).thenReturn(true);
+        when(chest.getBlockInventory()).thenReturn(top);
+        when(chest.getBlockData()).thenReturn(data);
+        when(data.getType()).thenReturn(org.bukkit.block.data.type.Chest.Type.SINGLE,
+                org.bukkit.block.data.type.Chest.Type.LEFT);
+        labels.onInventoryDrag(drag);
+        verify(labels).animateItem(any(), any(), any(), same(item), anyFloat(), anyInt());
+        labels.onInventoryDrag(drag);
+        verify(labels).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(chest, never()).getInventory();
+    }
+
+    @Test
     void checksBothHalvesEvenIfTheLeftChestNoLongerReportsThePair() {
         var pair = mock(DoubleChest.class);
         var left = mock(Chest.class);

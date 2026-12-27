@@ -14,7 +14,16 @@ final class InventoryVisibility {
     private InventoryVisibility() {}
 
     static boolean canDisplay(Inventory inventory) {
+        return canDisplay(inventory, inventory.getHolder(false));
+    }
+
+    // A virtual menu can name a block as its holder without exposing that block's inventory.
+    static boolean isPublicStorage(Inventory inventory) {
         InventoryHolder holder = inventory.getHolder(false);
+        return (holder instanceof Container || holder instanceof DoubleChest) && canDisplay(inventory, holder);
+    }
+
+    private static boolean canDisplay(Inventory inventory, InventoryHolder holder) {
         if (holder instanceof DoubleChest pair) {
             return pair.getLeftSide(false) instanceof Chest left && pair.getRightSide(false) instanceof Chest right
                     && left.isPlaced() && right.isPlaced() && canDisplay(left) && canDisplay(right)

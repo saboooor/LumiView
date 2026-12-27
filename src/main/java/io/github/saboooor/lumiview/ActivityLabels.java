@@ -23,8 +23,6 @@ import org.bukkit.Material;
 import org.bukkit.Note;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.Container;
-import org.bukkit.block.DoubleChest;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.type.Farmland;
@@ -333,19 +331,6 @@ final class ActivityLabels implements Listener {
         }
     }
 
-    // A virtual menu can name a block as its holder without exposing that block's inventory.
-    private static boolean publicStorage(Inventory inventory) {
-        var holder = inventory.getHolder(false);
-        if (holder instanceof DoubleChest pair) {
-            return pair.getLeftSide(false) instanceof org.bukkit.block.Chest left
-                    && pair.getRightSide(false) instanceof org.bukkit.block.Chest right
-                    && left.isPlaced() && right.isPlaced() && !left.isLocked() && !right.isLocked()
-                    && left.getLootTable() == null && right.getLootTable() == null && inventory.equals(pair.getInventory());
-        }
-        return holder instanceof Container container && container.isPlaced()
-                && LumiViewPlugin.safeToPreview(container) && inventory.equals(container.getInventory());
-    }
-
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDispense(BlockDispenseEvent event) {
         Block block = event.getBlock();
@@ -437,7 +422,7 @@ final class ActivityLabels implements Listener {
             Location center = origin.toBlockLocation().add(.5, 1, .5);
             Location hand = player.getLocation().add(0, 1.1, 0);
             if (!center.getWorld().equals(hand.getWorld()) || center.distanceSquared(hand) > RANGE * RANGE) return;
-            if (!publicStorage(top)) return;
+            if (!InventoryVisibility.isPublicStorage(top)) return;
             transfer(origin, hand, center, next);
             return; // One animation per drag, regardless of how many slots it fills.
         }
@@ -451,7 +436,6 @@ final class ActivityLabels implements Listener {
         if (personal(top)) return;
         Location loc = top.getLocation();
         if (loc == null || loc.getWorld() == null) return;
-        if (!InventoryVisibility.canDisplay(top)) return;
         Location blockCenter = loc.toBlockLocation().add(.5, 1.0, .5);
         Location playerHand = player.getLocation().add(0, 1.1, 0);
         // Plugins can open inventories remotely. Only animate a local exchange.
@@ -462,13 +446,18 @@ final class ActivityLabels implements Listener {
 
         boolean inTop = clicked.equals(top);
         InventoryAction action = event.getAction();
-        if (action == InventoryAction.COLLECT_TO_CURSOR && plugin != null) {
-            if (!blockCenter.isChunkLoaded()) return;
+        if (action == InventoryAction.COLLECT_TO_CURSOR) {
+            if (plugin == null || !blockCenter.isChunkLoaded()) return;
             var collection = ContainerCollection.capture(top, event.getCursor());
             if (collection == null) return;
             afterClick(player, blockCenter, hand -> transfer(loc, blockCenter, hand, collection.collectedBy(player)));
             return;
         }
+        if (action == InventoryAction.HOTBAR_SWAP) {
+            if (inTop) animateHotbarSwap(event, top, player, loc, blockCenter);
+            return;
+        }
+        if (!InventoryVisibility.canDisplay(top)) return;
         if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
             animateShiftClick(event, top, clicked, player, loc, blockCenter);
         } else if (inTop) {
@@ -481,7 +470,6 @@ final class ActivityLabels implements Listener {
                     transfer(loc, blockCenter, playerHand, event.getCurrentItem());
                     transfer(loc, playerHand, blockCenter, event.getCursor());
                 }
-                case HOTBAR_SWAP -> animateHotbarSwap(event, top, player, loc, blockCenter);
                 default -> { } // No definite transfer between this slot and the player.
             }
         }
@@ -544,13 +532,15 @@ final class ActivityLabels implements Listener {
     private void animateHotbarSwap(InventoryClickEvent event, Inventory top, Player player,
             Location origin, Location center) {
         int slot = event.getSlot();
-        if (plugin == null || slot < 0 || slot >= top.getSize() || !center.isChunkLoaded() || !publicStorage(top)) return;
+        if (plugin == null || slot < 0 || slot >= top.getSize() || !center.isChunkLoaded()
+                || !InventoryVisibility.isPublicStorage(top)) return;
         ItemStack current = event.getCurrentItem();
         ItemStack before = current == null || current.isEmpty() ? null : current.clone();
         // The swap can be rejected by the slot. Observe only what entered public storage,
         // without reading or broadcasting the player's hotbar or offhand contents.
         afterClick(player, center, hand -> {
-            if (!top.equals(player.getOpenInventory().getTopInventory()) || !publicStorage(top)) return;
+            if (!top.equals(player.getOpenInventory().getTopInventory())
+                    || !InventoryVisibility.isPublicStorage(top)) return;
             ItemStack after = top.getItem(slot);
             boolean similar = before != null && after != null && before.isSimilar(after);
             if (!similar || before.getAmount() > after.getAmount()) transfer(origin, center, hand, before);

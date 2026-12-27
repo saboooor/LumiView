@@ -72,6 +72,7 @@ class InventoryShortcutTest {
         bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
         bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
         labels.onInventoryClick(event);
+        verify(top).getHolder(false);
         var task = ArgumentCaptor.forClass(Runnable.class);
         verify(scheduler).runTask(same(plugin), task.capture());
         verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
