@@ -142,31 +142,48 @@ final class PlacedItems implements Listener {
         // Always suppress ordinary item use for a placement gesture, including failed placement.
         event.setUseInteractedBlock(Event.Result.DENY);
         event.setUseItemInHand(Event.Result.DENY);
-        Player player = event.getPlayer();
-        if (denied || player.getGameMode() == GameMode.SPECTATOR || player.getGameMode() == GameMode.ADVENTURE) return;
-        Block target = event.getClickedBlock().getRelative(event.getBlockFace());
-        if (!loaded(target.getLocation()) || target.getY() <= target.getWorld().getMinHeight()
-                || target.getY() >= target.getWorld().getMaxHeight() || !target.isEmpty()
-                || !target.getWorld().getWorldBorder().isInside(target.getLocation())
-                || !supported(target)) return;
-        PlacedStack existing = placements.get(Position.at(target));
-        if (existing != null && !existing.canAdd(event.getItem())) return;
+        if (denied) return;
+        Block clicked = event.getClickedBlock();
+        Block target = clicked.getRelative(event.getBlockFace());
+        placeItem(event.getPlayer(), event.getHand(), event.getItem(), target, clicked);
+    }
 
-        // The model occupies air, so dispatch a virtual placement for block protection plugins.
-        BlockPlaceEvent placement = new BlockPlaceEvent(target, target.getState(), event.getClickedBlock(),
-                event.getItem(), player, true, event.getHand());
-        Bukkit.getPluginManager().callEvent(placement);
-        if (placement.isCancelled() || !placement.canBuild()) return;
+    private boolean available(Block target, Location location) {
+        return loaded(location) && target.getY() > target.getWorld().getMinHeight()
+                && target.getY() < target.getWorld().getMaxHeight()
+                && target.getWorld().getWorldBorder().isInside(location) && target.isEmpty() && supported(target);
+    }
+
+    private static boolean authorized(Event check, Player player, GameMode mode, Location location) {
+        // A protection callback can move the player without changing worlds.
+        double x = player.getX(), y = player.getY(), z = player.getZ();
+        return check.callEvent() && player.isOnline() && !player.isDead() && player.getGameMode() == mode
+                && player.getWorld().equals(location.getWorld())
+                && player.getX() == x && player.getY() == y && player.getZ() == z;
+    }
+
+    private void placeItem(Player player, EquipmentSlot hand, ItemStack offered, Block target, Block against) {
+        GameMode mode = player.getGameMode();
+        if (mode == GameMode.SPECTATOR || mode == GameMode.ADVENTURE) return;
+        Location location = target.getLocation();
+        if (!available(target, location)) return;
         Position position = Position.at(target);
-        ItemStack held = player.getInventory().getItem(event.getHand());
-        if (!(isBottle(held) || BookModel.isBook(held) || FoodModel.isFood(held)) || !held.isSimilar(event.getItem())
-                || !target.isEmpty() || !supported(target) || placements.get(position) != existing
-                || existing != null && !existing.canAdd(held)) return;
-        PlacedStack placed = existing == null ? new PlacedStack(List.of(held), BookModel.rotationFor(player.getFacing())) : existing.add(held);
+        PlacedStack existing = placements.get(position);
+        if (existing != null && !existing.canAdd(offered)) return;
+
+        // Keep a separate snapshot. The event and player inventory may share a mutable stack.
+        ItemStack original = offered.clone();
+        BlockPlaceEvent placement = new BlockPlaceEvent(target, target.getState(), against, offered, player, true, hand);
+        if (!authorized(placement, player, mode, location) || !placement.canBuild()
+                || placements.get(position) != existing || !available(target, location)) return;
+        ItemStack held = player.getInventory().getItem(hand);
+        if (held == null || held.getAmount() <= 0 || !held.isSimilar(original)) return;
+        PlacedStack placed = existing == null
+                ? new PlacedStack(List.of(held), BookModel.rotationFor(player.getFacing())) : existing.add(held);
         if (!fits(position, placed) || !store(position, placed)) return;
-        if (player.getGameMode() != GameMode.CREATIVE) held.setAmount(held.getAmount() - 1);
+        if (mode != GameMode.CREATIVE) held.setAmount(held.getAmount() - 1);
         rebuild(position, placed);
-        player.swingHand(event.getHand());
+        player.swingHand(hand);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -191,25 +208,10 @@ final class PlacedItems implements Listener {
     }
 
     private void addItem(Player player, Position position, EquipmentSlot hand, ItemStack held) {
-        PlacedStack previous = placements.get(position);
         Location location = position.location();
-        if (previous == null || !previous.canAdd(held) || !loaded(location)
-                || !location.getWorld().getWorldBorder().isInside(location)
-                || !location.getBlock().isEmpty() || !supported(location.getBlock())
-                || player.getGameMode() == GameMode.ADVENTURE || player.getGameMode() == GameMode.SPECTATOR) return;
+        if (placements.get(position) == null || !loaded(location)) return;
         Block target = location.getBlock();
-        BlockPlaceEvent placement = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
-                held, player, true, hand);
-        Bukkit.getPluginManager().callEvent(placement);
-        ItemStack current = player.getInventory().getItem(hand);
-        if (placement.isCancelled() || !placement.canBuild() || placements.get(position) != previous
-                || !previous.canAdd(current) || !current.isSimilar(held)
-                || !target.isEmpty() || !supported(target)) return;
-        PlacedStack updated = previous.add(current);
-        if (!fits(position, updated) || !store(position, updated)) return;
-        if (player.getGameMode() != GameMode.CREATIVE) current.setAmount(current.getAmount() - 1);
-        rebuild(position, updated);
-        player.swingHand(hand);
+        placeItem(player, hand, held, target, target.getRelative(BlockFace.DOWN));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -241,17 +243,18 @@ final class PlacedItems implements Listener {
     private void retrieve(Player player, Position position, int index) {
         PlacedStack stack = placements.get(position);
         Location location = position.location();
-        if (stack == null || !loaded(location) || player.getGameMode() == GameMode.SPECTATOR
-                || player.getGameMode() == GameMode.ADVENTURE) return;
+        GameMode mode = player.getGameMode();
+        if (stack == null || !loaded(location) || mode == GameMode.SPECTATOR || mode == GameMode.ADVENTURE
+                || !location.getBlock().isEmpty()) return;
         // Match block-region checks as well as the original entity interaction checks.
         BlockBreakEvent breaking = new BlockBreakEvent(location.getBlock(), player);
-        Bukkit.getPluginManager().callEvent(breaking);
-        if (breaking.isCancelled() || placements.get(position) != stack) return;
+        if (!authorized(breaking, player, mode, location)
+                || placements.get(position) != stack || !loaded(location) || !location.getBlock().isEmpty()) return;
         ItemStack retrieved = stack.items().get(index);
         PlacedStack remaining = stack.without(index);
         if (!store(position, remaining)) return;
         rebuild(position, remaining);
-        if (player.getGameMode() != GameMode.CREATIVE) {
+        if (mode != GameMode.CREATIVE) {
             player.getInventory().addItem(retrieved.clone()).values().forEach(leftover ->
                     location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover));
         }
