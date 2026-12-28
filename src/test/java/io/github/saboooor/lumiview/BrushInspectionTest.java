@@ -19,6 +19,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.DecoratedPot;
 import org.bukkit.block.DecoratedPot.Side;
+import org.bukkit.block.banner.Pattern;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -129,6 +130,68 @@ class BrushInspectionTest {
         }
         verify(labels, times(4)).showPrivateText(same(player), any(), any(), eq(100));
         verify(player, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
+    void plainBannerInTheNotebookCopiesOnlyTheBaseColor() {
+        var banner = mock(Banner.class);
+        when(banner.getBaseColor()).thenReturn(DyeColor.LIGHT_BLUE);
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(block.getType()).thenReturn(Material.LIGHT_BLUE_WALL_BANNER);
+        when(block.getState(false)).thenReturn(banner);
+        var item = mock(ItemStack.class);
+        var name = Component.text("Light Blue Banner");
+        when(item.computeTooltipLines(any(), same(player))).thenReturn(List.of(name));
+        try (var stacks = mockStatic(ItemStack.class); var components = mockStatic(ItemComponents.class)) {
+            stacks.when(() -> ItemStack.of(Material.LIGHT_BLUE_BANNER)).thenReturn(item);
+            tool.inspect(player, brush);
+            components.verify(() -> ItemComponents.hidesName(book));
+        }
+        var note = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(note.capture());
+        assertEquals("Private banner [Layers] [Colors]", PlainTextComponentSerializer.plainText().serialize(note.getValue()));
+        assertEquals(name, note.getValue().children().getFirst().hoverEvent().value());
+        assertEquals(ClickEvent.copyToClipboard("?1x light_blue_banner"), note.getValue().children().getLast().clickEvent());
+        verify(banner).getPatterns();
+        verify(banner, never()).update();
+        verify(book, never()).setItemMeta(any());
+    }
+
+    @Test
+    void aDesignUsesOneDyePerLayerAndOneOfEachReusablePattern() {
+        var red = mock(Pattern.class);
+        var yellow = mock(Pattern.class);
+        var border = mock(Pattern.class);
+        when(red.getColor()).thenReturn(DyeColor.RED);
+        when(yellow.getColor()).thenReturn(DyeColor.YELLOW);
+        when(border.getColor()).thenReturn(DyeColor.RED);
+        var preview = Component.text("Design");
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.loomSlot(red)).thenReturn(Material.CREEPER_BANNER_PATTERN);
+            components.when(() -> ItemComponents.loomSlot(yellow)).thenReturn(Material.SKULL_BANNER_PATTERN);
+            components.when(() -> ItemComponents.loomSlot(border)).thenReturn(Material.AIR);
+            var note = BrushInspection.bannerNote(Material.BLACK_BANNER, List.of(red, border, yellow, red), preview);
+            assertEquals(preview, note.children().getFirst().hoverEvent().value());
+            assertEquals(List.of(ClickEvent.copyToClipboard("?1x black_banner\n?3x red_dye\n?1x yellow_dye"),
+                    ClickEvent.copyToClipboard("?1x creeper_banner_pattern\n?1x skull_banner_pattern")),
+                    note.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
+        }
+    }
+
+    @Test
+    void designsBeyondTheLoomLimitAndUnobtainableLayersGiveNoPartialLists() {
+        var unknown = mock(Pattern.class);
+        var preview = Component.text("Design");
+        var plain = PlainTextComponentSerializer.plainText();
+        try (var components = mockStatic(ItemComponents.class)) {
+            var longDesign = BrushInspection.bannerNote(Material.BLUE_BANNER, java.util.Collections.nCopies(7, unknown), preview);
+            assertTrue(plain.serialize(longDesign).contains("loom limit"));
+            assertTrue(longDesign.children().stream().allMatch(c -> c.clickEvent() == null));
+            components.verifyNoInteractions();
+            var missing = BrushInspection.bannerNote(Material.BLUE_BANNER, List.of(unknown), preview);
+            assertTrue(plain.serialize(missing).contains("Unknown pattern"));
+            assertTrue(missing.children().stream().allMatch(c -> c.clickEvent() == null));
+        }
     }
 
     @Test

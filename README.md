@@ -675,6 +675,10 @@ The preview checks the server's current recipe and counts visible materials in y
 
 The banner stays put and the brush takes no damage. Use `/lumiview hide activity` or set `banner-patterns: false` to hide this reading. It requires `world-displays`.
 
+**Save a loom plan.** Keep a book and quill in your offhand when checking a placed banner. Hover over **Layers** in chat to review the design. **Colors** copies a shopping list for one blank banner and one dye per layer. **Patterns** copies a separate list of reusable pattern items, with each item listed only once. A red border and two yellow Creeper charges need one red dye, two yellow dyes and one Creeper pattern.
+
+LumiView checks the server’s free loom patterns and the patterns offered by standard items. It skips the shopping lists if a layer has no known source or the banner exceeds six layers.
+
 **To recreate a decorated shield**, hold it in your main hand with a brush in your offhand. Aim at a nearby surface and press sneak. The first line names the banner to start with. Follow the numbered layers at a loom. This also works on banners in your hand. The design omits custom names and lore, and skips plain shields and hidden patterns.
 
 ## Archaeology

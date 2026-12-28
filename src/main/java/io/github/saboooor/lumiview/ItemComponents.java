@@ -10,7 +10,11 @@ import io.papermc.paper.datacomponent.item.LodestoneTracker;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.keys.tags.BannerPatternTagKeys;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -22,6 +26,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.Tag;
+import org.bukkit.block.banner.Pattern;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -30,6 +35,9 @@ import org.bukkit.potion.PotionEffect;
 /** Access Paper item components without copying unrelated item metadata. */
 final class ItemComponents {
     private ItemComponents() {}
+
+    private static final List<Material> PATTERN_ITEMS = Arrays.stream(Material.values())
+            .filter(type -> type.name().endsWith("_BANNER_PATTERN")).toList();
 
     // Several private components have no typed Paper accessor.
     static final List<String> PRIVATE_KEYS = List.of(
@@ -145,6 +153,21 @@ final class ItemComponents {
         var display = dye.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, DataComponentTypes.DYE)) return null;
         return dye.getData(DataComponentTypes.DYE);
+    }
+
+    // AIR represents an empty pattern slot. A custom layer may have no matching pattern item at all.
+    static Material loomSlot(Pattern layer) {
+        var patterns = RegistryAccess.registryAccess().getRegistry(RegistryKey.BANNER_PATTERN);
+        var name = patterns.getKey(layer.getPattern());
+        if (name == null) return null;
+        var key = RegistryKey.BANNER_PATTERN.typedKey(name);
+        var free = BannerPatternTagKeys.NO_ITEM_REQUIRED;
+        if (patterns.hasTag(free) && patterns.getTag(free).contains(key)) return Material.AIR;
+        for (var type : PATTERN_ITEMS) {
+            var options = type.getDefaultData(DataComponentTypes.PROVIDES_BANNER_PATTERNS);
+            if (options != null && options.contains(key)) return type;
+        }
+        return null;
     }
 
     static ArmorStyle armorStyle(ItemStack item) {

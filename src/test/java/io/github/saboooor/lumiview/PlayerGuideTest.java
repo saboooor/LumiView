@@ -372,12 +372,16 @@ class PlayerGuideTest extends ItemComponentFixture {
         when(held.getType()).thenReturn(Material.BRUSH);
         when(secondary.getType()).thenReturn(Material.WRITABLE_BOOK);
         assertTrue(page("hands").contains("sherds and bricks"));
+        assertTrue(page("hands").contains("pattern items"));
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
         when(secondary.getType()).thenReturn(Material.BRUSH);
         assertTrue(page("hands").contains("one replacement"));
         assertFalse(page("hands").contains("sherds and bricks"));
         config.set("pot-recipes", false);
         assertFalse(page("inspect").contains("sherds and bricks"));
+        assertTrue(page("inspect").contains("pattern items"));
+        config.set("banner-patterns", false);
+        assertFalse(page("inspect").contains("pattern items"));
     }
 
     @Test

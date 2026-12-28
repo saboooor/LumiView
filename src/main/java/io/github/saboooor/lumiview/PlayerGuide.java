@@ -599,6 +599,8 @@ enum PlayerGuide {
                 }
                 if (displays && tips.includes(GuideTarget.BANNER) && config.getBoolean("banner-patterns", true)) {
                     tips.add(Material.BRUSH, "Aim at a banner with a brush and press sneak for its loom layers.");
+                    tips.pair(Material.WRITABLE_BOOK, Material.BRUSH,
+                            "Aim at a banner with a brush and a book and quill in your offhand. Press sneak to copy colors and reusable pattern items separately.");
                     if (tips.targets() == null) {
                         tips.pair(Material.BRUSH, item -> BrushInspection.hasDesign(item.getType()),
                                 "Hold a decorated shield or banner with a brush in your offhand. Aim at a surface and press sneak to see the banner design.");

@@ -103,7 +103,33 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boo
     }
 
     static Component layers(Banner banner, Player player) {
-        return layers(Material.valueOf(banner.getBaseColor().name() + "_BANNER"), banner.getPatterns(), player);
+        var base = Material.valueOf(banner.getBaseColor().name() + "_BANNER");
+        var patterns = banner.getPatterns();
+        Component text = layers(base, patterns, player);
+        if (text != null && player != null && NoteItems.recording(player)) {
+            player.sendMessage(bannerNote(base, patterns, text));
+        }
+        return text;
+    }
+
+    static Component bannerNote(Material base, List<Pattern> layers, Component design) {
+        var note = Component.text("Private banner ", NamedTextColor.GOLD)
+                .append(Component.text("[Layers]", NamedTextColor.GREEN).hoverEvent(design));
+        if (layers.size() > LOOM_LIMIT) {
+            return note.append(Component.text(" · Beyond the six-layer loom limit", NamedTextColor.YELLOW));
+        }
+        var colors = new LinkedHashMap<Material, Long>();
+        colors.put(base, 1L);
+        var stencils = new LinkedHashMap<Material, Long>();
+        for (var layer : layers) {
+            var item = ItemComponents.loomSlot(layer);
+            if (item == null) return note.append(Component.text(" · Unknown pattern requirement", NamedTextColor.YELLOW));
+            if (item != Material.AIR) stencils.put(item, 1L);
+            colors.merge(Material.valueOf(layer.getColor().name() + "_DYE"), 1L, Long::sum);
+        }
+        note = note.appendSpace().append(RequestPlan.copyList(colors, "Colors"));
+        if (!stencils.isEmpty()) note = note.appendSpace().append(RequestPlan.copyList(stencils, "Patterns"));
+        return note;
     }
 
     private static Component layers(Material base, List<Pattern> patterns, Player player) {

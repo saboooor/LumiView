@@ -170,6 +170,7 @@ pot-recipes: true
 # Press sneak before brushing suspicious sand or gravel to follow the visible dusting stage for ten seconds.
 archaeology-hints: true
 # Read the base color and loom order on placed banners, held banners and decorated shields with a brush.
+# A book and quill in the offhand adds separate lists of colors and reusable patterns for a placed banner.
 banner-patterns: true
 # Inspect trim patterns, trim materials and dye colors on held armor and visible armor stands with a brush.
 # At a crafting table, preview dyes held in the main hand with dyeable armor in the offhand.

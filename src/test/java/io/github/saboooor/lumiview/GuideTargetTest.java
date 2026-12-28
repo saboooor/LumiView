@@ -188,6 +188,7 @@ class GuideTargetTest {
             "BAMBOO_WALL_HANGING_SIGN,honeycomb", "WEATHERED_LIGHTNING_ROD,honeycomb",
             "DECORATED_POT,crafting recipe", "RED_WALL_BANNER,loom layers", "RESPAWN_ANCHOR,glowstone",
             "DECORATED_POT,sherds and bricks",
+            "RED_WALL_BANNER,pattern items", "RED_BANNER,pattern items",
             "SUSPICIOUS_SAND,strokes left", "SUSPICIOUS_GRAVEL,strokes left",
             "SOUL_CAMPFIRE,lit campfires", "SMOKER,burning furnaces", "BLAST_FURNACE,batch time",
             "FURNACE,standard recipes",
