@@ -354,6 +354,47 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void arrowMarksTheSameSlopedRooflineFromEitherDirectionIncludingTies() {
+        when(sample.getType()).thenReturn(Material.ARROW);
+        var roof = first.clone().add(8, -4, 0);
+        var result = BlockMeasurements.measure(first, roof, player);
+        assertEquals("X 9 · Y 5 · Z 1\n45 blocks\nLine · 9 blocks · 8.94 m",
+                PlainTextComponentSerializer.plainText().serialize(result));
+        assertEquals(result, BlockMeasurements.measure(roof, first, player));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(18)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        var positions = points.getAllValues();
+        assertEquals(positions.subList(0, 9), positions.subList(9, 18).reversed());
+        assertEquals(List.of(62, 63, 63, 64, 64, 65, 65, 66, 66),
+                positions.stream().limit(9).map(Location::getBlockY).toList());
+        assertTrue(positions.stream().allMatch(point -> Math.abs(point.getZ() - 6.85) < 1e-9));
+        verify(inventory, never()).getStorageContents();
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void anArrowDrawsOnlyTheLast64PositionsAcrossAnEnormousVolume() {
+        when(sample.getType()).thenReturn(Material.ARROW);
+        var from = new Location(world, Integer.MIN_VALUE, -64, Integer.MAX_VALUE);
+        var to = new Location(world, Integer.MAX_VALUE, 319, Integer.MIN_VALUE);
+        var result = BlockMeasurements.measure(from, to, player);
+        var text = PlainTextComponentSerializer.plainText().serialize(result);
+        assertTrue(text.contains("Line · 4294967296 blocks · "));
+        assertTrue(text.endsWith("Last 64 marked"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(64)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        for (int i = 0; i < 64; i++) {
+            var point = points.getAllValues().get(i);
+            assertEquals(Integer.MAX_VALUE - i + .5, point.getX());
+            assertEquals(319.5, point.getY());
+            assertEquals(Integer.MIN_VALUE + i + .5, point.getZ());
+        }
+    }
+
+    @Test
     void sticksSpaceTheSamePostsFromEitherEndWithoutRoundingDrift() {
         when(sample.getType()).thenReturn(Material.STICK);
         when(sample.getAmount()).thenReturn(5);

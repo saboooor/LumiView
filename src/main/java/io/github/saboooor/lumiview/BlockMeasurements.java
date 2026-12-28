@@ -53,6 +53,7 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
             }
             case LEAD -> guide = BlockEllipse.preview(player, minimum(first, last), x, y, z);
             case STICK -> guide = PostSpacing.preview(player, minimum(first, last), x, y, z, sample.getAmount());
+            case ARROW -> guide = BlockLine.preview(player, first, last);
             case REDSTONE -> guide = y == 1 && (x == 1 || z == 1)
                     ? new RedstoneLine(Math.max(x, z)).preview(player, first, last)
                     : Component.text("Wire · mark a straight, level row", NamedTextColor.GOLD);

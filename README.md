@@ -327,6 +327,10 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 **Space posts or lamps with sticks in your offhand.** Mark a straight row or vertical column. Hold one stick per post, from 2 to 64, including both ends. Yellow dots show the positions, and the reading counts empty blocks between posts. With **5 sticks across 18 blocks**, place posts at **1, 5, 10, 14 and 18**. Count from the west, north or bottom end. Reversing the marks gives the same layout. For up to ten posts across 999 blocks, you’ll also see the numbered positions.
 
+**Trace a path or roofline with an ordinary arrow in your offhand.** Mark the two ends with string. Lime dots pick one block per step along the longest axis, including the endpoints. A diagonal across a 9 × 5 wall uses **9 blocks**. The straight distance between the two block centers is **8.94 m**. The dots can touch corner to corner. Allow extra blocks for a connected walkway.
+
+The line can rise, turn across a floor or span all three axes at once. Long lines show up to 64 positions nearest your second mark, with the full count in the reading. Use `/lumiview measure` to redraw it.
+
 **Use redstone dust in your offhand to plan a wire.** Mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
 
 The plan assumes power 15 at the first dust, default repeater delays and no side inputs. A 32-block row takes **30 dust and two repeaters**, on blocks **16 and 31**. The second repeater moves back one block so the row ends with dust at power 15. The reading includes the final power and delay in redstone ticks.

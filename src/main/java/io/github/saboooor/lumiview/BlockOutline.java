@@ -39,6 +39,21 @@ final class BlockOutline {
         }
     }
 
+    // On a wall, floor or ceiling, shift every dot just outside the face toward the player.
+    // A line spanning all three dimensions uses the actual centers of its blocks.
+    static Location marker(Player player, Location start, long dx, long dy, long dz) {
+        var center = start.toBlockLocation().add(.5, .5, .5);
+        if (dx != 0 && dy != 0 && dz != 0) return center;
+        var eye = player.getEyeLocation();
+        double x = eye.getX() - center.getX(), y = eye.getY() - center.getY(), z = eye.getZ() - center.getZ();
+        double ax = dx == 0 ? Math.abs(x) : -1;
+        double ay = dy == 0 ? Math.abs(y) : -1;
+        double az = dz == 0 ? Math.abs(z) : -1;
+        if (ay >= ax && ay >= az) return center.add(0, Math.copySign(.65, y), 0);
+        if (ax >= az) return center.add(Math.copySign(.65, x), 0, 0);
+        return center.add(0, 0, Math.copySign(.65, z));
+    }
+
     static void dot(Player player, Location point, Particle.DustOptions dust) {
         if (!point.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(point))) return;
         player.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, dust);

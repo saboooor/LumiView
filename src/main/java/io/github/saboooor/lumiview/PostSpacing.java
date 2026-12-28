@@ -18,29 +18,16 @@ record PostSpacing(long length, int posts) {
             return Component.text("Posts · mark a straight row or column", NamedTextColor.GOLD);
         }
         if (length < posts) return Component.text("Mark at least " + posts + " blocks for " + posts + " posts", NamedTextColor.GOLD);
-        return new PostSpacing(length, posts).draw(player, min, x > 1 ? Axis.X : y > 1 ? Axis.Y : Axis.Z);
+        var start = BlockOutline.marker(player, min, x - 1, y - 1, z - 1);
+        return new PostSpacing(length, posts).draw(player, start, x > 1 ? Axis.X : y > 1 ? Axis.Y : Axis.Z);
     }
 
     // Round each ideal position separately. Anchor ties to the same end even when measuring in reverse.
     long offset(int index) {
-        return ((length - 1) * index + (posts - 1) / 2) / (posts - 1);
+        return BlockLine.offset(length - 1, index, posts - 1);
     }
 
-    private Component draw(Player player, Location min, Axis axis) {
-        var start = min.clone().add(.5, .5, .5);
-        // Put the markers outside the face toward the player, including on walls and ceilings.
-        var eye = player.getEyeLocation();
-        double dx = eye.getX() - start.getX(), dy = eye.getY() - start.getY(), dz = eye.getZ() - start.getZ();
-        Axis face = switch (axis) {
-            case X -> Math.abs(dy) >= Math.abs(dz) ? Axis.Y : Axis.Z;
-            case Y -> Math.abs(dx) >= Math.abs(dz) ? Axis.X : Axis.Z;
-            case Z -> Math.abs(dy) >= Math.abs(dx) ? Axis.Y : Axis.X;
-        };
-        switch (face) {
-            case X -> start.add(Math.copySign(.65, dx), 0, 0);
-            case Y -> start.add(0, Math.copySign(.65, dy), 0);
-            case Z -> start.add(0, 0, Math.copySign(.65, dz));
-        }
+    private Component draw(Player player, Location start, Axis axis) {
         var dot = new Particle.DustOptions(Color.YELLOW, 1.8f);
         var positions = new StringJoiner(", ");
         for (int i = 0; i < posts; i++) {
