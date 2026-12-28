@@ -189,6 +189,12 @@ While LumiView tracks a drop, a merge uses the younger stack’s remaining time 
 
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. Labels pause while a drop is invisible or carries a passenger. The actual dropped stack, riders and entity name are unchanged.
 
+## Decorated pots
+
+**Aim at a decorated pot within six blocks and press sneak with a brush in your main hand.** A private five-second recipe shows the top, left, right and bottom slots of the crafting grid. Use bricks for plain sides. The recipe stays the same from every angle. The brush takes no damage and the pot stays closed.
+
+After you deposit an item into a pot, a separate hint shows how full it is. Set `pot-recipes: false` or `pot-fill-hints: false` to disable either feature independently. Both require `world-displays` and respect `/lumiview hide activity`.
+
 ## Lectern labels
 
 With `world-displays` enabled, a lectern shows the book’s name and reading progress, such as **Journal · p.3/12**. Both signed books and books in progress are supported. If the page count is unavailable, the label shows just the current page beside the name.

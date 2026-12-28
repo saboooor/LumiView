@@ -162,6 +162,9 @@ enum PlayerGuide {
                 if (displays && config.getBoolean("trader-inspection", true)) {
                     tips.add(Material.EMERALD, "Aim at a villager or wandering trader with an emerald and press sneak.");
                 }
+                if (displays && config.getBoolean("pot-recipes", true)) {
+                    tips.add(Material.BRUSH, "Aim at a decorated pot with a brush and press sneak to see its crafting recipe.");
+                }
             }
             case FARM -> {
                 if (!displays) break;

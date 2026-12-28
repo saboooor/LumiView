@@ -168,6 +168,9 @@ class PlayerGuideTest {
         assertFalse(page("farm").contains("bone meal"));
         assertFalse(page("farm").contains("farmland"));
         assertTrue(page("inspect").contains("emerald"));
+        assertTrue(page("inspect").contains("decorated pot"));
+        config.set("pot-recipes", false);
+        assertFalse(page("inspect").contains("decorated pot"));
         config.set("trader-inspection", false);
         assertFalse(page("inspect").contains("emerald"));
         assertTrue(page("farm").contains("animal"));
