@@ -255,6 +255,9 @@ enum PlayerGuide {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
                     tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
                 }
+                if (tips.includes(GuideTarget.FRAME) && config.getBoolean("redstone-labels", true)) {
+                    tips.add(Material.REDSTONE_TORCH, "Aim at an item frame with a redstone torch and press sneak to check its signal without turning it.");
+                }
                 if (tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true)) {
                     tips.add(item -> item.hasItemMeta() && RepairEstimates.repairTarget(item) != null,
                             "Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand.");

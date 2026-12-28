@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -11,6 +12,7 @@ import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Rotation;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -34,6 +36,9 @@ import org.bukkit.block.data.type.Piston;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.RespawnAnchor;
 import org.bukkit.block.data.type.Switch;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.GlowItemFrame;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
@@ -194,12 +199,12 @@ class RedstoneLabelsTest {
         when(player.getEyeLocation()).thenReturn(eye);
         when(block.getX()).thenReturn(16);
         when(block.getZ()).thenReturn(-1);
-        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
                 .thenReturn(new RayTraceResult(new Vector(16.5, 65, -.5), block, BlockFace.UP));
         listener.inspect(player, held);
         when(player.isChunkSent(anyLong())).thenReturn(false, true);
         listener.inspect(player, held);
-        verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
+        verify(world, never()).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
         verifyNoInteractions(labels);
         listener.inspect(player, held);
         verify(labels).showInspection(player, new Location(world, 16.5, 65.1, -.5),
@@ -209,6 +214,55 @@ class RedstoneLabelsTest {
         verify(repeater, never()).setDelay(anyInt());
         verify(repeater, never()).setPowered(anyBoolean());
         verifyNoInteractions(plugin, scheduler);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"NONE,1", "CLOCKWISE_45,2", "CLOCKWISE,3", "CLOCKWISE_135,4", "FLIPPED,5",
+            "FLIPPED_45,6", "COUNTER_CLOCKWISE,7", "COUNTER_CLOCKWISE_45,8"})
+    void readsEachFrameStepWithoutInspectingTheItem(Rotation rotation, int signal) {
+        var frame = mock(ItemFrame.class);
+        var item = mock(ItemStack.class);
+        when(frame.getItem()).thenReturn(item);
+        when(frame.getRotation()).thenReturn(rotation);
+        assertEquals(Component.text("Frame signal · " + signal, NamedTextColor.RED), RedstoneLabels.frameSignal(frame));
+        verify(item).isEmpty();
+        verifyNoMoreInteractions(item);
+        verify(frame, never()).setRotation(any());
+    }
+
+    @Test
+    void targetsVisibleGlowFramesInFrontOfCircuitsWithoutFallingThroughOrTurningThem() {
+        var player = inspectWithCompass();
+        when(player.getEyeLocation()).thenReturn(new Location(world, 16.5, 65, -6.25));
+        var torch = mock(ItemStack.class);
+        when(torch.getType()).thenReturn(Material.REDSTONE_TORCH);
+        var frame = mock(GlowItemFrame.class);
+        var empty = mock(ItemStack.class);
+        when(empty.isEmpty()).thenReturn(true);
+        when(frame.getItem()).thenReturn(empty);
+        when(frame.isFixed()).thenReturn(true);
+        when(frame.getX()).thenReturn(16.5);
+        when(frame.getZ()).thenReturn(-.5);
+        when(frame.getFacing()).thenReturn(BlockFace.NORTH);
+        when(frame.getLocation()).thenReturn(new Location(world, 16.5, 65, -.5));
+        when(frame.isTrackedBy(player)).thenReturn(true);
+        when(player.canSee(frame)).thenReturn(false, true);
+        when(frame.isVisible()).thenReturn(false, true);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
+                .thenAnswer(call -> {
+                    Predicate<Entity> filter = call.getArgument(6);
+                    return filter.test(frame) ? new RayTraceResult(new Vector(16.5, 65, -.5), frame) : null;
+                });
+        listener.inspect(player, torch);
+        listener.inspect(player, torch);
+        verifyNoInteractions(labels);
+        verify(frame, never()).getItem();
+        listener.inspect(player, torch);
+        verify(labels).showInspection(player, new Location(world, 16.5, 64.65, -.7),
+                Component.text("Frame signal · 0 · Fixed", NamedTextColor.RED));
+        verify(frame, never()).getRotation();
+        verify(frame, never()).setRotation(any());
+        verify(block, never()).getBlockData();
     }
 
     @Test

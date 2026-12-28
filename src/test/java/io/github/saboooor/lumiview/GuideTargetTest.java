@@ -133,6 +133,19 @@ class GuideTargetTest {
     }
 
     @Test
+    void frameSignalHelpFollowsTheCircuitSettingIndependentlyOfHoverText() {
+        var frame = lookAt(org.bukkit.entity.ItemFrame.class);
+        when(frame.isVisible()).thenReturn(false, true);
+        config.set("hover-labels", false);
+        assertFalse(here().contains("redstone torch"));
+        assertTrue(here().contains("redstone torch"));
+        config.set("redstone-labels", false);
+        assertFalse(here().contains("redstone torch"));
+        verify(frame, never()).getItem();
+        verify(frame, never()).getRotation();
+    }
+
+    @Test
     void creatureHelpRequiresASentVisibleTargetAndNeverReadsEquipmentOrOffers() {
         Wolf wolf = lookAt(Wolf.class);
         when(viewer.isChunkSent(0L)).thenReturn(false, true);

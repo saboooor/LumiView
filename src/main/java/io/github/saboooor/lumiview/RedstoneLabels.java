@@ -29,6 +29,7 @@ import org.bukkit.block.data.type.Piston;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.RespawnAnchor;
 import org.bukkit.block.data.type.Switch;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -53,12 +54,27 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
     public void inspect(Player player, ItemStack held) {
         if (held.getType() != Material.REDSTONE_TORCH) return;
         var eye = player.getEyeLocation();
-        var hit = Sightline.block(player, eye, 6);
+        var hit = Sightline.trace(player, eye, 6, ItemFrame.class);
         if (hit == null) return;
+        if (hit.getHitEntity() instanceof ItemFrame frame) {
+            if (!frame.isVisible()) return;
+            var face = frame.getFacing();
+            var point = frame.getLocation().add(face.getDirection().multiply(.2));
+            // The ordinary item tooltip appears above a wall frame.
+            if (face.getModY() == 0) point.subtract(0, .35, 0);
+            labels.showInspection(player, point, frameSignal(frame));
+            return;
+        }
         Component text = reading(hit.getHitBlock());
         if (text == null) return;
         var point = Sightline.label(eye, hit);
         labels.showInspection(player, point, text);
+    }
+
+    static Component frameSignal(ItemFrame frame) {
+        // Bukkit rotations follow the eight clockwise steps used by the comparator.
+        int signal = frame.getItem().isEmpty() ? 0 : frame.getRotation().ordinal() + 1;
+        return Component.text("Frame signal · " + signal + (frame.isFixed() ? " · Fixed" : ""), NamedTextColor.RED);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
