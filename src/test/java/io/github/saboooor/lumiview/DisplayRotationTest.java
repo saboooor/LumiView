@@ -139,6 +139,119 @@ class DisplayRotationTest {
         assertTrue(click.isCancelled());
     }
 
+    private ItemStack offer(Material type) {
+        when(player.isChunkSent(anyLong())).thenReturn(true);
+        when(player.getEyeLocation()).thenReturn(new Location(world, .5, 71, 3));
+        var held = item(type);
+        var brush = item(Material.BRUSH);
+        when(inventory.getItemInOffHand()).thenReturn(brush);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(held);
+        when(inventory.getItem(EquipmentSlot.OFF_HAND)).thenReturn(brush);
+        return held;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"BOOK,WRITTEN_BOOK", "APPLE,BREAD", "GLASS_BOTTLE,POTION", "EMERALD,DIAMOND",
+            "CLOCK,IRON_AXE", "OAK_PLANKS,BLUE_WOOL", "POPPY,CACTUS", "MUSIC_DISC_CAT,MUSIC_DISC_11"})
+    void exchangesOnePieceWithoutChangingTheArrangementOrNeedingASpareSlot(Material old, Material next) {
+        var tool = item(old == Material.POPPY ? Material.FLOWER_POT : Material.STICK);
+        var empty = inventory.getItemInOffHand();
+        when(inventory.getItemInOffHand()).thenReturn(tool);
+        for (int i = 0; i < (old == Material.CLOCK ? 1 : 4); i++) place(old);
+        when(inventory.getItemInOffHand()).thenReturn(empty);
+        if (items.displayAt(hitbox).rotatable()) turn();
+        var before = items.displayAt(hitbox);
+        int last = before.items().size() - 1;
+        var replacement = offer(next);
+        clearInvocations(player, manager);
+        turn();
+        var checks = inOrder(manager);
+        checks.verify(manager).callEvent(argThat(event -> event instanceof BlockBreakEvent check
+                && check.getBlock() == target && !check.isDropItems()));
+        checks.verify(manager).callEvent(argThat(event -> event instanceof BlockPlaceEvent check
+                && check.getBlockPlaced() == target && check.getItemInHand() == replacement));
+        var after = items.displayAt(hitbox);
+        assertEquals(before.rotation(), after.rotation());
+        assertEquals(before.items().size(), after.items().size());
+        assertEquals(before.items().subList(0, last), after.items().subList(0, last));
+        assertSame(replacement, after.top());
+        verify(player).swingHand(EquipmentSlot.HAND);
+        verify(inventory).setItemInMainHand(before.top());
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        verify(inventory, never()).setItemInOffHand(any());
+        verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    enum ExchangeFailure { WRONG_KIND, TOO_MANY, SAME, SLOT_CHANGE, ADVENTURE, DENIED_BREAK,
+        DENIED_PLACE, NO_BUILD, REPLACED, NO_BRUSH, UNSENT, DISTANT, OBSTRUCTED, SAVE, LOST_SNEAK }
+
+    @ParameterizedTest
+    @EnumSource(ExchangeFailure.class)
+    void aFailedExchangeCannotAddOrPickUpAnItem(ExchangeFailure reason) throws IOException {
+        place(Material.DIAMOND);
+        var original = hitbox;
+        var before = items.displayAt(original);
+        var saved = Files.readString(folder.resolve("potions.yml"));
+        var replacement = offer(reason == ExchangeFailure.WRONG_KIND ? Material.CLOCK : Material.EMERALD);
+        switch (reason) {
+            case TOO_MANY -> when(replacement.getAmount()).thenReturn(2);
+            case SAME -> when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(before.top());
+            case ADVENTURE -> when(player.getGameMode()).thenReturn(GameMode.ADVENTURE);
+            case UNSENT -> when(player.isChunkSent(anyLong())).thenReturn(false);
+            case DISTANT -> when(player.getEyeLocation()).thenReturn(new Location(world, 8, 70, 0));
+            case DENIED_BREAK, REPLACED -> doAnswer(call -> {
+                if (reason == ExchangeFailure.DENIED_BREAK) call.<BlockBreakEvent>getArgument(0).setCancelled(true);
+                else when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(stick);
+                return null;
+            }).when(manager).callEvent(any(BlockBreakEvent.class));
+            case SAVE -> Files.createDirectory(folder.resolve("potions.yml.tmp"));
+            default -> doAnswer(call -> {
+                switch (reason) {
+                    case DENIED_PLACE -> call.<BlockPlaceEvent>getArgument(0).setCancelled(true);
+                    case NO_BUILD -> call.<BlockPlaceEvent>getArgument(0).setBuild(false);
+                    case SLOT_CHANGE -> when(inventory.getHeldItemSlot()).thenReturn(1);
+                    case NO_BRUSH -> when(inventory.getItemInOffHand()).thenReturn(stick);
+                    case OBSTRUCTED -> when(target.isEmpty()).thenReturn(false);
+                    case LOST_SNEAK -> when(player.isSneaking()).thenReturn(false);
+                    default -> fail(reason.toString());
+                }
+                return null;
+            }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        }
+        turn();
+        assertSame(original, hitbox);
+        assertSame(before, items.displayAt(hitbox));
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(player, never()).swingHand(any());
+        verify(inventory, never()).setItemInMainHand(any());
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        verify(replacement, never()).setAmount(0);
+        if (reason == ExchangeFailure.REPLACED || reason == ExchangeFailure.DENIED_BREAK) {
+            verify(manager, never()).callEvent(any(BlockPlaceEvent.class));
+        }
+    }
+
+    @Test
+    void creativeExchangeKeepsTheOriginalHandAndIgnoresRepeatedOrOffhandClicks() {
+        place(Material.BOOK);
+        when(player.getGameMode()).thenReturn(GameMode.CREATIVE);
+        var replacement = offer(Material.WRITABLE_BOOK);
+        var before = items.displayAt(hitbox);
+        items.interact(new PlayerInteractEntityEvent(player, hitbox, EquipmentSlot.OFF_HAND));
+        assertSame(before, items.displayAt(hitbox));
+        doAnswer(call -> {
+            assertNull(items.displayAt(hitbox));
+            turn();
+            return null;
+        }).doNothing().when(manager).callEvent(any(BlockBreakEvent.class));
+        turn();
+        verify(manager).callEvent(any(BlockBreakEvent.class));
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        assertEquals(List.of(replacement), items.displayAt(hitbox).items());
+        verify(inventory, never()).setItemInMainHand(any());
+        verify(replacement, never()).setAmount(0);
+    }
+
     private Block preparePull(BlockFace facing) {
         return prepareMove(facing, Material.LEAD, -facing.getModX(), -facing.getModZ());
     }

@@ -272,6 +272,11 @@ final class PlacedItems implements Listener {
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
         if (tryRead(event, held)) return;
+        if (player.isSneaking() && held != null && !held.isEmpty()
+                && hasPlacementTool(player, event.getHand(), Material.BRUSH)) {
+            exchange(player, hit, held);
+            return;
+        }
         // Two-hand placement gestures must never fall through to pickup. Tools need their own space.
         if (player.isSneaking() && hasPlacementTool(player, event.getHand(), placementTool(held))) {
             if (!ToolModel.isTool(held)) addItem(player, position, EquipmentSlot.HAND, held);
@@ -368,6 +373,46 @@ final class PlacedItems implements Listener {
         return stack.items().stream().allMatch(categories::allows);
     }
 
+    private void exchange(Player player, Hit hit, ItemStack held) {
+        Position position = hit.position();
+        PlacedStack stack = placements.get(position);
+        GameMode mode = player.getGameMode();
+        if (stack == null || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
+                || !player.isOnline() || player.isDead() || !canMove(stack)
+                || held.getAmount() != 1 || !categories.allows(held)) return;
+        PlacedStack updated = stack.replace(hit.index(), held);
+        if (updated == stack) return;
+        Block target = editableBlock(player, position, stack, true);
+        if (target == null) return;
+        int slot = player.getInventory().getHeldItemSlot();
+        ItemStack offered = updated.items().get(hit.index());
+        reserved.add(position);
+        try {
+            var breaking = new BlockBreakEvent(target, player);
+            breaking.setDropItems(false);
+            if (!authorized(breaking, player, mode, target.getLocation())
+                    || !stillOffering(player, position, stack, slot, offered)) return;
+            var placing = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
+                    offered.clone(), player, true, EquipmentSlot.HAND);
+            if (!authorized(placing, player, mode, target.getLocation()) || !placing.canBuild()
+                    || !stillOffering(player, position, stack, slot, offered) || !store(position, updated)) return;
+            // One in, one out. Even a full inventory has room in the selected slot.
+            if (mode == GameMode.SURVIVAL) player.getInventory().setItemInMainHand(stack.items().get(hit.index()).clone());
+            rebuild(position, updated);
+            player.swingHand(EquipmentSlot.HAND);
+        } finally {
+            reserved.remove(position);
+        }
+    }
+
+    private boolean stillOffering(Player player, Position position, PlacedStack stack, int slot, ItemStack offered) {
+        var inventory = player.getInventory();
+        ItemStack current = inventory.getItem(EquipmentSlot.HAND);
+        return inventory.getHeldItemSlot() == slot && current != null && PacketHolograms.sameStack(offered, current)
+                && inventory.getItemInOffHand().getType() == Material.BRUSH
+                && editableBlock(player, position, stack, true) != null;
+    }
+
     static boolean piston(Material type) {
         return type == Material.PISTON || type == Material.STICKY_PISTON;
     }
@@ -426,14 +471,18 @@ final class PlacedItems implements Listener {
     }
 
     private Block editTarget(Player player, Position position, PlacedStack stack, Material tool) {
-        if (!player.isSneaking() || placements.get(position) != stack
-                || !player.getInventory().getItemInOffHand().isEmpty()) return null;
+        if (!player.getInventory().getItemInOffHand().isEmpty()) return null;
         ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
         if (held == null || held.isEmpty() || held.getType() != tool) return null;
+        return editableBlock(player, position, stack, moveTool(tool));
+    }
+
+    private Block editableBlock(Player player, Position position, PlacedStack stack, boolean requireReach) {
+        if (!player.isSneaking() || placements.get(position) != stack) return null;
         Location location = position.location();
         if (location == null || !player.getWorld().equals(location.getWorld())
                 || !location.getWorld().getWorldBorder().isInside(location)) return null;
-        if (moveTool(tool) && !inMoveRange(player, location)) return null;
+        if (requireReach && !inMoveRange(player, location)) return null;
         return supportedSpace(location, stack);
     }
 

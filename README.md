@@ -101,6 +101,10 @@ Books keep their colored covers, pages and spine, with less ornamentation. Bottl
 
 ## Rearrange a group
 
+**Replace one piece** by holding a single item of the same category in your main hand and a brush in your offhand. Sneak-right-click the piece to exchange it. Try changing one flower in a full garden, swapping a bottle for a potion or replacing the top book. The other pieces and the display’s orientation stay put.
+
+In Survival the original item goes straight into the selected slot, even with a full inventory. In Creative your hand stays the same. Both removal and placement must be allowed. A stack of two or more, a different category or an identical item leaves the display alone.
+
 **Pull a display one block** with a lead in your main hand and an empty offhand. Face the display straight on and sneak-right-click it. The group slides one block opposite the direction you face. Its contents, order and orientation stay together. The lead stays in your hand.
 
 **Push a display one block** by using a regular or sticky piston in place of the lead. Sneak-right-click with your offhand empty to move the group in the direction you face. The piston stays in your hand.

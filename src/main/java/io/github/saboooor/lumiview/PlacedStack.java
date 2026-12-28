@@ -133,7 +133,10 @@ final class PlacedStack {
     }
 
     boolean canAdd(ItemStack item) {
-        if (items.size() >= MAX_ITEMS) return false;
+        return !tool() && items.size() < MAX_ITEMS && accepts(item);
+    }
+
+    private boolean accepts(ItemStack item) {
         return switch (kind) {
             case BOOKS -> BookModel.isBook(item);
             case FOODS -> !BookModel.isBook(item) && FlatItemModel.isFood(item);
@@ -142,7 +145,7 @@ final class PlacedStack {
             case TREASURES -> TreasureModel.isTreasure(item);
             case SAMPLES -> SampleModel.isSample(item);
             case PLANTS -> PlantModel.isPlant(item);
-            case TOOL -> false;
+            case TOOL -> ToolModel.isTool(item);
         };
     }
 
@@ -150,6 +153,13 @@ final class PlacedStack {
         if (!canAdd(item)) throw new IllegalArgumentException("Cannot add to this placed stack");
         List<ItemStack> updated = new ArrayList<>(items);
         updated.add(item);
+        return new PlacedStack(updated, rotation);
+    }
+
+    PlacedStack replace(int index, ItemStack item) {
+        if (!accepts(item) || items.get(index).isSimilar(item)) return this;
+        List<ItemStack> updated = new ArrayList<>(items);
+        updated.set(index, item);
         return new PlacedStack(updated, rotation);
     }
 
