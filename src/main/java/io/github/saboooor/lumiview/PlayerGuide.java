@@ -606,6 +606,8 @@ enum PlayerGuide {
                     }
                     if (tips.includes(GuideTarget.PIGLIN)) {
                         tips.add(Material.GOLD_INGOT, "Aim at a piglin with a gold ingot and press sneak to check bartering before spending gold.");
+                        tips.combination(item -> item.getType() == Material.GOLD_NUGGET, NoteItems::visible,
+                                "Hold a gold nugget and an offhand sample. Aim at a piglin and press sneak to check if it values the item or accepts it in barter.");
                     }
                     if (tips.includes(GuideTarget.ZOMBIE_VILLAGER)) {
                         tips.add(item -> item.getType() == Material.GOLDEN_APPLE || item.getType() == Material.EMERALD,

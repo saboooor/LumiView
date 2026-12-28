@@ -896,6 +896,8 @@ Quotes skip hidden items and leave the book untouched. Forced closes and custom 
 
 Hold a **gold ingot** in your main hand, aim at a visible piglin within six blocks and press sneak without clicking. Your action bar shows whether the adult can barter, is already admiring an item or has bartering paused. Babies and brutes never barter. If the piglin's AI is inactive, keep your gold.
 
+**Test an item first.** Hold a gold nugget in your main hand and a sample in your offhand, then aim at an adult piglin and press sneak. Try a clock, a gold ingot and a stone block. With default rules only the ingot pays for a barter. A clock earns **Valued · No barter**. The sample check includes server-defined items for that piglin and skips hidden tooltips.
+
 This checks the piglin at that moment. It can still attack, move away or be interrupted. The check spends nothing and uses the `trader-inspection` setting.
 
 ## Checking animals

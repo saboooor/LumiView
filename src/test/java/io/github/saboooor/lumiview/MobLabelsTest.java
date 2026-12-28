@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -433,6 +434,47 @@ class MobLabelsTest {
         verify(piglin, never()).setMemory(any(), any());
         verify(clock, never()).setAmount(anyInt());
         verifyNoInteractions(sender);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"barter,Barter item", "both,Barter item", "tag,Valued · No barter",
+            "interest,Valued · No barter", "ordinary,No barter"})
+    void aNuggetTestsTheSampleAgainstThatPiglinsRules(String kind, String text) {
+        var piglin = aimedAnimal(mock(Piglin.class), Material.GOLD_NUGGET);
+        when(piglin.isAdult()).thenReturn(true);
+        var sample = viewer.getInventory().getItemInOffHand();
+        var type = mock(Material.class);
+        when(type.translationKey()).thenReturn("item.sample");
+        when(sample.getType()).thenReturn(type);
+        if (kind.equals("barter") || kind.equals("both")) when(piglin.getBarterList()).thenReturn(Set.of(type));
+        if (kind.equals("interest") || kind.equals("both")) when(piglin.getInterestList()).thenReturn(Set.of(type));
+        try (var items = mockStatic(ItemComponents.class)) {
+            items.when(() -> ItemComponents.piglinLoved(type)).thenReturn(kind.equals("tag"));
+            labels.inspect(viewer, clock);
+        }
+        var capture = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(viewer).sendActionBar(capture.capture());
+        assertEquals("item.sample · " + text, PlainTextComponentSerializer.plainText().serialize(capture.getValue()));
+        verify(piglin, never()).getInventory();
+        verify(piglin, never()).getMemory(any());
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void skipMissingAndHiddenBarterSamplesBeforeLookingUpInterest() {
+        var piglin = aimedAnimal(mock(Piglin.class), Material.GOLD_NUGGET);
+        when(piglin.isAdult()).thenReturn(true);
+        var sample = viewer.getInventory().getItemInOffHand();
+        when(sample.isEmpty()).thenReturn(true, false);
+        try (var items = mockStatic(ItemComponents.class)) {
+            items.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
+            labels.inspect(viewer, clock);
+            labels.inspect(viewer, clock);
+            items.verify(() -> ItemComponents.piglinLoved(any()), never());
+        }
+        verify(viewer, times(2)).sendActionBar(Component.text("Hold a visible offhand sample", NamedTextColor.GRAY));
+        verify(piglin, never()).getBarterList();
+        verify(piglin, never()).getInterestList();
     }
 
     @Test

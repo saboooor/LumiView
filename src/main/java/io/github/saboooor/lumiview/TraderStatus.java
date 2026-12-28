@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Material;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Piglin;
 import org.bukkit.entity.PiglinAbstract;
@@ -9,16 +10,18 @@ import org.bukkit.entity.Villager;
 import org.bukkit.entity.WanderingTrader;
 import org.bukkit.entity.ZombieVillager;
 import org.bukkit.entity.memory.MemoryKey;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-/** Public career progress only. Asking for offers can create trades on a new villager. */
+/** Read barter rules, cure timers and career progress. Asking for offers can create trades on a new villager. */
 final class TraderStatus {
     private TraderStatus() {}
 
-    static Component barter(PiglinAbstract target) {
+    static Component barter(PiglinAbstract target, ItemStack sample) {
         if (!(target instanceof Piglin piglin)) return Component.text("Brute · No bartering", NamedTextColor.GRAY);
         if (!piglin.isAdult()) return Component.text("Baby · No bartering", NamedTextColor.GRAY);
+        if (sample != null) return value(piglin, sample);
         if (!piglin.hasAI() || !piglin.isAware()) return Component.text("Inactive · Keep your gold", NamedTextColor.YELLOW);
         // Paper blocks the interaction on the presence of either memory, even a stored false.
         if (piglin.getMemory(MemoryKey.ADMIRING_DISABLED) != null) {
@@ -28,6 +31,20 @@ final class TraderStatus {
             return Component.text("Admiring an item", NamedTextColor.GOLD);
         }
         return Component.text("Ready to barter gold", NamedTextColor.GREEN);
+    }
+
+    private static Component value(Piglin piglin, ItemStack sample) {
+        if (!NoteItems.visible(sample)) return Component.text("Hold a visible offhand sample", NamedTextColor.GRAY);
+        var type = sample.getType();
+        var name = Component.translatable(type, NamedTextColor.WHITE);
+        // Paper exposes extra materials per piglin, in addition to gold and the server tag.
+        if (type == Material.GOLD_INGOT || piglin.getBarterList().contains(type)) {
+            return name.append(Component.text(" · Barter item", NamedTextColor.GREEN));
+        }
+        if (ItemComponents.piglinLoved(type) || piglin.getInterestList().contains(type)) {
+            return name.append(Component.text(" · Valued · No barter", NamedTextColor.GOLD));
+        }
+        return name.append(Component.text(" · No barter", NamedTextColor.GRAY));
     }
 
     static Component cure(ZombieVillager zombie) {

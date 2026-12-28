@@ -110,9 +110,12 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
-        if (traders && held == Material.GOLD_INGOT) {
+        if (traders && (held == Material.GOLD_INGOT || held == Material.GOLD_NUGGET)) {
             var piglin = Sightline.entity(player, PiglinAbstract.class, 6);
-            if (piglin != null && visiblePoint(player, piglin) != null) player.sendActionBar(TraderStatus.barter(piglin));
+            if (piglin != null && visiblePoint(player, piglin) != null) {
+                var sample = held == Material.GOLD_NUGGET ? player.getInventory().getItemInOffHand() : null;
+                player.sendActionBar(TraderStatus.barter(piglin, sample));
+            }
             return;
         }
         if (traders && (held == Material.EMERALD || held == Material.GOLDEN_APPLE)) {

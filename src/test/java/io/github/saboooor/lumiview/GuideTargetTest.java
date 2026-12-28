@@ -216,7 +216,15 @@ class GuideTargetTest {
         holding(Material.GOLD_INGOT, Material.AIR);
         assertTrue(match().contains("barter"));
         assertFalse(here().contains("price quotes"));
+        var hands = holding(Material.GOLD_NUGGET, Material.CLOCK);
+        try (var items = mockStatic(ItemComponents.class)) {
+            assertTrue(match().contains("offhand sample"));
+            var item = hands.getItemInOffHand();
+            items.when(() -> ItemComponents.hidesName(item)).thenReturn(true);
+            assertFalse(match().contains("offhand sample"));
+        }
         verify(piglin, never()).getMemory(any());
+        verify(piglin, never()).getBarterList();
         lookAt(PiglinBrute.class);
         assertTrue(here().contains("barter"));
         holding(Material.GOLD_BLOCK, Material.AIR);

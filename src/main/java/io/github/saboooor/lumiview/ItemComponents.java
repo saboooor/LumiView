@@ -195,6 +195,10 @@ final class ItemComponents {
         return visibleMaterial(item, Tag.CONDUIT_EFFECT_BLOCK);
     }
 
+    static boolean piglinLoved(Material type) {
+        return Tag.ITEMS_PIGLIN_LOVED != null && Tag.ITEMS_PIGLIN_LOVED.isTagged(type);
+    }
+
     static boolean frogFood(ItemStack item) {
         return visibleMaterial(item, Tag.ITEMS_FROG_FOOD);
     }
