@@ -596,12 +596,25 @@ final class ItemComponents {
         return tag != null && tag.isTagged(item.getType()) && (wolf || !collarDye(item, false)) && petNutrition(item) > 0;
     }
 
+    static boolean nautilusFood(ItemStack item) {
+        var tag = Tag.ITEMS_NAUTILUS_FOOD;
+        return tag != null && !item.isEmpty() && tag.isTagged(item.getType()) && nautilusHealing(item) > 0;
+    }
+
+    static long nautilusHealing(ItemStack item) {
+        return petHealing(item, 2);
+    }
+
     static int petNutrition(ItemStack item) {
+        return (int) petHealing(item, 1);
+    }
+
+    private static long petHealing(ItemStack item, long multiplier) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, DataComponentTypes.FOOD, DataComponentTypes.CONSUMABLE)) return -1;
         // Tamed animals accept tagged items even without player food or drinking components.
         var food = item.getData(DataComponentTypes.FOOD);
-        return food == null ? 1 : food.nutrition();
+        return food == null ? 1 : multiplier * food.nutrition();
     }
 
     static FoodProperties food(ItemStack item) {

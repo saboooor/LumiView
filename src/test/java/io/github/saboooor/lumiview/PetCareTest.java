@@ -11,8 +11,10 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.DyeColor;
 import org.bukkit.entity.Cat;
+import org.bukkit.entity.Nautilus;
 import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Wolf;
+import org.bukkit.entity.ZombieNautilus;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,6 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class PetCareTest extends ItemComponentFixture {
     @ParameterizedTest
     @CsvSource({"12,40,16,2,6.0,14.0,2,true", "12,40,16,1,6.0,14.0,2,false",
+            "3,15,4,1,1.5,3.5,3,false", "3,15,12,1,1.5,7.5,1,true",
             "8,10,3,1,4.0,5.0,1,true", "3,10,2,3,1.5,2.5,4,false",
             "8.6,10,1,1,4.3,4.8,2,false", "2.5,31.5,1,29,1.3,1.8,29,true",
             "1,40,4294967294,1,0.5,20.0,1,true"})
@@ -116,6 +119,30 @@ class PetCareTest extends ItemComponentFixture {
         assertNotNull(PetCare.preview(cat, owner, item));
         components.verify(() -> ItemComponents.petNutrition(item), never());
         verify(cat, never()).getAttribute(any());
+    }
+
+    @Test
+    void nautilusMealsRequireAnOwnedAdultAndVisibleAcceptedFood() {
+        var viewer = UUID.randomUUID();
+        for (var mount : List.of(mock(Nautilus.class), mock(ZombieNautilus.class))) {
+            var food = mock(ItemStack.class);
+            when(mount.isTamed()).thenReturn(false, true);
+            when(mount.getOwnerUniqueId()).thenReturn(UUID.randomUUID(), viewer);
+            when(mount.isAdult()).thenReturn(false, true);
+            for (int i = 0; i < 3; i++) assertNull(PetCare.preview(mount, viewer, food));
+            verifyNoInteractions(food);
+            verify(mount, never()).isBreedItem(any(ItemStack.class));
+            when(mount.isBreedItem(food)).thenReturn(false, true);
+            assertNull(PetCare.preview(mount, viewer, food));
+            components.verify(() -> ItemComponents.nautilusHealing(food), never());
+            components.when(() -> ItemComponents.nautilusHealing(food)).thenReturn(-1L, 0L);
+            assertNull(PetCare.preview(mount, viewer, food));
+            assertNull(PetCare.preview(mount, viewer, food));
+            components.verify(() -> ItemComponents.nautilusHealing(food), times(2));
+            verify(mount, never()).getHealth();
+            verify(mount, never()).getInventory();
+            verify(food, never()).setAmount(anyInt());
+        }
     }
 
     @Test

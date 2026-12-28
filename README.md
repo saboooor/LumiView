@@ -1100,6 +1100,8 @@ Check your own **wolf, cat or parrot** the same way to see current and maximum h
 
 For example, a wolf at 6 of 20 hearts would reach 14 hearts after one steak and need two steaks in total. The preview uses the server’s food rules and your pet’s current maximum health. It spends nothing. Other plugins can change the actual healing.
 
+**Feed an underwater mount.** Hold a clock and put a fish or fish bucket in your offhand. Aim at your own injured adult nautilus or zombie nautilus and press sneak without clicking. Raw cod and a bucket of cod each restore up to two hearts. Try cooked salmon for up to six. The preview checks the server’s food rules, spends nothing and leaves the fish in the bucket.
+
 **Try a collar color.** Keep the clock in your main hand and put dye in your offhand. Aim at your wolf or cat and press sneak. The action bar shows swatches for the current and proposed colors, or **Already wearing** if they match. You can compare different dyes without changing the collar or spending a dye.
 
 **Aim at your wolf with armadillo scutes in your main hand and press sneak** to estimate repairs on damaged wolf armor. You see how far the held scutes would get you and how many you need in total. Each scute restores one eighth of the armor's maximum durability, rounded down. The wolf must sit for the actual repair. The preview spends nothing and uses the `animal-inspection` setting.

@@ -37,6 +37,7 @@ import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.MagmaCube;
 import org.bukkit.entity.MushroomCow;
+import org.bukkit.entity.Nautilus;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Piglin;
 import org.bukkit.entity.PiglinBrute;
@@ -51,6 +52,7 @@ import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
+import org.bukkit.entity.ZombieNautilus;
 import org.bukkit.entity.ZombieVillager;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -466,6 +468,24 @@ class GuideTargetTest extends ItemComponentFixture {
         verify(allay, never()).getEquipment();
         verify(inventory, never()).getStorageContents();
         verify(viewer, never()).getPersistentDataContainer();
+    }
+
+    @Test
+    void nautilusMealTipsCheckTheOffhandButNeverTheMountsOwnerOrHealth() {
+        var sample = holding(Material.CLOCK, Material.COD_BUCKET).getItemInOffHand();
+        var living = lookAt(Nautilus.class);
+        assertFalse(match().contains("fish bucket"));
+        components.when(() -> ItemComponents.nautilusFood(sample)).thenReturn(true);
+        assertTrue(match().contains("fish bucket"));
+        verify(living, never()).getHealth();
+        var undead = lookAt(ZombieNautilus.class);
+        assertTrue(match().contains("fish bucket"));
+        verify(undead, never()).getOwnerUniqueId();
+        lookAt(Cat.class);
+        assertFalse(match().contains("fish bucket"));
+        config.set("animal-inspection", false);
+        lookAt(Nautilus.class);
+        assertFalse(here().contains("fish bucket"));
     }
 
     @Test

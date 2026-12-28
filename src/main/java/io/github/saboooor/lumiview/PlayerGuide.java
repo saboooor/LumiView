@@ -1123,6 +1123,10 @@ enum PlayerGuide {
                 tips.pair(Material.GOLDEN_CARROT, Material.CLOCK, "After marking a horse, hold a clock with an offhand golden carrot and press sneak at another adult horse for possible foal traits.");
                 tips.pair(Material.FEATHER, Material.CLOCK, "Hold a clock with an offhand feather and press sneak at an adult horse to preview full jump height in blocks. Orange marks the peak.");
             }
+            if (tips.includes(GuideTarget.NAUTILUS)) {
+                tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::nautilusFood,
+                        "Aim a clock at your adult nautilus or zombie nautilus and press sneak with a fish or fish bucket in your offhand to preview healing.");
+            }
             boolean wolf = tips.includes(GuideTarget.WOLF);
             if (wolf || tips.includes(GuideTarget.CAT)) {
                 tips.combination(item -> item.getType() == Material.CLOCK,

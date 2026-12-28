@@ -5,6 +5,7 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.AbstractNautilus;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Wolf;
@@ -19,6 +20,11 @@ final class PetCare {
     }
 
     static Component preview(Tameable pet, UUID viewer, ItemStack item) {
+        if (pet instanceof AbstractNautilus nautilus) {
+            // Babies use the growth interaction. Even fish buckets carry nutrition for adult mounts.
+            if (!ownedBy(pet, viewer) || !nautilus.isAdult() || item.isEmpty() || !pet.isBreedItem(item)) return null;
+            return feeding(pet, item, ItemComponents.nautilusHealing(item), null);
+        }
         boolean wolf = pet instanceof Wolf;
         if (!(pet instanceof CollarColorable collar) || !wolf && !(pet instanceof Cat)
                 || !ownedBy(pet, viewer) || item.isEmpty()) return null;
@@ -26,15 +32,18 @@ final class PetCare {
         boolean dye = ItemComponents.collarDye(item, wolf);
         if (dye && !wolf) return collar(collar, item);
         if (!pet.isBreedItem(item)) return dye ? collar(collar, item) : null;
-        int nutrition = ItemComponents.petNutrition(item);
-        if (nutrition <= 0) return null;
+        return feeding(pet, item, (wolf ? 2L : 1L) * ItemComponents.petNutrition(item), dye ? collar : null);
+    }
+
+    private static Component feeding(Tameable pet, ItemStack item, long gain, CollarColorable dyeTarget) {
+        if (gain <= 0) return null;
         var maximum = pet.getAttribute(Attribute.MAX_HEALTH);
         if (maximum == null) return null;
         // Paper exposes a double attribute, but the server caps health at its float value.
         double health = pet.getHealth();
         float limit = (float) maximum.getValue();
-        if (dye && health >= limit) return collar(collar, item);
-        return meal(health, limit, (wolf ? 2L : 1L) * nutrition, item.getAmount());
+        if (dyeTarget != null && health >= limit) return collar(dyeTarget, item);
+        return meal(health, limit, gain, item.getAmount());
     }
 
     private static Component collar(CollarColorable pet, ItemStack item) {
