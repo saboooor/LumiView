@@ -10,6 +10,7 @@ import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Dolphin;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Goat;
+import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Rabbit;
@@ -61,10 +62,19 @@ final class AnimalGrowth {
     static Component farm(Animals animal, long portions) {
         // Other species can have custom growth rules or use the food to heal or tame instead.
         if (portions < 1 || !(animal instanceof AbstractCow || animal instanceof Chicken || animal instanceof Goat
-                || animal instanceof Pig || animal instanceof Rabbit || animal instanceof Sheep)) return null;
+                || animal instanceof Pig || animal instanceof Rabbit || animal instanceof Sheep
+                || animal instanceof HappyGhast)) return null;
         int age = animal.getAge();
         if (age >= 0 || age < -GROWTH_TICKS || animal.getAgeLock()) return null;
         return forecast("Adult", -age, portions, "food");
+    }
+
+    static Component ghast(HappyGhast ghast, ItemStack snowballs) {
+        int age = ghast.getAge();
+        if (age >= 0) return Component.text("Happy ghast · Adult", NamedTextColor.GREEN);
+        if (ghast.getAgeLock()) return Component.text("Ghastling · Age locked", NamedTextColor.GRAY);
+        if (age < -GROWTH_TICKS) return Component.text("Ghastling · Custom age", NamedTextColor.GRAY);
+        return forecast("Adult", -age, ghast.isBreedItem(snowballs) ? snowballs.getAmount() : 0, "snowballs");
     }
 
     static Component sulfur(SulfurCube cube, ItemStack slime) {

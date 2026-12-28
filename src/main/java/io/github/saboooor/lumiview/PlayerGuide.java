@@ -1062,6 +1062,12 @@ enum PlayerGuide {
         if (tips.includes(GuideTarget.SNIFFER)) {
             tips.add(Material.PITCHER_POD, "Aim at a sniffer with a pitcher pod and press sneak to check its activity and mark visible dig sites within 12 blocks.");
         }
+        if (tips.includes(GuideTarget.DRIED_GHAST)) {
+            tips.add(Material.SNOWBALL, "Aim a snowball at a dried ghast and press sneak to check hydration and steps to a ghastling.");
+        }
+        if (tips.includes(GuideTarget.HAPPY_GHAST)) {
+            tips.add(Material.SNOWBALL, "Aim snowballs at a ghastling and press sneak to preview growth after one feed or several.");
+        }
         if (tips.includes(GuideTarget.GROWTH)) {
             tips.add(Material.GOLDEN_DANDELION, "Aim a golden dandelion at a baby and press sneak. Check the growth reset before locking or unlocking its age.");
         }

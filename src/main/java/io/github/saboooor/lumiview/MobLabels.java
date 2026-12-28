@@ -216,6 +216,10 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             }
             return;
         }
+        if (animals && held == Material.SNOWBALL) {
+            GhastCare.inspect(player, item);
+            return;
+        }
         if (animals && held == Material.GOLDEN_DANDELION) {
             if (ItemComponents.hidesName(item)) return;
             var eye = player.getEyeLocation();

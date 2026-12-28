@@ -17,6 +17,7 @@ import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Frog;
 import org.bukkit.entity.Goat;
+import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.IronGolem;
@@ -42,7 +43,8 @@ enum GuideTarget {
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
     SCAFFOLDING, TARGET, ARROWS, SNIFFER, DIG_SOIL, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE, ARMADILLO, BEE,
-    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE, SULFUR_CUBE, GROWTH;
+    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE, SULFUR_CUBE, GROWTH,
+    DRIED_GHAST, HAPPY_GHAST;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -97,6 +99,7 @@ enum GuideTarget {
                 if (animal instanceof Bee) targets.add(BEE);
                 if (animal instanceof Frog) targets.add(FROG);
                 if (animal instanceof Goat) targets.add(GOAT);
+                if (animal instanceof HappyGhast) targets.add(HAPPY_GHAST);
                 if (animal instanceof MushroomCow) targets.add(MOOSHROOM);
                 if (animal instanceof Turtle) targets.add(TURTLE);
                 if (animal instanceof Sniffer) targets.add(SNIFFER);
@@ -151,6 +154,7 @@ enum GuideTarget {
             case TARGET -> targets.add(TARGET);
             case SMITHING_TABLE -> targets.add(SMITHING);
             case RESPAWN_ANCHOR -> targets.add(ANCHOR);
+            case DRIED_GHAST -> targets.add(DRIED_GHAST);
             case BEACON -> targets.add(BEACON);
             case CONDUIT -> targets.add(CONDUIT);
             case BEE_NEST, BEEHIVE -> {

@@ -23,6 +23,7 @@ import org.bukkit.World;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.DriedGhast;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Armadillo;
 import org.bukkit.entity.Animals;
@@ -37,6 +38,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Frog;
 import org.bukkit.entity.Goat;
+import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
@@ -760,6 +762,60 @@ class MobLabelsTest {
         verify(sniffer, never()).findPossibleDigLocation();
         verify(sniffer, never()).canDig();
         verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void snowballsCheckOnlySentDriedGhastsAndCountTheFinalSpawnStep() {
+        when(clock.getType()).thenReturn(Material.SNOWBALL);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var block = mock(Block.class);
+        var dried = mock(DriedGhast.class);
+        when(block.getType()).thenReturn(Material.STONE, Material.DRIED_GHAST);
+        when(block.getBlockData()).thenReturn(dried);
+        when(dried.getHydration()).thenReturn(0, 2, 0, 3);
+        when(dried.getMaximumHydration()).thenReturn(3);
+        when(dried.isWaterlogged()).thenReturn(false, false, true, true);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenReturn(new RayTraceResult(new Vector(4, 65, 5), block, BlockFace.UP));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesName(clock)).thenReturn(true, false);
+            labels.inspect(viewer, clock);
+            when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(false, true);
+            labels.inspect(viewer, clock);
+            verify(block, never()).getType();
+            labels.inspect(viewer, clock);
+            verify(block, never()).getBlockData();
+            for (int i = 0; i < 4; i++) tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+            verify(viewer).sendActionBar(Component.text("Hydration 0/3 · Add water", NamedTextColor.YELLOW));
+            verify(viewer).sendActionBar(Component.text("Hydration 2/3 · Drying · Add water", NamedTextColor.YELLOW));
+            verify(viewer).sendActionBar(Component.text("Hydration 0/3 · 4 steps to ghastling", NamedTextColor.AQUA));
+            verify(viewer).sendActionBar(Component.text("Hydration 3/3 · Ghastling next", NamedTextColor.GREEN));
+            verify(block, never()).setBlockData(any());
+        }
+    }
+
+    @Test
+    void snowballForecastChecksActualFoodAndNeverFeedsTheGhastling() {
+        var ghast = aimedAnimal(mock(HappyGhast.class), Material.SNOWBALL);
+        when(ghast.isInvisible()).thenReturn(true, false);
+        when(ghast.getAge()).thenReturn(-24_000, -24_000, -199, -1, 0);
+        when(ghast.getAgeLock()).thenReturn(false, false, false, true);
+        when(ghast.isBreedItem(clock)).thenReturn(true, false, true);
+        when(clock.getAmount()).thenReturn(8);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesName(clock)).thenReturn(false);
+            labels.inspect(viewer, clock);
+            verify(ghast, never()).getAge();
+            for (int i = 0; i < 5; i++) labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Adult in 20m 0s · 1 → 18m 0s · 8 → 8m 39s", NamedTextColor.AQUA));
+            verify(viewer).sendActionBar(Component.text("Adult in 20m 0s", NamedTextColor.GRAY));
+            verify(viewer).sendActionBar(Component.text("Adult in 10s · Save your snowballs", NamedTextColor.GRAY));
+            verify(viewer).sendActionBar(Component.text("Ghastling · Age locked", NamedTextColor.GRAY));
+            verify(viewer).sendActionBar(Component.text("Happy ghast · Adult", NamedTextColor.GREEN));
+            verify(ghast, times(3)).isBreedItem(clock);
+            verify(ghast, never()).setAge(anyInt());
+            verify(clock, never()).setAmount(anyInt());
+        }
     }
 
     @Test

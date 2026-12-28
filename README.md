@@ -1052,6 +1052,8 @@ Try oak planks for **Bouncy**, a honeycomb block for **Sticky** or wool for **Li
 
 **Sort captured cubes.** Hold a bucket of sulfur cube and press sneak to identify its block and trait. Put a second bucket of sulfur cube in your offhand to compare them. Try oak and spruce planks for different blocks with the same trait, then swap one for wool. Hidden names or contents suppress the comparison. Both cubes stay in their buckets.
 
+**Raise a happy ghast.** Hold snowballs, aim at a dried ghast within six blocks and press sneak. **Add water** means the block is dry. Once waterlogged it needs three hydration steps and a final step to spawn a ghastling. At **3/3**, leave it submerged. Random ticks affect the wait. Repeat the gesture on the ghastling for a growth preview with your snowballs. No snowballs are thrown or fed.
+
 **Check before using a golden dandelion.** Aim at a baby animal or tadpole within six blocks and press sneak with the flower. Read the remaining growth time or the current age lock. Using the flower resets progress on both locking and unlocking. A baby villager or undead horse is normally excluded by the server’s age lock tag. The preview consumes nothing. After using the flower, allow two seconds before using another one.
 
 **Match a frog to a froglight.** Hold magma cream and press sneak while aiming at a frog within six blocks. A temperate frog produces ochre, a cold frog produces verdant and a warm frog produces pearlescent. Hold a froglight instead to compare your sample. Aim at a magma cube with either item to see if it is small enough for a frog to eat (size 1). The check respects the server’s frog food tag. Colors assume standard loot tables.
@@ -1062,7 +1064,7 @@ Try oak planks for **Bouncy**, a honeycomb block for **Sticky** or wool for **Li
 
 **Put a bowl in your offhand while holding the clock** to check what you can feed the animal. Try carrying wheat, carrots and seeds, then inspect a cow, a pig and a chicken. Your private list shows up to three food types and counts from your hotbar and inventory. It skips hidden items and packed supplies. Check again after restocking. The list follows what the animal recognizes as food. Age, taming and cooldowns can still affect feeding or breeding.
 
-**Plan a feeding for a young farm animal.** Keep the clock and bowl in hand and check a calf, baby mooshroom, piglet, lamb, chick, kid or rabbit. When you carry suitable food, the action bar estimates time to adulthood after one feed and after as many useful portions as you have. The second estimate includes food types beyond the three shown in the list.
+**Plan a feeding for a young farm animal.** Keep the clock and bowl in hand and check a calf, baby mooshroom, piglet, lamb, chick, kid, rabbit or ghastling. When you carry suitable food, the action bar estimates time to adulthood after one feed and after as many useful portions as you have. The second estimate includes food types beyond the three shown in the list.
 
 For a newborn calf and eight wheat, expect **Adult in 20m 0s · 1 → 18m 0s · 8 → 8m 39s**. Actual times change as the animal grows. **Save your food** means a feed would no longer shorten the wait. No food is consumed.
 

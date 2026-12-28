@@ -16,6 +16,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.CopperBulb;
+import org.bukkit.block.data.type.DriedGhast;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Armadillo;
@@ -28,6 +29,7 @@ import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Frog;
 import org.bukkit.entity.Goat;
+import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.IronGolem;
@@ -336,6 +338,23 @@ class GuideTargetTest extends ItemComponentFixture {
         assertFalse(here().contains("sulfur cube"));
         verify(cube, never()).getAge();
         verify(cube, never()).getEquipped();
+    }
+
+    @Test
+    void snowballsExplainTheCurrentStageWithoutReadingIt() {
+        holding(Material.SNOWBALL, Material.AIR);
+        when(block.getType()).thenReturn(Material.DRIED_GHAST);
+        var dried = mock(DriedGhast.class);
+        when(block.getBlockData()).thenReturn(dried);
+        assertTrue(match().contains("hydration"));
+        assertFalse(match().contains("one feed"));
+        verifyNoInteractions(dried);
+        var ghast = lookAt(HappyGhast.class);
+        assertTrue(match().contains("one feed"));
+        assertFalse(match().contains("hydration"));
+        verify(ghast, never()).getAge();
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("ghastling"));
     }
 
     @Test
