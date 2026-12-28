@@ -1000,6 +1000,11 @@ enum PlayerGuide {
                 tips.add(Material.AXOLOTL_BUCKET, "Aim at an axolotl with a bucket of axolotl and press sneak to compare variants without releasing it.");
             }
         }
+        if (tips.includes(GuideTarget.BEE)) {
+            tips.add(item -> item.getType() == Material.BEEHIVE || item.getType() == Material.BEE_NEST,
+                    "Aim a beehive or bee nest at a bee and press sneak to check its saved hive, nectar and hive delay.");
+            tips.add(Material.FLOWER_POT, "Aim a flower pot at a bee and press sneak to find the flower it remembers.");
+        }
         if (tips.includes(GuideTarget.ARMADILLO)) {
             tips.add(Material.BRUSH, "Aim a brush at an armadillo and press sneak to check growth or remaining brush uses at base cost.");
         }

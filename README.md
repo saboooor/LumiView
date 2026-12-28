@@ -948,6 +948,8 @@ The estimate uses the material’s normal chance. Custom data packs and server p
 
 Bees may still stay inside because of time, weather or their own timers. The exit check skips space in unloaded or unsent chunks. Only you see the check, which collects nothing and uses the `farm-inspection` setting.
 
+**Follow a bee’s route.** Aim at a bee within six blocks and tap sneak without clicking. Hold a beehive or bee nest to see whether it has nectar, any remaining hive entry delay and the direction to its saved hive. Switch to a flower pot to check its remembered flower. Directions start at your position and only appear for locations in chunks you’ve received. A bee can remember a site after the block has changed. This uses `animal-inspection` and never opens the hive.
+
 ## Checking villagers and wandering traders
 
 With an **emerald in your main hand**, aim at a villager within six blocks and press sneak without clicking. Only you see their profession, level, progress toward the next level and restocks used today. Babies show growth time. Unemployed villagers and nitwits have no trade progress. The emerald check never opens a trade menu or requests offers.

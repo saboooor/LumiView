@@ -505,6 +505,61 @@ class MobLabelsTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"BEEHIVE", "BEE_NEST"})
+    void findsABeesSavedHiveFromTheViewerWithoutInspectingTheDestination(String tool) {
+        var bee = aimedAnimal(mock(Bee.class), Material.valueOf(tool));
+        when(viewer.getLocation()).thenReturn(new Location(world, 4, 64, 2));
+        when(bee.getHive()).thenReturn(new Location(world, -17, 66, 2));
+        when(bee.hasNectar()).thenReturn(true);
+        when(bee.getCannotEnterHiveTicks()).thenReturn(21);
+        when(world.isChunkLoaded(-2, 0)).thenReturn(true);
+        when(viewer.isChunkSent(Chunk.getChunkKey(-2, 0))).thenReturn(true);
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        when(bee.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        verify(bee, never()).getHive();
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Carrying nectar", NamedTextColor.GOLD)
+                .append(Component.text(" · Hive delay 2s", NamedTextColor.YELLOW))
+                .append(Component.text(" · Saved hive · W · 21 blocks · 2 above", NamedTextColor.AQUA)));
+        verify(bee, never()).getFlower();
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void flowerPotReadsOnlyTheRememberedFlower() {
+        var bee = aimedAnimal(mock(Bee.class), Material.FLOWER_POT);
+        when(viewer.getLocation()).thenReturn(new Location(world, 2, 66, 2));
+        when(bee.getFlower()).thenReturn(null, new Location(world, 2, 64, 2));
+        labels.inspect(viewer, clock);
+        labels.inspect(viewer, clock);
+        var empty = Component.text("No nectar", NamedTextColor.GRAY);
+        verify(viewer).sendActionBar(empty.append(Component.text(" · No flower saved", NamedTextColor.GRAY)));
+        verify(viewer).sendActionBar(empty.append(Component.text(" · Saved flower · 2 below", NamedTextColor.AQUA)));
+        verify(bee, never()).getHive();
+        verify(bee, never()).getCannotEnterHiveTicks();
+        verify(bee, never()).setFlower(any());
+    }
+
+    @Test
+    void aHiveInAnotherWorldOrAnUnavailableChunkHasNoDirections() {
+        var bee = mock(Bee.class);
+        var far = new Location(world, 16, 65, 2);
+        var other = mock(World.class);
+        when(bee.getHive()).thenReturn(null, new Location(other, 1, 65, 2), far, far);
+        when(world.isChunkLoaded(1, 0)).thenReturn(false, true);
+        var empty = Component.text("No nectar", NamedTextColor.GRAY);
+        assertEquals(empty.append(Component.text(" · No hive saved", NamedTextColor.GRAY)), HiveReading.memory(viewer, bee, false));
+        for (int i = 0; i < 3; i++) {
+            assertEquals(empty.append(Component.text(" · Hive out of view", NamedTextColor.GRAY)), HiveReading.memory(viewer, bee, false));
+        }
+        verify(viewer, never()).getLocation();
+        verify(other, never()).isChunkLoaded(anyInt(), anyInt());
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+    }
+
+    @ParameterizedTest
     @CsvSource({"1,Brush may break", "16,Brush may break", "17,2 uses at base cost", "64,4 uses at base cost",
             "65,5 uses at base cost", "2147483647,134217728 uses at base cost"})
     void estimatesBrushUsesIncludingTheOneThatBreaksIt(int left, String detail) {

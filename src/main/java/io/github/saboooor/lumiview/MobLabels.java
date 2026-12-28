@@ -147,6 +147,13 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             }
             return;
         }
+        if (animals && (held == Material.BEEHIVE || held == Material.BEE_NEST || held == Material.FLOWER_POT)) {
+            var bee = Sightline.entity(player, Bee.class, 6);
+            if (bee != null && visiblePoint(player, bee) != null) {
+                player.sendActionBar(HiveReading.memory(player, bee, held == Material.FLOWER_POT));
+            }
+            return;
+        }
         if (animals && held == Material.SEAGRASS) {
             var turtle = Sightline.entity(player, Turtle.class, 6);
             if (turtle != null && visiblePoint(player, turtle) != null) player.sendActionBar(nesting(player, turtle));

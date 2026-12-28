@@ -21,6 +21,7 @@ import org.bukkit.entity.Allay;
 import org.bukkit.entity.Armadillo;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Axolotl;
+import org.bukkit.entity.Bee;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
@@ -162,6 +163,21 @@ class GuideTargetTest extends ItemComponentFixture {
         lookAt(MushroomCow.class);
         config.set("animal-inspection", false);
         assertFalse(here().contains("stew readiness"));
+    }
+
+    @Test
+    void beeDirectionsLeaveBothMemoriesPrivateUntilTheGesture() {
+        var bee = lookAt(Bee.class);
+        config.set("farm-inspection", false);
+        holding(Material.BEE_NEST, Material.AIR);
+        assertTrue(match().contains("saved hive"));
+        holding(Material.FLOWER_POT, Material.AIR);
+        assertTrue(match().contains("flower it remembers"));
+        assertFalse(match().contains("saved hive"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("saved hive"));
+        verify(bee, never()).getHive();
+        verify(bee, never()).getFlower();
     }
 
     @Test

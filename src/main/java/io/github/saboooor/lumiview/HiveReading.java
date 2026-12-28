@@ -9,11 +9,30 @@ import org.bukkit.Particle;
 import org.bukkit.block.Beehive;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Bee;
 import org.bukkit.entity.Player;
 
-/** Check the normal exit space without releasing or inspecting individual bees. */
+/** Check an exit or a free-flying bee without opening a hive or fetching distant blocks. */
 final class HiveReading {
     private HiveReading() {}
+
+    static Component memory(Player viewer, Bee bee, boolean flower) {
+        var line = bee.hasNectar() ? Component.text("Carrying nectar", NamedTextColor.GOLD)
+                : Component.text("No nectar", NamedTextColor.GRAY);
+        if (!flower) {
+            int delay = bee.getCannotEnterHiveTicks();
+            if (delay > 0) line = line.append(Component.text(" · Hive delay " + ActivityLabels.duration(delay), NamedTextColor.YELLOW));
+        }
+        var site = flower ? bee.getFlower() : bee.getHive();
+        if (site == null) return line.append(Component.text(flower ? " · No flower saved" : " · No hive saved", NamedTextColor.GRAY));
+        var world = viewer.getWorld();
+        if (site.getWorld() != world || !Sightline.available(world, viewer, site.getBlockX() >> 4, site.getBlockZ() >> 4)) {
+            return line.append(Component.text(flower ? " · Flower out of view" : " · Hive out of view", NamedTextColor.GRAY));
+        }
+        // The bee can remember a block that has since been moved or removed.
+        String label = flower ? " · Saved flower · " : " · Saved hive · ";
+        return line.append(Component.text(label + CompassReading.bearing(viewer.getLocation(), site), NamedTextColor.AQUA));
+    }
 
     static void inspect(Player viewer, Block block) {
         Material type = block.getType();
