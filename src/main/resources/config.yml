@@ -150,6 +150,7 @@ trader-inspection: true
 # Close a crafting table with a result and an offhand book and quill for a private grid and supply list.
 # Close a stonecutter the same way to preview the selected cut for a whole stack.
 # A smithing table gives the three inputs. With template-copies, include an option to duplicate the template first.
+# With anvil-estimates, close an anvil with a result for a private quote and ordered inputs.
 crafting-notes: true
 # Check crops and eggs, inspect berries and composters with bone meal or plan irrigation with buckets.
 # Aim at a hive with shears or a glass bottle and press sneak to check smoke and the exit.

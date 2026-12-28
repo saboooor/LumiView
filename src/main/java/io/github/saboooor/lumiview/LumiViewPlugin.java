@@ -140,8 +140,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean storage = config.getBoolean("carried-storage", true);
             if (storage) inspections.add(new CarriedStorage(activityLabels));
             boolean copies = config.getBoolean("template-copies", true);
+            boolean anvils = config.getBoolean("anvil-estimates", true);
             if (config.getBoolean("crafting-notes", true)) {
-                Bukkit.getPluginManager().registerEvents(new CraftingNotes(activityLabels, copies), this);
+                Bukkit.getPluginManager().registerEvents(new CraftingNotes(activityLabels, copies, anvils), this);
             }
             if (config.getBoolean("farm-inspection", true)) {
                 var farm = new FarmInspection(activityLabels);
@@ -178,7 +179,6 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             if (config.getBoolean("enchanting-rooms", true)) inspections.add(new EnchantingRoom(activityLabels));
             if (config.getBoolean("mending-estimates", true)) inspections.add(new MendingReading(activityLabels));
-            boolean anvils = config.getBoolean("anvil-estimates", true);
             boolean grindstones = config.getBoolean("grindstone-estimates", true);
             if (anvils || grindstones || animals) {
                 inspections.add(new RepairEstimates(activityLabels, anvils, grindstones, animals));

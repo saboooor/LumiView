@@ -15,24 +15,27 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.inventory.AnvilInventory;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.StonecutterInventory;
+import org.bukkit.inventory.view.AnvilView;
 import org.bukkit.inventory.view.StonecutterView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class CraftingNotesTest extends ItemComponentFixture {
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final CraftingNotes notes = new CraftingNotes(labels, false);
+    private final CraftingNotes notes = new CraftingNotes(labels, false, true);
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block table = mock(Block.class);
@@ -230,6 +233,132 @@ class CraftingNotesTest extends ItemComponentFixture {
     }
 
     @Test
+    void quotesOnlyTheIngotCountUsedAndShowsTheLevelShortageAndNextPenalty() {
+        var menu = anvil(Material.CHIPPED_ANVIL);
+        var top = menu.getTopInventory();
+        var gear = top.getFirstItem();
+        var material = top.getSecondItem();
+        var output = top.getResult();
+        components.when(() -> ItemComponents.priorWork(output)).thenReturn(7);
+        when(player.getLevel()).thenReturn(2);
+        notes.onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        var note = capture.getValue();
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Private anvil · 5 levels · Need 3 more [Inputs] [Copy list]\n1 × item.minecraft.iron_pickaxe"
+                + " · Prior work +7", plain.serialize(note));
+        var inputs = note.children().stream().filter(c -> plain.serialize(c).equals("[Inputs]")).findFirst().orElseThrow();
+        assertEquals("Left · 1 × item.minecraft.iron_pickaxe\nRight · 2 × item.minecraft.iron_ingot",
+                plain.serialize((Component) inputs.hoverEvent().value()));
+        var copy = note.children().stream().filter(c -> c.clickEvent() != null).findFirst().orElseThrow();
+        assertEquals(ClickEvent.copyToClipboard("?1x iron_pickaxe\n?2x iron_ingot"), copy.clickEvent());
+        verify(menu, never()).getRenameText();
+        verify(menu, never()).setRepairCost(anyInt());
+        verify(gear, never()).effectiveName();
+        verify(output, never()).getItemMeta();
+        verify(material, never()).setAmount(anyInt());
+        verify(player, never()).setLevel(anyInt());
+    }
+
+    private AnvilView anvil(Material block) {
+        var menu = mock(AnvilView.class);
+        var top = mock(AnvilInventory.class);
+        var gear = item("iron_pickaxe");
+        var material = item("iron_ingot");
+        var repaired = item("iron_pickaxe");
+        when(gear.getAmount()).thenReturn(1);
+        when(material.getAmount()).thenReturn(64);
+        when(repaired.getAmount()).thenReturn(1);
+        when(menu.getTopInventory()).thenReturn(top);
+        when(menu.getPlayer()).thenReturn(player);
+        when(table.getType()).thenReturn(block);
+        when(top.getLocation()).thenReturn(new Location(world, 2, 70, 4));
+        when(top.getFirstItem()).thenReturn(gear);
+        when(top.getSecondItem()).thenReturn(material);
+        when(top.getResult()).thenReturn(repaired);
+        when(menu.getRepairCost()).thenReturn(5);
+        when(menu.getRepairItemCountCost()).thenReturn(2);
+        return menu;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ANVIL,0,0 levels", "CHIPPED_ANVIL,1,1 level", "DAMAGED_ANVIL,40,40 levels"})
+    void usesTheQuotedPriceAndCombinesIdenticalInputsInCreative(Material block, int price, String cost) {
+        var menu = anvil(block);
+        var top = menu.getTopInventory();
+        var second = item("iron_pickaxe");
+        when(second.getAmount()).thenReturn(1);
+        var type = top.getFirstItem().getType();
+        when(second.getType()).thenReturn(type);
+        when(top.getSecondItem()).thenReturn(second);
+        when(menu.getRepairCost()).thenReturn(price);
+        when(menu.getRepairItemCountCost()).thenReturn(0);
+        when(player.getGameMode()).thenReturn(GameMode.CREATIVE);
+        notes.onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        var note = capture.getValue();
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(note).contains(cost + " [Inputs]"));
+        assertTrue(note.children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?2x iron_pickaxe").equals(c.clickEvent())));
+        verify(player, never()).getLevel();
+    }
+
+    @Test
+    void disablingAnvilQuotesSkipsTheBookAndTheInventory() {
+        var menu = anvil(Material.ANVIL);
+        new CraftingNotes(labels, false, false).onClose(
+                new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        verify(menu.getTopInventory(), never()).getResult();
+        verify(carried, never()).getItemInOffHand();
+        verify(player, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
+    void renameOnlyQuotesNeverIncludeTheTypedName() {
+        var menu = anvil(Material.ANVIL);
+        when(menu.getTopInventory().getSecondItem()).thenReturn(null);
+        when(menu.getRepairItemCountCost()).thenReturn(0);
+        when(menu.getRepairCost()).thenReturn(1);
+        when(player.getLevel()).thenReturn(1);
+        notes.onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        var note = capture.getValue();
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(note).contains("1 level [Inputs]"));
+        assertTrue(note.children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?1x iron_pickaxe").equals(c.clickEvent())));
+        verify(menu, never()).getRenameText();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"price", "missing", "empty", "hidden", "first", "second", "right-cost", "input-cost",
+            "output-cost", "removed", "missing-right", "wrong-view", "no-book", "cancelled", "activity"})
+    void incompleteOrConcealedAnvilInputsDoNotGiveAPartialQuote(String reason) {
+        var menu = anvil(Material.ANVIL);
+        var top = menu.getTopInventory();
+        switch (reason) {
+            case "price" -> when(menu.getRepairCost()).thenReturn(-1);
+            case "missing" -> when(top.getFirstItem()).thenReturn(null);
+            case "missing-right" -> when(top.getSecondItem()).thenReturn(null);
+            case "empty" -> when(top.getResult()).thenReturn(null);
+            case "hidden" -> components.when(() -> ItemComponents.hidesName(top.getResult())).thenReturn(true);
+            case "first" -> components.when(() -> ItemComponents.hidesName(top.getFirstItem())).thenReturn(true);
+            case "second" -> components.when(() -> ItemComponents.hidesName(top.getSecondItem())).thenReturn(true);
+            case "right-cost" -> components.when(() -> ItemComponents.priorWork(top.getSecondItem())).thenReturn(null);
+            case "input-cost" -> components.when(() -> ItemComponents.priorWork(top.getFirstItem())).thenReturn(null);
+            case "output-cost" -> components.when(() -> ItemComponents.priorWork(top.getResult())).thenReturn(null);
+            case "removed" -> when(table.getType()).thenReturn(Material.AIR);
+            case "wrong-view" -> when(view.getTopInventory()).thenReturn(top);
+            case "no-book" -> when(book.getType()).thenReturn(Material.BOOK);
+            case "activity" -> HologramGroup.ACTIVITY.setHidden(player, true);
+        }
+        notes.onClose(new InventoryCloseEvent(reason.equals("wrong-view") ? view : menu, reason.equals("cancelled")
+                ? InventoryCloseEvent.Reason.PLUGIN : InventoryCloseEvent.Reason.PLAYER));
+        verify(player, never()).sendMessage(any(Component.class));
+        verify(menu, never()).getRenameText();
+    }
+
+    @Test
     void smithingRecordsOneOfEachMaterialAndLeavesCustomNamesOut() {
         var smith = smithing();
         var template = smith.getInputTemplate();
@@ -260,7 +389,7 @@ class CraftingNotesTest extends ItemComponentFixture {
         try (var copies = mockStatic(TemplateCopies.class)) {
             copies.when(() -> TemplateCopies.supports(template)).thenReturn(true);
             copies.when(() -> TemplateCopies.availableCenters(player, template, site)).thenReturn(choices);
-            new CraftingNotes(labels, true).onClose(new InventoryCloseEvent(view, InventoryCloseEvent.Reason.PLAYER));
+            new CraftingNotes(labels, true, true).onClose(new InventoryCloseEvent(view, InventoryCloseEvent.Reason.PLAYER));
         }
         var capture = ArgumentCaptor.forClass(Component.class);
         verify(player).sendMessage(capture.capture());

@@ -13,20 +13,22 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.inventory.AnvilInventory;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.StonecutterInventory;
+import org.bukkit.inventory.view.AnvilView;
 import org.bukkit.inventory.view.StonecutterView;
 
 /** Snapshot the player's own table before the server returns the inputs. No recipes or grids are retained. */
-record CraftingNotes(ActivityLabels labels, boolean templateCopies) implements Listener {
+record CraftingNotes(ActivityLabels labels, boolean templateCopies, boolean anvils) implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onClose(InventoryCloseEvent event) {
         if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;
         var inventory = event.getInventory();
         if (!(inventory instanceof CraftingInventory || inventory instanceof StonecutterInventory
-                || inventory instanceof SmithingInventory)) return;
+                || inventory instanceof SmithingInventory || anvils && inventory instanceof AnvilInventory)) return;
         if (!(event.getPlayer() instanceof Player player) || player.getGameMode() == GameMode.SPECTATOR) return;
         // Both grids implement CraftingInventory. Only the table has nine inputs plus the result.
         if (inventory instanceof CraftingInventory && inventory.getSize() != 10) return;
@@ -38,6 +40,9 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies) implements L
         var text = switch (inventory) {
             case CraftingInventory table when type == Material.CRAFTING_TABLE -> recipe(player, table);
             case SmithingInventory table when type == Material.SMITHING_TABLE -> smith(player, site, table);
+            case AnvilInventory anvil when event.getView() instanceof AnvilView view
+                    && (type == Material.ANVIL || type == Material.CHIPPED_ANVIL || type == Material.DAMAGED_ANVIL)
+                    -> AnvilQuote.note(player, anvil, view);
             case StonecutterInventory cutter when type == Material.STONECUTTER
                     && event.getView() instanceof StonecutterView view && view.getSelectedRecipeIndex() >= 0 -> cut(player, cutter);
             default -> null;

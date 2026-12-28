@@ -759,6 +759,10 @@ The estimates use vanilla durability rules, including each item's custom maximum
 
 With `workstations` enabled, an **open anvil** shows nearby viewers the menu’s level cost and how many repair materials it will use. The label says **Too expensive** when the operation reaches the server’s repair limit for the player using the anvil.
 
+**Compare two anvil quotes.** Keep a book and quill in your offhand. Try combining two enchanted books, then close the anvil yourself while the result is still showing. Reverse the books and repeat. Compare the private notes for price, missing levels and up to two visible enchantments. Hover over **Inputs** to see which book was on the left. **Prior work +7** means the result would contribute seven levels of prior work to its next anvil operation.
+
+**Copy list** copies the base materials the operation would use. A repair using two ingots from a stack of 16 lists just two. Check enchantments separately. The note excludes typed names, hidden prices and empty results. It requires `world-displays`, `crafting-notes` and `anvil-estimates` and respects `/lv hide activity`.
+
 ## Grindstone repair estimates
 
 **Hold two worn tools of the same type, aim at a grindstone and press sneak.** With the same iron pickaxes at 40 and 70 durability, the grindstone adds a 12-point bonus for **122/250**. It uses 5% of the higher maximum durability, rounded down. The preview also warns that grinding removes non-curse enchantments. Neither tool changes when you check.

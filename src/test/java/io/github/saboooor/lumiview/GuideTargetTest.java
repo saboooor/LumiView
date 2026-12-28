@@ -197,6 +197,7 @@ class GuideTargetTest {
             "CRAFTING_TABLE,dye slots", "CRAFTING_TABLE,smithing template", "CRAFTING_TABLE,private recipe notes",
             "STONECUTTER,private cut list",
             "SMITHING_TABLE,private smithing note",
+            "ANVIL,private anvil quote", "CHIPPED_ANVIL,private anvil quote", "DAMAGED_ANVIL,private anvil quote",
             "ENCHANTING_TABLE,blocked gaps",
             "REDSTONE_LAMP,redstone torch", "STONE,within six blocks",
             "LAVA_CAULDRON,comparator signals", "GREEN_CANDLE_CAKE,comparator signals",

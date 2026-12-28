@@ -738,6 +738,10 @@ enum PlayerGuide {
                             "Hold XP bottles and put damaged Mending gear in your offhand. Aim at a block and press sneak to preview XP and bottle counts for that item alone.");
                 }
                 boolean anvil = tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true);
+                if (anvil && config.getBoolean("crafting-notes", true)) {
+                    tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
+                            "Close an anvil with a result showing and a book and quill in your offhand for a private anvil quote. Hover Inputs to compare the two slots.");
+                }
                 boolean grindstone = tips.includes(GuideTarget.GRINDSTONE) && config.getBoolean("grindstone-estimates", true);
                 if (grindstone) {
                     tips.pair(Material.BOOK, item -> GrindstoneReading.single(item) != null,

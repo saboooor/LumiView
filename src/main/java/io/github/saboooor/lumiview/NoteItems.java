@@ -17,12 +17,20 @@ final class NoteItems {
     }
 
     static Component amount(ItemStack item) {
-        return Component.text(item.getAmount() + " × ", NamedTextColor.WHITE)
+        return amount(item, item.getAmount());
+    }
+
+    private static Component amount(ItemStack item, int count) {
+        return Component.text(count + " × ", NamedTextColor.WHITE)
                 .append(Component.translatable(item.getType()));
     }
 
     static Component describe(ItemStack result) {
-        Component text = amount(result);
+        return describe(result, result.getAmount());
+    }
+
+    static Component describe(ItemStack result, int count) {
+        Component text = amount(result, count);
         var data = ItemComponents.visibleEnchantments(result);
         if (data == null) return text;
         var effects = data.enchantments();

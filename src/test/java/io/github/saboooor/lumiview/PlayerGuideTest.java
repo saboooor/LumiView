@@ -132,6 +132,10 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("offhand").contains("private cut list"));
         assertTrue(page("offhand").contains("private smithing note"));
         assertTrue(page("offhand").contains("Keep template"));
+        assertTrue(page("offhand").contains("private anvil quote"));
+        config.set("anvil-estimates", false);
+        assertFalse(page("offhand").contains("private anvil quote"));
+        config.set("anvil-estimates", true);
         config.set("template-copies", false);
         assertTrue(page("offhand").contains("private smithing note"));
         assertFalse(page("offhand").contains("Keep template"));
@@ -143,6 +147,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("offhand").contains("measured fill"));
         assertFalse(page("offhand").contains("private cut list"));
         assertFalse(page("offhand").contains("private smithing note"));
+        assertFalse(page("offhand").contains("private anvil quote"));
         assertFalse(page("offhand").contains("private recipe notes"));
         config.set("crafting-notes", true);
         config.set("world-displays", false);
