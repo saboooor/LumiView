@@ -121,6 +121,7 @@ class PlayerGuideTest {
             "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
+            "CLOCK,next full moon", "BOOK,next full moon",
             "MUSIC_DISC_WAIT,disc length", "MUSIC_DISC_CREATOR_MUSIC_BOX,disc length",
             "MUSIC_DISC_STAL,display up to four discs",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
@@ -258,6 +259,9 @@ class PlayerGuideTest {
         assertFalse(page("explore").contains("pin share"));
         assertTrue(page("explore").contains("pin clear"));
         assertTrue(page("explore").contains("ordinary compass"));
+        assertTrue(page("explore").contains("next full moon"));
+        config.set("moon-calendar", false);
+        assertFalse(page("explore").contains("next full moon"));
         assertTrue(page("explore").contains("active spyglass marker"));
         config.set("spyglass-pins", false);
         assertFalse(page("explore").contains("active spyglass marker"));

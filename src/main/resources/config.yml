@@ -52,6 +52,8 @@ pin-sharing: true
 block-measurements: true
 # Check your last death, lodestone or active marker. Use a compass with offhand paper for a saved respawn.
 compass-readings: true
+# A plain book and an offhand clock show world time, moon phase and days to the next full moon.
+moon-calendar: true
 # Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.
 portal-estimates: true
 # Press sneak with a regular, soul or copper torch to read local light at the aimed surface.

@@ -272,6 +272,12 @@ To lead a friend to the same spot, run **`/lumiview pin share`**. Your friend ca
 
 Click **Stop** or run `/lumiview pin stop` to prevent new copies. Existing copies last until cleared or expired and cannot be shared again. Each new marker starts private. Set `pin-sharing: false` to keep markers personal server-wide.
 
+## Pocket moon calendar
+
+Hold a **plain book in your main hand and a clock in your offhand**. Aim at a surface within six blocks and press sneak without clicking. A private reading shows the current world time, moon phase and number of in-game days until the next full moon. Neither item changes.
+
+The forecast assumes the standard eight-day cycle. At a full moon it counts eight days to the next one. Custom timelines can differ. Fixed-time worlds and worlds without skylight give no reading. Use `/lumiview hide activity` or set `moon-calendar: false` to disable it. This requires `world-displays`.
+
 ## Compass readings
 
 **Aim at a surface within six blocks and press sneak** with a recovery compass or a compass bound to a lodestone in your main hand. Only you see the reading. A recovery compass uses your last death. A lodestone compass uses its bound point. The bearing is measured from your feet, even when you aim at a wall.

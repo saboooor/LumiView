@@ -414,6 +414,10 @@ enum PlayerGuide {
                                 + label + " pin copy to follow theirs.");
                     }
                 }
+                if (tips.targets() == null && config.getBoolean("moon-calendar", true)) {
+                    tips.add(item -> item.getType() == Material.BOOK || item.getType() == Material.CLOCK,
+                            "Hold a plain book with a clock in your offhand. Aim at a surface and press sneak for the time and next full moon.");
+                }
                 if (tips.targets() == null && config.getBoolean("compass-readings", true)) {
                     tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,
                             "Aim at a surface and press sneak with a recovery or lodestone compass for a bearing.");
