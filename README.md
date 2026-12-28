@@ -158,6 +158,14 @@ Hold **string in your main hand**, aim at a block within 12 blocks and press sne
 
 Press sneak while aiming at open sky with the string to reset. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
 
+## Check the lighting
+
+Hold a **regular, soul or copper torch** in your main hand, aim at a floor, wall or ceiling within six blocks and **press sneak**. The reading samples the space just outside the surface. It works on slabs too. You keep the torch.
+
+**Light now** is the current light level out of 15. **Block** shows light from nearby sources and **Sky** shows raw skylight, which can stay high after dark. These values describe the lighting only. Mob spawning also depends on other conditions.
+
+Only you see the reading. It requires `world-displays` and respects `/lumiview hide activity`. Set `light-readings: false` to turn it off. A redstone torch still inspects circuits.
+
 ## Spyglass markers
 
 Look through a spyglass and **press sneak while zoomed in** to mark a visible block face up to 64 blocks away. Lower the spyglass and walk toward the marker. The distance updates in whole blocks, measured from your eyes to the point you aimed at. Only you see it.

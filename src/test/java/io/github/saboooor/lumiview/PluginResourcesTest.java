@@ -86,6 +86,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("block-measurements"));
         assertTrue(config.getBoolean("compass-readings"));
         assertTrue(config.getBoolean("portal-estimates"));
+        assertTrue(config.getBoolean("light-readings"));
         assertTrue(config.getBoolean("pot-recipes"));
         assertTrue(config.getBoolean("banner-patterns"));
         assertTrue(config.getBoolean("wax-inspection"));
@@ -120,6 +121,7 @@ class PluginResourcesTest {
             verify(manager).registerEvents(inspections.capture(), same(plugin));
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(PortalEstimates.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(LightReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(BrushInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(WaxInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RepairEstimates.class::isInstance));

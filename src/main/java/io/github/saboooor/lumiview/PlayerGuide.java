@@ -179,6 +179,10 @@ enum PlayerGuide {
                                 "Use /" + label + " present to show your held item for 20 seconds. Sneak and aim at a presenter to inspect it.");
                     }
                 }
+                if (displays && tips.targets() == null && config.getBoolean("light-readings", true)) {
+                    tips.add(item -> LightReading.isTorch(item.getType()),
+                            "Hold a regular, soul or copper torch and press sneak to read light at a surface.");
+                }
                 if (displays && tips.includes(GuideTarget.TRADER) && config.getBoolean("trader-inspection", true)) {
                     tips.add(Material.EMERALD, "Aim at a villager or wandering trader with an emerald and press sneak.");
                 }

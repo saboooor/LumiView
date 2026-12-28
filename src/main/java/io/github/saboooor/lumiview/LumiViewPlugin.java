@@ -138,6 +138,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (config.getBoolean("portal-estimates", true)) {
                 inspections.add(new PortalEstimates(activityLabels));
             }
+            if (config.getBoolean("light-readings", true)) {
+                inspections.add(new LightReading(activityLabels));
+            }
             if (config.getBoolean("wax-inspection", true)) {
                 inspections.add(new WaxInspection(activityLabels));
             }

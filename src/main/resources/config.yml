@@ -42,6 +42,8 @@ block-measurements: true
 compass-readings: true
 # Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.
 portal-estimates: true
+# Press sneak with a regular, soul or copper torch to read local light at the aimed surface.
+light-readings: true
 # Press sneak while aiming at an anvil with damaged gear and its repair material in the offhand.
 anvil-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.
