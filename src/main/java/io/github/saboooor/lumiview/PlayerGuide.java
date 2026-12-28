@@ -290,6 +290,8 @@ enum PlayerGuide {
                     tips.add(Material.LEAD, "Empty your offhand and sneak-right-click with a lead to pull a display one block toward you.");
                     tips.add(item -> PlacedItems.piston(item.getType()),
                             "Empty your offhand and sneak-right-click with a piston to push a display one block away.");
+                    tips.pair(Material.HOPPER, item -> item.getType() == Material.LEAD || PlacedItems.piston(item.getType()),
+                            "With a hopper in your offhand, sneak-right-click with a lead or piston to move one piece. Pull or push it into a matching group with room.");
                 }
                 if (tips.includes(GuideTarget.CYCLE) || tips.includes(GuideTarget.SWAP)) {
                     tips.add(ItemStack::isEmpty, "In Survival, sneak-punch with an empty main hand to collect a whole group.");

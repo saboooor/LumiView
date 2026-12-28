@@ -142,7 +142,9 @@ In Survival only one replacement is used. The old piece joins a matching stack o
 
 **Push a display one block** by using a regular or sticky piston in place of the lead. Sneak-right-click with your offhand empty to move the group in the direction you face. The piston stays in your hand.
 
-Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the entire display. It cannot already hold another display. Both the removal and the placement must pass protection checks, and the category must allow placement. A denied move leaves the display in place.
+**Move one piece with a hopper in your offhand.** Sneak-right-click with a lead to pull or a piston to push the targeted piece. A new display keeps the original orientation. Move the piece into a matching group with room to add it at the end, keeping that group’s orientation. Books move from the top of one pile to the top of the next. Both tools stay in your hands.
+
+Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the items. Whole groups need an empty destination. Both the removal and the placement must pass protection checks, and the category must allow placement. A denied move leaves both spots unchanged.
 
 **Sneak-right-click a bottle, food item, disc, miniature plant, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
 

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -61,6 +62,7 @@ class DisplayRotationTest {
     private MockedStatic<Bukkit> bukkit;
     private PlacedItems items;
     private Interaction hitbox;
+    private final List<Interaction> spawned = new ArrayList<>();
 
     private static ItemStack item(Material type) {
         var item = mock(ItemStack.class);
@@ -113,6 +115,7 @@ class DisplayRotationTest {
         when(world.spawn(any(Location.class), eq(Interaction.class), ArgumentMatchers.<Consumer<Interaction>>any()))
                 .thenAnswer(call -> {
                     hitbox = mock(Interaction.class);
+                    spawned.add(hitbox);
                     when(hitbox.getUniqueId()).thenReturn(UUID.randomUUID());
                     return hitbox;
                 });
@@ -395,6 +398,96 @@ class DisplayRotationTest {
         verify(tool, never()).setAmount(anyInt());
         verify(inventory, never()).addItem(any(ItemStack.class));
         verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    @Test
+    void splitOnePieceAcrossAChunkBorderAndPushItBackWithoutChangingTheInventory() throws IOException {
+        place(Material.DIAMOND);
+        place(Material.EMERALD);
+        place(Material.IRON_INGOT);
+        turn();
+        hitbox = spawned.get(spawned.size() - 2);
+        var before = items.displayAt(hitbox);
+        var selected = before.items().get(1);
+        var hopper = item(Material.HOPPER);
+        preparePull(BlockFace.EAST);
+        when(inventory.getItemInOffHand()).thenReturn(hopper);
+        clearInvocations(manager, player);
+        turn();
+        var split = items.displayAt(hitbox);
+        var rest = items.displayAt(spawned.get(spawned.size() - 2));
+        assertEquals(List.of(selected), split.items());
+        assertEquals(List.of(before.items().getFirst(), before.top()), rest.items());
+        assertEquals(before.rotation(), rest.rotation());
+        assertEquals(before.rotation(), split.rotation());
+        assertEquals(2, Files.readString(folder.resolve("potions.yml")).lines().filter(s -> s.contains("world:")).count());
+        var piston = item(Material.STICKY_PISTON);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(piston);
+        turn();
+        assertEquals(List.of(before.items().getFirst(), before.top(), selected), items.displayAt(hitbox).items());
+        assertEquals(1, Files.readString(folder.resolve("potions.yml")).lines().filter(s -> s.contains("world:")).count());
+        verify(manager, times(2)).callEvent(any(BlockBreakEvent.class));
+        verify(manager, times(2)).callEvent(any(BlockPlaceEvent.class));
+        verify(player, times(2)).swingHand(EquipmentSlot.HAND);
+        verify(hopper, never()).setAmount(anyInt());
+        verify(piston, never()).setAmount(anyInt());
+        verify(inventory, never()).addItem(any(ItemStack[].class));
+        verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    @Test
+    void aHopperMovesTheTopBookAndRetainsBothOrientations() {
+        place(Material.BOOK);
+        place(Material.WRITTEN_BOOK);
+        var original = items.displayAt(hitbox);
+        var next = PlacedItems.Position.at(prepareMove(BlockFace.NORTH, Material.PISTON, 0, -1));
+        var bottom = item(Material.WRITABLE_BOOK);
+        assertTrue(items.store(next, new PlacedStack(List.of(bottom), 270)));
+        var hopper = item(Material.HOPPER);
+        when(inventory.getItemInOffHand()).thenReturn(hopper);
+        turn();
+        assertEquals(List.of(bottom, original.top()), items.displayAt(hitbox).items());
+        assertEquals(270, items.displayAt(hitbox).rotation());
+        var source = items.displayAt(spawned.get(spawned.size() - 2));
+        assertEquals(List.of(original.items().getFirst()), source.items());
+        assertEquals(original.rotation(), source.rotation());
+    }
+
+    enum SplitFailure { FULL, WRONG_GROUP, DENIED, LOST_HOPPER, FAILED_SAVE }
+
+    @ParameterizedTest
+    @EnumSource(SplitFailure.class)
+    void aFailedTransferKeepsBothExistingGroups(SplitFailure failure) throws IOException {
+        place(Material.EMERALD);
+        place(Material.IRON_INGOT);
+        var origin = hitbox;
+        var source = items.displayAt(origin);
+        var destination = PlacedItems.Position.at(preparePull(BlockFace.WEST));
+        var piece = item(failure == SplitFailure.WRONG_GROUP ? Material.BOOK : Material.DIAMOND);
+        var group = new PlacedStack(failure == SplitFailure.FULL ? List.of(piece, piece, piece, piece) : List.of(piece));
+        assertTrue(items.store(destination, group));
+        items.rebuild(destination, group);
+        var neighbor = hitbox;
+        var hopper = item(Material.HOPPER);
+        when(inventory.getItemInOffHand()).thenReturn(hopper);
+        if (failure == SplitFailure.FAILED_SAVE) Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        if (failure == SplitFailure.DENIED || failure == SplitFailure.LOST_HOPPER) {
+            doAnswer(call -> {
+                if (failure == SplitFailure.DENIED) call.<BlockPlaceEvent>getArgument(0).setCancelled(true);
+                else when(inventory.getItemInOffHand()).thenReturn(stick);
+                return null;
+            }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        }
+        var saved = Files.readString(folder.resolve("potions.yml"));
+        hitbox = origin;
+        turn();
+        assertSame(source, items.displayAt(origin));
+        assertSame(group, items.displayAt(neighbor));
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(player, never()).swingHand(any());
+        verify(origin, never()).remove();
+        verify(neighbor, never()).remove();
+        if (failure == SplitFailure.FULL || failure == SplitFailure.WRONG_GROUP) verifyNoInteractions(manager);
     }
 
     @Test
