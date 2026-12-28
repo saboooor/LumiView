@@ -178,6 +178,8 @@ In Survival only one replacement is used. The old piece joins a matching stack o
 
 **Trade just one pair with an iron chain in your offhand.** Line up two displays of the same kind and size. Sneak-right-click one piece with a lead to exchange it with the matching slot one block toward you, or use a piston to reach one block farther away. Try the same corner of two four-flower gardens. Each display keeps its facing and every other piece stays put. Book piles can be different heights and always trade their top books.
 
+**Choose both slots across tables.** Keep the iron chain in your offhand and switch to a brush. Sneak-right-click a piece on one display, then a piece on another within 15 seconds. Both displays must be visible, within six blocks and of the same kind. They can have different sizes and facings. Try swapping a single poppy with the back corner of a four-flower garden. Click the same display again to cancel. Both sites must allow removal and placement.
+
 Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the items. When your offhand is empty, the destination must also be empty. Each removal and placement must pass protection checks, and both categories must allow placement. A denied move leaves both spots unchanged.
 
 **Repeat an arrangement with a crafting table in your offhand.** Sneak-right-click a group of building samples, plants, lanterns, artifacts, dyes or treasures with a lead to build a second group one block toward you. Use a piston to build one block away. The original stays put, and the second group keeps its order and facing.

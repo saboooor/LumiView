@@ -418,6 +418,8 @@ enum PlayerGuide {
                             "With a slimeball in your offhand, sneak-right-click with a lead or piston to make two neighboring displays trade places.");
                     tips.pair(Material.IRON_CHAIN, item -> PlacedItems.moveTool(item.getType()),
                             "With an iron chain in your offhand, sneak-right-click with a lead or piston to trade matching slots across two displays of the same kind and size. Book piles trade top books.");
+                    tips.pair(Material.IRON_CHAIN, Material.BRUSH,
+                            "Hold a brush with an iron chain in your offhand. Sneak-right-click one piece on each of two visible displays of the same kind within 15 seconds to trade them.");
                     if (tips.includes(GuideTarget.SUPPLIES)
                             && (categories.samples() || categories.plants() || categories.lanterns()
                             || categories.treasures() || categories.artifacts() || categories.dyes())) {

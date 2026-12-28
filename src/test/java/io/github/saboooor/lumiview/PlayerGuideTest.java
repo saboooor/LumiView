@@ -306,6 +306,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "SPYGLASS,MINECART,from your marker",
             "STRING,FURNACE_MINECART,powered rails", "SPYGLASS,FURNACE_MINECART,from your marker",
             "BRUSH,STRING,two pieces on one display",
+            "BRUSH,IRON_CHAIN,two visible displays",
             "SPYGLASS,ARROW,from your marker", "SPYGLASS,LEATHER_BOOTS,from your marker",
             "BLUE_BUNDLE,LEATHER,pack a display", "GUNPOWDER,PAPER,flight levels",
             "RED_BUNDLE,WOLF_ARMOR,bundle of 1–8 dyes", "BUNDLE,LEATHER_BOOTS,bundle of 1–8 dyes"})

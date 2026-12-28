@@ -1242,6 +1242,113 @@ class DisplayRotationTest {
         verify(inventory, never()).addItem(any(ItemStack[].class));
     }
 
+    private List<Interaction> prepareLinkedDisplays(Material single) {
+        var from = PlacedItems.Position.at(target);
+        var to = PlacedItems.Position.at(prepareMove(BlockFace.NORTH, Material.BRUSH, 3, 1));
+        var a = new PlacedStack(List.of(item(single)), 90);
+        var b = new PlacedStack(List.of(item(Material.FERN), item(Material.DANDELION),
+                item(Material.BLUE_ORCHID), item(Material.ALLIUM)), 270);
+        assertTrue(items.store(from, a));
+        assertTrue(items.store(to, b));
+        items.rebuild(from, a);
+        items.rebuild(to, b);
+        var chain = item(Material.IRON_CHAIN);
+        when(inventory.getItemInOffHand()).thenReturn(chain);
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        for (var box : spawned) {
+            when(box.getWorld()).thenReturn(world);
+            var position = box == spawned.getFirst() ? from : to;
+            when(box.getX()).thenReturn(position.x() + .5);
+            when(box.getZ()).thenReturn(position.z() + .5);
+            when(box.isValid()).thenReturn(true);
+            when(box.isTrackedBy(player)).thenReturn(true);
+            when(world.getEntity(box.getUniqueId())).thenReturn(box);
+            when(player.canSee(box)).thenReturn(true);
+            when(player.hasLineOfSight(box)).thenReturn(true);
+        }
+        return List.copyOf(spawned);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aBrushAndChainTradeAnyTwoSlotsAcrossDifferentSizedGroups(boolean reverse) {
+        var boxes = prepareLinkedDisplays(Material.POPPY);
+        var single = boxes.getFirst();
+        var corner = boxes.getLast();
+        var a = items.displayAt(single);
+        var b = items.displayAt(corner);
+        pick(reverse ? corner : single);
+        verifyNoInteractions(manager);
+        when(player.getFacing()).thenReturn(BlockFace.SOUTH);
+        pick(reverse ? single : corner);
+        verify(manager, times(2)).callEvent(any(BlockBreakEvent.class));
+        verify(manager, times(2)).callEvent(any(BlockPlaceEvent.class));
+        var one = items.displayAt(spawned.get(reverse ? 5 : 9));
+        var four = items.displayAt(spawned.get(reverse ? 6 : 5));
+        assertEquals(90, one.rotation());
+        assertEquals(270, four.rotation());
+        assertEquals(List.of(b.top()), one.items());
+        assertEquals(b.items().subList(0, 3), four.items().subList(0, 3));
+        assertSame(a.top(), four.top());
+        boxes.forEach(box -> assertFalse(items.isHitbox(box)));
+        verify(inventory, never()).addItem(any(ItemStack[].class));
+        verify(inventory.getItemInOffHand(), never()).setAmount(anyInt());
+        verify(player).swingHand(EquipmentSlot.HAND);
+    }
+
+    enum LinkFailure { SAME_TABLE, DIFFERENT_KIND, WRONG_MODIFIER, HIDDEN, WALL, REMOVED, OUT_OF_RANGE, DISABLED, UNSENT_PATH,
+        DENIED_SECOND_BREAK, DENIED_FINAL_PLACE, LOST_SIGHT, CHANGED_TOOL, FAILED_SAVE }
+
+    @ParameterizedTest
+    @EnumSource(LinkFailure.class)
+    void aFailedCrossTableTradePreservesBothDisplaysAndTheSave(LinkFailure failure) throws IOException {
+        if (failure == LinkFailure.DISABLED) {
+            plugin.getConfig().set("place-plants", false);
+            items = new PlacedItems(plugin, plugin.getConfig());
+        }
+        var boxes = prepareLinkedDisplays(failure == LinkFailure.DIFFERENT_KIND ? Material.APPLE : Material.POPPY);
+        var single = boxes.getFirst();
+        var corner = boxes.getLast();
+        var a = items.displayAt(single);
+        var b = items.displayAt(corner);
+        var saved = Files.readString(folder.resolve("potions.yml"));
+        pick(single);
+        switch (failure) {
+            case SAME_TABLE -> pick(single);
+            case DIFFERENT_KIND, DISABLED -> {}
+            case WRONG_MODIFIER -> {
+                var string = item(Material.STRING);
+                when(inventory.getItemInOffHand()).thenReturn(string);
+            }
+            case HIDDEN -> when(player.canSee(single)).thenReturn(false);
+            case WALL -> when(player.hasLineOfSight(single)).thenReturn(false);
+            case UNSENT_PATH -> {
+                when(player.getEyeLocation()).thenReturn(new Location(world, -.5, 71, -.5));
+                when(world.isChunkLoaded(-1, -1)).thenReturn(true);
+            }
+            case REMOVED -> when(world.getEntity(single.getUniqueId())).thenReturn(null);
+            case OUT_OF_RANGE -> when(player.getEyeLocation()).thenReturn(new Location(world, 7, 71, 1));
+            case DENIED_SECOND_BREAK -> doNothing().doAnswer(call -> {
+                call.getArgument(0, BlockBreakEvent.class).setCancelled(true);
+                return null;
+            }).when(manager).callEvent(any(BlockBreakEvent.class));
+            case DENIED_FINAL_PLACE, LOST_SIGHT, CHANGED_TOOL -> doNothing().doAnswer(call -> {
+                if (failure == LinkFailure.LOST_SIGHT) when(player.canSee(corner)).thenReturn(false);
+                if (failure == LinkFailure.CHANGED_TOOL) when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(stick);
+                if (failure == LinkFailure.DENIED_FINAL_PLACE) call.getArgument(0, BlockPlaceEvent.class).setBuild(false);
+                return null;
+            }).when(manager).callEvent(any(BlockPlaceEvent.class));
+            case FAILED_SAVE -> Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        }
+        pick(corner);
+        assertSame(a, items.displayAt(single));
+        assertSame(b, items.displayAt(corner));
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        if (failure == LinkFailure.UNSENT_PATH) verify(player, never()).hasLineOfSight(single);
+        verify(player, never()).swingHand(any());
+        verify(world, never()).dropItemNaturally(any(), any());
+    }
+
     private List<Interaction> selectPieces() {
         place(Material.BREAD);
         place(Material.APPLE);

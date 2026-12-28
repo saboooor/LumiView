@@ -49,6 +49,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Vector;
 import org.joml.Matrix4f;
 
 /** Saved items are authoritative; tagged display and hitbox entities are disposable models. */
@@ -120,7 +121,8 @@ final class PlacedItems implements Listener {
     private long validationTick;
     private long retrySaveAt;
     private record Hit(Position position, int index) {}
-    private record Selection(UUID box, Hit hit, long expiresAt) {}
+    private record Selection(UUID box, Hit hit, Material modifier, long expiresAt) {}
+    private record LinkedPiece(Hit hit, BooleanSupplier visible) {}
 
     private final Map<UUID, Hit> hitboxes = new HashMap<>();
     private final Map<UUID, Selection> selections = new HashMap<>();
@@ -454,21 +456,35 @@ final class PlacedItems implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent event) { forgetViewer(event.getEntity().getUniqueId()); }
 
-    private Selection select(Player player, Hit hit, Entity box) {
+    private Selection select(Player player, Hit hit, Entity box, Material modifier) {
         UUID id = player.getUniqueId();
         var first = selections.remove(id);
         if (!Sightline.tracked(player, box)) return null;
-        if (first == null) {
-            selections.put(id, new Selection(box.getUniqueId(), hit, validationTick + 300));
-            player.sendActionBar(Component.text("Piece selected · Pick another within 15s", NamedTextColor.AQUA));
+        boolean linked = modifier == Material.IRON_CHAIN;
+        if (first == null || first.modifier() != modifier) {
+            selections.put(id, new Selection(box.getUniqueId(), hit, modifier, validationTick + 300));
+            player.sendActionBar(Component.text(linked ? "Piece selected · Pick on another display within 15s"
+                    : "Piece selected · Pick another within 15s", NamedTextColor.AQUA));
             return null;
         }
         // Even when a rebuild reuses visible displays, it replaces their pickup targets.
-        if (first.hit() == hit || !first.hit().position().equals(hit.position()) || hitboxes.get(first.box()) != first.hit()) {
+        boolean sameDisplay = first.hit().position().equals(hit.position());
+        if (first.hit() == hit || (linked ? sameDisplay : !sameDisplay) || hitboxes.get(first.box()) != first.hit()
+                || !first.hit().position().world().equals(hit.position().world())) {
             player.sendActionBar(Component.text("Selection cleared", NamedTextColor.GRAY));
             return null;
         }
         return first;
+    }
+
+    private static boolean visiblePiece(Player player, Entity box) {
+        if (!(box instanceof Interaction) || !box.isValid() || box.isInvisible()
+                || !player.getWorld().equals(box.getWorld()) || !Sightline.tracked(player, box)) return false;
+        // At a chunk corner the line can cross a third, unavailable chunk between two sent ones.
+        var eye = player.getEyeLocation();
+        var offset = new Vector(box.getX() - eye.getX(), 0, box.getZ() - eye.getZ());
+        return offset.lengthSquared() <= 7 * 7 && Sightline.loadedRange(eye, offset, 1, player) == 1
+                && player.hasLineOfSight(box);
     }
 
     private void rearrange(Player player, Hit hit, Entity box, ItemStack tool, ItemStack offhand) {
@@ -479,8 +495,9 @@ final class PlacedItems implements Listener {
                 || !player.isOnline() || player.isDead()) return;
         Material type = tool.getType();
         Material modifier = offhand.isEmpty() ? Material.AIR : offhand.getType();
-        boolean selecting = type == Material.BRUSH && modifier == Material.STRING;
-        if (moveTool(type)) {
+        boolean linking = type == Material.BRUSH && modifier == Material.IRON_CHAIN;
+        boolean selecting = linking || type == Material.BRUSH && modifier == Material.STRING;
+        if (moveTool(type) || linking) {
             if (!canMove(stack)) return;
             if (modifier == Material.CRAFTING_TABLE) {
                 if (!repeatDisplays || !DisplaySupplies.visible(stack)) return;
@@ -489,12 +506,18 @@ final class PlacedItems implements Listener {
         } else if (!stack.canEdit(type) || !selecting && modifier != Material.AIR && modifier != Material.PAPER) return;
         Block target = editTarget(player, position, stack, type, modifier);
         if (target == null) return;
-        if (moveTool(type)) {
-            move(player, mode, hit, stack, target, tool, modifier);
+        var first = selecting ? select(player, hit, box, modifier) : null;
+        if (selecting && first == null) return;
+        if (moveTool(type) || linking) {
+            LinkedPiece other = null;
+            if (linking) {
+                var previous = player.getWorld().getEntity(first.box());
+                other = new LinkedPiece(first.hit(), () -> hitboxes.get(first.box()) == first.hit()
+                        && hitboxes.get(box.getUniqueId()) == hit && visiblePiece(player, previous) && visiblePiece(player, box));
+            }
+            move(player, mode, hit, stack, target, tool, modifier, other);
             return;
         }
-        var first = selecting ? select(player, hit, box) : null;
-        if (selecting && first == null) return;
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                 tool.clone(), player, true, EquipmentSlot.HAND);
         if (!authorized(change, player, mode, target.getLocation()) || !change.canBuild()
@@ -610,13 +633,14 @@ final class PlacedItems implements Listener {
 
     private record Transfer(PlacedStack remaining, PlacedStack placed, boolean swap) {}
 
-    private static Transfer transfer(PlacedStack stack, int index, PlacedStack neighbor, Material modifier) {
+    private static Transfer transfer(PlacedStack stack, int index, PlacedStack neighbor, Material modifier, LinkedPiece chosen) {
         if (modifier == Material.SLIME_BALL) return neighbor == null ? null : new Transfer(neighbor, stack, true);
         if (modifier == Material.IRON_CHAIN) {
-            // Match positions on equal layouts. Book piles expose only the top book at either end.
+            // Without a second pick, match slots on equal layouts or the two exposed books.
             if (neighbor == null || !stack.sameKind(neighbor)
-                    || !stack.books() && stack.items().size() != neighbor.items().size()) return null;
-            int other = stack.books() ? neighbor.items().size() - 1 : index;
+                    || chosen == null && !stack.books() && stack.items().size() != neighbor.items().size()) return null;
+            int other = chosen != null ? chosen.hit().index() : stack.books() ? neighbor.items().size() - 1 : index;
+            if (index >= stack.items().size() || other >= neighbor.items().size()) return null;
             var remaining = stack.replace(index, neighbor.items().get(other));
             var placed = neighbor.replace(other, stack.items().get(index));
             if (remaining == stack || placed == neighbor) return null;
@@ -631,17 +655,22 @@ final class PlacedItems implements Listener {
         return new Transfer(remaining, placed, false);
     }
 
-    private void move(Player player, GameMode mode, Hit hit, PlacedStack stack, Block source, ItemStack tool, Material modifier) {
+    private void move(Player player, GameMode mode, Hit hit, PlacedStack stack, Block source, ItemStack tool,
+                      Material modifier, LinkedPiece chosen) {
         Position from = hit.position();
         Material type = tool.getType();
         BlockFace facing = player.getFacing();
         BlockFace step = type == Material.LEAD ? facing.getOppositeFace() : facing;
-        Position to = new Position(from.world(), from.x() + step.getModX(), from.y(), from.z() + step.getModZ());
-        if (reserved.contains(to)) return;
+        Position to = chosen != null ? chosen.hit().position()
+                : new Position(from.world(), from.x() + step.getModX(), from.y(), from.z() + step.getModZ());
+        if (reserved.contains(to) || chosen != null && !chosen.visible().getAsBoolean()) return;
         PlacedStack neighbor = placements.get(to);
         if (neighbor != null && !canMove(neighbor)) return;
-        Transfer change = transfer(stack, hit.index(), neighbor, modifier);
-        if (change == null) return;
+        Transfer change = transfer(stack, hit.index(), neighbor, modifier, chosen);
+        if (change == null) {
+            if (chosen != null) player.sendActionBar(Component.text("Choose different pieces of the same kind", NamedTextColor.YELLOW));
+            return;
+        }
         Block site = destination(player, to, neighbor, change.placed());
         if (site == null || change.swap() && !fits(source, change.remaining())) return;
         reserved.add(from);
@@ -651,7 +680,7 @@ final class PlacedItems implements Listener {
                 repeat(player, mode, from, stack, type, facing, to, site);
                 return;
             }
-            BooleanSupplier ready = () -> player.getFacing() == facing
+            BooleanSupplier ready = () -> (chosen == null ? player.getFacing() == facing : chosen.visible().getAsBoolean())
                     && editTarget(player, from, stack, type, modifier) != null
                     && destination(player, to, neighbor, change.placed()) != null
                     && (!change.swap() || fits(source, change.remaining()));
@@ -731,7 +760,7 @@ final class PlacedItems implements Listener {
         if (modifier == Material.AIR ? !offhand.isEmpty() : offhand.getType() != modifier) return null;
         ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
         if (held == null || held.isEmpty() || held.getType() != tool) return null;
-        return editableBlock(player, position, stack, moveTool(tool) || modifier == Material.STRING);
+        return editableBlock(player, position, stack, moveTool(tool) || modifier == Material.STRING || modifier == Material.IRON_CHAIN);
     }
 
     private Block editableBlock(Player player, Position position, PlacedStack stack, boolean requireReach) {
