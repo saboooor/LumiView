@@ -80,6 +80,7 @@ compass-readings: true
 # A plain book and an offhand clock show world time, moon phase and days to the next full moon.
 moon-calendar: true
 # With paper in the offhand, check fireworks and estimate base glide time for held or equipped elytra.
+# Hold gunpowder at a crafting table to compare standard rocket batches and fuse times.
 firework-readings: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.
 map-planning: true

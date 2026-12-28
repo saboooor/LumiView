@@ -10,6 +10,7 @@ import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ComplexRecipe;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
@@ -21,13 +22,42 @@ record FireworkReading(ActivityLabels labels) implements SneakInspections.Tool {
 
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (held.getType() != Material.ELYTRA && !supports(held.getType())) return;
-        if (player.getInventory().getItemInOffHand().getType() != Material.PAPER) return;
+        boolean planning = held.getType() == Material.GUNPOWDER;
+        if (!planning && held.getType() != Material.ELYTRA && !supports(held.getType())) return;
+        var inventory = player.getInventory();
+        var paper = inventory.getItemInOffHand();
+        if (paper.getType() != Material.PAPER) return;
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
-        var result = reading(held, player.getInventory());
+        if (planning && (hit.getHitBlock().getType() != Material.CRAFTING_TABLE
+                || ItemComponents.hidesName(held) || ItemComponents.hidesName(paper)
+                || !(player.getServer().getRecipe(Material.FIREWORK_ROCKET.getKey()) instanceof ComplexRecipe))) return;
+        var result = planning ? plan(inventory, paper) : reading(held, inventory);
         if (result != null) labels.showPrivateText(player, Sightline.label(eye, hit), result, 100);
+    }
+
+    // Each row spends the same loose supplies independently. Never invoke a crafting event.
+    static Component plan(PlayerInventory inventory, ItemStack offhand) {
+        long paper = offhand.getAmount(), powder = 0;
+        if (paper < 1) return null;
+        for (var item : inventory.getStorageContents()) {
+            if (item == null || item.isEmpty()) continue;
+            if (MatchingStacks.visibleType(item, Material.PAPER)) paper += item.getAmount();
+            else if (MatchingStacks.visibleType(item, Material.GUNPOWDER)) powder += item.getAmount();
+        }
+        var text = Component.text().append(Component.text("Standard rockets · No stars", NamedTextColor.GOLD))
+                .appendNewline().append(Component.text("Paper " + paper + " · Gunpowder " + powder, NamedTextColor.WHITE));
+        for (int flight = 1; flight <= 3; flight++) {
+            long batches = Math.min(paper, powder / flight);
+            text.appendNewline().append(Component.text("Flight " + flight + " · ", NamedTextColor.AQUA));
+            if (batches == 0) {
+                text.append(Component.text("Need " + (flight - powder) + " gunpowder", NamedTextColor.GOLD));
+            } else {
+                text.append(Component.text(3 * batches + " rockets · " + fuseRange(flight), NamedTextColor.GREEN));
+            }
+        }
+        return text.build();
     }
 
     static Component reading(ItemStack held, PlayerInventory inventory) {
@@ -42,7 +72,7 @@ record FireworkReading(ActivityLabels labels) implements SneakInspections.Tool {
         int flight = rocket.flightDuration();
         long matching = MatchingStacks.in(inventory, held).total();
         var result = Component.text("Flight " + flight + " · " + matching + " matching", NamedTextColor.GOLD)
-                .appendNewline().append(Component.text(fuse(flight), NamedTextColor.AQUA)).appendNewline();
+                .appendNewline().append(Component.text("Fuse · " + fuseRange(flight), NamedTextColor.AQUA)).appendNewline();
         var chest = inventory.getChestplate();
         if (chest != null && chest.getType() == Material.ELYTRA) {
             var line = wings(chest);
@@ -66,10 +96,10 @@ record FireworkReading(ActivityLabels labels) implements SneakInspections.Tool {
         return Component.text(label + ActivityLabels.duration((wear.remaining() - 1L) * 20) + " base", NamedTextColor.AQUA);
     }
 
-    static String fuse(int flight) {
+    private static String fuseRange(int flight) {
         // Two random draws add 0–5 and 0–6 ticks. The rocket expires when life first exceeds its lifetime.
         int first = (flight + 1) * 10 + 1;
-        return String.format(Locale.ROOT, "Fuse · %.2f–%.2fs", first / 20.0, (first + 11) / 20.0);
+        return String.format(Locale.ROOT, "%.2f–%.2fs", first / 20.0, (first + 11) / 20.0);
     }
 
     private static Component design(FireworkEffect effect) {

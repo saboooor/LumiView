@@ -13,7 +13,10 @@ import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Server;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ComplexRecipe;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.RayTraceResult;
@@ -112,6 +115,75 @@ class FireworkReadingTest extends ItemComponentFixture {
         assertTrue(text.contains("Explosive · 100 stars"));
         assertTrue(text.endsWith("+97 more"));
         assertEquals(3, text.lines().filter(s -> s.endsWith("■■■■■■■■+16 → ■■■■■■■■+1")).count());
+    }
+
+    @Test
+    void priceAllThreeStarlessFlightsFromLoosePaperAndPowderAtACraftingTable() {
+        when(held.getType()).thenReturn(Material.GUNPOWDER);
+        var offhand = mock(ItemStack.class);
+        when(offhand.getType()).thenReturn(Material.PAPER);
+        when(offhand.getAmount()).thenReturn(4);
+        var extra = mock(ItemStack.class);
+        when(extra.getType()).thenReturn(Material.PAPER);
+        when(extra.getAmount()).thenReturn(1);
+        var spare = mock(ItemStack.class);
+        when(spare.getType()).thenReturn(Material.GUNPOWDER);
+        when(spare.getAmount()).thenReturn(2);
+        var hidden = mock(ItemStack.class);
+        when(hidden.getType()).thenReturn(Material.PAPER);
+        when(hidden.getAmount()).thenReturn(64);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held, null, extra, spare, hidden});
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        var player = mock(Player.class);
+        when(player.getInventory()).thenReturn(inventory);
+        var server = mock(Server.class);
+        when(player.getServer()).thenReturn(server);
+        var recipe = mock(ComplexRecipe.class);
+        when(server.getRecipe(Material.FIREWORK_ROCKET.getKey())).thenReturn(null, recipe);
+        var table = mock(Block.class);
+        when(table.getType()).thenReturn(Material.STONE, Material.CRAFTING_TABLE);
+        var hit = mock(RayTraceResult.class);
+        when(hit.getHitBlock()).thenReturn(table);
+        Location eye = new Location(null, 3, 65, 8);
+        when(player.getEyeLocation()).thenReturn(eye);
+        var labels = mock(ActivityLabels.class);
+        var tool = new FireworkReading(labels);
+        try (var trace = mockStatic(Sightline.class)) {
+            trace.when(() -> Sightline.block(player, eye, 6)).thenReturn(hit);
+            trace.when(() -> Sightline.label(eye, hit)).thenReturn(eye);
+            tool.inspect(player, held);
+            tool.inspect(player, held);
+            verifyNoInteractions(labels);
+            verify(inventory, never()).getStorageContents();
+            tool.inspect(player, held);
+            verify(labels).showPrivateText(same(player), same(eye), argThat(text -> plain.serialize(text).equals(
+                    "Standard rockets · No stars\nPaper 5 · Gunpowder 8\nFlight 1 · 15 rockets · 1.05–1.60s"
+                    + "\nFlight 2 · 12 rockets · 1.55–2.10s\nFlight 3 · 6 rockets · 2.05–2.60s")), eq(100));
+            components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
+            tool.inspect(player, held);
+            components.when(() -> ItemComponents.hidesName(held)).thenReturn(false);
+            components.when(() -> ItemComponents.hidesName(offhand)).thenReturn(true);
+            tool.inspect(player, held);
+            verifyNoMoreInteractions(labels);
+        }
+        verify(inventory).getStorageContents();
+        verify(inventory, never()).getArmorContents();
+        verify(held, never()).setAmount(anyInt());
+        verify(offhand, never()).setAmount(anyInt());
+        verify(server, never()).craftItemResult(any(), any());
+    }
+
+    @Test
+    void missingPowderReportsTheShortfallForOneCraftAtEachFlightLevel() {
+        var paper = mock(ItemStack.class);
+        when(paper.getAmount()).thenReturn(0, 64);
+        when(held.getType()).thenReturn(Material.GUNPOWDER);
+        when(held.getAmount()).thenReturn(1);
+        assertNull(FireworkReading.plan(inventory, paper));
+        verify(inventory, never()).getStorageContents();
+        assertTrue(plain.serialize(FireworkReading.plan(inventory, paper)).endsWith(
+                "Flight 1 · 3 rockets · 1.05–1.60s\nFlight 2 · Need 1 gunpowder\nFlight 3 · Need 2 gunpowder"));
     }
 
     @Test

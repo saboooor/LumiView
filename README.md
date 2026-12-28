@@ -415,6 +415,10 @@ Click **Stop** or run `/lumiview pin stop` to prevent new copies. Existing copie
 
 ## Check a rocket before flight
 
+**Plan a batch at a crafting table.** Hold gunpowder with paper in your offhand. Aim at the table and press sneak to compare flight levels. Each row starts with the same loose supplies. With **five paper and eight gunpowder**, choose 15 flight 1 rockets, 12 flight 2 rockets or six flight 3 rockets.
+
+The standard recipe uses one paper and one to three gunpowder in separate slots for three rockets. Leave out the stars for gliding. The estimate skips hidden stacks and packed ingredients and makes nothing. Custom recipes can change the result.
+
 Hold a **firework rocket** with **paper in your offhand**. Aim at a nearby surface and press sneak without clicking. The private label shows the flight level, number of matching rockets in your hotbar and inventory, and the fuse range at 20 ticks per second. A flight 1 rocket normally lasts 1.05–1.60 seconds. Collisions and server adjustments can change the timing.
 
 Look for **No explosive stars** before boosting with elytra. Rockets with stars can hurt you. A red warning counts all the stars and shows the first three designs. Try a **firework star** on its own to compare its shape, trail, flicker and colors. The arrow shows the fade colors. Each palette shows up to eight swatches.

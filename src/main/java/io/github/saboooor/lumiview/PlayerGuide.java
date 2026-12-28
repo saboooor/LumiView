@@ -653,6 +653,10 @@ enum PlayerGuide {
                     tips.pair(Material.CLOCK, Material.BOOK,
                             "Hold a plain book with a clock in your offhand. Aim at a surface and press sneak for the time and next full moon.");
                 }
+                if (tips.includes(GuideTarget.CRAFTING) && config.getBoolean("firework-readings", true)) {
+                    tips.pair(Material.PAPER, Material.GUNPOWDER,
+                            "Hold gunpowder and offhand paper. Press sneak at a crafting table to compare rocket counts and fuse times for all three flight levels.");
+                }
                 if (tips.targets() == null && config.getBoolean("firework-readings", true)) {
                     tips.pair(Material.PAPER, item -> FireworkReading.supports(item.getType()),
                             "Check a firework rocket or star with paper in your offhand. Press sneak at a surface to see colors and spot explosive rockets before an elytra flight.");

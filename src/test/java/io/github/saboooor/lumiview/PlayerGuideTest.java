@@ -199,7 +199,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "CLOCK,FEATHER,jump height", "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots",
             "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs",
             "SPYGLASS,ARROW,from your marker", "SPYGLASS,LEATHER_BOOTS,from your marker",
-            "BLUE_BUNDLE,LEATHER,pack a display"})
+            "BLUE_BUNDLE,LEATHER,pack a display", "GUNPOWDER,PAPER,flight levels"})
     void suggestsASwapOnlyWhenItWouldEnableACombination(Material main, Material other, String tip) {
         when(held.getType()).thenReturn(other);
         when(secondary.getType()).thenReturn(main);
