@@ -13,6 +13,26 @@ LumiView requires **PacketEvents** on the server. The build uses PacketEvents **
 
 If Paper reports a missing `packetevents` dependency, check that the PacketEvents server plugin is installed and loaded successfully. The LumiView JAR does not bundle it.
 
+## First things to try
+
+Start in Survival with spare items. Run **`/lumiview`** for the clickable guide. When a tip says **press sneak**, aim first, then tap the sneak key without clicking. Release it between readings.
+
+1. **Find supplies.** Place an empty shelf against the side of a barrel containing an oak log. Hold another oak log, put a compass in your offhand and sneak facing the shelf. The matching slot sparkles just for you.
+2. **Decorate a counter.** Sneak-right-click the top of a stone block with a diamond, then with an emerald. With a brush in your main hand and an empty offhand, sneak-right-click a gem to swap the pair. Punch a piece to retrieve it.
+3. **Measure a wall.** Hold string and press sneak at opposite corners within 30 seconds. Both end blocks count. Try it again with glowstone dust in your offhand to find the center.
+4. **Compare a meal.** Place bread and a golden carrot together on another solid surface. Aim at either dish with paper in your main hand and press sneak. The private menu shows one serving of each.
+
+| I want to… | Start here |
+| --- | --- |
+| Find a control or hide an effect | [Guide](#in-game-guide) · [Personal visibility](#personal-visibility) · [Placement settings](#placement-settings) |
+| Organize storage | [Shelves](#shelves) · [Shopping lists](#search-with-a-shopping-list) · [Packed boxes](#check-a-packed-box-or-bundle) |
+| Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) |
+| Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
+| Work together | [Request supplies](#show-an-item-to-another-player) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
+| Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
+| Check a workstation | [Cooking](#cooking-and-brewing-timers) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
+| Test a server | [Build and playtest checks](#verification) · [Inventory privacy](#inventory-activity-settings) · [Limits](#behavior-and-limits) |
+
 ## In-game guide
 
 Type **`/lumiview`** to open the clickable guide. Choose a topic in chat or type `/lumiview help` followed by a space and press Tab. Try `/lumiview help place` for decorating, `/lumiview help farm` for crops and animals, or `/lumiview help workshop` for timers, repairs and redstone. The guide follows server settings. Browsing topics leaves your preferences unchanged.
@@ -334,6 +354,8 @@ Click **Stop**, run `/lumiview present stop`, or change hotbar slots to end it e
 
 ## Hover labels
 
+Set `hover-labels: false` and restart to turn off hover tooltips and item presentations server-wide. The shelf finder has a separate `shelf-finder` switch. Players can use `/lumiview hide hover` to hide both tooltips and finder sparkles for themselves.
+
 Aim at one of the six slots on the front of a **chiseled bookshelf** to read the book’s tooltip. Looking at a book leaves it in place and preserves the shelf’s comparator output.
 
 For a public library, set `bookshelf-index: true` and restart. **Hold paper, aim at the front of a chiseled bookshelf within six blocks and press sneak** to see titles by slot for five seconds. Empty slots and concealed books are skipped. The index respects text filtering and leaves the comparator alone. It is private, requires `world-displays` and works independently of hover labels, linked shelves, tabletop displays and page reading. Leave it off for private collections.
@@ -359,6 +381,8 @@ Each hologram is visible only to the player looking at it. Looking away, targeti
 **Sneak and aim at an armor stand’s gear** to inspect the helmet, chestplate, leggings or boots without swapping anything. Aim at an empty spot to inspect a held item on a stand with arms. The main hand takes priority. Only you see the tooltip. Invisible stands, markers and items with hidden tooltips stay private.
 
 ## Dropped item labels
+
+Set `dropped-items: false` and restart to turn off dropped-item labels server-wide. Use `/lumiview hide drops` for just your own view.
 
 Dropped items show a small floating item name and stack count to viewers within 16 blocks. Labels follow moving items and refresh as stacks merge or are partly collected. Custom item names and translated vanilla names are preserved. Existing drops are found on startup and when their chunks load.
 
@@ -507,22 +531,32 @@ This counts the drops Paper reports during harvesting. Picking the items up is s
 
 ## Verification
 
-Run `./gradlew lint` to check production and test sources for Java compiler warnings. Warnings fail this task, except for dependency class files and annotation processing. Use `./gradlew clean lint build` to run it alongside a clean build and the full test suite.
+### Automated checks
 
-Build: `./gradlew build` (requires Java 25; the wrapper downloads Gradle automatically). Automated tests cover preview selection, container linking and lock/loot checks, potion gestures, support, denied placement, shelf hover orientation, tooltip formatting, occlusion checks, private hologram cleanup, book model bounds, stack limits, and individual book metadata/order.
+With Java 25, run the following from the project root. On Windows, use `gradlew.bat`.
 
-In-game checks (require a Paper 26.3 server): test shelves in all four directions with single/double/trapped chests and the supported containers; update contents via players and hoppers; test native furnace/brewing/crafter menus; right-click with both hands and while sneaking; break either block; reload chunks and restart; check locked/blocked containers and region protection. Power a shelf and confirm that no preview stacks enter player inventories. Place all three potion types, including named/custom potions, plus dragon’s breath, honey, experience, ominous, and empty bottles using either hand; test stacked bottles and empty bottles clicked on beehives; retrieve by click and punch; test creative mode, full inventories, duplicate placement, support removal/pistons/explosions, occupied spaces, protected regions, chunk reloads, world reloads, and server restarts.
+```sh
+./gradlew clean compileJava compileTestJava lint test check build
+```
 
-API references: [Paper project setup](https://docs.papermc.io/paper/dev/project-setup/), [Shelf inventory](https://jd.papermc.io/paper/26.3/org/bukkit/inventory/ShelfInventory.html), [Containers](https://jd.papermc.io/paper/26.3/org/bukkit/block/Container.html).
+The wrapper downloads Gradle. Both compile tasks typecheck Java. The `lint` task recompiles production and test sources with compiler warnings treated as errors, excluding dependency class files and annotation processing. The test report is in `build/reports/tests/test/index.html` and the server plugin is in `build/libs/`.
 
-With `world-displays` enabled, tune a note block through positions 0 to 24. Check that the label distinguishes the three F♯ positions, names each copper trumpet variant, and identifies mob heads without a tuning number.
+The tests cover storage links, locks and pending loot, preview selection, hover geometry, model bounds, item metadata, placement and pickup, protection callbacks, save failures, timers, personal visibility and cleanup.
 
-Hover checks: aim at each slot in shelves facing all four directions, including empty slots, real stored items, locked containers, and both halves of a double chest; hover named and enchanted items and potions with effects; test walls, range, simultaneous viewers, item changes, disconnects, chunk unloads, and plugin disable.
+### In-game checks
 
-With inventory animations enabled, double-click a stack to collect matching items from several slots. Check that a single item animation plays when some of the stack comes from public storage. Items gathered entirely from the player's own inventory stay private.
+Use a Paper 26.3 test server with PacketEvents installed. Back up the world and `plugins/LumiView/potions.yml` before testing restarts. Start with [the four examples](#first-things-to-try), then check the areas affected by your changes.
 
-Book checks: mix all book types in a pile, including signed books and differently enchanted books; add books with either hand, reach the four-book limit, retrieve in reverse order, check hover counts, unload/reload chunks and restart, and remove the support to recover every book. Check denied placement/retrieval, creative/adventure mode, full inventories, and that bottles cannot be added to book piles. Group one to four mixed bottles, aim at and retrieve each bottle individually, test the four-bottle limit, and verify grouped metadata and restart/chunk-load recovery.
+| Area | What to try | Expected result |
+| --- | --- | --- |
+| Shelves | Try all four facings, single, double and trapped chests, and other [supported containers](#shelves). Change items by hand and hopper. Use both hands, sneak, power a shelf, then break either block. | Previews follow the linked contents. Furnace, brewing and crafter menus work normally. Preview copies never enter player inventories. |
+| Hover and protection | Aim at occupied and empty slots, both sides of a double chest, real shelf items, named and enchanted items and potions. Test locked and blocked containers, walls, range and protected areas. | The target follows the correct slot. Hidden tooltips stay hidden. Opening or editing in a protected area respects the server’s rules. |
+| Bottles | Mix drinkable, splash and lingering potions, custom potions, dragon’s breath, honey, experience, ominous and empty bottles. Try both hands, including an empty bottle at a hive. | A group holds up to four. A placement gesture prevents ordinary bottle use. Click or punch a specific bottle to get it back with its metadata. |
+| Books | Mix all book types, including signed and differently enchanted books. Add with either hand, try a fifth book and a bottle, then take the books from the top. | The count stops at four. A bottle cannot join a pile. Each book keeps its own pages, enchantments and place in the stack. |
+| Edits and persistence | Try Survival, Creative and Adventure, duplicate clicks, full inventories, denied placement and retrieval, and occupied spaces. Remove supports using pistons or explosions. Reload chunks and worlds and restart the server. | The display and inventory agree. No duplicated items or leftover models. Saved groups retain order, metadata and rotation. Check that all items return after losing support. |
+| Two viewers | Watch a partner double-click a stack in public storage, then collect items entirely within their own inventory. Try [supply requests](#show-an-item-to-another-player). | A collection involving public storage animates once. Inventory-only activity stays private. Each viewer sees only their own supply count. |
+| Drops and cleanup | Drop ordinary and named stacks, merge, move with water and partly collect via players and hoppers. Try hidden items, two viewers and the 16-block range. | Labels track the stack and disappear on pickup, despawn, disconnect, chunk unload and plugin disable. |
+| Instruments | With world displays on, tune through positions 0 to 24. Test copper trumpets and mob heads. | The three F♯ positions and trumpet variants are distinct. Mob heads have no tuning number. |
+| Animals | Inspect a chick, an adult chicken and a sheep before and after shearing with a second player watching. Try locked ages. | Only the adult chicken has an egg timer. Locked ages have no growth countdown. Only the inspecting player sees the reading. |
 
-Dropped-item checks: drop ordinary and named items, merge stacks, partially collect them with players and hoppers, move drops with water, test hidden items and multiple viewers, go beyond the 16-block range, unload/reload chunks, and verify pickup/despawn and plugin-disable cleanup.
-
-Inspect a chick and an adult chicken with a clock. Only the adult should show an egg timer. Check a sheep before and after shearing it, confirm a second player sees no reading and verify that locked ages show no growth countdown.
+See [Paper project setup](https://docs.papermc.io/paper/dev/project-setup/), [Shelf inventory](https://jd.papermc.io/paper/26.3/org/bukkit/inventory/ShelfInventory.html) and [Containers](https://jd.papermc.io/paper/26.3/org/bukkit/block/Container.html).
