@@ -4,30 +4,45 @@ import java.util.Locale;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Color;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.World;
+import org.bukkit.Particle;
+import org.bukkit.Rotation;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.map.MapView;
 
 /** Plan a map wall without allocating a map ID or requesting any terrain. */
 record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
+    private static final Particle.DustOptions PANEL = new Particle.DustOptions(Color.AQUA, 2);
+
     @Override
     public void inspect(Player player, ItemStack held) {
         boolean filled = held.getType() == Material.FILLED_MAP;
         if (!filled && (held.getType() != Material.MAP || ItemComponents.hidesName(held))) return;
         ItemStack other = player.getInventory().getItemInOffHand();
+        boolean framed = filled && other.isEmpty();
         if (other.getType() == Material.PAPER || filled && other.getType() == Material.MAP) {
             if (ItemComponents.hidesName(other)) return;
-        } else if (filled ? other.getType() != Material.FILLED_MAP : !other.isEmpty()) return;
+        } else if (!other.isEmpty() && (!filled || other.getType() != Material.FILLED_MAP)) return;
         var eye = player.getEyeLocation();
-        var hit = Sightline.block(player, eye, 6);
+        var hit = Sightline.trace(player, eye, 6, framed ? ItemFrame.class : null);
         if (hit == null || !Boolean.FALSE.equals(eye.getWorld().getGameRuleValue(GameRules.REDUCED_DEBUG_INFO))) return;
+        if (framed) {
+            if (!(hit.getHitEntity() instanceof ItemFrame frame) || !frame.isVisible() || !frame.isValid()
+                    || frame.getFacing().getModY() != 0) return;
+            var item = frame.getItem();
+            if (item.getType() != Material.FILLED_MAP) return;
+            var text = filled(player, eye, item, held, frame);
+            if (text != null) labels.showPrivateText(player, Sightline.label(frame), text, 100);
+            return;
+        }
         Component text;
         if (filled) {
-            text = filled(player, eye.getWorld(), held, other);
+            text = filled(player, eye, held, other, null);
             if (text == null) return;
         } else {
             var feet = player.getLocation();
@@ -37,9 +52,10 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
     }
 
-    private static Component filled(Player player, World world, ItemStack held, ItemStack other) {
+    private static Component filled(Player player, Location eye, ItemStack reference, ItemStack other, ItemFrame frame) {
+        var world = eye.getWorld();
         boolean pair = other.getType() == Material.FILLED_MAP;
-        var first = ItemComponents.visibleMapId(held);
+        var first = ItemComponents.visibleMapId(reference);
         var second = pair ? ItemComponents.visibleMapId(other) : first;
         if (first == null || second == null) return null;
         var main = player.getServer().getMap(first);
@@ -51,7 +67,10 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         }
         var off = first.equals(second) ? main : player.getServer().getMap(second);
         if (off == null || off.isVirtual() || off.getWorld() != world) return null;
-        return wall(main, off);
+        if (frame == null) return wall(main, off);
+        var panel = compare(main, off, frame.getRotation());
+        panel.mark(player, eye, frame);
+        return panel.text();
     }
 
     private static int scale(MapView map) {
@@ -64,19 +83,51 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         };
     }
 
+    record Panel(Component text, long right, long down) {
+        Panel(Component text) { this(text, 0, 0); }
+
+        void mark(Player player, Location eye, ItemFrame frame) {
+            if (right == 0 && down == 0) return;
+            var face = frame.getFacing();
+            var point = frame.getLocation().add(face.getDirection().multiply(.2))
+                    .add(face.getModZ() * right, -down, -face.getModX() * right);
+            if (eye.getWorld() != point.getWorld()) return;
+            double distance = eye.distance(point);
+            if (distance <= 8 && Sightline.clear(player, eye, point, distance, false)) BlockOutline.dot(player, point, PANEL);
+        }
+    }
+
     static Component wall(MapView main, MapView off) {
+        return compare(main, off, null).text();
+    }
+
+    static Panel compare(MapView main, MapView off, Rotation rotation) {
         int level = scale(main), other = scale(off);
-        Component title = Component.text("Map wall · North up", NamedTextColor.AQUA).appendNewline();
+        boolean framed = rotation != null;
+        // Maps advance one quarter-turn at each of the frame's eight rotation steps.
+        int turns = framed ? rotation.ordinal() % 4 : 0;
+        String orientation = turns == 0 ? "North up" : "Rotated frame";
+        Component title = Component.text("Map wall · " + orientation, NamedTextColor.AQUA).appendNewline();
         if (level != other) {
-            return title.append(Component.text("Match scales · Main " + level + "/4 · Offhand " + other + "/4", NamedTextColor.GOLD));
+            String scales = (framed ? "Frame " : "Main ") + level + "/4 · " + (framed ? "Held " : "Offhand ") + other + "/4";
+            return new Panel(title.append(Component.text("Match scales · " + scales, NamedTextColor.GOLD)));
         }
         int size = 128 << level;
         long x = (long) off.getCenterX() - main.getCenterX(), z = (long) off.getCenterZ() - main.getCenterZ();
         if (x % size != 0 || z % size != 0) {
-            return title.append(Component.text("Map edges don’t line up", NamedTextColor.GOLD));
+            return new Panel(title.append(Component.text("Map edges don’t line up", NamedTextColor.GOLD)));
         }
-        if (x == 0 && z == 0) return title.append(Component.text("Both maps cover the same area", NamedTextColor.WHITE));
-        return title.append(Component.text("Offhand map · " + steps(x / size, z / size, true), NamedTextColor.GREEN));
+        if (x == 0 && z == 0) return new Panel(title.append(Component.text("Both maps cover the same area", NamedTextColor.WHITE)));
+        long right = x / size, down = z / size;
+        for (int i = 0; i < turns; i++) {
+            long oldRight = right;
+            right = -down;
+            down = oldRight;
+        }
+        String caption = (framed ? "Held map · " : "Offhand map · ") + steps(right, down, true);
+        Component text = title.append(Component.text(caption, NamedTextColor.GREEN));
+        if (turns > 0) text = text.appendNewline().append(Component.text("Rotate new map ×" + turns, NamedTextColor.WHITE));
+        return new Panel(text, right, down);
     }
 
     private static String steps(long x, long z, boolean wall) {

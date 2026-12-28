@@ -3,19 +3,26 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.Locale;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Rotation;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.map.MapView;
+import org.bukkit.util.RayTraceResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class MapPlanningTest extends ItemComponentFixture {
@@ -98,11 +105,75 @@ class MapPlanningTest extends ItemComponentFixture {
         when(map.getScale()).thenReturn(MapView.Scale.CLOSEST);
         var feet = new Location(world, x + .5, 64, z + .5);
         var text = PlainTextComponentSerializer.plainText().serialize(MapPlanning.adjacent(map, player, feet));
-        assertEquals("Next panel " + face.name().toLowerCase(java.util.Locale.ROOT) + " · Map 0/4\n" + expected
+        assertEquals("Next panel " + face.name().toLowerCase(Locale.ROOT) + " · Map 0/4\n" + expected
                 + "\nKeep the original scale", text);
         assertEquals(new Location(world, x + .5, 64, z + .5), feet);
         verify(world, never()).getChunkAt(anyInt(), anyInt());
         verify(player, never()).getServer();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Rotation.class)
+    void turnsTheHeldMapOffsetWithTheReferenceAndReportsTheNumberOfClicks(Rotation rotation) {
+        var reference = mock(MapView.class);
+        var held = mock(MapView.class);
+        when(reference.getScale()).thenReturn(MapView.Scale.CLOSEST);
+        when(held.getScale()).thenReturn(MapView.Scale.CLOSEST);
+        when(held.getCenterX()).thenReturn(256);
+        when(held.getCenterZ()).thenReturn(-128);
+        var panel = MapPlanning.compare(reference, held, rotation);
+        int clicks = rotation.ordinal() % 4;
+        assertEquals(new int[]{2, 1, -2, -1}[clicks], panel.right());
+        assertEquals(new int[]{-1, 2, 1, -2}[clicks], panel.down());
+        var text = PlainTextComponentSerializer.plainText().serialize(panel.text());
+        assertTrue(text.contains("Held map · "));
+        if (clicks == 0) assertTrue(text.contains("North up"));
+        else assertTrue(text.endsWith("Rotate new map ×" + clicks));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"NORTH,3,4.8", "EAST,5.2,3", "SOUTH,7,5.2", "WEST,4.8,7"})
+    void projectsTheMarkerToTheViewersRightWithoutRotatingTheReference(BlockFace face, double x, double z) {
+        var world = mock(World.class);
+        var player = mock(Player.class);
+        var frame = mock(ItemFrame.class);
+        when(frame.getFacing()).thenReturn(face);
+        when(frame.getLocation()).thenAnswer(call -> new Location(world, 5, 65, 5));
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(player.isChunkSent(0L)).thenReturn(true);
+        var panel = new MapPlanning.Panel(Component.empty(), 2, 1);
+        var eye = new Location(world, 5, 65, 5).add(face.getDirection().multiply(3));
+        panel.mark(player, eye, frame);
+        verify(player).spawnParticle(eq(Particle.DUST), eq(new Location(world, x, 64, z)), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        verify(frame, never()).setRotation(any());
+        verify(frame, never()).setItem(any());
+    }
+
+    @Test
+    void duplicateMismatchedObstructedAndDistantPanelsNeverProduceAMarker() {
+        var world = mock(World.class);
+        var player = mock(Player.class);
+        var frame = mock(ItemFrame.class);
+        var main = mock(MapView.class);
+        var off = mock(MapView.class);
+        var eye = new Location(world, 5, 66, 9);
+        when(main.getScale()).thenReturn(MapView.Scale.CLOSEST);
+        when(off.getScale()).thenReturn(MapView.Scale.CLOSE, MapView.Scale.CLOSEST);
+        MapPlanning.compare(main, off, Rotation.NONE).mark(player, eye, frame);
+        when(off.getCenterX()).thenReturn(0, 120, 1280, 128);
+        for (int i = 0; i < 2; i++) MapPlanning.compare(main, off, Rotation.NONE).mark(player, eye, frame);
+        verifyNoInteractions(frame);
+        when(frame.getFacing()).thenReturn(BlockFace.SOUTH);
+        when(frame.getLocation()).thenAnswer(call -> new Location(world, 5, 65, 5));
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(player.isChunkSent(0L)).thenReturn(true);
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+                .thenReturn(mock(RayTraceResult.class));
+        for (int i = 0; i < 2; i++) MapPlanning.compare(main, off, Rotation.NONE).mark(player, eye, frame);
+        verify(world).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
     }
 
     @Test

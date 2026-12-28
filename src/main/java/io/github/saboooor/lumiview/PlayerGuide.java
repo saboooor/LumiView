@@ -1026,6 +1026,10 @@ enum PlayerGuide {
                     tips.pair(Material.GOLD_INGOT, Material.FLINT_AND_STEEL,
                             "Use flint and steel with an offhand gold ingot at a portal or frame block to check worn armor for piglins and visible Fire Resistance.");
                 }
+                if (tips.includes(GuideTarget.FRAME) && config.getBoolean("map-planning", true)
+                        && (tips.partner() == null || tips.partner().isEmpty())) {
+                    tips.add(Material.FILLED_MAP, "With your offhand empty, aim a filled map at a framed wall map and press sneak. See where your panel fits and how many times to rotate it.");
+                }
                 if (tips.includes(GuideTarget.CARTOGRAPHY) && config.getBoolean("map-planning", true)) {
                     tips.pair(Material.PAPER, Material.MAP, "Hold an empty map and press sneak at a surface to see where the next map starts. Leave your offhand empty or add 1–4 paper to preview zoom levels.");
                     tips.pair(Material.MAP, Material.FILLED_MAP, "Hold a filled map and an offhand empty map. Face the missing panel and press sneak at a surface for directions and zoom steps.");

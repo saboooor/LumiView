@@ -1015,6 +1015,20 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void frameMapHelpRespectsTheOffhandAndReadsNoFrameContents() {
+        var hands = holding(Material.FILLED_MAP, Material.AIR);
+        var frame = lookAt(ItemFrame.class);
+        when(frame.isVisible()).thenReturn(false, true);
+        assertFalse(match().contains("framed wall map"));
+        assertTrue(match().contains("framed wall map"));
+        when(hands.getItemInOffHand().isEmpty()).thenReturn(false);
+        assertFalse(match().contains("framed wall map"));
+        config.set("map-planning", false);
+        assertFalse(here().contains("framed wall map"));
+        verify(frame, never()).getItem();
+    }
+
+    @Test
     void theCopyHintDoesNotReadContentsAndWorksEvenWhenNewPlacementsAreDisabled() {
         var box = lookAt(Interaction.class);
         var collection = display(Material.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE, 1);
