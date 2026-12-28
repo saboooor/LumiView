@@ -865,6 +865,20 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void targetMatchesAreDiscoverableWithABlockOrAPlayerInSight() {
+        holding(Material.TARGET, Material.AIR);
+        when(block.getType()).thenReturn(Material.TARGET);
+        assertTrue(match().contains("target match"));
+        var friend = lookAt(Player.class);
+        when(friend.canSee(viewer)).thenReturn(false, true);
+        assertFalse(match().contains("target match"));
+        assertTrue(match().contains("target match"));
+        verify(friend, never()).getInventory();
+        config.set("projectile-readings", false);
+        assertFalse(here().contains("target match"));
+    }
+
+    @Test
     void arrowPlansMatchBothHandsAndRespectProjectileSettings() {
         when(block.getType()).thenReturn(Material.CRAFTING_TABLE);
         var inventory = holding(Material.FLINT, Material.FEATHER);

@@ -19,7 +19,8 @@ import org.bukkit.inventory.ItemStack;
 final class TargetScores implements Listener {
     private record Card(long expiresAt, List<Integer> hits) {}
 
-    private static final int HITS = 5;
+    static final int HITS = 5;
+    final TargetMatches matches = new TargetMatches();
     private final LinkedHashMap<UUID, Card> cards = new LinkedHashMap<>();
     private long tick;
 
@@ -54,9 +55,9 @@ final class TargetScores implements Listener {
             int hits = recordHit(player, score);
             line = line.append(Component.text(" · Hit " + hits + "/" + HITS, NamedTextColor.WHITE));
         } else {
-            forget(player.getUniqueId());
+            cards.remove(player.getUniqueId());
         }
-        player.sendActionBar(line);
+        player.sendActionBar(matches.score(player, score, line));
     }
 
     private int recordHit(Player player, int score) {
@@ -65,7 +66,7 @@ final class TargetScores implements Listener {
         var hits = card.hits();
         hits.add(score);
         if (hits.size() == HITS) {
-            forget(id);
+            cards.remove(id);
             String total = hits.stream().mapToInt(Integer::intValue).sum() + "/" + HITS * 15;
             String order = hits.stream().map(String::valueOf).collect(Collectors.joining(" "));
             var copy = NoteItems.copy("Copy score", "Target practice\n" + order + "\nTotal " + total);
@@ -77,15 +78,18 @@ final class TargetScores implements Listener {
 
     void refresh(long now) {
         tick = now;
+        matches.refresh(now);
         // Each card has one fixed deadline from the first hit, so the oldest always expires first.
         while (!cards.isEmpty() && cards.firstEntry().getValue().expiresAt <= now) cards.pollFirstEntry();
     }
 
     void forget(UUID id) {
+        matches.forget(id);
         cards.remove(id);
     }
 
     void clear() {
+        matches.clear();
         cards.clear();
     }
 }

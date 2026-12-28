@@ -577,6 +577,12 @@ Keep a **Book and Quill in your offhand** for five hits in one minute. The actio
 
 The next hit starts a new card. A hit without a visible offhand Book and Quill, hiding activity, dying, changing worlds or leaving clears any unfinished card.
 
+**Play a target match with a friend.** Stand within five blocks of each other, each holding a target block in your main hand. Aim at each other and tap sneak within 15 seconds of one another. The first player gets a private reminder. The match starts only when the other player returns the gesture.
+
+Switch to bows, snowballs or another projectile. Hit any target block five times within the minute. Your action bar tracks your score. Once you finish, extra hits leave your match total unchanged. When both players finish, you each see the result with your own score first. Misses do not count. Agree on a shooting line and equipment before you start.
+
+Tap sneak with a target block to cancel. You can clear a pending choice by doing this while looking away. The match ends without a result if time runs out or a player dies, leaves, changes worlds or hides activity. Players must stay visible to one another for their hits to count. Your offhand book can still record a separate private scorecard.
+
 The score comes from each accepted hit, even when the previous hit is still powering the block. Range is the straight line from the projectile’s recorded origin to the block center, when both are available in the same world. The target chunk must still be visible to you. Disable the readout with `/lv hide activity` or `projectile-readings: false`. It requires `world-displays`.
 
 ## Check a crossbow

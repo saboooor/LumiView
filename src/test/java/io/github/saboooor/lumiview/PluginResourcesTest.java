@@ -209,6 +209,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(SpyglassPins.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(MoonCalendar.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(ProjectileReading.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(TargetMatches.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(MendingReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(FuelReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(ItemPresentations.class::isInstance));
