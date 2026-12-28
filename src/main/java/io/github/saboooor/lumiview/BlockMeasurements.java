@@ -46,11 +46,18 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         Material type = sample.getType();
         boolean ink = type == Material.GLOW_INK_SAC;
         boolean center = type == Material.GLOWSTONE_DUST;
-        boolean estimate = !ink && !center && ItemComponents.visibleBlock(sample);
+        boolean wire = type == Material.REDSTONE;
+        boolean estimate = !ink && !center && !wire && ItemComponents.visibleBlock(sample);
         int size = estimate ? sample.getMaxStackSize() : 0;
         String units = volume.equals(BigInteger.ONE) ? " block" : " blocks";
         Component result = Component.text("X " + x + " · Y " + y + " · Z " + z, NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text(volume + units + stacks(volume, size), NamedTextColor.GREEN));
+        if (wire) {
+            if (y != 1 || (x != 1 && z != 1)) {
+                return result.appendNewline().append(Component.text("Wire · mark a straight, level row", NamedTextColor.GOLD));
+            }
+            return result.appendNewline().append(new RedstoneLine(Math.max(x, z)).preview(player, first, last));
+        }
         if (ink || center) {
             var min = new Location(last.getWorld(), Math.min(first.getBlockX(), last.getBlockX()),
                     Math.min(first.getBlockY(), last.getBlockY()), Math.min(first.getBlockZ(), last.getBlockZ()));

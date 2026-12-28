@@ -478,6 +478,7 @@ enum PlayerGuide {
                             "Measure with string and a block in your offhand to check fill and shell costs. Flat walls and floors show the border cost.");
                     tips.pair(Material.GLOW_INK_SAC, Material.STRING, "Measure with string and mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
                     tips.pair(Material.GLOWSTONE_DUST, Material.STRING, "Measure with string and glowstone dust in your offhand for an orange outline and directions to the center from your second mark.");
+                    tips.pair(Material.REDSTONE, Material.STRING, "Measure a straight, level row with string and redstone dust in your offhand. Red dots mark repeater positions for a full-strength input.");
                     if (config.getBoolean("spyglass-pins", true)) {
                         tips.pair(Material.STRING, Material.SPYGLASS,
                                 "Zoom with a spyglass and string in your offhand. Press sneak to measure a corner up to 64 blocks away.");

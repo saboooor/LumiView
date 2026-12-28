@@ -162,7 +162,7 @@ class PlayerGuideTest extends ItemComponentFixture {
     @CsvSource({"COMPASS,Matching previews", "COMPASS,book and quill", "RECOVERY_COMPASS,missing supplies",
             "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
             "STRING,spyglass", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
-            "CHEST,loose supplies", "BRUSH,trim and dye color",
+            "CHEST,loose supplies", "BRUSH,trim and dye color", "REDSTONE,repeater positions",
             "LEATHER_HORSE_ARMOR,dye slots", "WOLF_ARMOR,dye slots",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})
     void offhandTipsShowTheMatchingPartner(Material material, String tip) {
@@ -362,6 +362,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("string"));
         assertTrue(page("explore").contains("glow ink sac"));
         assertTrue(page("explore").contains("glowstone dust"));
+        assertTrue(page("explore").contains("repeater positions"));
         assertTrue(page("explore").contains("border"));
         assertTrue(page("explore").contains("/lv pin share"));
         assertTrue(page("explore").contains("/lv pin copy"));
@@ -396,6 +397,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("explore").contains("string"));
         assertFalse(page("explore").contains("glow ink sac"));
         assertFalse(page("explore").contains("glowstone dust"));
+        assertFalse(page("explore").contains("repeater positions"));
         assertFalse(page("explore").contains("border"));
         assertTrue(page("farm").contains("bone meal"));
         assertTrue(page("farm").contains("water bucket"));

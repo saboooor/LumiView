@@ -305,6 +305,10 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 **Use glowstone dust in your offhand to find the center.** An orange outline marks the middle blocks. The text gives directions from your second mark. For an 8 × 5 floor marked from northwest to southeast, look **3–4 west · 2 north** from the second corner. An even span has two middle blocks. The directions still work if the center is too far away to see.
 
+**Use redstone dust in your offhand to plan a wire.** Mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
+
+The plan assumes power 15 at the first dust, default repeater delays and no side inputs. A 32-block row takes **30 dust and two repeaters**, on blocks **16 and 31**. The second repeater moves back one block so the row ends with dust at power 15. The reading includes the final power and delay in redstone ticks.
+
 Press sneak while aiming at open sky with the string to reset. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
 
 ## Check the lighting

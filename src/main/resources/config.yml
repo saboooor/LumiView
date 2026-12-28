@@ -53,6 +53,7 @@ spyglass-pins: true
 pin-sharing: true
 # With string in hand, press sneak at two corners to measure their inclusive dimensions and volume.
 # An offhand block estimates supplies. Glow ink outlines the box and glowstone dust marks the center.
+# Offhand redstone dust plans repeaters along a straight, level row of supports.
 # With spyglass-pins enabled, zoom with string in your offhand for corners up to 64 blocks away.
 block-measurements: true
 # Check your last death, lodestone or active marker. Use a compass with offhand paper for a saved respawn.

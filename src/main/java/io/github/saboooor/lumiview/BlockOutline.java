@@ -33,11 +33,15 @@ final class BlockOutline {
                     if (sides < 2) continue;
                     var point = min.clone().add(i * x / (double) nx,
                             ny == 0 ? 0 : j * y / (double) ny, k * z / (double) nz);
-                    if (!point.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(point))) continue;
-                    player.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, sides == 3 ? corner : edge);
+                    dot(player, point, sides == 3 ? corner : edge);
                 }
             }
         }
+    }
+
+    static void dot(Player player, Location point, Particle.DustOptions dust) {
+        if (!point.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(point))) return;
+        player.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, dust);
     }
 
     private static int endpoint(int step, int steps) {

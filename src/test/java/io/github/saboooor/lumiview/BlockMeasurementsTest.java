@@ -161,6 +161,69 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void redstoneAtTheSecondMarkPlansFromTheFirstSupportAndLeavesBothEndsForDust() {
+        var end = first.clone().subtract(31, 0, 0);
+        when(target.getLocation()).thenReturn(first, end);
+        tool.onSneak(sneak);
+        verifyNoInteractions(sample);
+        when(sample.getType()).thenReturn(Material.REDSTONE);
+        tool.onSneak(sneak);
+        var result = ArgumentCaptor.forClass(Component.class);
+        verify(sender).spawnText(same(player), eq(13), any(), any(), result.capture(), anyInt(), anyFloat(), anyFloat(), any());
+        assertEquals("X 32 · Y 1 · Z 1\n32 blocks\n30 dust + 2 repeaters\nOn blocks 16 and 31\n15 in → 15 out · 2 redstone ticks",
+                PlainTextComponentSerializer.plainText().serialize(result.getValue()));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(2)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertEquals(List.of(new Location(world, -12.5, 67.15, 7.5), new Location(world, -27.5, 67.15, 7.5)),
+                points.getAllValues());
+        assertEquals(new Location(world, 2, 66, 7), first);
+        verify(inventory, never()).getStorageContents();
+        verify(sample, never()).setAmount(anyInt());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,1 dust · 15 in → 15 out", "15,15 dust · 15 in → 1 out", "16,On block 15",
+            "17,On block 16", "31,15 in → 1 out · 1 redstone tick", "48,Every 16th except last on 47",
+            "49,Every 16th block", "64,15 in → 15 out · 4 redstone ticks"})
+    void redstoneDoesNotRequireARepeaterUntilTheSignalWouldRunOut(int length, String detail) {
+        when(sample.getType()).thenReturn(Material.REDSTONE);
+        var end = first.clone().add(0, 0, length - 1);
+        var result = BlockMeasurements.measure(first, end, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(result).contains(detail));
+        verify(player, times(length / 16)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1),
+                eq(0d), eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+    }
+
+    @Test
+    void wireHintsKeepTheRegularVolumeAndAvoidSuggestingRepeatersForTurnsOrSlopes() {
+        when(sample.getType()).thenReturn(Material.REDSTONE);
+        for (var end : List.of(first.clone().add(0, 1, 0), first.clone().subtract(32, 0, 1), second)) {
+            var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(first, end, player));
+            assertTrue(text.contains(" blocks\nWire · mark a straight, level row"));
+        }
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
+    @Test
+    void onlyTestsTheLastEightRepeaterPositionsAndSkipsUnsentOrUnloadedChunks() {
+        when(sample.getType()).thenReturn(Material.REDSTONE);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(false, true);
+        when(player.isChunkSent(anyLong())).thenReturn(false, true);
+        var end = new Location(world, 2, 66, 29999999);
+        var start = new Location(world, 2, 66, -29999999);
+        BlockMeasurements.measure(start, end, player);
+        verify(world, times(8)).isChunkLoaded(anyInt(), anyInt());
+        verify(player, times(7)).isChunkSent(anyLong());
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(6)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d),
+                eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+        for (var point : points.getAllValues()) assertTrue(point.getBlockZ() > end.getBlockZ() - 128);
+    }
+
+    @Test
     void glowstoneDustOnTheSecondMarkOutlinesOnlyTheMiddleAndReportsOffsetsFromThatMark() {
         tool.onSneak(sneak);
         verifyNoInteractions(sample);
