@@ -167,6 +167,12 @@ Dragging items across slots in a nearby public container plays one placement ani
 
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
 
+## Anvil repair estimates
+
+Hold **damaged gear in your main hand and a matching repair material in your offhand**. Aim at an anvil within six blocks and press sneak without clicking. A private three-second estimate shows the durability you could restore, the material needed for a full repair and the amount in your offhand. Try an iron pickaxe and iron ingots. The anvil stays closed and both hands stay unchanged.
+
+The estimate uses vanilla material repairs, including each item's custom maximum durability. Combining two tools, XP costs, prior work penalties and server-specific recipes are outside this estimate. Unbreakable gear, hidden tooltips and incompatible materials give no reading. Use `/lumiview hide activity` or set `anvil-estimates: false` to turn it off. This requires `world-displays`.
+
 ## Cooking and brewing timers
 
 **Sneak-right-click with a clock in your main hand** to check a burning furnace, smoker or blast furnace. The private reading shows the time left on the current recipe and how long the current fuel will burn. After cooking finishes, you can still check the remaining burn time. An active brewing stand shows time left on the batch and remaining fuel charges.
