@@ -44,6 +44,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -287,6 +288,43 @@ class MobLabelsTest {
         verify(allay, never()).canDuplicate();
         verify(allay, never()).getDuplicationCooldown();
         verify(viewer, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void aNoteBlockComparesOnlyVisibleSamplesWithTheAllaysMainHand() {
+        var allay = aimedAnimal(mock(Allay.class), Material.NOTE_BLOCK);
+        var sample = viewer.getInventory().getItemInOffHand();
+        var equipment = mock(EntityEquipment.class);
+        var filter = mock(ItemStack.class);
+        when(allay.getEquipment()).thenReturn(equipment);
+        when(equipment.getItemInMainHand()).thenReturn(filter);
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        try (var items = mockStatic(ItemComponents.class)) {
+            tools.onSneak(press);
+            verify(allay, never()).getEquipment();
+            items.when(() -> ItemComponents.allaySample(sample)).thenReturn(true);
+            tools.onSneak(press);
+            verify(viewer, never()).sendActionBar(any(Component.class));
+            items.verify(() -> ItemComponents.matchesAllay(filter, sample), never());
+
+            when(filter.isEmpty()).thenReturn(true, false);
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Allay · Give it a filter item first", NamedTextColor.GRAY));
+            items.when(() -> ItemComponents.allaySample(filter)).thenReturn(true);
+            items.when(() -> ItemComponents.matchesAllay(filter, sample)).thenReturn(false, true);
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Allay · Different filter", NamedTextColor.YELLOW));
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Allay · Offhand matches filter", NamedTextColor.GREEN));
+            when(viewer.canSee(allay)).thenReturn(false);
+            tools.onSneak(press);
+            items.verify(() -> ItemComponents.matchesAllay(filter, sample), times(2));
+        }
+        verify(allay, never()).getInventory();
+        verify(allay, never()).getJukebox();
+        verify(allay, never()).canDuplicate();
+        verify(equipment, never()).setItemInMainHand(any());
+        verify(sample, never()).setAmount(anyInt());
     }
 
     private void swapToComparison() {

@@ -553,6 +553,8 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.ALLAY) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.AMETHYST_SHARD, "Aim at an allay with an amethyst shard and press sneak to check dancing and duplication cooldown.");
+                    tips.combination(item -> item.getType() == Material.NOTE_BLOCK, ItemComponents::allaySample,
+                            "Hold a note block and an offhand sample. Aim at an allay and press sneak to test its item filter.");
                 }
                 if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");

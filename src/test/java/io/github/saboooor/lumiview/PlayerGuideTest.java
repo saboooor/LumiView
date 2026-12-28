@@ -95,6 +95,21 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void onlyVisibleOffhandSamplesSuggestTheAllayFilter() {
+        when(held.getType()).thenReturn(Material.NOTE_BLOCK);
+        when(secondary.getType()).thenReturn(Material.STRING);
+        components.when(() -> ItemComponents.visibleBlock(held)).thenReturn(true);
+        assertTrue(page("held").contains("item filter"));
+        assertFalse(page("hands").contains("item filter"));
+        assertTrue(page("hands").contains("Swap hands"));
+        components.when(() -> ItemComponents.allaySample(secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("item filter"));
+        assertFalse(page("hands").contains("Swap hands"));
+        config.set("world-displays", false);
+        assertFalse(page("hands").contains("item filter"));
+    }
+
+    @Test
     void theGuideShowsPetCollarsOnlyForVisibleDyeSamples() {
         when(held.getType()).thenReturn(Material.CLOCK);
         when(secondary.getType()).thenReturn(Material.BLUE_DYE);

@@ -106,9 +106,11 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
-        if (animals && held == Material.AMETHYST_SHARD) {
+        if (animals && (held == Material.AMETHYST_SHARD || held == Material.NOTE_BLOCK)) {
             var allay = Sightline.entity(player, Allay.class, 6);
-            if (allay != null && visiblePoint(player, allay) != null) player.sendActionBar(duplication(allay));
+            if (allay == null || visiblePoint(player, allay) == null) return;
+            if (held == Material.AMETHYST_SHARD) player.sendActionBar(duplication(allay));
+            else compareFilter(player, allay);
             return;
         }
         if (animals && (held == Material.SADDLE || held == Material.WHEAT)
@@ -122,6 +124,19 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         else return;
         var target = Sightline.entity(player, type, 6);
         if (target != null) inspect(player, target);
+    }
+
+    private static void compareFilter(Player player, Allay allay) {
+        var sample = player.getInventory().getItemInOffHand();
+        if (!ItemComponents.allaySample(sample)) return;
+        var filter = allay.getEquipment().getItemInMainHand();
+        if (filter.isEmpty()) {
+            player.sendActionBar(Component.text("Allay · Give it a filter item first", NamedTextColor.GRAY));
+        } else if (ItemComponents.allaySample(filter)) {
+            player.sendActionBar(ItemComponents.matchesAllay(filter, sample)
+                    ? Component.text("Allay · Offhand matches filter", NamedTextColor.GREEN)
+                    : Component.text("Allay · Different filter", NamedTextColor.YELLOW));
+        }
     }
 
     private static Component duplication(Allay allay) {

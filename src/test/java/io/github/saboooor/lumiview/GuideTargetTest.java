@@ -296,9 +296,11 @@ class GuideTargetTest {
     void allayHelpRespectsAnimalSettingsWithoutReadingTheCooldown() {
         var allay = lookAt(Allay.class);
         assertTrue(here().contains("amethyst shard"));
+        assertTrue(here().contains("note block"));
         assertFalse(here().contains("breeding"));
         config.set("animal-inspection", false);
         assertFalse(here().contains("amethyst shard"));
+        assertFalse(here().contains("note block"));
         verify(allay, never()).canDuplicate();
         verify(allay, never()).getEquipment();
     }

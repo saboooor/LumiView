@@ -12,6 +12,7 @@ import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
@@ -303,6 +304,18 @@ final class ItemComponents {
     static boolean collarDye(ItemStack item, boolean wolf) {
         var tag = wolf ? Tag.ITEMS_WOLF_COLLAR_DYES : Tag.ITEMS_CAT_COLLAR_DYES;
         return tag != null && tag.isTagged(item.getType());
+    }
+
+    static boolean allaySample(ItemStack item) {
+        if (item.isEmpty()) return false;
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        return !hidesName(display) && !hides(display, DataComponentTypes.POTION_CONTENTS);
+    }
+
+    // Allays ignore names, damage and enchantments, but compare the whole potion component.
+    static boolean matchesAllay(ItemStack filter, ItemStack sample) {
+        return filter.getType() == sample.getType() && Objects.equals(
+                filter.getData(DataComponentTypes.POTION_CONTENTS), sample.getData(DataComponentTypes.POTION_CONTENTS));
     }
 
     static boolean collarSample(ItemStack item) {
