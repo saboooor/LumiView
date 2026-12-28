@@ -292,7 +292,7 @@ final class PlacedItems implements Listener {
             } else if (player.isSneaking() && held != null
                     && (held.getType() == Material.STICK || held.getType() == Material.FEATHER
                     || held.getType() == Material.BRUSH || moveTool(held.getType()))) {
-                rearrange(player, hit, held);
+                rearrange(player, hit, held, offhand.getType() == Material.PAPER && !moveTool(held.getType()));
             } else {
                 retrieve(player, position, hit.index());
             }
@@ -336,7 +336,7 @@ final class PlacedItems implements Listener {
                 || drop.getItemStack().isEmpty());
     }
 
-    private void rearrange(Player player, Hit hit, ItemStack tool) {
+    private void rearrange(Player player, Hit hit, ItemStack tool, boolean reverse) {
         Position position = hit.position();
         PlacedStack stack = placements.get(position);
         GameMode mode = player.getGameMode();
@@ -344,7 +344,7 @@ final class PlacedItems implements Listener {
                 || !player.isOnline() || player.isDead()) return;
         Material type = tool.getType();
         if (moveTool(type) ? !canMove(stack) : !stack.canEdit(type)) return;
-        Block target = editTarget(player, position, stack, type);
+        Block target = editTarget(player, position, stack, type, reverse);
         if (target == null) return;
         if (moveTool(type)) {
             move(player, mode, position, stack, target, tool);
@@ -353,11 +353,11 @@ final class PlacedItems implements Listener {
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                 tool.clone(), player, true, EquipmentSlot.HAND);
         if (!authorized(change, player, mode, target.getLocation()) || !change.canBuild()
-                || editTarget(player, position, stack, type) == null) return;
+                || editTarget(player, position, stack, type, reverse) == null) return;
         PlacedStack updated = switch (type) {
-            case FEATHER -> stack.nextBook();
-            case BRUSH -> stack.brush(hit.index());
-            default -> stack.quarterTurn();
+            case FEATHER -> stack.cycleBooks(reverse);
+            case BRUSH -> stack.brush(hit.index(), reverse);
+            default -> stack.quarterTurn(reverse);
         };
         if (updated == stack || !store(position, updated)) return;
         rebuild(position, updated);
@@ -433,13 +433,13 @@ final class PlacedItems implements Listener {
             var breaking = new BlockBreakEvent(source, player);
             breaking.setDropItems(false);
             if (!authorized(breaking, player, mode, source.getLocation()) || player.getFacing() != facing
-                    || editTarget(player, from, stack, type) == null) return;
+                    || editTarget(player, from, stack, type, false) == null) return;
             Block target = destination(player, to, stack);
             if (target == null) return;
             var placing = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                     tool.clone(), player, true, EquipmentSlot.HAND);
             if (!authorized(placing, player, mode, target.getLocation()) || !placing.canBuild()
-                    || player.getFacing() != facing || editTarget(player, from, stack, type) == null
+                    || player.getFacing() != facing || editTarget(player, from, stack, type, false) == null
                     || destination(player, to, stack) == null) return;
 
             // Write both changes in one replacement file. Do not touch either model until it succeeds.
@@ -470,8 +470,9 @@ final class PlacedItems implements Listener {
         return supportedSpace(location, stack);
     }
 
-    private Block editTarget(Player player, Position position, PlacedStack stack, Material tool) {
-        if (!player.getInventory().getItemInOffHand().isEmpty()) return null;
+    private Block editTarget(Player player, Position position, PlacedStack stack, Material tool, boolean reverse) {
+        var offhand = player.getInventory().getItemInOffHand();
+        if (reverse ? offhand.getType() != Material.PAPER : !offhand.isEmpty()) return null;
         ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
         if (held == null || held.isEmpty() || held.getType() != tool) return null;
         return editableBlock(player, position, stack, moveTool(tool));

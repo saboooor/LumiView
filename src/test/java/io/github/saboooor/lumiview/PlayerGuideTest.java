@@ -133,6 +133,7 @@ class PlayerGuideTest extends ItemComponentFixture {
     @ParameterizedTest
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
+            "STICK,offhand to reverse", "FEATHER,offhand to go back", "BRUSH,counterclockwise",
             "LEAD,pull a display", "WATER_BUCKET,9 × 9", "BUCKET,existing water",
             "PISTON,push a display", "STICKY_PISTON,push a display",
             "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",

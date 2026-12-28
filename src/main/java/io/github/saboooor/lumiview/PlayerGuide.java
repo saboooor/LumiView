@@ -257,16 +257,16 @@ enum PlayerGuide {
                     tips.add(ItemStack::isEmpty, "In Survival, sneak-punch with an empty main hand to collect a whole group.");
                 }
                 if (tips.includes(GuideTarget.TURN)) {
-                    tips.add(Material.STICK, "Empty your offhand and sneak-right-click with a stick to turn a display, except bottles.");
+                    tips.add(Material.STICK, "Sneak-right-click with a stick and empty offhand to turn a display, except bottles. Hold paper in your offhand to reverse.");
                 }
                 if (tips.includes(GuideTarget.CYCLE)) {
-                    tips.add(Material.FEATHER, "Sneak-right-click with a feather and empty offhand to cycle the top book.");
+                    tips.add(Material.FEATHER, "Sneak-right-click with a feather and empty offhand to cycle the top book. Hold paper in your offhand to go back.");
                     if (displays && config.getBoolean("book-pile-index", false)) {
                         tips.add(Material.PAPER, "Aim at a stack of books and press sneak with paper for a pile index. The numbers count feather turns.");
                     }
                 }
                 if (tips.includes(GuideTarget.SWAP)) {
-                    tips.add(Material.BRUSH, "Sneak-right-click with a brush and empty offhand to swap pieces clockwise.");
+                    tips.add(Material.BRUSH, "Sneak-right-click with a brush and empty offhand to swap pieces clockwise. Hold paper in your offhand to swap counterclockwise.");
                 }
                 if (tips.includes(GuideTarget.SIGNED_BOOK) && config.getBoolean("read-placed-books", false)) {
                     tips.add(ItemStack::isEmpty, "Sneak-right-click with empty hands to read a signed book.");

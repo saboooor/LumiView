@@ -96,7 +96,7 @@ class BookIndexTest {
             tool.inspect(reader, paper);
             verify(labels).showPrivateText(eq(reader), eq(point.clone().add(0, 1, 0)), any(), eq(100));
             verify(group).items();
-            verify(group, never()).nextBook();
+            verify(group, never()).cycleBooks(anyBoolean());
             verify(reader, never()).getInventory();
             verify(reader, never()).openBook(any(ItemStack.class));
             verify(paper, never()).setAmount(anyInt());

@@ -59,7 +59,7 @@ class PlacedStackTest {
         assertFalse(one.canAdd(snack));
         assertFalse(new PlacedStack(List.of(snack)).canAdd(first));
         assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(first, snack)));
-        var four = one.add(next).add(next).add(next).brush(0).quarterTurn();
+        var four = one.add(next).add(next).add(next).brush(0, false).quarterTurn(false);
         assertFalse(four.canAdd(next));
         assertEquals(90, four.rotation());
         assertSame(meta, four.items().get(1).getItemMeta());
@@ -75,12 +75,14 @@ class PlacedStackTest {
             var group = new PlacedStack(items.subList(0, order.size()), 270);
             for (int index = 0; index < order.size(); index++) {
                 int from = order.get(index), to = order.get((index + 1) % order.size());
-                var moved = group.brush(from);
+                var moved = group.brush(from, false);
+                var restored = moved.brush(to, true);
                 assertEquals(270, moved.rotation());
                 for (int slot = 0; slot < order.size(); slot++) {
                     int source = slot == from ? to : slot == to ? from : slot;
                     assertSame(items.get(source).getItemMeta(), moved.items().get(slot).getItemMeta());
                     assertSame(items.get(slot).getItemMeta(), group.items().get(slot).getItemMeta());
+                    assertSame(items.get(slot).getItemMeta(), restored.items().get(slot).getItemMeta());
                 }
             }
         }
@@ -109,9 +111,11 @@ class PlacedStackTest {
         ItemMeta bottom = mock(ItemMeta.class), top = mock(ItemMeta.class);
         PlacedStack original = new PlacedStack(List.of(
                 item(Material.BOOK, bottom, 1), item(Material.WRITTEN_BOOK, top, 1)), -95.5f);
-        PlacedStack turned = original.quarterTurn();
+        PlacedStack turned = original.quarterTurn(false);
         assertEquals(354.5f, turned.rotation());
-        assertEquals(84.5f, turned.quarterTurn().rotation());
+        assertEquals(84.5f, turned.quarterTurn(false).rotation());
+        assertEquals(264.5f, turned.quarterTurn(true).rotation());
+        assertEquals(174.5f, original.quarterTurn(true).rotation());
         assertEquals(-95.5f, original.rotation());
         assertSame(top, turned.top().getItemMeta());
         assertSame(bottom, turned.withoutTop().top().getItemMeta());
@@ -230,7 +234,7 @@ class PlacedStackTest {
     void deskClocksKeepTheirNameAndOnlyOccupyOneDisplaySpace() {
         var name = mock(ItemMeta.class);
         var clock = item(Material.CLOCK, name, 8);
-        var placed = new PlacedStack(List.of(clock), 90).quarterTurn();
+        var placed = new PlacedStack(List.of(clock), 90).quarterTurn(false);
         assertTrue(placed.tool());
         assertEquals(1, placed.top().getAmount());
         assertSame(name, placed.top().getItemMeta());
@@ -244,7 +248,7 @@ class PlacedStackTest {
     void aSingleToolKeepsDamageAndEnchantmentsAndCannotJoinAGroup() {
         var meta = mock(ItemMeta.class);
         var tool = item(Material.NETHERITE_SWORD, meta, 1);
-        var placed = new PlacedStack(List.of(tool)).quarterTurn();
+        var placed = new PlacedStack(List.of(tool)).quarterTurn(false);
         assertTrue(placed.tool());
         assertFalse(placed.canAdd(tool));
         assertSame(meta, placed.top().getItemMeta());
@@ -286,7 +290,7 @@ class PlacedStackTest {
         var name = mock(ItemMeta.class);
         var poppy = item(Material.POPPY, name, 32);
         var cactus = item(Material.CACTUS, null, 8);
-        var display = new PlacedStack(List.of(poppy), 0).add(cactus).brush(0).quarterTurn();
+        var display = new PlacedStack(List.of(poppy), 0).add(cactus).brush(0, false).quarterTurn(false);
         assertEquals(90, display.rotation());
         assertEquals(Material.POTTED_CACTUS, display.blockParts(0, false).getFirst().material());
         assertEquals(Material.POTTED_POPPY, display.blockParts(1, true).getFirst().material());
@@ -318,7 +322,7 @@ class PlacedStackTest {
         assertTrue(display.items().stream().allMatch(piece -> piece.getAmount() == 1));
         assertFalse(display.canAdd(glass));
         assertThrows(IllegalArgumentException.class, () -> display.add(ore));
-        var moved = display.brush(0).quarterTurn().without(0);
+        var moved = display.brush(0, false).quarterTurn(false).without(0);
         assertEquals(180, moved.rotation());
         assertEquals(List.of(Material.BAMBOO_PLANKS, Material.GLASS, Material.DIAMOND_ORE),
                 moved.items().stream().map(ItemStack::getType).toList());

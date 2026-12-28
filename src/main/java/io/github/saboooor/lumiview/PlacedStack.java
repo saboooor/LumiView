@@ -12,6 +12,7 @@ final class PlacedStack {
     private static final int LEGACY_MAX_BOOKS = 8;
     // Groups of four are stored row by row. Walk the outside clockwise from above.
     private static final int[] CLOCKWISE = {1, 3, 0, 2};
+    private static final int[] COUNTERCLOCKWISE = {2, 0, 3, 1};
 
     private enum Kind { BOOKS, FOODS, DISCS, BOTTLES, TREASURES, SAMPLES, PLANTS, TOOL }
 
@@ -180,23 +181,24 @@ final class PlacedStack {
 
     PlacedStack withoutTop() { return without(items.size() - 1); }
 
-    PlacedStack nextBook() {
+    PlacedStack cycleBooks(boolean reverse) {
         List<ItemStack> updated = new ArrayList<>(items);
-        updated.addFirst(updated.removeLast());
+        Collections.rotate(updated, reverse ? -1 : 1);
         return new PlacedStack(updated, rotation);
     }
 
-    PlacedStack brush(int index) {
+    PlacedStack brush(int index, boolean reverse) {
         if (books() || items.size() < 2) return this;
-        int next = items.size() == 4 ? CLOCKWISE[index] : (index + 1) % items.size();
+        int next = items.size() == 4 ? (reverse ? COUNTERCLOCKWISE : CLOCKWISE)[index]
+                : Math.floorMod(index + (reverse ? -1 : 1), items.size());
         if (items.get(index).isSimilar(items.get(next))) return this;
         List<ItemStack> updated = new ArrayList<>(items);
         Collections.swap(updated, index, next);
         return new PlacedStack(updated, rotation);
     }
 
-    PlacedStack quarterTurn() {
-        float turned = (rotation % 360 + 90) % 360;
+    PlacedStack quarterTurn(boolean reverse) {
+        float turned = (rotation % 360 + (reverse ? -90 : 90)) % 360;
         return new PlacedStack(items, turned < 0 ? turned + 360 : turned);
     }
 }

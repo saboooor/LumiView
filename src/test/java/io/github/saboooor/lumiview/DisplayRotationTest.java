@@ -459,6 +459,81 @@ class DisplayRotationTest {
     }
 
     @Test
+    void offhandPaperReversesTheTurnAndFeatherCycleWithoutLeavingEitherHand() throws IOException {
+        place(Material.WRITTEN_BOOK);
+        place(Material.BOOK);
+        place(Material.ENCHANTED_BOOK);
+        var empty = inventory.getItemInOffHand();
+        var paper = item(Material.PAPER);
+        var feather = item(Material.FEATHER);
+        when(inventory.getItemInOffHand()).thenReturn(paper);
+        turn();
+        assertTrue(Files.readString(folder.resolve("potions.yml")).contains("rotation: 270.0"));
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(feather);
+        turn();
+        assertEquals(Material.WRITTEN_BOOK, items.hoverTarget(hitbox).item().getType());
+        when(inventory.getItemInOffHand()).thenReturn(empty);
+        turn();
+        assertEquals(Material.ENCHANTED_BOOK, items.hoverTarget(hitbox).item().getType());
+        assertEquals(3, items.hoverTarget(hitbox).books());
+        verify(manager, times(3)).callEvent(any(BlockPlaceEvent.class));
+        verify(paper, never()).setAmount(anyInt());
+        verify(feather, never()).setAmount(anyInt());
+        verify(inventory, never()).addItem(any(ItemStack[].class));
+    }
+
+    @Test
+    void brushingWithPaperSwapsWithThePreviousNeighbor() {
+        place(Material.BREAD);
+        place(Material.COOKIE);
+        place(Material.APPLE);
+        var brush = item(Material.BRUSH);
+        var paper = item(Material.PAPER);
+        when(inventory.getItemInOffHand()).thenReturn(paper);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(brush);
+        turn();
+        assertEquals(Material.COOKIE, items.hoverTarget(hitbox).item().getType());
+        verify(brush, never()).setItemMeta(any());
+        verify(paper, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void changingDirectionDuringProtectionCancelsTheEditInBothDirections() throws IOException {
+        place(Material.BOOK);
+        var initial = hitbox;
+        String saved = Files.readString(folder.resolve("potions.yml"));
+        var empty = inventory.getItemInOffHand();
+        var paper = item(Material.PAPER);
+        doAnswer(call -> {
+            when(inventory.getItemInOffHand()).thenReturn(paper);
+            return null;
+        }).doAnswer(call -> {
+            when(inventory.getItemInOffHand()).thenReturn(empty);
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        turn();
+        verify(manager, times(2)).callEvent(any(BlockPlaceEvent.class));
+        assertSame(initial, hitbox);
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(player, never()).swingHand(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"LEAD", "PISTON", "STICKY_PISTON"})
+    void paperDoesNotEnableMovementWithAnOccupiedOffhand(Material type) {
+        place(Material.BOOK);
+        var tool = item(type);
+        var paper = item(Material.PAPER);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(tool);
+        when(inventory.getItemInOffHand()).thenReturn(paper);
+        turn();
+        verifyNoInteractions(manager);
+        verify(player, never()).getFacing();
+        assertEquals(Material.BOOK, items.hoverTarget(hitbox).item().getType());
+    }
+
+    @Test
     void aRejectedBrushEditLeavesTheTargetsAndFileUntouched() throws IOException {
         place(Material.EMERALD);
         place(Material.IRON_INGOT);
