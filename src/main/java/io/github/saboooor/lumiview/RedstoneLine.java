@@ -1,9 +1,11 @@
 package io.github.saboooor.lumiview;
 
+import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
@@ -31,8 +33,12 @@ record RedstoneLine(long length) {
         return "Every 16th block";
     }
 
-    Component preview(Player player, Location first, Location last) {
+    Component preview(Player player, Location first, Location last, Map<Material, Long> supplies) {
         long count = repeaters();
+        if (supplies != null) {
+            supplies.put(Material.REDSTONE, length - count);
+            if (count > 0) supplies.put(Material.REPEATER, count);
+        }
         String parts = (length - count) + " dust";
         String signal = "15 in → " + output() + " out";
         if (count == 0) return Component.text(parts + " · " + signal, NamedTextColor.GOLD);

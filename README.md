@@ -28,6 +28,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Organize storage | [Shelves](#shelves) · [Shopping lists](#search-with-a-shopping-list) · [Packed boxes](#check-a-packed-box-or-bundle) |
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Artifacts](#tabletop-artifacts) · [Dyes](#tabletop-dye-palettes) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
+| Lay out a route | [Stairs](#plan-stairs) · [Tracks](#plan-a-minecart-track) · [Wiring](#plan-a-redstone-wire) · [Recall a plan](#recall-a-measurement) |
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
@@ -388,25 +389,35 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 Both lines can rise, cross a floor or span all three axes at once. Long lines show up to 64 positions nearest your second mark, with the full count in the reading. Neither tool checks for obstacles or headroom.
 
-**Plan stairs with leather boots in your offhand.** Use string to mark the floor blocks at the bottom and top. The plan leaves those blocks in place. Orange dots mark upright stairs, aqua dots mark full blocks and a larger lime dot marks a level turn. Each dot sits just above the planned surface. Face uphill when placing stairs.
+### Plan stairs
+
+With leather boots in your offhand, use string to mark the floor blocks at the bottom and top. The plan leaves those blocks in place. Orange dots mark upright stairs, aqua dots mark full blocks and a larger lime dot marks a level turn. Each dot sits just above the planned surface. Face uphill when placing stairs.
 
 Try an upper floor **4 east, 3 north and 5 up** from the lower one. Add three stairs facing east, one full block for the landing and two stairs facing north. Mark the top first to move the landing to the other corner. The route always follows X first from your first mark.
 
 Long staircases show up to 64 nearby positions. Walk and refresh `/lv measure` for the next stretch. Check for headroom and obstacles yourself. The plan counts only the path between the marks and leaves terrain untouched.
 
-**Plan a minecart track.** Put a plain minecart in your offhand and use string to mark the support blocks under the first and last rails. Both stations count toward the total and stay flat. Aqua dots show flat rails, orange dots sit halfway up slopes and a lime dot marks a curve. Use an ordinary rail for the curve. Reverse the marks to route around the opposite corner.
+### Plan a minecart track
+
+Put a plain minecart in your offhand and use string to mark the support blocks under the first and last rails. Both stations count toward the total and stay flat. Aqua dots show flat rails, orange dots sit halfway up slopes and a lime dot marks a curve. Use an ordinary rail for the curve. Reverse the marks to route around the opposite corner.
 
 Try the staircase example above. You need **8 rails**, including 5 slopes. The track climbs east three times, turns north on level ground and climbs twice more. Walk and refresh `/lv measure` to see up to 64 nearby rails. You can also plan from a spyglass marker. Check support, clearance, power and nearby junctions as you build.
 
 **Switch to a furnace minecart** in your offhand and refresh for a powered track. Use powered rails everywhere except the lime curve. Supply redstone directly at each red dot, for example with a redstone block under the rail. One input reaches eight more powered rails in each direction. Try 17 rails in a straight line, then 18. The second line needs two inputs. A curve breaks the signal, so the plan starts a fresh count after the turn.
 
-**Use redstone dust in your offhand to plan a wire.** Mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
+### Plan a redstone wire
+
+With redstone dust in your offhand, mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
 
 The plan assumes power 15 at the first dust, default repeater delays and no side inputs. A 32-block row takes **30 dust and two repeaters**, on blocks **16 and 31**. The second repeater moves back one block so the row ends with dust at power 15. The reading includes the final power and delay in redstone ticks.
+
+### Recall a measurement
 
 **Run `/lumiview measure` within one minute** to recall the last two-corner measurement in private chat. Swap the item in your offhand and click **Refresh** to redraw the shape, find the center or check your current supplies. You can put away the string. Refresh keeps the original timer and leaves any new first corner alone. Spans from a reusable spyglass marker stay separate.
 
 Press sneak while aiming at open sky with the string or run `/lumiview measure clear` to reset both the first corner and the saved result. They also clear on death, changing worlds, disconnecting or hiding activity. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
+
+**Copy a route’s shopping list.** Run `/lv measure` or `/lv measure view` with a minecart, furnace minecart or redstone dust in your offhand. Hover over **Copy list** to preview the materials, then click to copy them for a book and quill. The list covers the entire run. It includes one redstone block per direct input for powered track and assumes a wire already has a power source. Bring your own support blocks.
 
 ### Share a measurement
 

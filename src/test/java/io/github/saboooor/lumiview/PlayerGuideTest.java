@@ -786,6 +786,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("glow ink sac"));
         assertTrue(page("explore").contains("glowstone dust"));
         assertTrue(page("explore").contains("repeater positions"));
+        assertTrue(page("explore").contains("Copy list for rails or wire"));
         assertTrue(page("explore").contains("border"));
         assertTrue(page("explore").contains("/lv measure"));
         assertTrue(page("explore").contains("/lv pin share"));

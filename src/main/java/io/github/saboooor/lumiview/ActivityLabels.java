@@ -743,7 +743,11 @@ final class ActivityLabels implements Listener {
         Component text = Component.text(title + " · " + duration(survey.expiresAt - tick) + " left ", NamedTextColor.AQUA)
                 .append(Component.text("[Refresh]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(refresh)));
         if (!guest && survey.shared) text = text.appendSpace().append(stopSharing(label));
-        return text.appendNewline().append(BlockMeasurements.measure(survey.first, survey.last, viewer));
+        var parts = new LinkedHashMap<Material, Long>();
+        var report = BlockMeasurements.measure(survey.first, survey.last, viewer, parts);
+        var copy = RequestPlan.copyList(parts);
+        if (copy != null) text = text.appendSpace().append(copy);
+        return text.appendNewline().append(report);
     }
 
     void clearMeasurement(Player player) {

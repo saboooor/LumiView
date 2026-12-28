@@ -1,11 +1,13 @@
 package io.github.saboooor.lumiview;
 
 import java.math.BigInteger;
+import java.util.Map;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
@@ -15,7 +17,7 @@ record GradedPath(long rise, long run, long landing, Kind kind) {
 
     enum Kind { STAIRS, TRACK, POWERED_TRACK }
 
-    static Component preview(Player viewer, Location first, Location last, Kind kind) {
+    static Component preview(Player viewer, Location first, Location last, Kind kind, Map<Material, Long> parts) {
         boolean rails = kind != Kind.STAIRS;
         boolean up = first.getBlockY() <= last.getBlockY();
         Location low = up ? first : last, high = up ? last : first;
@@ -34,6 +36,15 @@ record GradedPath(long rise, long run, long landing, Kind kind) {
         }
 
         RailPower power = plan.power();
+        if (parts != null && rails) {
+            if (power == null) {
+                parts.put(Material.RAIL, plan.run + 1);
+            } else {
+                parts.put(Material.POWERED_RAIL, power.first() + power.second());
+                if (power.second() > 0) parts.put(Material.RAIL, 1L);
+                parts.put(Material.REDSTONE_BLOCK, power.inputs());
+            }
+        }
         plan.draw(viewer, low, dx, dz, up, power);
         if (power != null) return power.summary();
         if (rise == 0) return Component.text("Track · " + (plan.run + 1) + " rails · Level", NamedTextColor.GOLD);

@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import java.math.BigInteger;
+import java.util.Map;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -79,6 +80,11 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
     }
 
     static Component measure(Location first, Location last, Player player) {
+        return measure(first, last, player, null);
+    }
+
+    // Only chat can offer a clipboard action. Fill its list from the same plan that draws the markers.
+    static Component measure(Location first, Location last, Player player, Map<Material, Long> parts) {
         var span = Size.between(first, last);
         long x = span.x(), y = span.y(), z = span.z();
         BigInteger volume = span.fill();
@@ -94,13 +100,13 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
             }
             case LEAD -> guide = BlockEllipse.preview(player, minimum(first, last), x, y, z);
             case WATER_BUCKET -> guide = IrrigationGrid.preview(player, minimum(first, last), span, volume);
-            case LEATHER_BOOTS -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.STAIRS);
-            case MINECART -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.TRACK);
-            case FURNACE_MINECART -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.POWERED_TRACK);
+            case LEATHER_BOOTS -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.STAIRS, parts);
+            case MINECART -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.TRACK, parts);
+            case FURNACE_MINECART -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.POWERED_TRACK, parts);
             case STICK -> guide = PostSpacing.preview(player, minimum(first, last), x, y, z, sample.getAmount());
             case ARROW, SPECTRAL_ARROW -> guide = BlockLine.preview(player, first, last, sample.getType() == Material.SPECTRAL_ARROW);
             case REDSTONE -> guide = y == 1 && (x == 1 || z == 1)
-                    ? new RedstoneLine(Math.max(x, z)).preview(player, first, last)
+                    ? new RedstoneLine(Math.max(x, z)).preview(player, first, last, parts)
                     : Component.text("Wire · mark a straight, level row", NamedTextColor.GOLD);
             case null, default -> estimate = ItemComponents.visibleBlock(sample);
         }
