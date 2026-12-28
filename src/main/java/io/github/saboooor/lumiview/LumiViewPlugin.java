@@ -2,6 +2,8 @@ package io.github.saboooor.lumiview;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -124,19 +126,38 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
-        if (activityLabels != null) activityLabels.disable();
-        if (tileDisplayLabels != null) tileDisplayLabels.disable();
-        if (animalLabels != null) animalLabels.disable();
-        if (workstationLabels != null) workstationLabels.disable();
-        if (brewingStandLabels != null) brewingStandLabels.disable();
-        if (furnaceLabels != null) furnaceLabels.disable();
-        if (droppedItemLabels != null) droppedItemLabels.disable();
-        if (hoverLabels != null) hoverLabels.disable();
-        if (placedItems != null) placedItems.disable();
+        disableModule(activityLabels, ActivityLabels::disable);
+        disableModule(tileDisplayLabels, TileDisplayLabels::disable);
+        disableModule(animalLabels, AnimalLabels::disable);
+        disableModule(workstationLabels, WorkstationLabels::disable);
+        disableModule(brewingStandLabels, BrewingStandLabels::disable);
+        disableModule(furnaceLabels, FurnaceLabels::disable);
+        disableModule(droppedItemLabels, DroppedItemLabels::disable);
+        disableModule(hoverLabels, HoverLabels::disable);
+        disableModule(placedItems, PlacedItems::disable);
+        disableModule(shelves, ShelfUpdates::disable);
         HologramGroup.clear();
-        if (shelves != null) {
-            shelves.disable();
-            shelves = null;
+
+        // Paper can enable this instance again with a different set of modules.
+        activityLabels = null;
+        tileDisplayLabels = null;
+        animalLabels = null;
+        workstationLabels = null;
+        brewingStandLabels = null;
+        furnaceLabels = null;
+        droppedItemLabels = null;
+        hoverLabels = null;
+        placedItems = null;
+        shelves = null;
+    }
+
+    private <T> void disableModule(T module, Consumer<T> cleanup) {
+        if (module == null) return;
+        try {
+            cleanup.accept(module);
+        } catch (RuntimeException failure) {
+            // A failed packet send must not leave unrelated models or previews in the world.
+            getLogger().log(Level.SEVERE, "Cannot disable " + module.getClass().getSimpleName(), failure);
         }
     }
 
