@@ -144,7 +144,12 @@ final class MobLabels implements Listener, SneakInspections.Tool {
 
         removeReading(player);
         int id = sender.nextEntityId();
-        Material other = target instanceof Animals ? player.getInventory().getItemInOffHand().getType() : null;
+        ItemStack offhand = target instanceof Animals ? player.getInventory().getItemInOffHand() : null;
+        Material other = offhand == null ? null : offhand.getType();
+        if (target instanceof Tameable pet && offhand != null && other != Material.AIR && other != Material.BOWL) {
+            var preview = PetCare.preview(pet, player.getUniqueId(), offhand);
+            if (preview != null) player.sendActionBar(preview);
+        }
         if (target instanceof Sheep sheep && sheep.getAge() >= 0) compareSheep(player, sheep, other);
         if (target instanceof Horse horse && horse.getAge() >= 0) {
             if (other == Material.FEATHER) {
@@ -199,7 +204,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     static Component statusFor(Breedable target, UUID viewer) {
         Component text = status(target);
         if (!(target instanceof Tameable pet) || !(target instanceof Sittable companion)
-                || !pet.isTamed() || !viewer.equals(pet.getOwnerUniqueId())) return text;
+                || !PetCare.ownedBy(pet, viewer)) return text;
         var maximum = pet.getAttribute(Attribute.MAX_HEALTH);
         if (maximum == null) return text;
         return text.append(Component.newline()).append(petCondition(
@@ -207,8 +212,8 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     static Component petCondition(double health, double maximum, boolean sitting) {
-        double hearts = Math.round(health * 5) / 10.0;
-        double total = Math.round(maximum * 5) / 10.0;
+        double hearts = PetCare.hearts(health);
+        double total = PetCare.hearts(maximum);
         return Component.text(hearts + "/" + total + " ♥" + (sitting ? " · Sitting" : ""),
                 health <= maximum / 4 ? NamedTextColor.RED : NamedTextColor.AQUA);
     }

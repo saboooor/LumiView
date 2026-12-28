@@ -291,6 +291,24 @@ final class ItemComponents {
                 ? null : item.getData(DataComponentTypes.FIREWORK_EXPLOSION);
     }
 
+    static boolean catDye(ItemStack item) {
+        return Tag.ITEMS_CAT_COLLAR_DYES != null && Tag.ITEMS_CAT_COLLAR_DYES.isTagged(item.getType());
+    }
+
+    static boolean petFood(ItemStack item) {
+        return !item.isEmpty() && (Tag.ITEMS_WOLF_FOOD != null && Tag.ITEMS_WOLF_FOOD.isTagged(item.getType())
+                || Tag.ITEMS_CAT_FOOD != null && Tag.ITEMS_CAT_FOOD.isTagged(item.getType()) && !catDye(item))
+                && petNutrition(item) > 0;
+    }
+
+    static int petNutrition(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.FOOD, DataComponentTypes.CONSUMABLE)) return -1;
+        // Tamed animals accept tagged items even without player food or drinking components.
+        var food = item.getData(DataComponentTypes.FOOD);
+        return food == null ? 1 : food.nutrition();
+    }
+
     static FoodProperties food(ItemStack item) {
         var food = item.getData(DataComponentTypes.FOOD);
         if (food == null || !Float.isFinite(food.saturation()) || !item.hasData(DataComponentTypes.CONSUMABLE)) return null;

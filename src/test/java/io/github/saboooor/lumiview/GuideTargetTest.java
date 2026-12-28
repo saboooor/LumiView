@@ -264,6 +264,18 @@ class GuideTargetTest {
     }
 
     @Test
+    void catCareTipsDoNotInspectOwnershipOrHealth() {
+        var cat = lookAt(org.bukkit.entity.Cat.class);
+        assertTrue(here().contains("healing"));
+        assertFalse(here().contains("armored wolf"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("healing"));
+        verify(cat, never()).isTamed();
+        verify(cat, never()).getHealth();
+        verify(cat, never()).getOwnerUniqueId();
+    }
+
+    @Test
     void horseControlsNeedNoAccessToTheMountsAttributesOrSaddle() {
         Horse horse = lookAt(Horse.class);
         String tips = here();
@@ -289,6 +301,7 @@ class GuideTargetTest {
         when(viewer.canSee(wolf)).thenReturn(false, true);
         assertFalse(here().contains("armored wolf"));
         assertTrue(here().contains("armored wolf"));
+        assertTrue(here().contains("healing"));
         verify(wolf, never()).getEquipment();
         Villager villager = lookAt(Villager.class);
         assertTrue(here().contains("emerald"));

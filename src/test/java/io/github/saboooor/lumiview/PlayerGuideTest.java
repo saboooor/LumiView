@@ -87,6 +87,20 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void guidePairsTheClockWithVisiblePetFood() {
+        when(held.getType()).thenReturn(Material.CLOCK);
+        when(secondary.getType()).thenReturn(Material.COD);
+        components.when(() -> ItemComponents.petFood(secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("healing"));
+        assertTrue(page("offhand").contains("healing"));
+        components.when(() -> ItemComponents.petFood(secondary)).thenReturn(false);
+        assertFalse(page("hands").contains("healing"));
+        assertTrue(page("held").contains("healing"));
+        config.set("animal-inspection", false);
+        assertFalse(page("held").contains("healing"));
+    }
+
+    @Test
     void wheatAndClockExplainBothDirectionsWithoutSwappingThePlayer() {
         when(held.getType()).thenReturn(Material.WHEAT);
         when(secondary.getType()).thenReturn(Material.CLOCK);

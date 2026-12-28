@@ -124,6 +124,7 @@ grindstone-estimates: true
 # Mark a horse with a saddle and offhand clock, then swap hands to compare other horses for 30 seconds.
 # With a clock and offhand golden carrot, check possible foal traits against that mark.
 # With a clock and offhand feather, preview a full jump beside an adult horse.
+# Use a clock with suitable food in your offhand to preview healing for your own wolf or cat.
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.
 trader-inspection: true

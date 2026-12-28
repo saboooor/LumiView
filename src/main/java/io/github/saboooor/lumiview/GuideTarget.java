@@ -6,6 +6,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Cat;
 import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Horse;
@@ -18,7 +19,7 @@ import org.bukkit.entity.Wolf;
 /** Match the visible target to guide topics without inspecting inventories or block entities. */
 enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
-    PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
+    PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY;
 
@@ -56,6 +57,7 @@ enum GuideTarget {
             case Animals animal -> {
                 targets.add(ANIMAL);
                 if (animal instanceof Wolf) targets.add(WOLF);
+                if (animal instanceof Cat) targets.add(CAT);
                 if (animal instanceof Horse) targets.add(HORSE);
                 if (animal instanceof Sheep) {
                     targets.add(SHEEP);
