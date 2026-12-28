@@ -29,6 +29,8 @@ import org.bukkit.entity.Armadillo;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Bee;
+import org.bukkit.entity.Camel;
+import org.bukkit.entity.CamelHusk;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Cow;
@@ -829,6 +831,61 @@ class MobLabelsTest {
                     PlainTextComponentSerializer.plainText().serialize(MountBoost.reading(strider, clock, false)));
         }
         verify(strider, never()).setCurrentBoostTicks(anyInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void saddleChecksCamelsWithoutReplacingHorseMarksOrOpeningAnInventory(boolean offhandClock) {
+        var camel = aimedAnimal(mock(Camel.class), Material.SADDLE);
+        when(camel.getType()).thenReturn(EntityType.CAMEL);
+        var gear = mock(EntityEquipment.class);
+        when(camel.getEquipment()).thenReturn(gear);
+        when(camel.isAdult()).thenReturn(true);
+        when(camel.isSitting()).thenReturn(true);
+        if (!offhandClock) when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.AIR);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.permitsSaddle(EntityType.CAMEL)).thenReturn(true);
+            components.when(() -> ItemComponents.saddle(clock)).thenReturn(false, true);
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            labels.inspect(viewer, clock);
+            verify(camel, never()).getEquipment();
+            labels.inspect(viewer, clock);
+            var text = org.mockito.ArgumentCaptor.forClass(Component.class);
+            verify(viewer).sendActionBar(text.capture());
+            assertEquals("Camel · Saddle to steer · Sitting · Visible riders 0/2",
+                    PlainTextComponentSerializer.plainText().serialize(text.getValue()));
+            verify(gear).getItem(EquipmentSlot.SADDLE);
+            verify(camel, never()).getInventory();
+            verify(camel, never()).setSitting(anyBoolean());
+            verify(clock, never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
+    void youngAndConcealedSaddlesSkipThePassengerList() {
+        var camel = mock(CamelHusk.class);
+        when(camel.getType()).thenReturn(EntityType.CAMEL_HUSK);
+        var gear = mock(EntityEquipment.class);
+        var saddle = mock(ItemStack.class);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Camel husk · Wait until grown", plain.serialize(MountCheck.camel(viewer, camel)));
+        verify(camel, never()).getEquipment();
+        when(camel.isAdult()).thenReturn(true);
+        when(camel.getEquipment()).thenReturn(gear);
+        when(gear.getItem(EquipmentSlot.SADDLE)).thenReturn(saddle);
+        when(camel.isDashing()).thenReturn(true);
+        when(viewer.isValid()).thenReturn(true);
+        when(camel.getPassengers()).thenReturn(List.of(viewer, mock(Player.class)));
+        try (var components = mockStatic(ItemComponents.class)) {
+            assertEquals("Camel husk · Saddle unavailable here", plain.serialize(MountCheck.camel(viewer, camel)));
+            verify(camel, never()).getEquipment();
+            components.when(() -> ItemComponents.permitsSaddle(EntityType.CAMEL_HUSK)).thenReturn(true);
+            components.when(() -> ItemComponents.saddle(saddle)).thenReturn(false, true);
+            assertNull(MountCheck.camel(viewer, camel));
+            verify(camel, never()).getPassengers();
+            assertEquals("Camel husk · Saddled · Dashing · Visible riders 1/2", plain.serialize(MountCheck.camel(viewer, camel)));
+            verify(camel, never()).setDashing(anyBoolean());
+        }
     }
 
     @Test

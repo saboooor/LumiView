@@ -1044,6 +1044,9 @@ enum PlayerGuide {
             tips.add(item -> BoatTrip.tool(item.getType()),
                     "Hold a boat or raft. Aim at a mob, friend or boat and press sneak to check boarding width, seats or visible riders.");
         }
+        if (tips.includes(GuideTarget.CAMEL)) {
+            tips.add(Material.SADDLE, "Aim a saddle at a camel or camel husk and press sneak to check steering and count visible riders.");
+        }
         if (tips.includes(GuideTarget.PIG)) {
             tips.add(Material.CARROT_ON_A_STICK, "Aim a carrot on a stick at a pig and press sneak to check its saddle and estimate boosts before riding.");
         }

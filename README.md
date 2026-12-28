@@ -1038,6 +1038,8 @@ For a hands-off check, **hold the clock, aim at a nearby animal and press sneak*
 
 A width match does not guarantee boarding. Collisions, passengers and server rules still apply. The reading is private and uses `animal-inspection`.
 
+**Plan a camel ride.** Aim a saddle at a camel or camel husk within six blocks and press sneak. Look for **Saddle to steer** on an adult without one, or **Saddle unavailable here** if the server excludes this mount. The check shows sitting or dashing and counts visible riders out of two. A hidden passenger can still take a seat. This leaves the saddle and inventory alone.
+
 **Check a pig or strider before riding.** While on foot, hold a **carrot on a stick** for a pig or **warped fungus on a stick** for a strider. Aim at the mount within six blocks and press sneak. Check for a saddle, shivering or a boost already in progress. Try the other rod to see which one you need.
 
 A fresh carrot on a stick gives four boosts at the base cost of seven durability each. A strider boost costs one. The last boost can leave you with a fishing rod. Unbreaking can extend the estimate. The reading uses no durability and leaves the mount alone.

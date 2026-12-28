@@ -19,6 +19,7 @@ import org.bukkit.entity.Animals;
 import org.bukkit.entity.Armadillo;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Breedable;
+import org.bukkit.entity.Camel;
 import org.bukkit.entity.ChestedHorse;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
@@ -258,9 +259,9 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             else compareFilter(player, allay);
             return;
         }
-        if (animals && (held == Material.SADDLE || held == Material.WHEAT)
-                && player.getInventory().getItemInOffHand().getType() == Material.CLOCK) {
-            mark(player, held);
+        if (animals && (held == Material.SADDLE || held == Material.WHEAT)) {
+            boolean marking = player.getInventory().getItemInOffHand().getType() == Material.CLOCK;
+            if (held == Material.SADDLE || marking) inspectPair(player, item, marking);
             return;
         }
         if (!animals || held != Material.CLOCK) return;
@@ -294,9 +295,17 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         return Component.text(prefix + wait, NamedTextColor.YELLOW);
     }
 
-    private void mark(Player player, Material held) {
+    private void inspectPair(Player player, ItemStack item, boolean marking) {
         var target = aimedMob(player, Animals.class);
-        if (target == null || target.getAge() < 0) return;
+        if (target == null) return;
+        var held = item.getType();
+        if (held == Material.SADDLE && target instanceof Camel camel) {
+            if (!ItemComponents.saddle(item)) return;
+            var reading = MountCheck.camel(player, camel);
+            if (reading != null) player.sendActionBar(reading);
+            return;
+        }
+        if (!marking || target.getAge() < 0) return;
         if (held == Material.SADDLE && target instanceof Horse horse) {
             var traits = HorseTraits.read(horse);
             if (traits == null) return;

@@ -23,6 +23,7 @@ import org.bukkit.entity.Armadillo;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Bee;
+import org.bukkit.entity.Camel;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Cow;
@@ -340,6 +341,19 @@ class GuideTargetTest extends ItemComponentFixture {
         assertFalse(here().contains("sulfur cube"));
         verify(cube, never()).getAge();
         verify(cube, never()).getEquipped();
+    }
+
+    @Test
+    void aSaddleAndClockGiveDifferentTipsForCamelsAndHorses() {
+        holding(Material.SADDLE, Material.CLOCK);
+        var camel = lookAt(Camel.class);
+        assertTrue(match().contains("camel husk"));
+        assertFalse(match().contains("mark its traits"));
+        verify(camel, never()).getEquipment();
+        verify(camel, never()).getPassengers();
+        lookAt(Horse.class);
+        assertTrue(match().contains("mark its traits"));
+        assertFalse(match().contains("camel husk"));
     }
 
     @Test

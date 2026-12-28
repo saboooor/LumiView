@@ -342,6 +342,15 @@ final class ItemComponents {
         return !item.isEmpty() && defaultSample(item, Samples.FUEL);
     }
 
+    static boolean permitsSaddle(EntityType type) {
+        var allowed = Tag.ENTITY_TYPES_CAN_EQUIP_SADDLE;
+        return allowed != null && allowed.isTagged(type);
+    }
+
+    static boolean saddle(ItemStack item) {
+        return item.getType() == Material.SADDLE && defaultSample(item, DataComponentTypes.EQUIPPABLE);
+    }
+
     static boolean harness(ItemStack item) {
         var tag = Tag.ITEMS_HARNESSES;
         return tag != null && tag.isTagged(item.getType()) && defaultSample(item, DataComponentTypes.EQUIPPABLE);
