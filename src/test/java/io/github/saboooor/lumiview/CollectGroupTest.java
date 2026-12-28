@@ -47,6 +47,7 @@ import org.mockito.MockedStatic;
 
 class CollectGroupTest {
     enum Interruption { INVENTORY, DROP, CANCELLED, DISCONNECT, UNLOAD }
+    enum Callback { MODEL_REMOVAL, INVENTORY, DROP }
 
     @TempDir Path folder;
     private final Player player = mock(Player.class);
@@ -262,6 +263,8 @@ class CollectGroupTest {
         var rejected = mock(Item.class);
         when(rejected.getItemStack()).thenReturn(top);
         when(world.dropItemNaturally(any(), same(top))).thenAnswer(call -> {
+            assertNull(items.displayAt(targets.getLast()));
+            assertNull(items.hoverTarget(targets.getLast()));
             punch(targets.getLast());
             return rejected;
         });
@@ -272,8 +275,9 @@ class CollectGroupTest {
         assertSame(bottom, items.hoverTarget(targets.getLast()).item());
     }
 
-    @Test
-    void aReentrantPlacementCannotClaimTheSpaceOfARejectedPickup() {
+    @ParameterizedTest
+    @EnumSource(Callback.class)
+    void aReentrantPlacementCannotClaimTheSpaceOfARejectedPickup(Callback callback) {
         ItemStack original = place(Material.WRITTEN_BOOK);
         var overflow = new HashMap<Integer, ItemStack>();
         overflow.put(0, original);
@@ -285,18 +289,63 @@ class CollectGroupTest {
         when(offered.isSimilar(offered)).thenReturn(true);
         var rejected = mock(Item.class);
         when(rejected.getItemStack()).thenReturn(original);
-        when(world.dropItemNaturally(any(), same(original))).thenAnswer(call -> {
+        Runnable replace = () -> {
             when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(offered);
             items.place(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, offered, support,
                     BlockFace.UP, EquipmentSlot.HAND));
+        };
+        if (callback == Callback.MODEL_REMOVAL) doAnswer(call -> {
+            replace.run();
+            return null;
+        }).when(targets.getFirst()).remove();
+        if (callback == Callback.INVENTORY) when(inventory.addItem(original)).thenAnswer(call -> {
+            replace.run();
+            return overflow;
+        });
+        when(world.dropItemNaturally(any(), same(original))).thenAnswer(call -> {
+            if (callback == Callback.DROP) replace.run();
             return rejected;
         });
         punch(targets.getFirst());
+        verify(offered, atLeastOnce()).getType();
         verify(offered, never()).setAmount(anyInt());
         assertSame(original, items.hoverTarget(targets.getLast()).item());
         var next = place(Material.BOOK);
         assertSame(next, items.hoverTarget(targets.getLast()).item());
         assertEquals(2, items.hoverTarget(targets.getLast()).books());
+    }
+
+    @Test
+    void simultaneousSupportLossReservesEveryPositionUntilItsItemsAreSafe() throws IOException {
+        var original = place(Material.WRITTEN_BOOK);
+        var other = new PlacedItems.Position(world.getUID(), 1, 70, 0);
+        assertTrue(items.store(other, new PlacedStack(List.of(original), 270)));
+        var chunk = mock(org.bukkit.Chunk.class);
+        when(world.getChunkAt(0, 0)).thenReturn(chunk);
+        when(chunk.isEntitiesLoaded()).thenReturn(true);
+        var base = support.getRelative(BlockFace.UP);
+        when(base.isEmpty()).thenReturn(false);
+        var offered = mock(ItemStack.class);
+        when(offered.getType()).thenReturn(Material.BOOK);
+        when(offered.getAmount()).thenReturn(1);
+        when(offered.clone()).thenReturn(offered);
+        when(offered.isSimilar(offered)).thenReturn(true);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(offered);
+        var rejected = mock(Item.class);
+        when(rejected.getItemStack()).thenReturn(original);
+        when(world.dropItemNaturally(any(), same(original))).thenAnswer(call -> {
+            int neighbor = 1 - call.<Location>getArgument(0).getBlockX();
+            when(base.isEmpty()).thenReturn(true);
+            when(base.getX()).thenReturn(neighbor);
+            when(base.getLocation()).thenReturn(new Location(world, neighbor, 70, 0));
+            items.place(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, offered, support,
+                    BlockFace.UP, EquipmentSlot.HAND));
+            return rejected;
+        }).thenReturn(rejected);
+        items.validate();
+        verify(world, times(2)).dropItemNaturally(any(), same(original));
+        verify(offered, never()).setAmount(anyInt());
+        assertEquals(2, Files.readAllLines(folder.resolve("potions.yml")).stream().filter(line -> line.contains("world:")).count());
     }
 
     @Test

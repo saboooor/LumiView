@@ -102,7 +102,8 @@ final class PlacedItems implements Listener {
     private final PlacementIndex placements = new PlacementIndex();
     private final Map<Position, Model> models = new HashMap<>();
     private final Map<Position, Long> retryDropsAt = new HashMap<>();
-    private final Set<Position> dropping = new HashSet<>();
+    // A synchronous inventory, entity or drop callback must leave room for undelivered items.
+    private final Set<Position> delivering = new HashSet<>();
     private long validationTick;
     private long retrySaveAt;
     private record Hit(Position position, int index) {}
@@ -236,7 +237,7 @@ final class PlacedItems implements Listener {
         Location location = target.getLocation();
         if (!available(target, location)) return;
         Position position = Position.at(target);
-        if (dropping.contains(position)) return;
+        if (delivering.contains(position)) return;
         PlacedStack existing = placements.get(position);
         if (existing != null && !existing.canAdd(offered)) return;
 
@@ -263,7 +264,7 @@ final class PlacedItems implements Listener {
         if (hit == null) return;
         Position position = hit.position();
         event.setCancelled(true);
-        if (dropping.contains(position)) return;
+        if (delivering.contains(position)) return;
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
         if (tryRead(event, held)) return;
@@ -308,7 +309,7 @@ final class PlacedItems implements Listener {
         Hit hit = hitboxes.get(event.getAttacked().getUniqueId());
         if (hit == null) return;
         event.setCancelled(true);
-        if (dropping.contains(hit.position())) return;
+        if (delivering.contains(hit.position())) return;
         Player player = event.getPlayer();
         retrieve(player, hit.position(), hit.index(), collectingGroup(player));
     }
@@ -318,18 +319,12 @@ final class PlacedItems implements Listener {
                 && player.getInventory().getItemInMainHand().isEmpty();
     }
 
-    private boolean dropNearby(Position position, Location location, ItemStack leftover) {
-        // A spawn callback can interact with the same support before the drop is accepted.
-        if (!dropping.add(position)) return false;
-        try {
-            var drop = location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover);
-            // Paper returns the discarded entity even if ItemSpawnEvent denied its entry.
-            // Explicit removal, pickup or an emptied stack mean a listener handled the item.
-            return drop != null && (drop.isValid() || drop.isInWorld() || drop.getRemoveEventCause() != null
-                    || drop.getItemStack().isEmpty());
-        } finally {
-            dropping.remove(position);
-        }
+    private static boolean dropNearby(Location location, ItemStack leftover) {
+        var drop = location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover);
+        // Paper returns the discarded entity even if ItemSpawnEvent denied its entry.
+        // Explicit removal, pickup or an emptied stack mean a listener handled the item.
+        return drop != null && (drop.isValid() || drop.isInWorld() || drop.getRemoveEventCause() != null
+                || drop.getItemStack().isEmpty());
     }
 
     private void rearrange(Player player, Hit hit, ItemStack tool) {
@@ -382,12 +377,12 @@ final class PlacedItems implements Listener {
 
     PlacedStack displayAt(Interaction box) {
         Hit hit = hitboxes.get(box.getUniqueId());
-        return hit == null ? null : placements.get(hit.position());
+        return hit == null || delivering.contains(hit.position()) ? null : placements.get(hit.position());
     }
 
     HoverTarget hoverTarget(Entity entity) {
         Hit hit = hitboxes.get(entity.getUniqueId());
-        if (hit == null) return null;
+        if (hit == null || delivering.contains(hit.position())) return null;
         Position position = hit.position();
         PlacedStack stack = placements.get(position);
         Location location = position.location();
@@ -429,16 +424,27 @@ final class PlacedItems implements Listener {
                 || group && !collectingGroup(player)) return;
         PlacedStack remaining = group ? null : stack.without(index);
         if (!store(position, remaining)) return;
-        rebuild(position, remaining);
-        if (mode == GameMode.CREATIVE) return;
+        delivering.add(position);
+        try {
+            if (mode != GameMode.CREATIVE) {
+                returnItems(player, new Displaced(position, location, stack), remaining, index, group);
+            }
+            rebuild(position, placements.get(position));
+        } finally {
+            delivering.remove(position);
+        }
+    }
 
+    private void returnItems(Player player, Displaced pickup, PlacedStack remaining, int index, boolean group) {
+        Position position = pickup.position();
+        Location location = pickup.location();
         // Every placed item has count one. Remove it from the recovery list only after
         // delivery, starting with the target and then working down from the top.
-        List<ItemStack> pending = new ArrayList<>(stack.items());
+        List<ItemStack> pending = new ArrayList<>(pickup.stack().items());
         try {
             while (player.isOnline() && !player.isDead()) {
                 var leftover = player.getInventory().addItem(pending.get(index).clone()).get(0);
-                if (leftover != null && (!loaded(location) || !dropNearby(position, location, leftover))) break;
+                if (leftover != null && (!loaded(location) || !dropNearby(location, leftover))) break;
                 pending.remove(index);
                 if (!group || pending.isEmpty()) return;
                 index = pending.size() - 1;
@@ -448,10 +454,9 @@ final class PlacedItems implements Listener {
         }
         // A spawn callback can replace this pile. Never overwrite a newer placement.
         if (placements.get(position) != remaining) return;
-        PlacedStack restored = new PlacedStack(pending, stack.rotation());
+        PlacedStack restored = new PlacedStack(pending, pickup.stack().rotation());
         placements.set(position, restored);
         saveRecoveredItems();
-        rebuild(position, restored);
     }
 
     boolean store(Position position, PlacedStack stack) {
@@ -486,7 +491,12 @@ final class PlacedItems implements Listener {
         PlacedStack limited = stack.limited();
         if (limited == stack) return stack;
         if (!store(position, limited)) return null;
-        if (dropSavedItems(new Displaced(position, base, stack), limited)) saveRecoveredItems();
+        delivering.add(position);
+        try {
+            if (dropSavedItems(new Displaced(position, base, stack), limited)) saveRecoveredItems();
+        } finally {
+            delivering.remove(position);
+        }
         return placements.get(position) == limited && loaded(base) ? limited : null;
     }
 
@@ -501,6 +511,7 @@ final class PlacedItems implements Listener {
         List<Displaced> displaced = new ArrayList<>();
         List<Position> repairs = new ArrayList<>();
         for (Position position : positions) {
+            if (delivering.contains(position)) continue;
             PlacedStack stack = placements.get(position);
             Location location = position.location();
             if (stack == null || !loaded(location)) continue;
@@ -529,11 +540,17 @@ final class PlacedItems implements Listener {
             for (Displaced entry : displaced) placements.set(entry.position(), entry.stack());
             return;
         }
-        boolean restored = false;
-        for (Displaced entry : displaced) {
-            if (dropSavedItems(entry, null)) restored = true;
+        // A callback on the first drop can target any other support in this batch.
+        for (Displaced entry : displaced) delivering.add(entry.position());
+        try {
+            boolean restored = false;
+            for (Displaced entry : displaced) {
+                if (dropSavedItems(entry, null)) restored = true;
+            }
+            if (restored) saveRecoveredItems();
+        } finally {
+            for (Displaced entry : displaced) delivering.remove(entry.position());
         }
-        if (restored) saveRecoveredItems();
     }
 
     // The saved pile is empty after displacement, or contains the bottom four books after an upgrade.
@@ -545,7 +562,7 @@ final class PlacedItems implements Listener {
         try {
             if (placements.get(entry.position()) == kept) removeModel(entry.position());
             for (; next < drops.size() && loaded(entry.location()); next++) {
-                if (!dropNearby(entry.position(), entry.location(), drops.get(next).clone())) {
+                if (!dropNearby(entry.location(), drops.get(next).clone())) {
                     rejected = true;
                     break;
                 }
