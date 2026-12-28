@@ -18,7 +18,7 @@ import org.bukkit.entity.Wolf;
 enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, COMPOSTER, ANIMAL, WOLF, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
-    ANVIL, GRINDSTONE, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, PORTAL, CAKE, POTIONS;
+    ANVIL, GRINDSTONE, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -84,6 +84,7 @@ enum GuideTarget {
             case CRAFTING_TABLE -> targets.add(CRAFTING);
             case RESPAWN_ANCHOR -> targets.add(ANCHOR);
             case BEACON -> targets.add(BEACON);
+            case CONDUIT -> targets.add(CONDUIT);
             case OBSIDIAN, NETHER_PORTAL -> targets.add(PORTAL);
             case BEE_NEST, BEEHIVE, PUMPKIN -> targets.add(HARVEST);
             case SWEET_BERRY_BUSH, CAVE_VINES, CAVE_VINES_PLANT -> {

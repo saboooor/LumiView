@@ -119,8 +119,15 @@ final class ItemComponents {
     }
 
     static boolean beaconBase(ItemStack item) {
+        return visibleMaterial(item, Tag.BEACON_BASE_BLOCKS);
+    }
+
+    static boolean conduitFrame(ItemStack item) {
+        return visibleMaterial(item, Tag.CONDUIT_EFFECT_BLOCK);
+    }
+
+    private static boolean visibleMaterial(ItemStack item, Tag<Material> tag) {
         // Bukkit.getTag can return null when the server doesn't publish the tag.
-        var tag = Tag.BEACON_BASE_BLOCKS;
         return tag != null && !item.isEmpty() && tag.isTagged(item.getType()) && !hidesName(item);
     }
 

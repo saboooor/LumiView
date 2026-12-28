@@ -27,7 +27,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Find a control or hide an effect | [Guide](#in-game-guide) · [Personal visibility](#personal-visibility) · [Placement settings](#placement-settings) |
 | Organize storage | [Shelves](#shelves) · [Shopping lists](#search-with-a-shopping-list) · [Packed boxes](#check-a-packed-box-or-bundle) |
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Lanterns](#tabletop-lanterns) |
-| Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
+| Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
@@ -420,6 +420,14 @@ The gesture creates no maps and consumes no paper. It requires `world-displays`,
 **Aim at an existing beacon with a base block such as an iron block and press sneak.** The preview outlines the next layer below the pyramid. A tier 2 beacon shows a 7 × 7 layer costing 49 blocks. This uses the tier last reported by the server and prices the entire new layer. It skips locked beacons and never searches underground for missing blocks. Allow the beacon to update after a change and keep its beam path clear.
 
 Mix any materials allowed by the server’s `beacon_base_blocks` tag. The count skips hidden names, worn gear and packed storage. Both previews check build height limits and leave your hands untouched. Requires `world-displays` and `beacon-planning`.
+
+## Build a conduit frame
+
+**Aim at a conduit with prismarine, prismarine bricks, dark prismarine or a sea lantern and press sneak.** Aqua dots mark a horizontal 5 × 5 ring of 16 blocks. Orange dots complete two crossing upright rings. Keep the 3 × 3 × 3 space around the conduit filled with water.
+
+The private reading shows how many blocks Paper counts, the active range and how many more blocks reach the next range. With 16 frame blocks the range is 32. All 42 give a range of 96 and enable hunting. The dots mark the design, including occupied positions, and disappear on a complete frame. If the count stays at zero, check the water first.
+
+The preview uses the server’s `conduit_effect_block` tag. It reads no surrounding blocks or attack target. Requires `world-displays` and `conduit-planning`.
 
 ## Plan a Nether portal
 

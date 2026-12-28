@@ -609,6 +609,10 @@ enum PlayerGuide {
                                 "Hold a beacon and press sneak at the floor for a pyramid outline and block count. Use 1–4 sheets of paper in your offhand to choose a tier.");
                     }
                 }
+                if (tips.includes(GuideTarget.CONDUIT) && config.getBoolean("conduit-planning", true)) {
+                    tips.add(ItemComponents::conduitFrame,
+                            "Aim at a conduit with prismarine or a sea lantern. Press sneak to check range and see the frame. Aqua marks a starter ring.");
+                }
                 if (tips.includes(GuideTarget.PORTAL) && config.getBoolean("portal-estimates", true)) {
                     tips.add(Material.FLINT_AND_STEEL, "Aim at obsidian or a Nether portal with flint and steel. Press sneak to estimate coordinates.");
                 }

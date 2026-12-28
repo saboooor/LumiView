@@ -78,6 +78,8 @@ map-planning: true
 # Outline a beacon base from carried mineral blocks. Offhand paper selects a tier.
 # Aim at a placed beacon with a base block to plan its next complete layer.
 beacon-planning: true
+# Hold a frame block to check conduit range and outline the rings underwater.
+conduit-planning: true
 # Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.
 portal-estimates: true
 # Press sneak with a regular, soul or copper torch to read local light at the aimed surface.
