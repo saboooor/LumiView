@@ -16,6 +16,7 @@ import org.bukkit.FireworkEffect;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
+import org.bukkit.Tag;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
@@ -115,6 +116,10 @@ final class ItemComponents {
 
     static boolean visibleBlock(ItemStack item) {
         return !item.isEmpty() && item.getType().isBlock() && !hidesName(item);
+    }
+
+    static boolean beaconBase(ItemStack item) {
+        return visibleBlock(item) && Tag.BEACON_BASE_BLOCKS.isTagged(item.getType());
     }
 
     // Paper exposes chances by material. Only use them if this stack still has the default component.

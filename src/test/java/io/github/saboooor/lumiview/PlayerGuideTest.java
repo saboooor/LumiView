@@ -213,6 +213,18 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void paperSelectsABeaconTierOnlyWhenPlanningIsEnabled() {
+        when(held.getType()).thenReturn(Material.BEACON);
+        when(secondary.getType()).thenReturn(Material.PAPER);
+        assertTrue(page("hands").contains("choose a tier"));
+        assertTrue(page("held").contains("pyramid"));
+        assertTrue(page("offhand").contains("pyramid"));
+        config.set("beacon-planning", false);
+        assertFalse(page("hands").contains("pyramid"));
+        assertFalse(page("explore").contains("pyramid"));
+    }
+
+    @Test
     void twoFilledMapsCanBeComparedWhenMapPlanningIsOn() {
         when(held.getType()).thenReturn(Material.FILLED_MAP);
         when(secondary.getType()).thenReturn(Material.FILLED_MAP);

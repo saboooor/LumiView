@@ -75,6 +75,8 @@ moon-calendar: true
 firework-readings: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.
 map-planning: true
+# Outline a beacon base from carried mineral blocks. Offhand paper selects a tier.
+beacon-planning: true
 # Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.
 portal-estimates: true
 # Press sneak with a regular, soul or copper torch to read local light at the aimed surface.

@@ -27,7 +27,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Find a control or hide an effect | [Guide](#in-game-guide) · [Personal visibility](#personal-visibility) · [Placement settings](#placement-settings) |
 | Organize storage | [Shelves](#shelves) · [Shopping lists](#search-with-a-shopping-list) · [Packed boxes](#check-a-packed-box-or-bundle) |
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Lanterns](#tabletop-lanterns) |
-| Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
+| Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
@@ -410,6 +410,14 @@ For example, from X 0, Z 0, walk 64 blocks east or 65 west for an adjacent base 
 **Hold a filled map with paper in your offhand** to check your position against its edges. Inside the map you’ll see how many blocks it takes to leave in each direction. Outside, follow the offsets to the nearest block covered by the map. For example, **38 west · 31 south** takes you to its northeast corner. The preview shows the map’s saved scale and marks locked maps. The paper count has no effect on a filled map.
 
 The gesture creates no maps and consumes no paper. It requires `world-displays`, `map-planning`, visible activity hints and reduced debug information switched off.
+
+## Plan a beacon
+
+**Hold a beacon, aim at the top of a floor block and press sneak.** A private outline marks the bottom layer centered over that block. The preview chooses the highest tier you can build with the mineral blocks in your inventory and offhand. With fewer than nine it shows how many more you need for tier 1.
+
+**Put 1–4 sheets of paper in your offhand** to choose the tier yourself. Larger stacks select tier 4. A tier 2 pyramid needs 34 blocks in all, with a 5 × 5 base and a 3 × 3 layer above it. A full tier 4 pyramid needs 164.
+
+Mix any materials allowed by the server’s `beacon_base_blocks` tag. The count skips hidden names, worn gear and packed storage. This preview checks the build height limit and leaves both hands untouched. Check the space and beam path yourself. Requires `world-displays` and `beacon-planning`.
 
 ## Plan a Nether portal
 
