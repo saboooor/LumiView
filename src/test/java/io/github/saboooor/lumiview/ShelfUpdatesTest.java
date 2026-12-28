@@ -8,9 +8,7 @@ import static org.mockito.Mockito.*;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -32,13 +30,20 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 class ShelfUpdatesTest {
+    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
+
+    @AfterEach
+    void closeRegistry() { components.close(); }
+
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final ShelfUpdates updates = new ShelfUpdates(plugin, 0, false);
     private final World world = mock(World.class);
@@ -72,8 +77,8 @@ class ShelfUpdatesTest {
     @Test
     void stripsBookPagesFromTheSentShelfButKeepsTheOriginalForMatchingAndHover() {
         var pages = mock(DataComponentType.class);
-        when(pages.key()).thenReturn(Key.key("minecraft:written_book_content"));
-        when(display.getDataTypes()).thenReturn(Set.of(pages));
+        components.when(ItemComponents::privateTypes).thenReturn(List.of(pages));
+        when(display.hasData(pages)).thenReturn(true);
         when(display.isDataOverridden(pages)).thenReturn(true);
         var cover = mock(ItemStack.class);
         when(display.clone()).thenReturn(cover);

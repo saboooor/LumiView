@@ -14,7 +14,6 @@ import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -50,17 +49,11 @@ final class PacketHolograms {
         return snapshot != null && snapshot.getAmount() == current.getAmount() && snapshot.isSimilar(current);
     }
 
-    // Some of these components have no typed Paper accessor. Compare their registry keys.
-    private static final Set<String> PRIVATE_DATA = Set.of(
-            "written_book_content", "writable_book_content", "container", "bundle_contents", "container_loot",
-            "lodestone_tracker", "map_decorations", "lock", "custom_data", "entity_data", "bucket_entity_data",
-            "block_entity_data", "bees");
-
     /** Only the model leaves the server. Keep the source intact for matching, tooltips and retrieval. */
     static ItemStack modelItem(ItemStack item) {
         ItemStack model = item;
-        for (var type : item.getDataTypes()) {
-            if (!PRIVATE_DATA.contains(type.key().value()) || !item.isDataOverridden(type)) continue;
+        for (var type : ItemComponents.privateTypes()) {
+            if (!item.hasData(type) || !item.isDataOverridden(type)) continue;
             if (model == item) model = item.clone();
             model.resetData(type);
         }
