@@ -177,7 +177,7 @@ final class PlacedItems implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void place(PlayerInteractEvent event) {
-        if (!handlesPlacement(event) || event.getClickedBlock() == null) return;
+        if (!handlesPlacement(event) || event.getClickedBlock() == null || plugin.isContainerCheck(event)) return;
         boolean denied = event.useInteractedBlock() == Event.Result.DENY || event.useItemInHand() == Event.Result.DENY;
         // Always suppress ordinary item use for a placement gesture, including failed placement.
         event.setUseInteractedBlock(Event.Result.DENY);

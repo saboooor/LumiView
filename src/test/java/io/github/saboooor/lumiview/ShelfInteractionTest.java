@@ -9,7 +9,9 @@ import org.bukkit.World;
 import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockSupport;
 import org.bukkit.block.Shelf;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -17,6 +19,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShelfInventory;
 import org.bukkit.loot.LootTable;
 import org.bukkit.plugin.PluginManager;
@@ -25,7 +28,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class ShelfInteractionTest {
-    enum Change { NONE, DENY, LOCK, LOOT, REPLACE, FILL_SHELF, UNLOAD, DISCONNECT, TELEPORT, DEATH }
+    enum Change { NONE, BOOK, DENY, LOCK, LOOT, REPLACE, FILL_SHELF, UNLOAD, DISCONNECT, TELEPORT, DEATH }
 
     @ParameterizedTest
     @EnumSource(Change.class)
@@ -36,6 +39,7 @@ class ShelfInteractionTest {
         when(plugin.getConfig()).thenReturn(config);
         doCallRealMethod().when(plugin).onEnable();
         doCallRealMethod().when(plugin).onInteract(any());
+        doCallRealMethod().when(plugin).isContainerCheck(any());
 
         World world = mock(World.class);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
@@ -50,6 +54,7 @@ class ShelfInteractionTest {
         var data = mock(org.bukkit.block.data.type.Shelf.class);
         when(data.getFacing()).thenReturn(BlockFace.NORTH);
         when(shelf.getBlockData()).thenReturn(data);
+        when(front.getBlockData()).thenReturn(data);
         when(shelf.getBlock()).thenReturn(front);
         when(front.getState(false)).thenReturn(shelf);
         ShelfInventory contents = mock(ShelfInventory.class);
@@ -65,12 +70,28 @@ class ShelfInteractionTest {
         Inventory oldInventory = mock(Inventory.class), currentInventory = mock(Inventory.class);
         when(before.getInventory()).thenReturn(oldInventory);
         when(after.getInventory()).thenReturn(currentInventory);
+        ItemStack book = mock(ItemStack.class);
+        when(book.getType()).thenReturn(Material.BOOK);
+        when(book.getAmount()).thenReturn(1);
+        if (change == Change.BOOK) {
+            when(plugin.namespace()).thenReturn("lumiview");
+            BlockData barrel = mock(BlockData.class);
+            when(barrel.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
+            when(behind.getBlockData()).thenReturn(barrel);
+            when(behind.getRelative(BlockFace.UP)).thenReturn(mock(Block.class));
+        }
         PluginManager manager = mock(PluginManager.class);
         doAnswer(call -> {
             PlayerInteractEvent check = call.getArgument(0);
             assertSame(behind, check.getClickedBlock());
             when(behind.getState(false)).thenReturn(after);
             switch (change) {
+                case BOOK -> {
+                    assertSame(book, check.getItem());
+                    assertEquals(BlockFace.UP, check.getBlockFace());
+                    new PlacedItems(plugin).place(check);
+                    verify(behind, never()).getRelative(BlockFace.UP);
+                }
                 case DENY -> check.setUseInteractedBlock(Event.Result.DENY);
                 case LOCK -> when(after.isLocked()).thenReturn(true);
                 case LOOT -> when(after.getLootTable()).thenReturn(mock(LootTable.class));
@@ -89,15 +110,17 @@ class ShelfInteractionTest {
             bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
             bukkit.when(Bukkit::getScheduler).thenReturn(mock(BukkitScheduler.class));
             plugin.onEnable();
-            var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null, front,
-                    BlockFace.NORTH, EquipmentSlot.HAND);
+            var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
+                    change == Change.BOOK ? book : null, front,
+                    change == Change.BOOK ? BlockFace.UP : BlockFace.NORTH, EquipmentSlot.HAND);
+            assertFalse(PlacedItems.isPlacement(click));
             plugin.onInteract(click);
             assertEquals(Event.Result.DENY, click.useInteractedBlock());
             verify(manager).callEvent(any(PlayerInteractEvent.class));
             verify(before, never()).getInventory();
             verify(front, never()).getState();
             verify(behind, never()).getState();
-            if (change == Change.NONE) verify(player).openInventory(currentInventory);
+            if (change == Change.NONE || change == Change.BOOK) verify(player).openInventory(currentInventory);
             else verify(player, never()).openInventory(any(Inventory.class));
             if (change == Change.UNLOAD) verify(front).getState(false);
         }

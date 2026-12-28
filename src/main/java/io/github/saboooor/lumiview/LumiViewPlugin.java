@@ -42,6 +42,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> VISIBILITY_ACTIONS = List.of("toggle", "show", "hide", "status");
     private ShelfUpdates shelves;
+    private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
     private HoverLabels hoverLabels;
     private DroppedItemLabels droppedItemLabels;
@@ -364,6 +365,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 || left.isBlocked() || right.isBlocked();
     }
 
+    boolean isContainerCheck(PlayerInteractEvent event) {
+        return event == containerCheck;
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent event) {
         if (shelves == null || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
@@ -383,7 +388,15 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         double x = player.getX(), y = player.getY(), z = player.getZ();
         PlayerInteractEvent containerEvent = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
                 event.getItem(), container.getBlock(), event.getBlockFace(), EquipmentSlot.HAND);
-        Bukkit.getPluginManager().callEvent(containerEvent);
+        // Preserve the real item and face for protection plugins. Our own placement listener
+        // must ignore this exact event, even when a listener opens another shelf recursively.
+        PlayerInteractEvent previous = containerCheck;
+        containerCheck = containerEvent;
+        try {
+            Bukkit.getPluginManager().callEvent(containerEvent);
+        } finally {
+            containerCheck = previous;
+        }
         if (containerEvent.useInteractedBlock() == Event.Result.DENY) return;
 
         // A listener can move the player within this world or change either block.
