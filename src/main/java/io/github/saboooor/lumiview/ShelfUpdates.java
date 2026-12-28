@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -216,10 +217,15 @@ final class ShelfUpdates implements Listener {
             return Component.text("Aim at a tabletop arrangement or hold a shopping list.", NamedTextColor.GRAY);
         }
         var lines = new ArrayList<Component>();
+        var complete = new LinkedHashMap<Material, Long>();
+        var shortages = new LinkedHashMap<Material, Long>();
         for (var supply : DisplaySupplies.count(group.items(), viewer.getInventory())) {
+            var sample = supply.sample();
+            complete.merge(sample.getType(), (long) supply.needed(), Long::sum);
             long missing = supply.needed() - supply.carried();
             if (missing <= 0) continue;
-            var sample = supply.sample();
+            // Resolve exact variants before aggregating material IDs for the book.
+            shortages.merge(sample.getType(), missing, Long::sum);
             var routes = routes(viewer, new ShelfSearch(sample, List.of()), 1);
             var caption = ActivityLabels.caption(ItemComponents.customName(sample));
             Component name = caption == null ? Component.translatable(sample.getType()) : Component.text(caption);
@@ -227,7 +233,14 @@ final class ShelfUpdates implements Listener {
             lines.add(line.append(routes.isEmpty() ? Component.text(" · No visible shelf", NamedTextColor.GRAY)
                     : routes.getFirst().position()));
         }
-        if (lines.isEmpty()) return Component.text("You have a complete set for this display.", NamedTextColor.GREEN);
+        if (lines.isEmpty()) lines.add(Component.text("You have a complete set for this display.", NamedTextColor.GREEN));
+        var set = RequestPlan.copyList(complete, "Copy set");
+        if (set != null) {
+            var missing = shortages.equals(complete) ? null : RequestPlan.copyList(shortages, "Copy missing");
+            Component actions = Component.text("Materials only · ", NamedTextColor.GRAY);
+            if (missing != null) actions = actions.append(missing).appendSpace();
+            lines.add(actions.append(set));
+        }
         return Component.join(JoinConfiguration.newlines(), lines);
     }
 

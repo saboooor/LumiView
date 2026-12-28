@@ -339,7 +339,7 @@ enum PlayerGuide {
                 if (placed && tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("shelf-finder", true)) {
                     tips.pair(Material.RECOVERY_COMPASS, ItemStack::isEmpty,
                             "Empty your main hand and aim at samples, plants, treasures, artifacts, dyes or lanterns. Use /" + label
-                            + " locate missing for shelf directions to finish one set. Sneak with an offhand recovery compass to see matches sparkle.");
+                            + " locate missing for shelf directions to finish one set. Click Copy set for base materials. Sneak with an offhand recovery compass to see matches sparkle.");
                 }
                 if (!tips.includes(GuideTarget.SHELF)) break;
                 tips.add("Face an empty shelf away from the container behind it. Match the front of a chest.");

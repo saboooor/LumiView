@@ -267,6 +267,7 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         when(viewer.isSneaking()).thenReturn(false);
         when(viewer.getLocation()).thenReturn(new Location(world, -1.5, 63, 2));
         var material = mock(Material.class);
+        when(material.name()).thenReturn("EMERALD");
         when(material.translationKey()).thenReturn("item.minecraft.emerald");
         var sample = mock(ItemStack.class);
         var other = mock(ItemStack.class);
@@ -290,17 +291,21 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
         var reply = search.locate(viewer, true);
         assertEquals("Need 1 × item.minecraft.emerald · Left slot · S · 3 blocks · 1 above\n"
-                + "Need 1 × Other kind · No visible shelf", plain.serialize(reply));
+                + "Need 1 × Other kind · No visible shelf\nMaterials only · [Copy missing] [Copy set]", plain.serialize(reply));
+        var actions = reply.children().getLast().children();
+        assertEquals(net.kyori.adventure.text.event.ClickEvent.copyToClipboard("?2x emerald"), actions.getFirst().clickEvent());
+        assertEquals(net.kyori.adventure.text.event.ClickEvent.copyToClipboard("?3x emerald"), actions.getLast().clickEvent());
         assertFalse(reply.toString().contains("/bad"));
         when(storage.isLocked()).thenReturn(true);
         when(carried.getAmount()).thenReturn(0);
         assertEquals("Need 2 × item.minecraft.emerald · No visible shelf\n"
-                + "Need 1 × Other kind · No visible shelf", plain.serialize(search.locate(viewer, true)));
+                + "Need 1 × Other kind · No visible shelf\nMaterials only · [Copy set]", plain.serialize(search.locate(viewer, true)));
         when(carried.getAmount()).thenReturn(2);
         var offhand = viewer.getInventory().getItemInOffHand();
         when(other.isSimilar(offhand)).thenReturn(true);
         when(viewer.getInventory().getItemInOffHand().getAmount()).thenReturn(1);
-        assertEquals("You have a complete set for this display.", plain.serialize(search.locate(viewer, true)));
+        assertEquals("You have a complete set for this display.\nMaterials only · [Copy set]",
+                plain.serialize(search.locate(viewer, true)));
         verify(storage, never()).getInventory();
         verify(viewer, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(), anyDouble(), anyDouble());
     }

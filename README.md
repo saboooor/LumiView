@@ -79,6 +79,8 @@ For **directions in private chat**, hold a sample or shopping list and run `/lum
 
 **Restock a tabletop arrangement.** Empty your main hand, aim at a group of building samples, plants, lanterns, artifacts, dyes or treasures within six blocks and run `/lumiview locate missing`. You’ll see how many of each piece you still need for one set and the nearest visible shelf slot for each exact match. The count includes your offhand. A renamed piece needs the same name and item details. Groups with hidden names or tooltips stay private.
 
+Click **Copy set** to copy the base materials for the whole arrangement. If you have part of the set, **Copy missing** copies just the shortfall. Paste into a book and quill for a shopping list. Directions still distinguish renamed or decorated pieces. The clipboard combines them by material and leaves out names and other details.
+
 For a visual check, keep your main hand empty, hold a **recovery compass in your offhand** and sneak while aiming at the arrangement. Shelf previews of missing pieces sparkle just for you. Collect enough of a piece and its sparkles stop. Look away to end the search.
 
 **Search empty-handed** with `/lumiview locate find oak log`. This shows up to three visible slots, closest first. Use part of an English material ID or a custom name. Spaces and underscores match, and capitalization doesn’t matter. Try `/lumiview locate find backup pick` to find a named tool. Only you receive the directions.
