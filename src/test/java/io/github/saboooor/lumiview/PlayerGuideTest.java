@@ -87,6 +87,10 @@ class PlayerGuideTest {
         assertTrue(page("explore").contains("string"));
         config.set("block-measurements", false);
         assertFalse(page("explore").contains("string"));
+        assertTrue(page("inspect").contains("bone meal"));
+        config.set("farm-inspection", false);
+        assertFalse(page("inspect").contains("bone meal"));
+        assertFalse(page("inspect").contains("farmland"));
         assertFalse(page("place").contains("tool"));
         config.set("world-displays", false);
         assertTrue(page("inspect").contains("armor stands"));

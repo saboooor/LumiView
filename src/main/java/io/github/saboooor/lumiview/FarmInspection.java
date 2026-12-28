@@ -3,6 +3,8 @@ package io.github.saboooor.lumiview;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -10,15 +12,68 @@ import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Hatchable;
+import org.bukkit.block.data.type.CaveVinesPlant;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.block.data.type.PitcherCrop;
 import org.bukkit.block.data.type.TurtleEgg;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.EquipmentSlot;
 
-/** Private readings for crops, soil and eggs inspected with empty hands. */
-final class FarmInspection {
+/** Private readings for crops, soil and eggs. Aim with bone meal to avoid interacting. */
+record FarmInspection(ActivityLabels labels) implements Listener {
     private static final Component GROWN = Component.text("Fully grown", NamedTextColor.GREEN);
 
-    private FarmInspection() {}
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFarmInspect(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
+                || event.hasItem()) return;
+        Player player = event.getPlayer();
+        Block block = event.getClickedBlock();
+        if (block == null || !player.isSneaking() || !HologramGroup.ACTIVITY.visibleTo(player)
+                || !player.getInventory().getItemInOffHand().isEmpty()
+                || !player.isChunkSent(Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4))) return;
+        Component text = text(block);
+        if (text != null) labels.showInspection(player, block.getLocation().add(.5, 1.1, .5), text);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSneak(PlayerToggleSneakEvent event) {
+        Player player = event.getPlayer();
+        if (!event.isSneaking() || player.isDead() || player.hasActiveItem() || !HologramGroup.ACTIVITY.visibleTo(player)
+                || player.getInventory().getItemInMainHand().getType() != Material.BONE_MEAL) return;
+        Location eye = player.getEyeLocation();
+        var hit = Sightline.block(player, eye, 6);
+        if (hit == null) return;
+        Component text = aimedText(hit.getHitBlock());
+        if (text == null) return;
+        var point = Sightline.label(hit.getHitPosition().toLocation(eye.getWorld()), hit.getHitBlockFace());
+        labels.showInspection(player, point, text);
+    }
+
+    static Component aimedText(Block block) {
+        // Empty-hand clicks would harvest these plants after the event and leave a stale reading.
+        return switch (block.getType()) {
+            case SWEET_BERRY_BUSH -> {
+                if (!(block.getBlockData() instanceof Ageable bush)) yield null;
+                int age = bush.getAge();
+                String stage = age + "/" + bush.getMaximumAge();
+                yield age >= 2 ? Component.text("Sweet berries · Ready " + stage, NamedTextColor.GREEN)
+                        : Component.text("Sweet berries · Growing " + stage, NamedTextColor.GOLD);
+            }
+            case CAVE_VINES, CAVE_VINES_PLANT -> {
+                if (!(block.getBlockData() instanceof CaveVinesPlant vine)) yield null;
+                yield vine.hasBerries() ? Component.text("Glow berries · Ready", NamedTextColor.GREEN)
+                        : Component.text("No glow berries", NamedTextColor.GOLD);
+            }
+            default -> text(block);
+        };
+    }
 
     static Component text(Block block) {
         Material type = block.getType();

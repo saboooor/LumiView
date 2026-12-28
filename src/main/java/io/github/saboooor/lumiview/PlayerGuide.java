@@ -114,7 +114,10 @@ enum PlayerGuide {
                     lines.add("Aim at " + items + ". Sneak to inspect frames and armor stands.");
                 }
                 if (!displays) break;
-                lines.add("Sneak-right-click crops, farmland or eggs with both hands empty.");
+                if (config.getBoolean("farm-inspection", true)) {
+                    lines.add("Sneak-right-click crops, farmland or eggs with both hands empty.");
+                    lines.add("Or aim with bone meal and press sneak. This also checks berry plants without picking them.");
+                }
                 if (config.getBoolean("animal-inspection", true)) lines.add("Aim at an animal with a clock and press sneak.");
                 List<String> timers = new ArrayList<>();
                 timers.add("lit campfires");

@@ -223,6 +223,8 @@ With `world-displays` enabled, lit campfires and soul campfires show how many it
 
 With `world-displays` enabled, **sneak-right-click with both hands empty** to privately check wheat, carrots, potatoes, beetroot, melon or pumpkin stems, nether wart, cocoa, pitcher crops and torchflowers. The label shows the current growth stage or **Fully grown**, plus soil moisture if farmland is underneath. You can also inspect farmland directly. Each reading lasts two seconds.
 
+To check without clicking, **hold bone meal in your main hand, aim within six blocks and press sneak**. This also works on sweet berry bushes and individual cave vine segments. Sweet berries are ready to pick at stages 2/3 and 3/3. Glow berries show as ready only on a segment that has fruit. No bone meal is used. Set `farm-inspection: false` to disable both gestures.
+
 Check either half of a tall pitcher crop for the same soil reading. A torchflower shows **Growth 1/2** just before it blooms. An attached melon or pumpkin stem tells you which direction to look for the fruit.
 
 Use the same gesture on turtle or sniffer eggs to see their hatch stage. Turtle nests also show the number of eggs. Stage 3/3 means the egg has reached its last crack stage and still needs to hatch.

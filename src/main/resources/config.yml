@@ -36,6 +36,8 @@ block-measurements: true
 anvil-estimates: true
 # Sneak-right-click with a clock for a private age, breeding and farm resource check.
 animal-inspection: true
+# Check crops and eggs with empty hands, or aim with bone meal to include berry plants.
+farm-inspection: true
 
 # These effects also require world-displays.
 # Show private bite cues and caught items with fishing XP above the bobber.

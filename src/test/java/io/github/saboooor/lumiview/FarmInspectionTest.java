@@ -9,6 +9,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -18,15 +19,19 @@ import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Hatchable;
+import org.bukkit.block.data.type.CaveVinesPlant;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.block.data.type.PitcherCrop;
 import org.bukkit.block.data.type.TurtleEgg;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -40,6 +45,7 @@ class FarmInspectionTest {
     private final Farmland soil = mock(Farmland.class);
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final ActivityLabels labels = new ActivityLabels(null, sender);
+    private final FarmInspection inspections = new FarmInspection(labels);
     private final Player viewer = mock(Player.class);
     private final UUID id = UUID.randomUUID();
     private final PlayerInteractEvent click = mock(PlayerInteractEvent.class);
@@ -76,13 +82,68 @@ class FarmInspectionTest {
     }
 
     @Test
+    void boneMealAllowsACropCheckWithoutAUseOrClick() {
+        ItemStack meal = mock(ItemStack.class);
+        when(viewer.getInventory().getItemInMainHand()).thenReturn(meal);
+        when(meal.getType()).thenReturn(Material.BONE_MEAL);
+        when(viewer.getEyeLocation()).thenReturn(new Location(world, -.5, 65.5, 2));
+        when(world.isChunkLoaded(-1, 0)).thenReturn(true);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(-.5, 65.5, 4), plant, BlockFace.NORTH));
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        Component expected = FarmInspection.text(plant);
+        inspections.onSneak(press);
+        verify(sender).spawnText(same(viewer), eq(88), any(), eq(new Location(world, -.5, 65.5, 3.9)),
+                eq(expected), anyInt(), anyFloat(), anyFloat(), any());
+        assertFalse(press.isCancelled());
+        verify(meal, never()).setAmount(anyInt());
+        verify(plant, never()).setBlockData(any());
+        inspections.onSneak(new PlayerToggleSneakEvent(viewer, false));
+        when(viewer.hasActiveItem()).thenReturn(true, false);
+        inspections.onSneak(press);
+        when(meal.getType()).thenReturn(Material.BONE);
+        inspections.onSneak(press);
+        when(meal.getType()).thenReturn(Material.BONE_MEAL);
+        when(viewer.isChunkSent(anyLong())).thenReturn(false);
+        inspections.onSneak(press);
+        verify(world).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,false", "1,false", "2,true", "3,true"})
+    void sweetBerriesCanBePickedBeforeFullGrowth(int age, boolean ready) {
+        when(plant.getType()).thenReturn(Material.SWEET_BERRY_BUSH);
+        when(crop.getAge()).thenReturn(age);
+        when(crop.getMaximumAge()).thenReturn(3);
+        var expected = Component.text("Sweet berries · " + (ready ? "Ready " : "Growing ") + age + "/3",
+                ready ? NamedTextColor.GREEN : NamedTextColor.GOLD);
+        assertEquals(expected, FarmInspection.aimedText(plant));
+        assertNull(FarmInspection.text(plant));
+        verify(crop, never()).setAge(anyInt());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CAVE_VINES", "CAVE_VINES_PLANT"})
+    void checksTheAimedVineSegmentWithoutHarvestingIt(Material type) {
+        when(plant.getType()).thenReturn(type);
+        var vine = mock(CaveVinesPlant.class);
+        when(plant.getBlockData()).thenReturn(vine);
+        when(vine.hasBerries()).thenReturn(true, false);
+        assertEquals(Component.text("Glow berries · Ready", NamedTextColor.GREEN), FarmInspection.aimedText(plant));
+        assertEquals(Component.text("No glow berries", NamedTextColor.GOLD), FarmInspection.aimedText(plant));
+        verify(vine, never()).setBerries(anyBoolean());
+        verify(plant, never()).getRelative(any(BlockFace.class));
+        assertNull(FarmInspection.text(plant));
+    }
+
+    @Test
     void inspectingASnifferEggShowsItsCurrentStageOnlyToTheViewer() {
         var egg = mock(Hatchable.class);
         when(plant.getType()).thenReturn(Material.SNIFFER_EGG);
         when(plant.getBlockData()).thenReturn(egg);
         when(egg.getHatch()).thenReturn(1);
         when(egg.getMaximumHatch()).thenReturn(2);
-        labels.onFarmInspect(click);
+        inspections.onFarmInspect(click);
         verify(sender).spawnText(same(viewer), eq(88), any(), eq(new Location(world, -.5, 66.1, 4.5)),
                 eq(Component.text("Sniffer egg", NamedTextColor.AQUA)
                         .append(Component.text(" · Hatch stage 2/3", NamedTextColor.GOLD))),
@@ -188,8 +249,8 @@ class FarmInspectionTest {
     void keepsOnePrivateReadingAndCleansItUpAfterFortyTicks() {
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(viewer);
-            labels.onFarmInspect(click);
-            labels.onFarmInspect(click);
+            inspections.onFarmInspect(click);
+            inspections.onFarmInspect(click);
             verify(sender).destroy(viewer, 88);
             verify(sender).spawnText(same(viewer), eq(89), any(), eq(new Location(world, -.5, 66.1, 4.5)),
                     any(), anyInt(), anyFloat(), anyFloat(), any());
@@ -210,10 +271,10 @@ class FarmInspectionTest {
         when(viewer.isSneaking()).thenReturn(false, true);
         when(offhand.isEmpty()).thenReturn(false, true);
         when(viewer.isChunkSent(anyLong())).thenReturn(false, true);
-        for (int i = 0; i < 5; i++) labels.onFarmInspect(click);
+        for (int i = 0; i < 5; i++) inspections.onFarmInspect(click);
         HologramGroup.GLOBAL.setHidden(viewer, true);
         try {
-            labels.onFarmInspect(click);
+            inspections.onFarmInspect(click);
         } finally {
             HologramGroup.GLOBAL.setHidden(viewer, false);
         }

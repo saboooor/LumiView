@@ -42,7 +42,6 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -218,19 +217,8 @@ final class ActivityLabels implements Listener {
         };
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onFarmInspect(PlayerInteractEvent event) {
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
-                || event.hasItem()) return;
-        Player player = event.getPlayer();
-        Block block = event.getClickedBlock();
-        if (block == null || !player.isSneaking() || !HologramGroup.ACTIVITY.visibleTo(player)
-                || !player.getInventory().getItemInOffHand().isEmpty()
-                || !player.isChunkSent(Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4))) return;
-        Component text = FarmInspection.text(block);
-        if (text == null) return;
-        showPrivate(inspections, player, block.getLocation().add(.5, 1.1, .5), text,
-                new Transient(sender.nextEntityId(), tick + 40));
+    void showInspection(Player player, Location point, Component text) {
+        showPrivate(inspections, player, point, text, new Transient(sender.nextEntityId(), tick + 40));
     }
 
     static Component composterText(int level, int maxLevel) {
