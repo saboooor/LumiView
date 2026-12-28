@@ -25,6 +25,7 @@ enum PlayerGuide {
     HERE("Looking at"), MATCH("Match"), SETTINGS("Settings"), FIND("Find"), ITEM("By item");
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
+    private static final List<PlayerGuide> CONTROLS = List.of(SHELVES, PLACE, EDIT, INSPECT, FARM, WORKSHOP, EXPLORE);
     private static final int TIPS_PER_PAGE = 3;
     private static final Pattern SEARCH_PREFIX = Pattern.compile("(?:[a-z]+[-_])*+[a-z]{2,}");
     private static final Pattern SEARCH_WORD = Pattern.compile("\\b[a-z]{3,}\\b");
@@ -62,7 +63,8 @@ enum PlayerGuide {
 
     private List<String> instructions(String label, ConfigurationSection config) {
         var lines = new ArrayList<String>();
-        collect(label, config, new Tips(null, this, null, null, lines));
+        collect(label, config, new Tips(null, this, null, null, lines),
+                config.getBoolean("world-displays", true), config.getBoolean("placed-items", true));
         return lines;
     }
 
@@ -112,10 +114,10 @@ enum PlayerGuide {
                 };
                 var partner = page == HANDS || page == MATCH ? player.getInventory().getItemInOffHand() : null;
                 var tips = new Tips(item, page, partner, targets, lines);
-                for (var source : values()) source.collect(label, config, tips);
+                collectAll(label, config, tips);
                 if (lines.isEmpty() && page == HANDS) {
                     var swapped = new Tips(partner, HANDS, item, null, lines);
-                    for (var source : values()) source.collect(label, config, swapped);
+                    collectAll(label, config, swapped);
                     if (!lines.isEmpty()) {
                         text = text.appendNewline().append(Component.text("Swap hands to use these controls.", NamedTextColor.YELLOW));
                     }
@@ -179,7 +181,7 @@ enum PlayerGuide {
         var sample = ItemStack.of(type);
         var lines = new ArrayList<String>();
         var tips = new Tips(sample, ITEM, null, null, lines);
-        for (var source : values()) source.collect(label, config, tips);
+        collectAll(label, config, tips);
         if (lines.isEmpty()) lines.add("No special controls for this item on this server.");
         var title = Component.translatable(type).hoverEvent(Component.text(ItemIds.id(type)));
         return display(itemHeading(label, title), "/" + label + " help item " + ItemIds.id(type), lines, requested);
@@ -377,9 +379,13 @@ enum PlayerGuide {
         }
     }
 
-    private void collect(String label, ConfigurationSection config, Tips tips) {
+    private static void collectAll(String label, ConfigurationSection config, Tips tips) {
         boolean displays = config.getBoolean("world-displays", true);
         boolean placed = config.getBoolean("placed-items", true);
+        for (var page : CONTROLS) page.collect(label, config, tips, displays, placed);
+    }
+
+    private void collect(String label, ConfigurationSection config, Tips tips, boolean displays, boolean placed) {
         switch (this) {
             case SHELVES -> {
                 if (displays && tips.includes(GuideTarget.BOOKSHELF) && config.getBoolean("bookshelf-index", false)) {
