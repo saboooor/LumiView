@@ -79,6 +79,90 @@ class ProjectileReadingTest extends ItemComponentFixture {
     }
 
     @Test
+    void aCrossbowRequiresPaperAndVisibleCharges() {
+        when(held.getType()).thenReturn(Material.CROSSBOW);
+        when(paper.getType()).thenReturn(Material.MAP, Material.PAPER);
+        components.when(() -> ItemComponents.charged(held)).thenReturn(null);
+        tools.onSneak(new PlayerToggleSneakEvent(player, true));
+        tools.onSneak(new PlayerToggleSneakEvent(player, true));
+        components.verify(() -> ItemComponents.charged(held));
+        verify(player, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void noChargesMeansUnloaded() {
+        when(held.getType()).thenReturn(Material.CROSSBOW);
+        components.when(() -> ItemComponents.charged(held)).thenReturn(List.of());
+        assertEquals("Crossbow · Unloaded", read());
+    }
+
+    private ItemStack ammo(Material type) {
+        var shot = mock(ItemStack.class);
+        when(shot.getType()).thenReturn(type);
+        return shot;
+    }
+
+    @Test
+    void multishotShowsTheNumberOfShotsWithoutReadingStackSizesOrNames() {
+        when(held.getType()).thenReturn(Material.CROSSBOW);
+        var load = List.of(ammo(Material.SPECTRAL_ARROW), ammo(Material.SPECTRAL_ARROW), ammo(Material.SPECTRAL_ARROW));
+        components.when(() -> ItemComponents.charged(held)).thenReturn(load);
+        assertEquals("Loaded × 3 · Spectral arrow", read());
+        for (var shot : load) {
+            verify(shot, never()).getAmount();
+            verify(shot, never()).getItemMeta();
+        }
+    }
+
+    @Test
+    void showMixedLoadsOnlyIfAllOfTheProjectilesAreVisible() {
+        when(held.getType()).thenReturn(Material.CROSSBOW);
+        var arrow = ammo(Material.ARROW);
+        var spectral = ammo(Material.SPECTRAL_ARROW);
+        var last = ammo(Material.ARROW);
+        var load = List.of(arrow, spectral, last);
+        components.when(() -> ItemComponents.charged(held)).thenReturn(load);
+        components.when(() -> ItemComponents.hidesName(last)).thenReturn(true, false);
+        tools.onSneak(new PlayerToggleSneakEvent(player, true));
+        verify(player, never()).sendActionBar(any(Component.class));
+        assertEquals("Loaded × 3 · Mixed projectiles", read());
+    }
+
+    @Test
+    void suppressUnusualLoadsAndHiddenEffects() {
+        when(held.getType()).thenReturn(Material.CROSSBOW);
+        var arrow = ammo(Material.ARROW);
+        for (var load : List.of(List.of(ammo(Material.STONE)), List.of(ammo(Material.TIPPED_ARROW)),
+                List.of(ammo(Material.FIREWORK_ROCKET)), List.of(arrow, arrow, arrow, arrow))) {
+            components.when(() -> ItemComponents.charged(held)).thenReturn(load);
+            tools.onSneak(new PlayerToggleSneakEvent(player, true));
+        }
+        verify(player, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void rocketsShowStarCountsPerShot() {
+        when(held.getType()).thenReturn(Material.CROSSBOW);
+        var shot = ammo(Material.FIREWORK_ROCKET);
+        var rocket = mock(io.papermc.paper.datacomponent.item.Fireworks.class);
+        var star = mock(org.bukkit.FireworkEffect.class);
+        when(rocket.effects()).thenReturn(List.of(star, star));
+        components.when(() -> ItemComponents.rocket(shot)).thenReturn(rocket);
+        components.when(() -> ItemComponents.charged(held)).thenReturn(List.of(shot, shot, shot));
+        assertEquals("Loaded × 3 · Rocket · 2 stars each", read());
+    }
+
+    @Test
+    void tippedArrowsCanHaveNoEffects() {
+        when(held.getType()).thenReturn(Material.CROSSBOW);
+        var shot = ammo(Material.TIPPED_ARROW);
+        var brew = new ItemComponents.Brew(List.of(), 0.125f);
+        components.when(() -> ItemComponents.brew(shot)).thenReturn(brew);
+        components.when(() -> ItemComponents.charged(held)).thenReturn(List.of(shot));
+        assertEquals("Loaded × 1 · Tipped arrow · effect.none", read());
+    }
+
+    @Test
     void requireBothToolsVisibleDetailsAndAnIdlePlayer() {
         var event = new PlayerToggleSneakEvent(player, true);
         when(player.hasActiveItem()).thenReturn(true, false);

@@ -323,6 +323,13 @@ final class ItemComponents {
         return wear(item, true);
     }
 
+    static List<ItemStack> charged(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.CHARGED_PROJECTILES)) return null;
+        var load = item.getData(DataComponentTypes.CHARGED_PROJECTILES);
+        return load == null ? List.of() : load.projectiles();
+    }
+
     static ProjectileReading.Trident trident(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (item.getAmount() != 1 || hidesName(display) || hides(display, DataComponentTypes.ENCHANTMENTS,

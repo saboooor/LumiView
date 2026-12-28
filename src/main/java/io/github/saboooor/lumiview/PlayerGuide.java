@@ -902,6 +902,8 @@ enum PlayerGuide {
                     }
                 }
                 if (tips.targets() == null && config.getBoolean("projectile-readings", true)) {
+                    tips.pair(Material.PAPER, Material.CROSSBOW,
+                            "Hold a loaded crossbow with paper in your offhand and press sneak to check the shots, tipped effects or rocket stars.");
                     tips.pair(Material.PAPER, Material.TRIDENT,
                             "Hold a trident with paper in your offhand and press sneak. Check Riptide in water or rain, Loyalty on throws and remaining durability.");
                 }

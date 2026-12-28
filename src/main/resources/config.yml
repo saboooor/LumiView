@@ -103,7 +103,7 @@ moon-calendar: true
 # With paper in the offhand, check fireworks and estimate base glide time for held or equipped elytra.
 # Hold gunpowder at a crafting table to compare standard rocket batches and fuse times.
 firework-readings: true
-# Hold a trident with paper in your offhand and press sneak to check throwing or Riptide.
+# Press sneak with offhand paper to check a trident or inspect a crossbow’s loaded shots.
 projectile-readings: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.
 map-planning: true
