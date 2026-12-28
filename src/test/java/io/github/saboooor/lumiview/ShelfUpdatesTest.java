@@ -513,6 +513,53 @@ class ShelfUpdatesTest extends ItemComponentFixture {
     }
 
     @Test
+    void anOffhandRecoveryCompassMarksOnlyMissingTabletopPiecesUntilTheSetIsComplete() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var empty = searchWithCompass();
+        when(empty.isEmpty()).thenReturn(true);
+        var inventory = viewer.getInventory();
+        when(inventory.getItemInOffHand().getType()).thenReturn(Material.RECOVERY_COMPASS);
+        var pattern = mock(PlacedStack.class);
+        var red = mock(ItemStack.class);
+        var blue = mock(ItemStack.class);
+        var stock = mock(ItemStack.class);
+        var blueSlot = mock(ItemStack.class);
+        var other = mock(ItemStack.class);
+        when(blue.isSimilar(blueSlot)).thenReturn(true);
+        when(red.isSimilar(display)).thenReturn(true);
+        when(red.isSimilar(stock)).thenReturn(true);
+        when(pattern.showsSupplies()).thenReturn(true);
+        when(pattern.items()).thenReturn(List.of(red, red, blue));
+        when(plugin.aimedDisplay(viewer)).thenReturn(pattern);
+        when(plugin.shelfPreview(live)).thenReturn(List.of(display, other, blueSlot));
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{stock});
+        when(stock.getAmount()).thenReturn(1);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+            when(stock.getAmount()).thenReturn(2);
+            search.refresh();
+            when(blueSlot.getAmount()).thenReturn(1);
+            when(inventory.getStorageContents()).thenReturn(new ItemStack[]{stock, blueSlot});
+            search.refresh();
+            when(inventory.getStorageContents()).thenReturn(new ItemStack[0]);
+            components.when(() -> ItemComponents.hidesName(red)).thenReturn(true);
+            search.refresh();
+            when(plugin.aimedDisplay(viewer)).thenReturn(null);
+            search.refresh();
+        }
+        verify(viewer).spawnParticle(Particle.HAPPY_VILLAGER,
+                ShelfUpdates.slotAnchor(first, BlockFace.NORTH, 0), 2, .04, .04, .04, 0);
+        verify(viewer, times(2)).spawnParticle(Particle.HAPPY_VILLAGER,
+                ShelfUpdates.slotAnchor(first, BlockFace.NORTH, 2), 2, .04, .04, .04, 0);
+        verify(inventory, times(3)).getStorageContents();
+        verify(world, times(3)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+        verify(plugin, never()).requestedSupply(any());
+        verify(viewer, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
     void aRecoveryCompassTracksOnlyUnfinishedLinesAndUpdatesAsSuppliesChange() {
         var search = new ShelfUpdates(plugin, 0, true);
         search.track(first);

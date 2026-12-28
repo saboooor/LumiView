@@ -1,7 +1,7 @@
 # LumiView module toggles
 shelves: true
 # Private sparkles for samples and book-and-quill shopping lists with an offhand compass.
-# A recovery compass highlights only shopping list entries the player still needs.
+# A recovery compass highlights missing list entries, or missing tabletop pieces with an empty main hand.
 # Enables /lumiview locate [missing|request] and /lumiview locate find <words...> for private directions.
 # With an empty main hand, locate missing checks the tabletop arrangement in your sights.
 # With item presentations, helpers can aim at a requester with an empty main hand and offhand compass.

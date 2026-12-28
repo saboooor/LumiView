@@ -162,10 +162,15 @@ final class ShelfUpdates implements Listener {
         boolean missingOnly = compass == Material.RECOVERY_COMPASS;
         if (!missingOnly && compass != Material.COMPASS) return;
         ItemStack held = inventory.getItemInMainHand();
-        if (missingOnly && held.getType() != Material.WRITABLE_BOOK) return;
-        ShelfSearch search = held.isEmpty() && !missingOnly
-                ? ShelfSearch.request(plugin.requestedSupply(viewer)) : ShelfSearch.from(viewer, held);
-        if (missingOnly && search != null) search = search.missing(inventory);
+        ShelfSearch search;
+        if (held.isEmpty()) {
+            search = missingOnly ? ShelfSearch.missingPieces(plugin.aimedDisplay(viewer), inventory)
+                    : ShelfSearch.request(plugin.requestedSupply(viewer));
+        } else {
+            if (missingOnly && held.getType() != Material.WRITABLE_BOOK) return;
+            search = ShelfSearch.from(viewer, held);
+            if (missingOnly && search != null) search = search.missing(inventory);
+        }
         if (search == null) return;
         Location eye = viewer.getEyeLocation();
         for (Match match : matches(viewer, eye, search)) {
@@ -311,8 +316,8 @@ final class ShelfUpdates implements Listener {
                     matches.add(new Match(point, slot, distance));
                     if (matches.size() > SEARCH_LIMIT) matches.remove();
                 }
-                // Several differently named stacks can match one requested material.
-                if (search.sample() != null && search.terms().isEmpty()) break;
+                // A page has one slot per exact stack. Multiple missing pieces can share a shelf.
+                if (search.samples().size() == 1) break;
             }
         }
     }

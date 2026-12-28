@@ -243,8 +243,9 @@ enum PlayerGuide {
                 }
                 if (!config.getBoolean("shelves", true)) break;
                 if (placed && tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("shelf-finder", true)) {
-                    tips.add(ItemStack::isEmpty, "With an empty main hand, aim at a group of samples, plants, treasures or lanterns. Use /"
-                            + label + " locate missing for shelf directions to finish one set.");
+                    tips.pair(Material.RECOVERY_COMPASS, ItemStack::isEmpty,
+                            "Empty your main hand and aim at samples, plants, treasures or lanterns. Use /" + label
+                            + " locate missing for shelf directions to finish one set. Sneak with an offhand recovery compass to see matches sparkle.");
                 }
                 if (!tips.includes(GuideTarget.SHELF)) break;
                 tips.add("Face an empty shelf away from the container behind it. Match the front of a chest.");

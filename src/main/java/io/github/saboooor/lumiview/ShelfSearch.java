@@ -15,13 +15,22 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 /** Match public shelf previews or the searcher's own items against a sample or shopping list. */
-record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms, Material requestedType) {
+record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Material requestedType) {
     ShelfSearch(ItemStack sample, List<Term> terms) {
-        this(sample, terms, null);
+        this(terms.isEmpty() ? List.of(sample) : List.of(), terms, null);
     }
 
     static ShelfSearch request(Material type) {
-        return type == null ? null : new ShelfSearch(null, List.of(), type);
+        return type == null ? null : new ShelfSearch(List.of(), List.of(), type);
+    }
+
+    static ShelfSearch missingPieces(PlacedStack group, PlayerInventory inventory) {
+        if (group == null || !DisplaySupplies.visible(group)) return null;
+        var missing = new ArrayList<ItemStack>();
+        for (var supply : DisplaySupplies.count(group.items(), inventory)) {
+            if (supply.carried() < supply.needed()) missing.add(supply.sample());
+        }
+        return missing.isEmpty() ? null : new ShelfSearch(missing, List.of(), null);
     }
 
     record Term(String phrase, int requested) {
@@ -76,7 +85,11 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms, Material requ
 
     boolean matches(ItemStack preview) {
         if (requestedType != null) return preview.getType() == requestedType && !ItemComponents.hidesName(preview);
-        return terms.isEmpty() ? sample.isSimilar(preview) : matchesText(target(preview));
+        if (!terms.isEmpty()) return matchesText(target(preview));
+        for (int i = 0; i < samples.size(); i++) {
+            if (samples.get(i).isSimilar(preview)) return true;
+        }
+        return false;
     }
 
     boolean matchesText(Target target) {
@@ -105,7 +118,7 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms, Material requ
             if (!term.complete(counts[i])) remaining.add(term);
         }
         if (remaining.isEmpty()) return null;
-        return remaining.size() == terms.size() ? this : new ShelfSearch(sample, List.copyOf(remaining));
+        return remaining.size() == terms.size() ? this : new ShelfSearch(List.of(), List.copyOf(remaining), null);
     }
 
     long[] packed(List<ItemStack> contents) {
