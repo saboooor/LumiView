@@ -67,6 +67,8 @@ Hold a **shulker box or bundle in your main hand and paper in your offhand**. Ai
 
 Matching stacks add up even when they're in different slots. Named variants stay separate. The list shows the first five distinct items, then how many more kinds are inside. Nested containers count as items. An empty box or bundle shows **Empty**.
 
+To **search several boxes**, put your [shopping list](#search-with-a-shopping-list) in your offhand in place of paper. Switch between boxes or bundles in your hotbar and press sneak each time. The search checks every slot before choosing five matches to show. A box without a match shows **No matches**.
+
 Locked boxes, unresolved loot tables, concealed contents and items with hidden tooltips are skipped. This requires `world-displays` and `carried-storage`. Use `/lumiview hide activity` to turn off personal readings.
 
 ## Placement settings

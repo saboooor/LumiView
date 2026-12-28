@@ -177,6 +177,8 @@ enum PlayerGuide {
                 if (displays && tips.targets() == null && config.getBoolean("carried-storage", true)) {
                     tips.add(item -> item.getType() == Material.PAPER || CarriedStorage.supports(item.getType()),
                             "Hold a shulker box or bundle with paper in your offhand. Aim at a surface and press sneak for a private packing list.");
+                    tips.add(item -> item.getType() == Material.WRITABLE_BOOK || CarriedStorage.supports(item.getType()),
+                            "Use a book and quill with ?iron on page one in your offhand to search a held box or bundle. Aim and press sneak.");
                 }
                 if (displays && placed && tips.includes(GuideTarget.PALETTE)) {
                     tips.add(Material.PAPER, "Aim at a miniature palette with paper and press sneak to count your matching supplies.");

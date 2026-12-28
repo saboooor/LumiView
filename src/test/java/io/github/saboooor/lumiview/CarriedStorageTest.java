@@ -17,6 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.WritableBookMeta;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class CarriedStorageTest {
     }
 
     private String summary(List<ItemStack> contents) {
-        return PlainTextComponentSerializer.plainText().serialize(CarriedStorage.summary(title, contents));
+        return PlainTextComponentSerializer.plainText().serialize(CarriedStorage.summary(title, contents, null));
     }
 
     @Test
@@ -51,7 +52,7 @@ class CarriedStorageTest {
         when(meta.isHideTooltip()).thenReturn(true);
         assertEquals("Supplies\nStone × 80\nKeystone × 2", summary(List.of(stone, air, named, hidden, more)));
         assertEquals("Supplies\nEmpty", summary(List.of(air)));
-        assertNull(CarriedStorage.summary(title, List.of(air, hidden)));
+        assertNull(CarriedStorage.summary(title, List.of(air, hidden), null));
         verify(hidden, never()).getAmount();
         verify(hidden, never()).effectiveName();
         verify(stone, never()).setAmount(anyInt());
@@ -64,6 +65,56 @@ class CarriedStorageTest {
         for (var label : List.of("B", "C", "D", "E", "F", "G")) contents.add(item(label, 1));
         contents.add(first);
         assertEquals("Supplies\nA × 4294967294\nB × 1\nC × 1\nD × 1\nE × 1\n+ 2 more", summary(contents));
+    }
+
+    @Test
+    void listSearchFindsLateItemsAndCustomNamesWithoutExposingHiddenMatches() {
+        var contents = new ArrayList<ItemStack>();
+        for (int i = 0; i < 6; i++) {
+            var stack = item("Extra " + i, 64);
+            when(stack.getType()).thenReturn(Material.STONE);
+            contents.add(stack);
+        }
+        var iron = item("Iron", 13);
+        when(iron.getType()).thenReturn(Material.IRON_INGOT);
+        var spare = item("Backup Pick", 1);
+        when(spare.getType()).thenReturn(Material.STONE_PICKAXE);
+        var name = mock(ItemMeta.class);
+        when(spare.hasItemMeta()).thenReturn(true);
+        when(spare.getItemMeta()).thenReturn(name);
+        when(name.customName()).thenReturn(Component.text("Backup Pick"));
+        contents.addAll(List.of(iron, spare, iron));
+        var matches = new ShelfSearch(mock(ItemStack.class), List.of("iron", "backup"));
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Supplies · Matches\nIron × 26\nBackup Pick × 1",
+                plain.serialize(CarriedStorage.summary(title, contents, matches)));
+        when(name.isHideTooltip()).thenReturn(true);
+        assertEquals("Supplies\nNo matches", plain.serialize(CarriedStorage.summary(title, List.of(spare), matches)));
+        assertEquals("Supplies\nNo matches", plain.serialize(CarriedStorage.summary(title, List.of(), matches)));
+    }
+
+    @Test
+    void ordinaryNotesAndConcealedListsNeverStartAStorageSearch() {
+        var player = mock(Player.class);
+        var inventory = mock(PlayerInventory.class);
+        var held = item("Box", 1);
+        var list = mock(ItemStack.class);
+        var book = mock(WritableBookMeta.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(list);
+        when(held.getType()).thenReturn(Material.SHULKER_BOX);
+        when(list.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(list.hasItemMeta()).thenReturn(true);
+        when(list.getItemMeta()).thenReturn(book);
+        when(book.getPageCount()).thenReturn(1);
+        when(book.isHideTooltip()).thenReturn(false, true);
+        when(book.getPage(1)).thenReturn("gather ?iron");
+        var labels = mock(ActivityLabels.class);
+        var tool = new CarriedStorage(labels);
+        tool.inspect(player, held);
+        tool.inspect(player, held);
+        verify(player, never()).getEyeLocation();
+        verifyNoInteractions(labels);
     }
 
     @Test
@@ -91,7 +142,7 @@ class CarriedStorageTest {
         verifyNoInteractions(labels);
         try (var storage = mockStatic(CarriedStorage.class)) {
             storage.when(() -> CarriedStorage.supports(Material.RED_BUNDLE)).thenCallRealMethod();
-            storage.when(() -> CarriedStorage.preview(held)).thenReturn(null, title);
+            storage.when(() -> CarriedStorage.preview(held, null)).thenReturn(null, title);
             tool.inspect(player, held);
             verifyNoInteractions(labels);
             tool.inspect(player, held);

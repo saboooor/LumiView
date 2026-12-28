@@ -7,7 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.WritableBookMeta;
 
-/** Read a shopping list from the searcher's own book. Only compare the public preview items. */
+/** Match public shelf previews or the searcher's own packed items against a sample or shopping list. */
 record ShelfSearch(ItemStack sample, List<String> terms) {
     static ShelfSearch from(ItemStack held) {
         if (held.isEmpty()) return null;

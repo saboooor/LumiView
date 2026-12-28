@@ -24,15 +24,22 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
 
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (!supports(held.getType()) || player.getInventory().getItemInOffHand().getType() != Material.PAPER) return;
+        if (!supports(held.getType())) return;
+        var offhand = player.getInventory().getItemInOffHand();
+        Material type = offhand.getType();
+        ShelfSearch search = null;
+        if (type == Material.WRITABLE_BOOK) {
+            search = ShelfSearch.from(offhand);
+            if (search == null || search.terms().isEmpty()) return;
+        } else if (type != Material.PAPER) return;
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
-        var text = preview(held);
+        var text = preview(held, search);
         if (text != null) labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
     }
 
-    static Component preview(ItemStack held) {
+    static Component preview(ItemStack held, ShelfSearch search) {
         boolean bundle = held.getType().name().endsWith("BUNDLE");
         var display = held.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (display != null && (display.hideTooltip() || display.hiddenComponents().contains(
@@ -41,23 +48,28 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         if (held.hasData(DataComponentTypes.CONTAINER_LOOT) || held.hasData(Registry.DATA_COMPONENT_TYPE.getOrThrow(LOCK))) return null;
         if (bundle) {
             var contents = held.getData(DataComponentTypes.BUNDLE_CONTENTS);
-            return contents == null ? null : summary(held.effectiveName(), contents.contents());
+            return contents == null ? null : summary(held.effectiveName(), contents.contents(), search);
         }
         var contents = held.getData(DataComponentTypes.CONTAINER);
-        return contents == null ? null : summary(held.effectiveName(), contents.contents());
+        return contents == null ? null : summary(held.effectiveName(), contents.contents(), search);
     }
 
-    static Component summary(Component title, List<ItemStack> contents) {
+    static Component summary(Component title, List<ItemStack> contents, ShelfSearch search) {
         var counts = new LinkedHashMap<ItemStack, Long>();
         boolean empty = true;
         for (ItemStack item : contents) {
             if (item.isEmpty()) continue;
             empty = false;
-            if (PacketHolograms.tooltipItem(item) != null) counts.merge(item.asOne(), (long) item.getAmount(), Long::sum);
+            if (search == null ? PacketHolograms.tooltipItem(item) == null : !search.matches(item)) continue;
+            counts.merge(item.asOne(), (long) item.getAmount(), Long::sum);
         }
-        if (empty) return title.append(Component.newline()).append(Component.text("Empty", NamedTextColor.GRAY));
-        if (counts.isEmpty()) return null;
+        if (counts.isEmpty()) {
+            if (!empty && search == null) return null;
+            String message = search == null ? "Empty" : "No matches";
+            return title.append(Component.newline()).append(Component.text(message, NamedTextColor.GRAY));
+        }
         var text = Component.text().append(title);
+        if (search != null) text.append(Component.text(" · Matches", NamedTextColor.AQUA));
         int rows = 0;
         for (var entry : counts.entrySet()) {
             if (rows++ == ROWS) {
