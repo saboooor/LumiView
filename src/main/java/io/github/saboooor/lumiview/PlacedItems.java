@@ -688,7 +688,7 @@ final class PlacedItems implements Listener {
                     ItemDisplay display = base.getWorld().spawn(base, ItemDisplay.class, entity -> {
                         tag(entity);
                         entity.setInvulnerable(true);
-                        entity.setItemStack(item);
+                        entity.setItemStack(PacketHolograms.modelItem(item));
                         entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
                         entity.setTransformationMatrix(transform);
                         entity.setShadowRadius(0);

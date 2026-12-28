@@ -228,7 +228,9 @@ final class ShelfUpdates implements Listener {
             }
             if (!next.items().isEmpty()) {
                 var snapshot = outgoing.getSnapshotInventory();
-                for (int slot = 0; slot < next.items().size(); slot++) snapshot.setItem(slot, next.items().get(slot));
+                for (int slot = 0; slot < next.items().size(); slot++) {
+                    snapshot.setItem(slot, PacketHolograms.modelItem(next.items().get(slot)));
+                }
             }
             for (Player viewer : recipients) viewer.sendBlockUpdate(location, outgoing);
             entry.setValue(next);

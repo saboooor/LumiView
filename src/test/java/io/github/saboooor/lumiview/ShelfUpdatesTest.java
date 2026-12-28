@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -64,6 +67,29 @@ class ShelfUpdatesTest {
         when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(true);
         when(world.getPlayersSeeingChunk(-1, 0)).thenReturn(List.of(viewer, waiting));
         updates.track(first);
+    }
+
+    @Test
+    void stripsBookPagesFromTheSentShelfButKeepsTheOriginalForMatchingAndHover() {
+        var pages = mock(DataComponentType.class);
+        when(pages.key()).thenReturn(Key.key("minecraft:written_book_content"));
+        when(display.getDataTypes()).thenReturn(Set.of(pages));
+        when(display.isDataOverridden(pages)).thenReturn(true);
+        var cover = mock(ItemStack.class);
+        when(display.clone()).thenReturn(cover);
+        when(live.getLocation()).thenReturn(first);
+        when(waiting.isChunkSent(anyLong())).thenReturn(true);
+
+        updates.refresh();
+        verify(cover).resetData(pages);
+        verify(snapshot).setItem(0, cover);
+        verify(viewer).sendBlockUpdate(first, outgoing);
+        verify(waiting).sendBlockUpdate(first, outgoing);
+        verify(display, never()).resetData(any());
+        assertSame(display, updates.shown(viewer, live, 0));
+        assertSame(display, updates.shown(waiting, live, 0));
+        updates.refresh();
+        verify(display).clone();
     }
 
     @Test

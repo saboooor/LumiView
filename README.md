@@ -344,6 +344,7 @@ With `world-displays` enabled, lit campfires and soul campfires show how many it
 - Opening a shelf dispatches a linked-container interaction and the standard inventory-open event. Placed items use virtual block-place and block-break events in the occupied air space alongside normal interaction events. Check compatibility with protection plugins that require an actual block at that position.
 - With `workstations` enabled, opening a crafter shows how many of its nine slots are enabled and whether it’s powered. The status disappears when all slots are enabled and power is off.
 - Preview visibility is shared with anyone who can see the shelf, like a public storage label. Region permissions are checked when opening, not when viewing the preview.
+- LumiView removes book pages, packed inventories, lodestone targets, map decorations and custom plugin data from outgoing shelf and item models. The server keeps the original for matching, permitted reading and pickup. Models that depend on a filled bundle or a compass target can look different. Names, lore and normal hover tooltips can still reveal information about the item. Keep private items out of public previews.
 - With `world-displays` enabled, filling, draining or washing items in a cauldron briefly shows nearby players the remaining water or powder snow level, a full lava cauldron, or **Empty**. Rain and dripstone filling do not trigger labels.
 - Designed for ordinary Paper servers, not Folia. Shelves placed by external world editors require a chunk reload or plugin restart to be discovered.
 
