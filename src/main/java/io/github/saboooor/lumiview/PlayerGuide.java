@@ -1004,6 +1004,10 @@ enum PlayerGuide {
     }
 
     private static void animalTips(Tips tips) {
+        if (tips.includes(GuideTarget.GOLEM_FRAME)) {
+            tips.add(item -> GolemFrame.tool(item.getType()),
+                    "Hold a carved pumpkin or jack o'lantern. Aim at the block under the future head and press sneak to check an upright golem frame. Add aqua, clear red, place the head at orange.");
+        }
         if (tips.includes(GuideTarget.IRON_GOLEM)) {
             tips.add(Material.IRON_INGOT, "Aim iron ingots at an iron golem and press sneak to preview one repair and count ingots to full health.");
         }

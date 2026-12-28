@@ -211,6 +211,10 @@ final class ItemComponents {
         return Tag.COPPER_CHESTS != null && Tag.COPPER_CHESTS.isTagged(type);
     }
 
+    static boolean copperBlock(Material type) {
+        return Tag.COPPER != null && Tag.COPPER.isTagged(type);
+    }
+
     static boolean snifferSoil(Material type) {
         return Tag.SNIFFER_DIGGABLE_BLOCK != null && Tag.SNIFFER_DIGGABLE_BLOCK.isTagged(type);
     }

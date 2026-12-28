@@ -114,6 +114,10 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
+        if (animals && GolemFrame.tool(held)) {
+            if (!ItemComponents.hidesName(item)) GolemFrame.inspect(player);
+            return;
+        }
         if (traders && (held == Material.GOLD_INGOT || held == Material.GOLD_NUGGET)) {
             var piglin = aimedMob(player, PiglinAbstract.class);
             if (piglin != null) {

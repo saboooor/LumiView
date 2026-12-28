@@ -40,7 +40,7 @@ enum GuideTarget {
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
     SCAFFOLDING, TARGET, ARROWS, SNIFFER, DIG_SOIL, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE, ARMADILLO, BEE,
-    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE;
+    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -116,6 +116,7 @@ enum GuideTarget {
         if (PortalEstimates.target(type)) targets.add(PORTAL);
         if (ItemComponents.snapsHorn(type)) targets.add(RAM_BLOCK);
         if (ItemComponents.snifferSoil(type)) targets.add(DIG_SOIL);
+        if (GolemFrame.support(type)) targets.add(GOLEM_FRAME);
         if (ItemComponents.copperChest(type)) targets.add(PICKUP_CHEST);
         else if (GolemSorting.destination(type)) targets.add(DROP_CHEST);
         if (FarmInspection.canPlanWater(type, block.getWorld())) targets.add(SOIL);

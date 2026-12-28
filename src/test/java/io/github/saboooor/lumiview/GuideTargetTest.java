@@ -516,6 +516,23 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void golemHintsFollowHeadAndFrameMaterialsWithoutReadingTheNeighbors() {
+        var inventory = holding(Material.CARVED_PUMPKIN, Material.AIR);
+        when(block.getType()).thenReturn(Material.IRON_BLOCK);
+        assertTrue(match().contains("golem frame"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.JACK_O_LANTERN);
+        when(block.getType()).thenReturn(Material.SNOW_BLOCK);
+        assertTrue(match().contains("golem frame"));
+        when(block.getType()).thenReturn(Material.WEATHERED_COPPER);
+        assertFalse(here().contains("golem frame"));
+        components.when(() -> ItemComponents.copperBlock(Material.WEATHERED_COPPER)).thenReturn(true);
+        assertTrue(match().contains("golem frame"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("golem frame"));
+        verify(block, never()).getRelative(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
     void targetPracticeAppearsForProjectilesAtATargetBlock() {
         var inventory = holding(Material.BOW, Material.AIR);
         when(block.getType()).thenReturn(Material.TARGET);

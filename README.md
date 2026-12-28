@@ -1002,6 +1002,14 @@ This checks the piglin at that moment. It can still attack, move away or be inte
 
 ## Checking animals
 
+**Check a golem frame before placing the head.** Hold a carved pumpkin or jack o'lantern. Aim at the block directly below the future head within six blocks and press sneak without clicking. Aqua dots show where to add blocks, red dots mark obstructions and orange shows the head position. Place the head last.
+
+- For an iron golem, aim at the center of the horizontal bar of the T. The guide chooses the direction that needs fewer changes. Keep all four corners of the 3 × 3 frame air, including the two spaces beside the feet.
+- For a snow golem, aim at the upper of two stacked snow blocks.
+- For a copper golem, aim at one full copper block. The server's copper tag determines which blocks count.
+
+The check covers upright frames. It leaves the structure untouched and does not test build permissions or mob spawning rules.
+
 **Preview an iron golem repair.** Hold iron ingots, aim at an iron golem within six blocks and tap sneak without clicking. See how many hearts one ingot would restore and the total ingots needed. A golem with 20 of 50 hearts would reach 32.5 hearts and need three ingots in all. Yellow means the held stack is short. The estimate uses the golem’s maximum health and the normal 12.5 hearts per repair. It spends nothing and uses `animal-inspection`.
 
 **Sneak-right-click an animal with a clock in your main hand** to check growth, breeding cooldown or time in love mode. The private reading follows the animal for two seconds. This requires `world-displays` and `animal-inspection` (both enabled by default).

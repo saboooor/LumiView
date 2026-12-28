@@ -44,7 +44,10 @@ final class BlockOutline {
     static Location marker(Player player, Location start, long dx, long dy, long dz) {
         var center = start.toBlockLocation().add(.5, .5, .5);
         if (dx != 0 && dy != 0 && dz != 0) return center;
-        var eye = player.getEyeLocation();
+        return surface(center, player.getEyeLocation(), dx, dy, dz);
+    }
+
+    static Location surface(Location center, Location eye, long dx, long dy, long dz) {
         double x = eye.getX() - center.getX(), y = eye.getY() - center.getY(), z = eye.getZ() - center.getZ();
         double ax = dx == 0 ? Math.abs(x) : -1;
         double ay = dy == 0 ? Math.abs(y) : -1;
