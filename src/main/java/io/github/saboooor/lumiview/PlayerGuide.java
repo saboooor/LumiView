@@ -30,6 +30,9 @@ enum PlayerGuide {
             "Show or hide all holograms, hover labels, drops and block displays.",
             "Show or hide previews at workstations, activity hints and moving item animations.");
     private final String title;
+    private volatile SearchText lastSearch;
+
+    private record SearchText(List<String> lines, List<String> normalized) {}
 
     PlayerGuide(String title) { this.title = title; }
 
@@ -151,6 +154,17 @@ enum PlayerGuide {
         return text.appendSpace().append(button("All", base + " all"));
     }
 
+    // Keep only the last set of public instructions per topic. Compare the actual text so changed
+    // settings and command aliases take effect immediately. Never retain queries or player context.
+    private SearchText searchText(String label, ConfigurationSection config) {
+        var lines = this == SETTINGS ? SETTINGS_HINTS : instructions(label, config);
+        var cached = lastSearch;
+        if (cached != null && cached.lines().equals(lines)) return cached;
+        var current = new SearchText(lines, lines.stream().map(PlayerGuide::searchable).toList());
+        lastSearch = current;
+        return current;
+    }
+
     static Component find(String label, String query, ConfigurationSection config) {
         String help = "/" + label + " help";
         var result = Component.text().append(Component.text("LumiView · Find  ", NamedTextColor.GOLD))
@@ -167,23 +181,22 @@ enum PlayerGuide {
         boolean found = false;
         for (var page : values()) {
             if (page.contextual() || page == FIND) continue;
-            var lines = page == SETTINGS ? SETTINGS_HINTS : page.instructions(label, config);
+            var tips = page.searchText(label, config);
             var matches = new LinkedHashMap<Integer, List<String>>();
-            for (int i = 0; i < lines.size(); i++) {
-                String line = lines.get(i);
-                if (!matchesAll(searchable(line), words)) continue;
+            for (int i = 0; i < tips.lines().size(); i++) {
+                if (!matchesAll(tips.normalized().get(i), words)) continue;
                 int number = page == SETTINGS ? 1 : i / TIPS_PER_PAGE + 1;
-                matches.computeIfAbsent(number, ignored -> new ArrayList<>()).add(line);
+                matches.computeIfAbsent(number, ignored -> new ArrayList<>()).add(tips.lines().get(i));
             }
             if (matches.isEmpty()) continue;
             // Keep one line per topic. Only the fixed topic and page number go into commands.
             found = true;
             result.appendNewline();
             var first = matches.firstEntry();
-            matches.forEach((number, tips) -> {
+            matches.forEach((number, hints) -> {
                 String title = number.equals(first.getKey()) ? page.title : "p" + number;
                 String link = command(help + " " + page.topic(), number);
-                result.append(button(title, link).hoverEvent(Component.text(String.join("\n", tips), NamedTextColor.WHITE)))
+                result.append(button(title, link).hoverEvent(Component.text(String.join("\n", hints), NamedTextColor.WHITE)))
                         .appendSpace();
             });
             result.append(Component.text(first.getValue().getFirst(), NamedTextColor.WHITE));

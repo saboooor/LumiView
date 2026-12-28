@@ -882,6 +882,26 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void repeatedSearchesFollowTheCurrentAliasAndSettingsEvenWhenTheTipCountIsUnchanged() {
+        var plain = PlainTextComponentSerializer.plainText();
+        var before = PlayerGuide.find("lv", "/lv locate", config);
+        assertTrue(plain.serialize(before).contains("/lv locate"));
+        assertEquals(before, PlayerGuide.find("lv", "/lv locate", config));
+        assertTrue(plain.serialize(PlayerGuide.find("lumiview", "/lv locate", config)).contains("No matching"));
+        assertEquals(before, PlayerGuide.find("lv", "/lv locate", config));
+
+        config.set("archaeology-hints", false);
+        assertTrue(plain.serialize(PlayerGuide.find("lv", "brushing", config)).contains("No matching"));
+        config.set("archaeology-hints", true);
+        config.set("wax-inspection", false);
+        assertTrue(plain.serialize(PlayerGuide.find("lv", "brushing", config)).contains("suspicious sand"));
+        assertTrue(plain.serialize(PlayerGuide.find("lv", "honeycomb wax", config)).contains("No matching"));
+        config.set("wax-inspection", true);
+        assertTrue(plain.serialize(PlayerGuide.find("lv", "honeycomb wax", config)).contains("wax on copper"));
+        verify(player, never()).getInventory();
+    }
+
+    @Test
     void broadHelpSearchShowsOneExamplePerTopicAndSkipsInactiveFeatures() {
         var text = PlainTextComponentSerializer.plainText();
         var matches = PlayerGuide.find("lv", "sneak", config);
