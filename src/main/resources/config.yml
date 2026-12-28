@@ -77,6 +77,7 @@ pin-sharing: true
 # Hold 2–64 sticks in the offhand to space that many posts along a straight row or column.
 # An offhand arrow marks a diagonal. A spectral arrow connects the blocks along their faces.
 # Offhand redstone dust plans repeaters along a straight, level row of supports.
+# Leather boots plan stairs. A minecart marks a track with level ends and a flat curve.
 # With spyglass-pins enabled, zoom with string in your offhand for corners up to 64 blocks away.
 # To redraw, press sneak with a glow ink sac and offhand string. Offhand paper checks a sharing player.
 block-measurements: true

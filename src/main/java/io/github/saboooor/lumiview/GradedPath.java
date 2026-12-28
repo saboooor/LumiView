@@ -9,27 +9,29 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
-/** Leave both floors intact. Number the intervening blocks uphill, reserving the bend as a landing. */
-record StairPlan(long rise, long run, long landing) {
+/** Keep both ends and the optional turn level. Each intervening step can rise by one block. */
+record GradedPath(long rise, long run, long landing) {
     private static final int LIMIT = 64;
 
-    static Component preview(Player viewer, Location first, Location last) {
-        boolean up = first.getBlockY() < last.getBlockY();
+    static Component preview(Player viewer, Location first, Location last, boolean rails) {
+        boolean up = first.getBlockY() <= last.getBlockY();
         Location low = up ? first : last, high = up ? last : first;
         long rise = (long) high.getBlockY() - low.getBlockY();
-        if (rise == 0) return Component.text("Stairs · mark floors at different heights", NamedTextColor.GOLD);
+        if (!rails && rise == 0) return Component.text("Stairs · mark floors at different heights", NamedTextColor.GOLD);
 
         long dx = (long) high.getBlockX() - low.getBlockX(), dz = (long) high.getBlockZ() - low.getBlockZ();
         // Travel along X first from the first mark. Reversing the selection chooses the other corner.
         long turn = dx == 0 || dz == 0 ? 0 : Math.abs(up ? dx : dz);
-        var plan = new StairPlan(rise, Math.abs(dx) + Math.abs(dz), turn);
+        var plan = new GradedPath(rise, Math.abs(dx) + Math.abs(dz), turn);
+        if (rise == 0 && plan.run == 0) return Component.text("Track · mark two different supports", NamedTextColor.GOLD);
         long missing = rise - plan.slots();
         if (missing > 0) {
-            return Component.text("Stairs · allow " + missing + " more horizontal block" + (missing == 1 ? "" : "s"),
+            return Component.text((rails ? "Track" : "Stairs") + " · allow " + missing + " more horizontal block" + (missing == 1 ? "" : "s"),
                     NamedTextColor.GOLD);
         }
 
-        plan.draw(viewer, low, dx, dz, up);
+        plan.draw(viewer, low, dx, dz, up, rails);
+        if (rise == 0) return Component.text("Track · " + (plan.run + 1) + " rails · Level", NamedTextColor.GOLD);
         String x = dx > 0 ? "east" : "west", z = dz > 0 ? "south" : "north";
         var facing = new StringJoiner(" · ");
         if (turn == 0) {
@@ -38,6 +40,10 @@ record StairPlan(long rise, long run, long landing) {
             long before = plan.height(turn);
             if (before > 0) facing.add(before + " " + (up ? x : z));
             if (before < rise) facing.add((rise - before) + " " + (up ? z : x));
+        }
+        if (rails) {
+            return Component.text("Track · " + (plan.run + 1) + " rails · " + rise + (rise == 1 ? " slope" : " slopes"),
+                    NamedTextColor.GOLD).appendNewline().append(Component.text("Uphill · " + facing, NamedTextColor.WHITE));
         }
         long flat = plan.run - 1 - rise;
         return Component.text("Add " + rise + (rise == 1 ? " stair" : " stairs")
@@ -48,6 +54,8 @@ record StairPlan(long rise, long run, long landing) {
     private long slots() { return run - 1 - (landing == 0 ? 0 : 1); }
 
     private long height(long index) {
+        if (index <= 0 || rise == 0) return 0;
+        if (index >= run) return rise;
         // Round the cumulative rise. Skipping the corner keeps the path level when turning.
         long slot = landing > 0 && index >= landing ? index - 1 : index;
         long count = slots();
@@ -56,7 +64,7 @@ record StairPlan(long rise, long run, long landing) {
                 .divide(BigInteger.valueOf(count)).longValueExact();
     }
 
-    private void draw(Player viewer, Location low, long dx, long dz, boolean xFirst) {
+    private void draw(Player viewer, Location low, long dx, long dz, boolean xFirst, boolean rails) {
         // Project onto each leg, then follow the closer one as the viewer walks and refreshes.
         var eye = viewer.getEyeLocation();
         long x = ((long) eye.getBlockX() - low.getBlockX()) * Long.signum(dx);
@@ -67,17 +75,21 @@ record StairPlan(long rise, long run, long landing) {
             long a = Math.clamp(along, 0, landing), b = Math.clamp(beyond, 0, run - landing);
             near = Math.hypot(along - a, beyond) <= Math.hypot(along - landing, beyond - b) ? a : landing + b;
         }
-        long start = Math.clamp(near - LIMIT / 2, 1, Math.max(1, run - LIMIT));
+        long first = rails ? 0 : 1, end = rails ? run + 1 : run;
+        long start = Math.clamp(near - LIMIT / 2, first, Math.max(first, end - LIMIT));
         var base = low.toBlockLocation().add(.5, 1.12, .5);
-        var stair = new Particle.DustOptions(Color.ORANGE, 1.6f);
+        var slope = new Particle.DustOptions(Color.ORANGE, 1.6f);
         var block = new Particle.DustOptions(Color.AQUA, 1.6f);
         var corner = new Particle.DustOptions(Color.LIME, 2f);
         long previous = height(start - 1);
-        for (long i = start; i < Math.min(run, start + LIMIT); i++) {
+        for (long i = start; i < Math.min(end, start + LIMIT); i++) {
             long eastWest = xFirst ? Math.min(i, Math.abs(dx)) : Math.max(0, i - Math.abs(dz));
             long level = height(i);
-            var point = base.clone().add(Long.signum(dx) * eastWest, level, Long.signum(dz) * (i - eastWest));
-            BlockOutline.dot(viewer, point, i == landing ? corner : level > previous ? stair : block);
+            // A sloping rail sits on the lower support. Mark its midpoint instead of the high edge.
+            boolean rising = level > previous;
+            double y = rails && rising ? level - .5 : level;
+            var point = base.clone().add(Long.signum(dx) * eastWest, y, Long.signum(dz) * (i - eastWest));
+            BlockOutline.dot(viewer, point, landing > 0 && i == landing ? corner : rising ? slope : block);
             previous = level;
         }
     }

@@ -302,7 +302,8 @@ class PlayerGuideTest extends ItemComponentFixture {
             "LEAD,SLIME_BALL,trade places", "STICKY_PISTON,SLIME_BALL,trade places", "CLOCK,GOLDEN_CARROT,foal traits",
             "CLOCK,FEATHER,jump height", "CLOCK,LIGHT_BLUE_WOOL,lamb color",
             "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots",
-            "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs",
+            "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs", "STRING,MINECART,rails",
+            "SPYGLASS,MINECART,from your marker",
             "SPYGLASS,ARROW,from your marker", "SPYGLASS,LEATHER_BOOTS,from your marker",
             "BLUE_BUNDLE,LEATHER,pack a display", "GUNPOWDER,PAPER,flight levels",
             "RED_BUNDLE,WOLF_ARMOR,bundle of 1–8 dyes", "BUNDLE,LEATHER_BOOTS,bundle of 1–8 dyes"})

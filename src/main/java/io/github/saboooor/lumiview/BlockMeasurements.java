@@ -72,7 +72,7 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
 
     static boolean planningTool(ItemStack item) {
         return switch (item.getType()) {
-            case GLOW_INK_SAC, GLOWSTONE_DUST, LEAD, WATER_BUCKET, LEATHER_BOOTS, STICK,
+            case GLOW_INK_SAC, GLOWSTONE_DUST, LEAD, WATER_BUCKET, LEATHER_BOOTS, MINECART, STICK,
                     ARROW, SPECTRAL_ARROW, REDSTONE -> true;
             case null, default -> false;
         };
@@ -94,7 +94,7 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
             }
             case LEAD -> guide = BlockEllipse.preview(player, minimum(first, last), x, y, z);
             case WATER_BUCKET -> guide = IrrigationGrid.preview(player, minimum(first, last), span, volume);
-            case LEATHER_BOOTS -> guide = StairPlan.preview(player, first, last);
+            case LEATHER_BOOTS, MINECART -> guide = GradedPath.preview(player, first, last, sample.getType() == Material.MINECART);
             case STICK -> guide = PostSpacing.preview(player, minimum(first, last), x, y, z, sample.getAmount());
             case ARROW, SPECTRAL_ARROW -> guide = BlockLine.preview(player, first, last, sample.getType() == Material.SPECTRAL_ARROW);
             case REDSTONE -> guide = y == 1 && (x == 1 || z == 1)

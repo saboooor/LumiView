@@ -381,6 +381,10 @@ Try an upper floor **4 east, 3 north and 5 up** from the lower one. Add three st
 
 Long staircases show up to 64 nearby positions. Walk and refresh `/lv measure` for the next stretch. Check for headroom and obstacles yourself. The plan counts only the path between the marks and leaves terrain untouched.
 
+**Plan a minecart track.** Put a plain minecart in your offhand and use string to mark the support blocks under the first and last rails. Both stations count toward the total and stay flat. Aqua dots show flat rails, orange dots sit halfway up slopes and a lime dot marks a curve. Use an ordinary rail for the curve. Reverse the marks to route around the opposite corner.
+
+Try the staircase example above. You need **8 rails**, including 5 slopes. The track climbs east three times, turns north on level ground and climbs twice more. Walk and refresh `/lv measure` to see up to 64 nearby rails. You can also plan from a spyglass marker. Check support, clearance, power and nearby junctions as you build.
+
 **Use redstone dust in your offhand to plan a wire.** Mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
 
 The plan assumes power 15 at the first dust, default repeater delays and no side inputs. A 32-block row takes **30 dust and two repeaters**, on blocks **16 and 31**. The second repeater moves back one block so the row ends with dust at power 15. The reading includes the final power and delay in redstone ticks.

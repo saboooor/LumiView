@@ -766,6 +766,78 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aRailPlanIncludesBothStationsAndRisesFromTheLowerSupport() {
+        when(sample.getType()).thenReturn(Material.MINECART);
+        assertTrue(BlockMeasurements.planningTool(sample));
+        var high = first.clone().add(4, 5, -3);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, high, player))
+                .endsWith("Track · 8 rails · 5 slopes\nUphill · 3 east · 2 north"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(high, first, player))
+                .endsWith("Track · 8 rails · 5 slopes\nUphill · 2 north · 3 east"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(16)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        var path = points.getAllValues();
+        assertEquals(new Location(world, 2.5, 67.12, 7.5), path.getFirst());
+        assertEquals(new Location(world, 3.5, 67.62, 7.5), path.get(1));
+        assertEquals(new Location(world, 6.5, 70.12, 7.5), path.get(4));
+        assertEquals(new Location(world, 2.5, 69.12, 4.5), path.get(11));
+        assertEquals(new Location(world, 6.5, 72.12, 4.5), path.getLast());
+        for (int i = 0; i < 16; i++) {
+            Color expected = switch (i) {
+                case 0, 7, 8, 15 -> Color.AQUA;
+                case 4, 11 -> Color.LIME;
+                default -> Color.ORANGE;
+            };
+            assertEquals(expected, dust.getAllValues().get(i).getColor());
+        }
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(inventory, never()).getStorageContents();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,0,2", "0,-1,2", "-1,1,3", "-7,-4,12"})
+    void levelRailPlansWorkEvenWithNoSpaceBetweenStations(int x, int z, int count) {
+        when(sample.getType()).thenReturn(Material.MINECART);
+        var text = BlockMeasurements.measure(first, first.clone().add(x, 0, z), player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text).endsWith("Track · " + count + " rails · Level"));
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(count)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        var colors = dust.getAllValues().stream().map(Particle.DustOptions::getColor).toList();
+        assertTrue(colors.stream().noneMatch(Color.ORANGE::equals));
+        assertEquals(x != 0 && z != 0 ? 1 : 0, colors.stream().filter(Color.LIME::equals).count());
+    }
+
+    @Test
+    void aRailSlopeNeedsSpaceForBothFlatStationsAndAnyCurve() {
+        when(sample.getType()).thenReturn(Material.MINECART);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first, player)).contains("two different supports"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first.clone().add(0, 2, 0), player))
+                .endsWith("Track · allow 3 more horizontal blocks"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first.clone().add(1, 1, 1), player))
+                .endsWith("Track · allow 1 more horizontal block"));
+        verify(player, never()).isChunkSent(anyLong());
+    }
+
+    @Test
+    void longTracksCapThePreviewAndIncludeTheLastStationWhenNearby() {
+        when(sample.getType()).thenReturn(Material.MINECART);
+        var low = new Location(world, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        var high = new Location(world, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        when(player.getEyeLocation()).thenReturn(high);
+        var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(low, high, player));
+        assertTrue(text.endsWith("Track · 8589934591 rails · 4294967295 slopes\nUphill · 2147483648 east · 2147483647 south"), text);
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(64)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertEquals(high.clone().add(.5, 1.12, .5), points.getAllValues().getLast());
+    }
+
+    @Test
     void waterTilesAreCenteredEveryNineBlocksRegardlessOfCornerOrder() {
         when(sample.getType()).thenReturn(Material.WATER_BUCKET);
         var far = first.clone().add(17, 0, 17);
