@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
@@ -17,6 +18,17 @@ final class Sightline {
     static <T extends Entity> T entity(Player viewer, Class<T> type, double maximum) {
         var hit = trace(viewer, viewer.getEyeLocation(), maximum, type);
         return hit == null ? null : type.cast(hit.getHitEntity());
+    }
+
+    static boolean visiblePlayer(Player player) {
+        return !player.isDead() && !player.isInvisible() && player.getGameMode() != GameMode.SPECTATOR;
+    }
+
+    // Sharing requires both directions. The ray trace already checks the viewer's side.
+    static Player sharingPartner(Player viewer) {
+        var owner = entity(viewer, Player.class, 5);
+        return owner != null && visiblePlayer(owner) && viewer.isTrackedBy(owner) && owner.canSee(viewer)
+                ? owner : null;
     }
 
     static RayTraceResult block(Player viewer, Location eye, double maximum) {

@@ -10,7 +10,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -99,8 +98,7 @@ final class ItemPresentations {
     }
 
     private static boolean eligible(Player player) {
-        return player != null && HologramGroup.HOVER.visibleTo(player) && !player.isDead()
-                && !player.isInvisible() && player.getGameMode() != GameMode.SPECTATOR;
+        return HologramGroup.HOVER.visibleTo(player) && Sightline.visiblePlayer(player);
     }
 
     void refresh() {

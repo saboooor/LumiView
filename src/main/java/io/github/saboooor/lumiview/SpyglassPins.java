@@ -10,7 +10,6 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
@@ -93,7 +92,7 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         if (measurements != null && other == Material.STRING) {
             Destination marker = destination(viewer);
             if (marker != null) measurements.mark(viewer, RANGE, marker.block());
-        } else if (sharing && other == Material.PAPER && visible(viewer)
+        } else if (sharing && other == Material.PAPER && Sightline.visiblePlayer(viewer)
                 && viewer.hasPermission("lumiview.toggle") && copy(viewer)) {
             viewer.sendActionBar(Component.text("Marker copied", NamedTextColor.GREEN));
         }
@@ -145,7 +144,7 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         } else if (action.equals("stop")) {
             if (pin != null && pin.access() == Access.SHARED) pins.put(player.getUniqueId(), pin.withAccess(Access.PRIVATE));
             player.sendMessage(Component.text("Marker sharing off. Existing copies keep their timer.", NamedTextColor.GRAY));
-        } else if (!visible(player) || !HologramGroup.ACTIVITY.visibleTo(player) || player.isDead()) {
+        } else if (!Sightline.visiblePlayer(player) || !HologramGroup.ACTIVITY.visibleTo(player)) {
             player.sendMessage(Component.text("You must be visible with activity hints enabled.", NamedTextColor.GRAY));
         } else if (action.equals("copy")) {
             if (copy(player)) player.sendMessage(Component.text("Marker copied for the remaining time.", NamedTextColor.GREEN));
@@ -166,7 +165,7 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         }
         String state = switch (pin.access()) {
             case PRIVATE -> "Private marker";
-            case SHARED -> visible(player) ? "Shared marker" : "Sharing paused";
+            case SHARED -> Sightline.visiblePlayer(player) ? "Shared marker" : "Sharing paused";
             case COPY -> "Copied marker";
         };
         String time = ActivityLabels.duration((int) (pin.mark().expiresAt() - tick));
@@ -176,13 +175,9 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
                 .appendNewline().append(Component.text(bearing, NamedTextColor.GREEN)));
     }
 
-    private static boolean visible(Player player) {
-        return !player.isInvisible() && player.getGameMode() != GameMode.SPECTATOR;
-    }
-
     private boolean copy(Player viewer) {
-        Player owner = Sightline.entity(viewer, Player.class, 5);
-        if (owner == null || !visible(owner) || !viewer.isTrackedBy(owner) || !owner.canSee(viewer)) return false;
+        Player owner = Sightline.sharingPartner(viewer);
+        if (owner == null) return false;
         Pin pin = pins.get(owner.getUniqueId());
         if (pin == null || pin.access() != Access.SHARED || remaining(owner, pin.mark()) <= 2) return false;
         double distance = remaining(viewer, pin.mark());
@@ -209,7 +204,7 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
                 continue;
             }
             int blocks = (int) Math.round(distance);
-            Access access = pin.access() == Access.SHARED && !visible(player) ? Access.PRIVATE : pin.access();
+            Access access = pin.access() == Access.SHARED && !Sightline.visiblePlayer(player) ? Access.PRIVATE : pin.access();
             if (blocks == pin.distance() && access == pin.access()) continue;
             if (blocks != pin.distance()) sender.updateText(player, pin.id(), pin.mark().labeled(text(blocks)));
             entry.setValue(new Pin(pin.id(), pin.mark(), blocks, access));
