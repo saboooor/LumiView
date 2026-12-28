@@ -962,6 +962,10 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("explore").contains("active spyglass marker"));
         assertFalse(page("explore").contains("corner up to 64 blocks"));
         assertTrue(page("explore").contains("/lv measure time"));
+        assertTrue(page("explore").contains("/lv measure view time"));
+        config.set("measurement-sharing", false);
+        assertFalse(page("explore").contains("/lv measure view time"));
+        assertTrue(page("explore").contains("/lv measure time"));
         assertTrue(page("explore").contains("saved respawn"));
         assertFalse(page("explore").contains("pin clear"));
         assertFalse(page("explore").contains("pin status"));

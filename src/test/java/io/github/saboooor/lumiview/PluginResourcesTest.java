@@ -84,7 +84,7 @@ class PluginResourcesTest {
         assertEquals(List.of("frame"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "fr"}));
         assertEquals(List.of("list"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "li"}));
         assertEquals("/lumiview measure [" + String.join("|", measure)
-                + "]\n/lumiview measure view [list|packed]\n/lumiview measure time [stop]\n/lumiview locate [missing|request]"
+                + "]\n/lumiview measure view [list|packed|time]\n/lumiview measure time [stop]\n/lumiview locate [missing|request]"
                 + "\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
                 + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
@@ -187,7 +187,8 @@ class PluginResourcesTest {
             config.set("measurement-sharing", false);
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "ViEw"}));
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "share"}));
-            verify(viewer, times(2)).sendMessage(net.kyori.adventure.text.Component.text(
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "view", "Time"}));
+            verify(viewer, times(3)).sendMessage(net.kyori.adventure.text.Component.text(
                     "Measurement sharing is disabled on this server.", net.kyori.adventure.text.format.NamedTextColor.GRAY));
             config.set("measurement-sharing", true);
             verify(viewer, never()).getInventory();

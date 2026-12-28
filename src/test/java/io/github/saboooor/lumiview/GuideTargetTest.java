@@ -1045,7 +1045,7 @@ class GuideTargetTest extends ItemComponentFixture {
         assertTrue(page.contains("/lv locate packed"));
         config.set("carried-storage", false);
         assertFalse(here().contains("locate packed"));
-        assertTrue(page.contains("/lv measure view"));
+        assertTrue(page.contains("/lv measure view time"));
         config.set("measurement-sharing", false);
         assertFalse(here().contains("measure view"));
         verify(friend, never()).getInventory();

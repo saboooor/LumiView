@@ -491,6 +491,10 @@ For example, start a 7 × 11 oak stair roof with 64 oak stairs in hand and 11 oa
 
 The timer uses server ticks and checks your path every tenth of a game second. This is a practice tool. It does not police shortcuts or adjust for lag. Leaving the start early, teleporting or losing the measurement cancels the attempt. Finish within the original one-minute measurement window. Use **`/lv measure time stop`** to cancel without losing your marks.
 
+**Run a friend's course.** Have them mark the course and use `/lv measure share`. Stand on the start, aim at your friend within five blocks and run **`/lv measure view time`**. You can look away and run as far as the course takes you. To try again, aim back at your friend at the start and click **Again**.
+
+Each runner gets their own countdown and private time. Your markers stay intact. Both players must stay visible to each other in the same world with activity hints enabled. If the builder stops sharing, replaces the course or leaves, the guest run ends.
+
 ### Share a measurement
 
 After marking both corners, use **`/lv measure share`**. Other players within five blocks can aim at you and run **`/lv measure view`**. You must both be visible to each other with activity hints enabled.

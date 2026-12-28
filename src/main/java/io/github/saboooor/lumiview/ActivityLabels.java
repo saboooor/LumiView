@@ -105,8 +105,10 @@ final class ActivityLabels implements Listener {
         }
     }
 
-    private record Survey(Location first, Location last, long expiresAt, boolean shared) {
-        Survey sharing(boolean value) { return new Survey(first, last, expiresAt, value); }
+    private record Survey(UUID owner, Location first, Location last, long expiresAt, boolean shared) {
+        Survey sharing(boolean value) {
+            return shared == value ? this : new Survey(owner, first, last, expiresAt, value);
+        }
     }
 
     // Keep selections and tallies on their displays so they share the same lifetime.
@@ -703,7 +705,7 @@ final class ActivityLabels implements Listener {
                 && first.start.getWorld() == block.getWorld()) {
             // Retain coordinates only. A replay must use the current sample and current inventory.
             trials.remove(player.getUniqueId());
-            surveys.putLast(player.getUniqueId(), new Survey(first.start, block, tick + 1200, false));
+            surveys.putLast(player.getUniqueId(), new Survey(player.getUniqueId(), first.start, block, tick + 1200, false));
             showPrivate(measurements, player, point, BlockMeasurements.measure(first.start, block, player),
                     new Transient(sender.nextEntityId(), tick + 100));
         } else {
@@ -735,26 +737,38 @@ final class ActivityLabels implements Listener {
         return measurementText(player, label, survey, false, null);
     }
 
-    Component timeMeasurement(Player player, String label, boolean stop) {
+    Component stopTrial(Player player) {
+        if (trials.remove(player.getUniqueId()) == null) return Component.text("No active time trial.", NamedTextColor.GRAY);
+        var cancelled = Component.text("Time trial cancelled.", NamedTextColor.GRAY);
+        player.sendActionBar(cancelled);
+        return cancelled;
+    }
+
+    Component timeMeasurement(Player player, String label, boolean guest) {
         var id = player.getUniqueId();
-        if (stop) {
-            if (trials.remove(id) == null) return Component.text("No active time trial.", NamedTextColor.GRAY);
-            var cancelled = Component.text("Time trial cancelled.", NamedTextColor.GRAY);
-            player.sendActionBar(cancelled);
-            return cancelled;
-        }
         if (trials.containsKey(id)) return Component.text("Time trial already active. Use /" + label
                 + " measure time stop to cancel.", NamedTextColor.GRAY);
         if (!HologramGroup.ACTIVITY.visibleTo(player)) {
             return Component.text("Show holograms and activity to use measurements.", NamedTextColor.GRAY);
         }
-        var survey = currentSurvey(player);
-        if (survey == null) return Component.text("Mark a start and finish with string first.", NamedTextColor.GRAY);
-        var trial = new TimeTrial(survey.first, survey.last, tick, survey.expiresAt, "/" + label + " measure time");
+        var survey = guest ? sharedSurvey(player) : currentSurvey(player);
+        if (survey == null) return Component.text(guest
+                ? "Aim at a player within five blocks who is sharing a measurement."
+                : "Mark a start and finish with string first.", NamedTextColor.GRAY);
+        var trial = new TimeTrial(survey.first, survey.last, tick, survey.expiresAt, label,
+                guest ? runner -> mayContinue(runner, survey) : null);
         var problem = trial.checkStart(player);
         if (problem != null) return problem;
         trials.put(id, trial);
         return trial.begin(player);
+    }
+
+    private boolean mayContinue(Player runner, Survey course) {
+        var owner = Bukkit.getPlayer(course.owner);
+        // A runner may leave tracking range. Stopping and restarting a share still ends the old run.
+        return owner != null && surveys.get(course.owner) == course && runner.getWorld() == owner.getWorld()
+                && HologramGroup.ACTIVITY.visibleTo(owner) && Sightline.visiblePlayer(owner)
+                && Sightline.visiblePlayer(runner) && runner.canSee(owner) && owner.canSee(runner);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

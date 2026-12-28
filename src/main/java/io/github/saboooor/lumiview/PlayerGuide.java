@@ -911,6 +911,8 @@ enum PlayerGuide {
                         && config.getBoolean("measurement-sharing", true)) {
                     tips.add(Material.STRING, "Offer your last measurement with /" + label + " measure share. Aim at a nearby builder and use /"
                             + label + " measure view with your own offhand item. Click Supplies to check your inventory. End sharing with /" + label + " measure stop.");
+                    tips.add(Material.STRING, "Stand on a shared start, aim at the builder and use /" + label
+                            + " measure view time. Your countdown and finish time stay private.");
                     tips.pair(Material.PAPER, Material.GLOW_INK_SAC, "Aim at a builder sharing a measurement within five blocks. Press sneak with a glow ink sac and offhand paper to see their outline.");
                 }
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("spyglass-pins", true)) {

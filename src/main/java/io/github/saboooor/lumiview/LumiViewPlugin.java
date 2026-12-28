@@ -46,7 +46,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
             "locate", "privacy", "measure");
     private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed", "time");
-    private static final List<String> MEASURE_LISTS = List.of("list", "packed");
+    private static final List<String> MEASURE_VIEW_OPTIONS = List.of("list", "packed", "time");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -348,10 +348,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean shared = guest || option.equals("share") || option.equals("stop");
             String mode = args.length == 3 ? args[2].toLowerCase(Locale.ROOT) : option;
             boolean time = option.equals("time");
-            if (args.length > 3 || args.length == 3 && !(guest && MEASURE_LISTS.contains(mode) || time && mode.equals("stop"))
+            if (args.length > 3 || args.length == 3 && !(guest && MEASURE_VIEW_OPTIONS.contains(mode) || time && mode.equals("stop"))
                     || args.length == 2 && !MEASURE_OPTIONS.contains(option)) {
                 player.sendMessage(Component.text("/" + label + " measure [" + String.join("|", MEASURE_OPTIONS) + "]",
-                        NamedTextColor.GRAY).appendNewline().append(Component.text("/" + label + " measure view [list|packed]"))
+                        NamedTextColor.GRAY).appendNewline().append(Component.text("/" + label + " measure view [list|packed|time]"))
                         .appendNewline().append(Component.text("/" + label + " measure time [stop]")));
             } else if (activityLabels == null || !getConfig().getBoolean("block-measurements", true)) {
                 player.sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
@@ -360,11 +360,13 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             } else if (option.equals("clear")) {
                 activityLabels.clearMeasurement(player);
                 player.sendMessage(Component.text("Measurement cleared.", NamedTextColor.GRAY));
-            } else if (time) {
-                player.sendMessage(activityLabels.timeMeasurement(player, label, mode.equals("stop")));
+            } else if (time && mode.equals("stop")) {
+                player.sendMessage(activityLabels.stopTrial(player));
             } else if (shared && !getConfig().getBoolean("measurement-sharing", true)) {
                 player.sendMessage(Component.text("Measurement sharing is disabled on this server.", NamedTextColor.GRAY));
-            } else if (MEASURE_LISTS.contains(mode)) {
+            } else if (mode.equals("time")) {
+                player.sendMessage(activityLabels.timeMeasurement(player, label, guest));
+            } else if (mode.equals("list") || mode.equals("packed")) {
                 boolean packed = mode.equals("packed");
                 player.sendMessage(packed && !storageEnabled()
                         ? Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY)
@@ -471,7 +473,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 default -> HologramGroup.OPTIONS;
             };
         } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("view")) {
-            options = MEASURE_LISTS;
+            options = MEASURE_VIEW_OPTIONS;
         } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("time")) {
             options = List.of("stop");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("list")) {

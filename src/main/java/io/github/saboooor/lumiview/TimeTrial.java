@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -20,17 +21,19 @@ final class TimeTrial {
     private final BoundingBox goal;
     private final long go;
     private final long expiresAt;
-    private final String command;
+    private final String label;
+    private final Predicate<Player> sharedAccess;
     private Vector previous;
 
-    TimeTrial(Location start, Location finish, long now, long expiresAt, String command) {
+    TimeTrial(Location start, Location finish, long now, long expiresAt, String label, Predicate<Player> sharedAccess) {
         this.start = start;
         this.finish = finish;
         this.launch = zone(start);
         this.goal = zone(finish);
         this.go = now + COUNTDOWN;
         this.expiresAt = expiresAt;
-        this.command = command;
+        this.label = label;
+        this.sharedAccess = sharedAccess;
     }
 
     // Allow players on mounts and on the lower half of a slab.
@@ -54,6 +57,10 @@ final class TimeTrial {
         }
         if (!launch.contains(player.getLocation().toVector())) {
             outline(player, start, Color.AQUA);
+            if (sharedAccess != null) {
+                return Component.text("Stand in the aqua start and aim at the builder. ", NamedTextColor.GRAY)
+                        .append(button("Start"));
+            }
             return Component.text("Stand on the first mark at " + start.getBlockX() + ", " + start.getBlockY()
                     + ", " + start.getBlockZ() + ". ", NamedTextColor.GRAY).append(button("Start"));
         }
@@ -65,11 +72,13 @@ final class TimeTrial {
         outline(player, finish, Color.LIME);
         player.sendActionBar(Component.text("Ready · 3", NamedTextColor.GOLD));
         return Component.text("Stay in aqua until Go, then cross the lime finish. ", NamedTextColor.AQUA)
-                .append(Component.text("[Cancel]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(command + " stop")));
+                .append(Component.text("[Cancel]", NamedTextColor.GOLD)
+                        .clickEvent(ClickEvent.runCommand("/" + label + " measure time stop")));
     }
 
-    private Component button(String label) {
-        return Component.text("[" + label + "]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(command));
+    private Component button(String caption) {
+        String command = "/" + label + (sharedAccess == null ? " measure time" : " measure view time");
+        return Component.text("[" + caption + "]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(command));
     }
 
     boolean advance(Player player, long tick) {
@@ -77,6 +86,10 @@ final class TimeTrial {
                 || !HologramGroup.ACTIVITY.visibleTo(player) || !start.isWorldLoaded() || start.getWorld() != player.getWorld()) return false;
         if (tick >= expiresAt) {
             player.sendActionBar(Component.text("Time trial ended · Measurement expired", NamedTextColor.GRAY));
+            return false;
+        }
+        if (sharedAccess != null && !sharedAccess.test(player)) {
+            player.sendActionBar(Component.text("Time trial cancelled · Sharing ended", NamedTextColor.GRAY));
             return false;
         }
         var feet = player.getLocation().toVector();
