@@ -227,7 +227,7 @@ enum PlayerGuide {
                     tips.add(item -> item.getType() == Material.WRITABLE_BOOK || CarriedStorage.supports(item.getType()),
                             "Use a book and quill with ?iron on page one in your offhand to search a held box or bundle. Aim and press sneak.");
                     tips.add(item -> item.getType() == Material.WRITABLE_BOOK || item.getType() == Material.PAPER,
-                            "Hold your shopping list with paper in your offhand. Aim at a surface and press sneak to check what you carry.");
+                            "Write ?64x oak log for a quantity. Hold your shopping list with paper in your offhand. Aim at a surface and press sneak to check what you carry.");
                 }
                 if (displays && placed && tips.includes(GuideTarget.PALETTE)) {
                     tips.add(Material.PAPER, "Aim at a miniature palette with paper and press sneak to count your matching supplies.");

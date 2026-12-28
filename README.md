@@ -57,6 +57,8 @@ Edit the list to change your search. Ordinary notes are ignored. With no search 
 
 **Swap the offhand compass for paper** to check your progress. Aim at a surface within six blocks and press sneak with the book and quill still in your main hand. A private checklist shows each phrase in page order for five seconds. Green counts show what you carry. Red zeros mark missing items. **On hand · 2/3** means two of the three phrases matched.
 
+**Add a quantity** with `?64x oak log` or `?16× iron ingot`. Leave a space after the x. With 32 logs, the checklist shows **32/64** in yellow. Missing items are red. Green means you have enough. **Ready** counts completed lines. A line without a quantity needs just one match. The first occurrence of a phrase sets its goal. Shelf and box searches still show matching items in any quantity.
+
 Each phrase counts independently. For example, one iron pickaxe counts once under `?iron` and once under `?pick`. The checklist counts visible items in your storage slots and hotbar. It skips the list itself, armor, your offhand and the contents of packed boxes and bundles. This uses `world-displays` and `carried-storage` and works even with shelves disabled.
 
 ### Rotating shelf previews

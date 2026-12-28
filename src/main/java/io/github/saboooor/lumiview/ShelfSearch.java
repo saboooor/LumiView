@@ -1,9 +1,11 @@
 package io.github.saboooor.lumiview;
 
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
@@ -11,7 +13,10 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.WritableBookMeta;
 
 /** Match public shelf previews or the searcher's own items against a sample or shopping list. */
-record ShelfSearch(ItemStack sample, List<String> terms) {
+record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
+    record Term(String phrase, int requested) {}
+
+    private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,8})[x×]\\s+(.+)");
     // Searches run on the server thread. Cache only the finite set of material names.
     private static final Map<Material, Target> MATERIALS = new EnumMap<>(Material.class);
 
@@ -19,13 +24,28 @@ record ShelfSearch(ItemStack sample, List<String> terms) {
         if (held.isEmpty() || ItemComponents.hidesTooltip(held)) return null;
         if (held.getType() == Material.WRITABLE_BOOK && held.getItemMeta() instanceof WritableBookMeta book
                 && book.getPageCount() > 0) {
-            var terms = book.getPage(1).lines().map(String::stripLeading)
-                    .filter(line -> line.startsWith("?"))
-                    .map(line -> normalize(line.substring(1))).filter(term -> !term.isEmpty())
-                    .distinct().limit(12).toList();
-            return new ShelfSearch(held, terms);
+            return list(held, book.getPage(1));
         }
         return new ShelfSearch(held, List.of());
+    }
+
+    static ShelfSearch list(ItemStack held, String page) {
+        var terms = new LinkedHashMap<String, Term>();
+        var lines = page.lines().iterator();
+        while (terms.size() < 12 && lines.hasNext()) {
+            String line = lines.next().stripLeading();
+            if (!line.startsWith("?")) continue;
+            String phrase = normalize(line.substring(1));
+            if (phrase.isEmpty()) continue;
+            int requested = 0;
+            var quantity = QUANTITY.matcher(phrase);
+            if (quantity.matches()) {
+                requested = Integer.parseInt(quantity.group(1));
+                phrase = quantity.group(2);
+            }
+            terms.putIfAbsent(phrase, new Term(phrase, requested));
+        }
+        return new ShelfSearch(held, List.copyOf(terms.values()));
     }
 
     private static String normalize(String value) {
@@ -36,7 +56,7 @@ record ShelfSearch(ItemStack sample, List<String> terms) {
         if (terms.isEmpty()) return sample.isSimilar(preview);
         var target = target(preview);
         if (target == null) return false;
-        for (String term : terms) if (target.matches(term)) return true;
+        for (Term term : terms) if (target.matches(term.phrase())) return true;
         return false;
     }
 
@@ -51,7 +71,7 @@ record ShelfSearch(ItemStack sample, List<String> terms) {
             var target = target(item);
             if (target == null) continue;
             for (int i = 0; i < counts.length; i++) {
-                if (target.matches(terms.get(i))) counts[i] += item.getAmount();
+                if (target.matches(terms.get(i).phrase())) counts[i] += item.getAmount();
             }
         }
         return counts;

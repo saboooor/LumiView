@@ -35,7 +35,7 @@ class ShelfSearchTest {
     void searchesOnlyExplicitFirstPageLinesAndTreatsMaterialIdsLikeWords() {
         when(meta.getPage(1)).thenReturn("note ?iron\n ?Oak_Log \r\n? oak log\n?\n?  \n?pick");
         var search = ShelfSearch.from(book);
-        assertEquals(List.of("oak log", "pick"), search.terms());
+        assertEquals(List.of("oak log", "pick"), search.terms().stream().map(ShelfSearch.Term::phrase).toList());
         when(target.getType()).thenReturn(Material.OAK_LOG, Material.IRON_INGOT, Material.DIAMOND_PICKAXE);
         assertTrue(search.matches(target));
         assertFalse(search.matches(target));
@@ -45,12 +45,34 @@ class ShelfSearchTest {
     }
 
     @Test
+    void quantityPrefixesLeaveThePhraseAvailableForSingleShelfAndBoxMatches() {
+        when(meta.getPage(1)).thenReturn("?64X  Oak_Log\n?16× iron\n?oak log\n?2x IRON\n?Backup Pick");
+        var search = ShelfSearch.from(book);
+        assertEquals(List.of(new ShelfSearch.Term("oak log", 64), new ShelfSearch.Term("iron", 16),
+                new ShelfSearch.Term("backup pick", 0)), search.terms());
+        when(target.getType()).thenReturn(Material.OAK_LOG, Material.IRON_NUGGET, Material.STONE);
+        assertTrue(search.matches(target));
+        assertTrue(search.matches(target));
+        assertFalse(search.matches(target));
+        verify(target, never()).getAmount();
+        verify(meta, never()).getPage(2);
+    }
+
+    @Test
+    void nonQuantitiesRemainLiteralAndLargeDigitsCannotOverflow() {
+        var search = ShelfSearch.list(book, "?0x glass\n?16x\n?64x64 map\n?999999999999999999999x brick\n?999999999x red wool");
+        assertEquals(List.of(new ShelfSearch.Term("0x glass", 0), new ShelfSearch.Term("16x", 0),
+                new ShelfSearch.Term("64x64 map", 0), new ShelfSearch.Term("999999999999999999999x brick", 0),
+                new ShelfSearch.Term("red wool", 999999999)), search.terms());
+    }
+
+    @Test
     void capsDistinctPhrasesAndMatchesLiteralPunctuationWithoutReadingPreviewPages() {
         when(meta.getPage(1)).thenReturn("?*\n?*\n" + IntStream.range(0, 20)
                 .mapToObj(index -> "?item" + index).collect(Collectors.joining("\n")));
         var search = ShelfSearch.from(book);
         assertEquals(12, search.terms().size());
-        assertEquals("item10", search.terms().getLast());
+        assertEquals("item10", search.terms().getLast().phrase());
         when(target.getType()).thenReturn(Material.WRITABLE_BOOK);
         components.when(() -> ItemComponents.customName(target)).thenReturn(Component.text("My diary"), Component.text("* Important"));
         assertFalse(search.matches(target));

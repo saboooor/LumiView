@@ -46,15 +46,21 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     static Component checklist(ShelfSearch search, PlayerInventory inventory) {
         long[] counts = search.onHand(inventory);
         int found = 0;
+        boolean goals = false;
         var lines = Component.text();
         for (int i = 0; i < counts.length; i++) {
-            String term = search.terms().get(i);
+            var entry = search.terms().get(i);
+            String term = entry.phrase();
             if (term.codePointCount(0, term.length()) > 24) term = term.substring(0, term.offsetByCodePoints(0, 24)) + "…";
-            if (counts[i] > 0) found++;
-            lines.appendNewline().append(Component.text(term + " × " + counts[i],
-                    counts[i] > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
+            boolean complete = counts[i] >= Math.max(1, entry.requested());
+            if (complete) found++;
+            if (entry.requested() > 0) goals = true;
+            String goal = entry.requested() > 0 ? "/" + entry.requested() : "";
+            lines.appendNewline().append(Component.text(term + " × " + counts[i] + goal,
+                    complete ? NamedTextColor.GREEN : counts[i] > 0 ? NamedTextColor.YELLOW : NamedTextColor.RED));
         }
-        return Component.text("On hand · " + found + "/" + counts.length, NamedTextColor.GOLD).append(lines.build());
+        String heading = goals ? "Ready" : "On hand";
+        return Component.text(heading + " · " + found + "/" + counts.length, NamedTextColor.GOLD).append(lines.build());
     }
 
     static Component preview(ItemStack held, ShelfSearch search) {

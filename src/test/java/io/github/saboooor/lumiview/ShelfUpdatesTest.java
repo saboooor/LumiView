@@ -172,7 +172,7 @@ class ShelfUpdatesTest {
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
         when(held.getItemMeta()).thenReturn(list);
         when(list.getPageCount()).thenReturn(2);
-        when(list.getPage(1)).thenReturn("Reminder\n?iron INGOT\n?backup pick", "?coal");
+        when(list.getPage(1)).thenReturn("Reminder\n?64x iron INGOT\n?backup pick", "?coal");
         when(display.getType()).thenReturn(Material.IRON_INGOT);
         var tool = mock(ItemStack.class);
         when(tool.getType()).thenReturn(Material.DIAMOND_PICKAXE);

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -87,7 +88,7 @@ class CarriedStorageTest {
         when(spare.getType()).thenReturn(Material.STONE_PICKAXE);
         components.when(() -> ItemComponents.customName(spare)).thenReturn(Component.text("Backup Pick"));
         contents.addAll(List.of(iron, spare, iron));
-        var matches = new ShelfSearch(mock(ItemStack.class), List.of("iron", "backup"));
+        var matches = ShelfSearch.list(mock(ItemStack.class), "?iron\n?backup");
         var plain = PlainTextComponentSerializer.plainText();
         assertEquals("Supplies · Matches\nIron × 26\nBackup Pick × 1",
                 plain.serialize(CarriedStorage.summary(title, contents, matches)));
@@ -159,9 +160,28 @@ class CarriedStorageTest {
         when(item.getType()).thenReturn(Material.DIAMOND);
         components.when(() -> ItemComponents.customName(item)).thenReturn(Component.text(prefix + " gem"));
         when(inventory.getStorageContents()).thenReturn(new ItemStack[]{null, item});
-        var search = new ShelfSearch(mock(ItemStack.class), List.of(prefix + " mineral"));
+        var search = ShelfSearch.list(mock(ItemStack.class), "?" + prefix + " mineral");
         assertEquals("On hand · 0/1\n" + prefix + "… × 0", PlainTextComponentSerializer.plainText()
                 .serialize(CarriedStorage.checklist(search, inventory)));
+    }
+
+    @Test
+    void goalsCountOnlyReadyLinesAndDistinguishShortagesFromMissingItems() {
+        var inventory = mock(PlayerInventory.class);
+        var logs = item("Oak Log", 32);
+        when(logs.getType()).thenReturn(Material.OAK_LOG);
+        var ingots = item("Iron Ingot", 16);
+        when(ingots.getType()).thenReturn(Material.IRON_INGOT);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{null, logs, ingots, logs});
+        var search = ShelfSearch.list(mock(ItemStack.class), "?64x oak log\n?20x iron\n?8x glass\n?log\n?2× ingot");
+        var message = CarriedStorage.checklist(search, inventory);
+        assertEquals("Ready · 3/5\noak log × 64/64\niron × 16/20\nglass × 0/8\nlog × 64\ningot × 16/2",
+                PlainTextComponentSerializer.plainText().serialize(message));
+        var rows = message.children().getFirst().children();
+        assertTrue(rows.contains(Component.text("oak log × 64/64", NamedTextColor.GREEN)));
+        assertTrue(rows.contains(Component.text("iron × 16/20", NamedTextColor.YELLOW)));
+        assertTrue(rows.contains(Component.text("glass × 0/8", NamedTextColor.RED)));
+        verify(inventory, never()).getItemInOffHand();
     }
 
     @Test
