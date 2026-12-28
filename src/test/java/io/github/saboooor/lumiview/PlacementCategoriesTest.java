@@ -110,6 +110,7 @@ class PlacementCategoriesTest {
     @ParameterizedTest
     @CsvSource({"COPPER_HOE,place-tools,STICK", "CLOCK,place-tools,STICK", "OAK_PLANKS,place-samples,STICK",
             "MUSIC_DISC_BLOCKS,place-discs,STICK", "MUSIC_DISC_OTHERSIDE,place-discs,STICK",
+            "STONE,place-samples,STICK", "COBBLED_DEEPSLATE,place-samples,STICK", "SMOOTH_QUARTZ,place-samples,STICK",
             "BLUE_WOOL,place-samples,STICK", "POPPY,place-plants,FLOWER_POT", "OAK_SAPLING,place-plants,FLOWER_POT"})
     void twoHandGesturesLeaveNormalUseAloneWithoutTheMatchingTool(Material type, String option, Material required) {
         var config = new YamlConfiguration();

@@ -123,6 +123,7 @@ class PlayerGuideTest {
             "MUSIC_DISC_STAL,display up to four discs",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
             "TORCH,read light", "SOUL_TORCH,read light", "COPPER_TORCH,read light", "CHERRY_PLANKS,building samples",
+            "STONE,building samples", "COBBLESTONE,building samples", "POLISHED_DEEPSLATE,building samples",
             "PAPER,matching supplies", "FLOWER_POT,tabletop plants", "OAK_SAPLING,flower pot", "ALLIUM,flower pot",
             "GREEN_SHULKER_BOX,packing list", "BUNDLE,packing list"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {

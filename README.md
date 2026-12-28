@@ -137,6 +137,8 @@ Hold a **building block in your main hand and a stick in your offhand**. Sneak-r
 
 Try cherry planks, white wool, light blue stained glass and blue glazed terracotta. You can also use concrete, concrete powder, plain terracotta, glass, tinted glass, logs, Nether wood stems, brick blocks, ores and ancient debris. Each miniature uses the block's default appearance. Glass panes, slabs, stairs, containers and infested blocks are excluded.
 
+For a stone wall, line up **stone, cobblestone, polished andesite and deepslate tiles**. Compare another finish by holding one new sample with a brush in your offhand and sneak-right-clicking a miniature. Try tuff, sandstone, quartz, prismarine, blackstone, basalt, sulfur or cinnabar.
+
 Use the brush to swap positions or a main-hand stick with an empty offhand to turn the patterns. Right-click with empty hands to take one, or sneak-punch with an empty main hand in Survival to take the palette. Each sample costs one block in Survival. The stick stays with you. Named blocks keep their names across restarts.
 
 **Hold paper, aim at any miniature and press sneak without clicking** to compare the palette with your supplies. The private list shows each distinct sample once. Green counts include matching stacks in your inventory, hotbar and offhand. Red means you have none left. Names and other item details must match. Hidden tooltips are skipped. This requires `world-displays` and respects `/lumiview hide activity`.

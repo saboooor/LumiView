@@ -235,7 +235,7 @@ enum PlayerGuide {
                 }
                 if (categories.samples()) {
                     tips.add(item -> item.getType() == Material.STICK || SampleModel.isSample(item),
-                            "Put a stick in your offhand. Sneak-right-click a solid top with wool, planks or other building samples. Mix up to four.");
+                            "Put a stick in your offhand. Sneak-right-click a solid top with stone, wool, planks or other building samples. Mix up to four.");
                 }
                 if (categories.plants()) {
                     tips.add(item -> item.getType() == Material.FLOWER_POT || PlantModel.isPlant(item),

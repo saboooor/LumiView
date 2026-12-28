@@ -59,8 +59,12 @@ class ModelGeometryTest {
     void sampleCubesUseTheChosenMaterialAndStayWithinTheRotatingTarget() {
         for (Material type : List.of(Material.CHERRY_PLANKS, Material.LIGHT_BLUE_WOOL, Material.BROWN_GLAZED_TERRACOTTA,
                 Material.GREEN_STAINED_GLASS, Material.LIME_CONCRETE_POWDER, Material.SULFUR_BRICKS, Material.QUARTZ_BRICKS,
-                Material.DEEPSLATE_REDSTONE_ORE, Material.STRIPPED_OAK_LOG, Material.WARPED_STEM, Material.ANCIENT_DEBRIS)) {
+                Material.DEEPSLATE_REDSTONE_ORE, Material.STRIPPED_OAK_LOG, Material.WARPED_STEM, Material.ANCIENT_DEBRIS,
+                Material.STONE, Material.COBBLESTONE, Material.POLISHED_DIORITE, Material.DEEPSLATE_TILES,
+                Material.CHISELED_TUFF, Material.CUT_RED_SANDSTONE, Material.CHISELED_CINNABAR, Material.SMOOTH_BASALT,
+                Material.CHISELED_QUARTZ_BLOCK, Material.OBSIDIAN, Material.PRISMARINE, Material.PURPUR_PILLAR)) {
             var parts = SampleModel.parts(type);
+            assertNotNull(parts, type.name());
             assertSame(parts, SampleModel.parts(type));
             assertEquals(1, parts.size());
             var cube = parts.getFirst();
@@ -70,7 +74,8 @@ class ModelGeometryTest {
             assertTrue(Math.hypot(cube.width(), cube.depth()) <= SampleModel.WIDTH + .00001);
         }
         for (Material type : List.of(Material.CHEST, Material.INFESTED_STONE_BRICKS, Material.CYAN_BED,
-                Material.CYAN_STAINED_GLASS_PANE, Material.OAK_SLAB, Material.JUNGLE_STAIRS, Material.BRICK)) {
+                Material.CYAN_STAINED_GLASS_PANE, Material.OAK_SLAB, Material.JUNGLE_STAIRS, Material.BRICK,
+                Material.STONE_SLAB, Material.INFESTED_STONE, Material.POINTED_DRIPSTONE, Material.LODESTONE)) {
             assertNull(SampleModel.parts(type));
         }
     }
