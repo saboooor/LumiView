@@ -123,7 +123,9 @@ final class PlacedStack {
         return switch (kind) {
             case BOOKS, TOOL -> new PotionModel.Offset(0, 0);
             case TREASURES, SAMPLES, PLANTS -> TreasureModel.offset(items.size(), index);
-            case BOTTLES, FOODS -> PotionModel.offset(items.size(), index);
+            // Food has wider pickup targets than bottles and needs a gap between adjacent pieces.
+            case FOODS -> PotionModel.Offset.grid(items.size(), index, .24f);
+            case BOTTLES -> PotionModel.offset(items.size(), index);
         };
     }
 

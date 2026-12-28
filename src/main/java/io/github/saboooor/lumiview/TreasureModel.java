@@ -11,7 +11,6 @@ import org.bukkit.inventory.ItemStack;
 final class TreasureModel {
     static final float WIDTH = .4f;
     static final float HEIGHT = .26f;
-    private static final float OFFSET = .225f;
     private static final Map<Material, List<Part>> MODELS = Map.of(
             Material.IRON_INGOT, bar(Material.IRON_BLOCK, Material.LIGHT_GRAY_CONCRETE),
             Material.COPPER_INGOT, bar(Material.COPPER_BLOCK, Material.TERRACOTTA),
@@ -38,10 +37,7 @@ final class TreasureModel {
     }
 
     static Offset offset(int count, int index) {
-        if (count == 1) return new Offset(0, 0);
-        if (count == 3 && index == 2) return new Offset(0, OFFSET);
-        float x = index % 2 == 0 ? -OFFSET : OFFSET;
-        return new Offset(x, count == 2 ? 0 : index < 2 ? -OFFSET : OFFSET);
+        return Offset.grid(count, index, .225f);
     }
 
     private static Part tier(Material material, float y, float width, float height, float depth) {

@@ -28,7 +28,14 @@ final class PotionModel {
         }
     }
 
-    record Offset(float x, float z) {}
+    record Offset(float x, float z) {
+        static Offset grid(int count, int index, float distance) {
+            if (count == 1) return new Offset(0, 0);
+            if (count == 3 && index == 2) return new Offset(0, distance);
+            float x = index % 2 == 0 ? -distance : distance;
+            return new Offset(x, count == 2 ? 0 : index < 2 ? -distance : distance);
+        }
+    }
 
     static Offset offset(int count, int index) {
         if (count < 1 || count > PlacedStack.MAX_ITEMS || index < 0 || index >= count) {

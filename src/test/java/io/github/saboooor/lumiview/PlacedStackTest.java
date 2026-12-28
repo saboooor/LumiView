@@ -24,6 +24,26 @@ class PlacedStackTest {
     }
 
     @Test
+    void eachPickupTargetStaysOnTheTableAndClearOfEveryOtherTarget() {
+        for (Material type : List.of(Material.APPLE, Material.GLASS_BOTTLE, Material.DIAMOND, Material.RED_WOOL, Material.POPPY)) {
+            for (int size = 1; size <= PlacedStack.MAX_ITEMS; size++) {
+                var group = new PlacedStack(java.util.Collections.nCopies(size, item(type, null, 1)));
+                for (int i = 0; i < size; i++) {
+                    var point = group.offset(i);
+                    assertTrue(Math.abs(point.x()) + group.width() / 2 <= .5);
+                    assertTrue(Math.abs(point.z()) + group.width() / 2 <= .5);
+                    for (int j = 0; j < i; j++) {
+                        var other = group.offset(j);
+                        assertTrue(Math.abs(point.x() - other.x()) > group.width()
+                                || Math.abs(point.z() - other.z()) > group.width(),
+                                type + " group of " + size + " overlaps at " + i + " and " + j);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void brushingFollowsThePerimeterAndKeepsNamedItemsDistinct() {
         List<ItemStack> items = new ArrayList<>();
         for (int i = 0; i < 4; i++) items.add(item(Material.DIAMOND, mock(ItemMeta.class), 1));
