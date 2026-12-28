@@ -112,6 +112,13 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         removeReading(player);
         int id = sender.nextEntityId();
         Material other = target instanceof Animals ? player.getInventory().getItemInOffHand().getType() : null;
+        if (target instanceof Sheep sheep && sheep.getAge() >= 0) {
+            var sample = LambColor.sample(other);
+            if (sample != null) {
+                var color = sheep.getColor();
+                if (color != null) player.sendActionBar(LambColor.preview(player, color, sample));
+            }
+        }
         if (target instanceof Horse horse && horse.getAge() >= 0) {
             if (other == Material.FEATHER) {
                 var traits = HorseTraits.read(horse);

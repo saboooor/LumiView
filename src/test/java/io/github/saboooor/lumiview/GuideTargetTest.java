@@ -23,6 +23,7 @@ import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.inventory.ItemStack;
@@ -246,6 +247,17 @@ class GuideTargetTest {
         assertFalse(here().contains("redstone torch"));
         verify(frame, never()).getItem();
         verify(frame, never()).getRotation();
+    }
+
+    @Test
+    void lambAdviceNeedsAnAnimalReadingButDoesNotReadTheWool() {
+        var sheep = lookAt(Sheep.class);
+        assertTrue(here().contains("lamb color"));
+        config.set("harvest-hints", false);
+        assertTrue(here().contains("lamb color"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("lamb color"));
+        verify(sheep, never()).getColor();
     }
 
     @Test

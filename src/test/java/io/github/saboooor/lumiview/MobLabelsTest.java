@@ -13,6 +13,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.DyeColor;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -122,6 +123,39 @@ class MobLabelsTest {
     private static Component adultWith(String text) {
         return Component.text("Adult", NamedTextColor.GREEN)
                 .append(Component.newline()).append(Component.text(text, NamedTextColor.AQUA));
+    }
+
+    @Test
+    void onlyAVisibleAdultSheepAndAnOffhandWoolSampleTriggerThePrediction() {
+        var sheep = mock(Sheep.class);
+        when(event.getRightClicked()).thenReturn(sheep);
+        when(sheep.getWorld()).thenReturn(world);
+        when(sheep.getLocation()).thenAnswer(call -> new Location(world, 3, 64, 2));
+        when(sheep.isValid()).thenReturn(true);
+        when(viewer.canSee(sheep)).thenReturn(true);
+        when(sheep.isTrackedBy(viewer)).thenReturn(false, true);
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.BLUE_WOOL);
+        when(sheep.getAge()).thenReturn(-1);
+        labels.onInspect(event);
+        labels.onInspect(event);
+        when(sheep.getAge()).thenReturn(0);
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.BLUE_CARPET);
+        labels.onInspect(event);
+        verify(sheep, never()).getColor();
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.BLUE_WOOL);
+        when(sheep.getColor()).thenReturn(null, DyeColor.WHITE);
+        var text = Component.text("Light blue");
+        try (var colors = mockStatic(LambColor.class)) {
+            colors.when(() -> LambColor.sample(Material.BLUE_WOOL)).thenReturn(DyeColor.BLUE);
+            colors.when(() -> LambColor.preview(viewer, DyeColor.WHITE, DyeColor.BLUE)).thenReturn(text);
+            labels.onInspect(event);
+            labels.onInspect(event);
+            verify(viewer).sendActionBar(text);
+            colors.verify(() -> LambColor.preview(viewer, DyeColor.WHITE, DyeColor.BLUE));
+        }
+        verify(sheep, never()).setColor(any());
+        verify(sheep, never()).setLoveModeTicks(anyInt());
+        verify(event, never()).setCancelled(anyBoolean());
     }
 
     @Test

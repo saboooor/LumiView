@@ -756,6 +756,10 @@ Check your own **wolf, cat or parrot** the same way to see current and maximum h
 
 Adult chickens show the time until their next egg, except for chicken jockeys. Sheep show shearing readiness and goats show remaining horns. Bees carrying nectar, turtles carrying or laying eggs, and mooshrooms ready to give suspicious stew also show that status. The reading leaves the animal and any resources untouched.
 
+**Try a wool color before breeding sheep.** Hold a clock with wool in your offhand, aim at an adult sheep and press sneak. The wool stands in for the second parent's color. Try blue wool with a white sheep for light blue. If no two-dye recipe matches, the lamb inherits either parent's color with equal odds.
+
+The private action bar checks the server's current recipes without crafting, dyeing or feeding. Hidden results, unsupported recipes or conflicting results for the two parent orders show an unknown color. Plugins that change the offspring can still affect the outcome.
+
 **Compare two adult horses.** Hold a saddle with a clock in your offhand, aim at the first horse and press sneak. Swap hands and press sneak at other horses for 30 seconds. Your action bar shows how much each gains or loses in maximum hearts, speed and jump strength compared with the first horse. An equals sign means the displayed values match. These are base attributes, so gear and temporary effects don't affect the comparison. Jump strength is the underlying attribute value.
 
 **See how high a horse can jump.** With a clock and an offhand feather, aim at an adult horse and press sneak. A private line beside it extends from hoof level to an orange dot at the estimated peak. The action bar gives the rise in blocks and the time to reach it in ticks. This assumes a fully charged jump from ordinary ground, base jump strength, standard gravity and no obstacles. Actual clearance depends on your approach and timing.
