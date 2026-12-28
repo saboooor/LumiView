@@ -207,6 +207,10 @@ final class ItemComponents {
         return Tag.SNAPS_GOAT_HORN != null && Tag.SNAPS_GOAT_HORN.isTagged(type);
     }
 
+    static boolean snifferSoil(Material type) {
+        return Tag.SNIFFER_DIGGABLE_BLOCK != null && Tag.SNIFFER_DIGGABLE_BLOCK.isTagged(type);
+    }
+
     static Boolean hatchGround(Material type, boolean turtle) {
         var tag = turtle ? Tag.SAND : Tag.SNIFFER_EGG_HATCH_BOOST;
         return tag == null ? null : tag.isTagged(type);

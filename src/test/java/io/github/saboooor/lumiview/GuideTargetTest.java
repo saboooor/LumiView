@@ -188,6 +188,18 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void suggestsPitcherPodsOnTaggedDiggingSoil() {
+        holding(Material.PITCHER_POD, Material.AIR);
+        when(block.getType()).thenReturn(Material.MOSS_BLOCK);
+        assertFalse(here().contains("diggable material"));
+        components.when(() -> ItemComponents.snifferSoil(Material.MOSS_BLOCK)).thenReturn(true);
+        assertTrue(here().contains("diggable material"));
+        assertTrue(match().contains("diggable material"));
+        config.set("animal-inspection", false);
+        assertFalse(match().contains("diggable material"));
+    }
+
+    @Test
     void snifferTipsLeaveTheDigHistoryAloneAndKeepOrdinaryAnimalTips() {
         var sniffer = lookAt(Sniffer.class);
         holding(Material.PITCHER_POD, Material.AIR);

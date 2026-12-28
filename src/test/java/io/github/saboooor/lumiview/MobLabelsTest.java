@@ -540,6 +540,30 @@ class MobLabelsTest {
     }
 
     @Test
+    void pitcherPodChecksOnlyTheAimedMaterialEvenWithoutASniffer() {
+        when(clock.getType()).thenReturn(Material.PITCHER_POD);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var block = mock(Block.class);
+        when(block.getType()).thenReturn(Material.MOSS_BLOCK, Material.STONE);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenReturn(new RayTraceResult(new Vector(4, 65, 5), block, BlockFace.UP));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.snifferSoil(Material.MOSS_BLOCK)).thenReturn(true);
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(false, true);
+            labels.inspect(viewer, clock);
+            components.verifyNoInteractions();
+            labels.inspect(viewer, clock);
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Sniffer · Diggable material", NamedTextColor.GREEN));
+            verify(viewer).sendActionBar(Component.text("Sniffer · Unsuitable material", NamedTextColor.YELLOW));
+            components.verify(() -> ItemComponents.snifferSoil(Material.STONE));
+        }
+        verify(block, never()).getRelative(any(BlockFace.class));
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
     void pitcherPodInspectsOnlyVisibleSniffersAndNeverAsksForANewDigLocation() {
         var sniffer = aimedAnimal(mock(Sniffer.class), Material.PITCHER_POD);
         when(sniffer.getState()).thenReturn(Sniffer.State.DIGGING);

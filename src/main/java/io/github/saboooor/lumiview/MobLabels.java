@@ -157,8 +157,15 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             return;
         }
         if (animals && held == Material.PITCHER_POD) {
-            var sniffer = Sightline.entity(player, Sniffer.class, 6);
-            if (sniffer != null && visiblePoint(player, sniffer) != null) player.sendActionBar(SnifferTrail.show(player, sniffer));
+            var hit = Sightline.trace(player, player.getEyeLocation(), 6, Sniffer.class);
+            if (hit == null) return;
+            if (hit.getHitEntity() instanceof Sniffer sniffer) {
+                if (visiblePoint(player, sniffer) != null) player.sendActionBar(SnifferTrail.show(player, sniffer));
+            } else if (hit.getHitBlock() != null) {
+                player.sendActionBar(ItemComponents.snifferSoil(hit.getHitBlock().getType())
+                        ? Component.text("Sniffer · Diggable material", NamedTextColor.GREEN)
+                        : Component.text("Sniffer · Unsuitable material", NamedTextColor.YELLOW));
+            }
             return;
         }
         if (animals && Aquarium.tool(held)) {

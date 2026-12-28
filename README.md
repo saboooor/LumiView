@@ -992,6 +992,8 @@ For a hands-off check, **hold the clock, aim at a nearby animal and press sneak*
 
 **Test a ram wall.** Aim the horn at a block within six blocks and press sneak. Green means the block can break a goat’s horn when rammed. Try stone and cobblestone. Check the lower and upper blocks separately since either can count. The test uses the server’s `snaps_goat_horn` block tag and leaves your horn silent.
 
+**Plan a sniffer pen.** Hold a pitcher pod, point at a block within six blocks and press sneak to check the material against the server’s diggable block tag. Try grass, moss and stone. A sniffer still needs a path to the spot and may remember digging there.
+
 **Follow a sniffer’s dig sites.** Hold a pitcher pod, aim at the sniffer from within six blocks and press sneak. The action bar shows its current activity. Orange dots mark remembered sites you can see within 12 blocks, including across a chunk border. Walk around a wall and check again. These are past digs. The sniffer still picks its own next spot.
 
 **Check a tadpole before feeding it.** Hold slimeballs in your main hand, aim at a tadpole within six blocks and press sneak without clicking. Read the time until it becomes a frog, followed by estimates for one slimeball and the useful portion of your stack. A newly hatched tadpole starts at 20 minutes. One feed cuts that to 18 minutes. Eight would bring it to 8 minutes 39 seconds.
