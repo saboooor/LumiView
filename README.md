@@ -917,6 +917,10 @@ Try two rows of oak planks, sticks and oak planks. The note shows three oak fenc
 
 **Down to your last template?** Choose **Keep template** for a list that also includes seven diamonds and a center block to [duplicate it](#copy-a-smithing-template) before smithing. A diamond trim needs eight diamonds in total. For templates with two center options, hover over the numbered buttons and pick one. These buttons require `template-copies` and an available duplication recipe. You still craft and smith the items yourself.
 
+**Craft to order.** Write `?17x =oak_fence` on page one of your offhand book and quill. Close the table with an oak fence result still showing. Click **Order 17 · 1 spare** to copy a list for six batches, 24 oak planks and 12 sticks. At a stonecutter, try `?25x =stone_slab` to price 13 stone.
+
+The first quantity matching the full result ID on page one sets the total to make. This works for items like sticks too. It counts each occupied recipe slot per batch, leaves your inventory alone and skips orders too large to copy.
+
 **Scale a recipe to your build.** [Measure two corners with string](#measure-a-build) first. Within one minute, take notes on a block recipe at a crafting table or stonecutter. Click **Fill**, **Border**, **Frame** or **Shell** to copy ingredients for that many blocks, rounded up to whole batches. For a 5×5 floor of stone slabs, the stonecutter's **Fill 25** needs 13 stone and leaves one spare slab. **Border 16** needs eight stone. These totals assume one output item per measured position and include supplies you already own. Extremely large lists that exceed nine digits per material are omitted.
 
 The notes leave the book, inputs and crafting behavior unchanged. Empty results, hidden items, remote tables, forced closes and the personal 2×2 grid give no note. This uses `world-displays` and `crafting-notes` and respects `/lv hide activity`. Scaled lists also require `block-measurements`.

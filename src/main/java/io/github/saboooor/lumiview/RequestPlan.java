@@ -59,8 +59,9 @@ record RequestPlan(boolean packed, boolean drafts) {
         var needs = new LinkedHashMap<Material, Long>();
         if (search != null) {
             for (var term : search.terms()) {
-                if (term.requested() == 0 || !term.asciiInput()) continue;
-                var type = ItemIds.parse(term.itemId());
+                var id = term.goalId();
+                if (id == null) continue;
+                var type = ItemIds.parse(id);
                 if (type != null) needs.putIfAbsent(type, (long) term.requested());
             }
         }

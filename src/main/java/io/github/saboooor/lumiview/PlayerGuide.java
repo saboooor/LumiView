@@ -777,9 +777,13 @@ enum PlayerGuide {
                             "Close a smithing table with a result showing and a book and quill in your offhand for a private smithing note." + extra);
                 }
                 if ((tips.includes(GuideTarget.CRAFTING) || tips.includes(GuideTarget.STONECUTTER))
-                        && config.getBoolean("crafting-notes", true) && config.getBoolean("block-measurements", true)) {
-                    tips.either(item -> item.getType() == Material.WRITABLE_BOOK || item.getType() == Material.STRING,
-                            "Measure with string first. Take notes on a block recipe within one minute to copy supplies for the measured fill, border, shell or frame.");
+                        && config.getBoolean("crafting-notes", true)) {
+                    tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
+                            "Write a goal like ?17x =oak_fence on page one. Close the table or stonecutter with that result showing and click Order to copy the ingredients.");
+                    if (config.getBoolean("block-measurements", true)) {
+                        tips.either(item -> item.getType() == Material.WRITABLE_BOOK || item.getType() == Material.STRING,
+                                "Measure with string first. Take notes on a block recipe within one minute to copy supplies for the measured fill, border, shell or frame.");
+                    }
                 }
                 List<String> timers = new ArrayList<>();
                 if (tips.includes(GuideTarget.CAMPFIRE)) timers.add("lit campfires");

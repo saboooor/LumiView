@@ -95,7 +95,7 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies, boolean anvi
                 .append(Component.translatable(input.getType()))
                 .append(Component.text(" → " + count * result.getAmount() + " × "))
                 .append(Component.translatable(result.getType())).appendSpace().append(copy);
-        return withMeasurement(player, note, result, Map.of(input.getType(), 1L));
+        return withPlans(player, note, result, Map.of(input.getType(), 1L));
     }
 
     private Component recipe(Player player, CraftingInventory table) {
@@ -129,15 +129,26 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies, boolean anvi
                 .append(Component.translatable(result.getType())).appendSpace()
                 .append(Component.text("[Grid]", NamedTextColor.GREEN).hoverEvent(layout.build()))
                 .appendSpace().append(copy);
-        return withMeasurement(player, note, result, amounts);
+        return withPlans(player, note, result, amounts);
     }
 
-    private Component withMeasurement(Player player, Component note, ItemStack result, Map<Material, Long> ingredients) {
-        if (!result.getType().isBlock() || result.getAmount() < 1) return note;
+    private Component withPlans(Player player, Component note, ItemStack result, Map<Material, Long> ingredients) {
+        int output = result.getAmount();
+        if (output < 1) return note;
+        // Price the first exact material goal on the visible first page, even for non-block recipes.
+        var list = ShelfSearch.from(player, player.getInventory().getItemInOffHand(), 1);
+        if (list != null && list.hasGoals()) {
+            String id = ItemIds.id(result.getType());
+            for (var term : list.terms()) {
+                if (!id.equals(term.goalId())) continue;
+                note = scaled(note, "Order", BigInteger.valueOf(term.requested()), output, ingredients);
+                break;
+            }
+        }
+        if (!result.getType().isBlock()) return note;
         var size = labels.lastSize(player);
         if (size == null) return note;
         var fill = size.fill();
-        int output = result.getAmount();
         note = scaled(note, "Fill", fill, output, ingredients);
         String outline = size.outline();
         if (outline != null) note = scaled(note, outline, size.outside(fill), output, ingredients);
@@ -145,14 +156,14 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies, boolean anvi
         return frame == null ? note : scaled(note, "Frame", frame, output, ingredients);
     }
 
-    private static Component scaled(Component note, String shape, BigInteger blocks, int output, Map<Material, Long> ingredients) {
+    private static Component scaled(Component note, String title, BigInteger quantity, int output, Map<Material, Long> ingredients) {
         // The selection can exceed a long. No valid list can need more batches than its largest possible line.
-        if (blocks.compareTo(BigInteger.valueOf((long) RequestPlan.MAX_QUANTITY * output)) > 0) return note;
-        long batches = Math.ceilDiv(blocks.longValueExact(), output);
-        long spare = batches * output - blocks.longValueExact();
+        if (quantity.compareTo(BigInteger.valueOf((long) RequestPlan.MAX_QUANTITY * output)) > 0) return note;
+        long batches = Math.ceilDiv(quantity.longValueExact(), output);
+        long spare = batches * output - quantity.longValueExact();
         var totals = new LinkedHashMap<Material, Long>();
         ingredients.forEach((type, count) -> totals.put(type, count * batches));
-        var copy = RequestPlan.copyList(totals, shape + " " + blocks + (spare == 0 ? "" : " · " + spare + " spare"));
+        var copy = RequestPlan.copyList(totals, title + " " + quantity + (spare == 0 ? "" : " · " + spare + " spare"));
         return copy == null ? note : note.appendSpace().append(copy);
     }
 }

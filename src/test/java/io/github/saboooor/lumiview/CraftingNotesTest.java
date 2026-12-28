@@ -3,6 +3,10 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.destroystokyo.paper.ClientOption;
+import io.papermc.paper.datacomponent.item.WritableBookContent;
+import io.papermc.paper.text.Filtered;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -143,6 +147,58 @@ class CraftingNotesTest extends ItemComponentFixture {
     }
 
     @Test
+    void theFilteredFirstPageCanOrderWholeBatchesAlongsideTheMeasurement() {
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(book)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?81x oak_fence", "?9x fence\n?17x minecraft:oak_fence\n?32x oak fence")));
+        when(player.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        when(result.getType().isBlock()).thenReturn(true);
+        when(labels.lastSize(player)).thenReturn(new BlockMeasurements.Size(3, 1, 2));
+        close();
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        var note = capture.getValue();
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(note)
+                .endsWith("[Copy list] [Order 17 · 1 spare] [Fill 6]"));
+        var buttons = note.children().stream().filter(c -> c.clickEvent() != null).toList();
+        assertEquals(ClickEvent.copyToClipboard("?24x =oak_planks\n?12x =stick"), buttons.get(1).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?8x =oak_planks\n?4x =stick"), buttons.get(2).clickEvent());
+        assertFalse(note.toString().contains("81x"));
+        verify(carried, never()).getStorageContents();
+        verify(book, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void ordersAlsoWorkForNonBlockOutputsWithPlainFullIds() {
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(book)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?12x STICK", null)));
+        when(inventory.getMatrix()).thenReturn(new ItemStack[]{planks, null, null, planks, null, null, null, null, null});
+        when(stick.getAmount()).thenReturn(4);
+        when(inventory.getResult()).thenReturn(stick);
+        close();
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        var note = capture.getValue();
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(note).endsWith("[Copy list] [Order 12]"));
+        assertEquals(ClickEvent.copyToClipboard("?6x =oak_planks"), note.children().getLast().clickEvent());
+        verifyNoInteractions(labels);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"?12x oak", "?oak_fence", "?12x oaK_fence", "?999999999x =oak_fence", "?8x stick\n+page"})
+    void unrelatedOrUncopyableGoalsAndLaterPagesDoNotChangeTheNote(String page) {
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(book)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of(page, null), Filtered.of("?10x =oak_fence", null)));
+        close();
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(capture.getValue()).endsWith("[Grid] [Copy list]"));
+        assertFalse(capture.getValue().toString().contains(page));
+    }
+
+    @Test
     void measurementScalesTheGridToWholeBatchesAndReportsExcess() {
         when(result.getType().isBlock()).thenReturn(true);
         when(labels.lastSize(player)).thenReturn(new BlockMeasurements.Size(5, 1, 5));
@@ -205,6 +261,15 @@ class CraftingNotesTest extends ItemComponentFixture {
         var buttons = capture.getValue().children().stream().filter(c -> c.clickEvent() != null).toList();
         assertEquals(ClickEvent.copyToClipboard("?13x =stone"), buttons.get(1).clickEvent());
         assertEquals(ClickEvent.copyToClipboard("?8x =stone"), buttons.get(2).clickEvent());
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(book)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?25x =stone_slab", null)));
+        notes.onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        verify(player, times(3)).sendMessage(capture.capture());
+        var updated = capture.getValue();
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(updated).contains("[Order 25 · 1 spare]"));
+        assertEquals(ClickEvent.copyToClipboard("?13x =stone"), updated.children().stream()
+                .filter(c -> c.clickEvent() != null).toList().get(1).clickEvent());
         verify(menu, never()).getRecipes();
         verify(cutter, never()).setInputItem(any());
         verify(source, never()).setAmount(anyInt());

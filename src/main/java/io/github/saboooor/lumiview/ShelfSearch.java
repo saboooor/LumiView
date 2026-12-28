@@ -56,7 +56,8 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Set<Ma
 
         boolean complete(long count) { return count >= Math.max(1, requested); }
 
-        String itemId() {
+        String goalId() {
+            if (requested == 0 || !asciiInput) return null;
             return (phrase.startsWith("=") ? phrase.substring(1) : phrase).replace(' ', '_');
         }
     }
