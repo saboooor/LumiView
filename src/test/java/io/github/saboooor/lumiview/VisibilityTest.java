@@ -256,6 +256,10 @@ class VisibilityTest {
         assertEquals(List.of("status", "stop"), plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "St"}));
         assertEquals(List.of("status"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "sta"}));
         assertEquals(List.of("stop"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "sto"}));
+        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "64", ""}).contains("oak_log"));
+        for (String invalid : List.of("status", "stop", "0", "-2", "1.5", "012", "1000000000")) {
+            assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"present", invalid, "stone"}).isEmpty());
+        }
         assertEquals(List.of("copy", "clear"), plugin.onTabComplete(player, command, "lv", new String[]{"PIN", "C"}));
         assertEquals(List.of("missing"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "M"}));
         assertEquals(List.of("find"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "F"}));

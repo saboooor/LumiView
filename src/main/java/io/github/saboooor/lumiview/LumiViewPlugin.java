@@ -421,6 +421,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "measure" -> MEASURE_OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
+        } else if (args.length >= 3 && args[0].equalsIgnoreCase("present")) {
+            return ItemPresentations.itemOptions(args);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {
             options = PlayerGuide.pageOptions(alias, args[1], getConfig());
         } else return List.of();

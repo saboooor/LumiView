@@ -5,7 +5,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NavigableSet;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -16,6 +19,8 @@ import org.bukkit.inventory.ItemStack;
 
 /** A player explicitly offers one tooltip or asks for a material. */
 final class ItemPresentations {
+    private static final Pattern AMOUNT = Pattern.compile("[1-9][0-9]{0,8}");
+
     // A named request has no sample. It remains active only while the selected slot stays empty.
     record Presentation(int slot, ItemStack sample, int requested, long until, Material wanted) {
         Material type() { return wanted != null ? wanted : sample.getType(); }
@@ -46,7 +51,7 @@ final class ItemPresentations {
         int requested = 0;
         Material wanted = null;
         BigInteger required = null;
-        if (args.length >= 2 && args[1].matches("[1-9][0-9]{0,8}")) {
+        if (args.length >= 2 && AMOUNT.matcher(args[1]).matches()) {
             requested = Integer.parseInt(args[1]);
             if (args.length > 2) {
                 wanted = material(String.join("_", List.of(args).subList(2, args.length)));
@@ -114,6 +119,32 @@ final class ItemPresentations {
         if (key.startsWith("LEGACY_")) return null;
         var type = Material.getMaterial(key);
         return type != null && type.isItem() && !type.isAir() ? type : null;
+    }
+
+    // Build the sorted index on the first material lookup from tab completion.
+    private static final class Items {
+        private static final NavigableSet<String> IDS = new TreeSet<>();
+        static {
+            for (Material type : Material.values()) {
+                if (material(type.name()) != null) IDS.add(type.name().toLowerCase(Locale.ROOT));
+            }
+        }
+    }
+
+    static List<String> itemOptions(String[] args) {
+        if (!AMOUNT.matcher(args[1]).matches()) return List.of();
+        if (args.length == 3 && args[2].isEmpty()) return List.of("oak_log", "stone", "iron_ingot", "torch", "bread");
+        return complete(Items.IDS, args);
+    }
+
+    static List<String> complete(NavigableSet<String> names, String[] args) {
+        String input = String.join("_", List.of(args).subList(2, args.length)).toLowerCase(Locale.ROOT);
+        String namespace = input.startsWith("minecraft:") ? "minecraft:" : "";
+        String prefix = input.substring(namespace.length());
+        // The client only replaces the final word, including when earlier words use spaces.
+        int offset = input.length() - args[args.length - 1].length();
+        return names.tailSet(prefix, true).stream().takeWhile(name -> name.startsWith(prefix))
+                .limit(32).map(name -> (namespace + name).substring(offset)).toList();
     }
 
     private static Component controls(Component message, String label, String action) {
