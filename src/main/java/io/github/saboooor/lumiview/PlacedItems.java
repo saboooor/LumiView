@@ -877,9 +877,9 @@ final class PlacedItems implements Listener {
 
         // Cluster visuals all share the same origin. Their transforms position the individual pieces.
         // Retire every pickup target so a late click cannot act on the replacement item.
-        int prepare(PlacedStack next, boolean blockCluster) {
+        int prepare(PlacedStack next) {
             boolean reuse = cluster != null && next.sameKind(cluster) && valid();
-            cluster = blockCluster ? next : null;
+            cluster = next.books() ? null : next;
             if (!reuse) {
                 if (!entities.isEmpty()) trimToLayers(next.books() ? matchingLayers(next) : 0);
                 return 0;
@@ -917,6 +917,12 @@ final class PlacedItems implements Listener {
         }
     }
 
+    private static void renderItem(ItemDisplay display, ItemStack item, ItemStack previous, Matrix4f transform) {
+        // A turn or a change of spacing can leave the same item in this slot.
+        if (!item.equals(previous)) display.setItemStack(PacketHolograms.modelItem(item));
+        display.setTransformationMatrix(transform);
+    }
+
     private static void renderPart(BlockDisplay display, PotionModel.Part part, PotionModel.Offset offset, float height,
                                    float rotation, boolean lantern) {
         var data = part.material().createBlockData();
@@ -948,7 +954,8 @@ final class PlacedItems implements Listener {
         try {
             boolean books = effective.books();
             boolean flat = effective.usesItemDisplay();
-            int retained = model.prepare(effective, !books && !flat);
+            PlacedStack previous = model.cluster;
+            int retained = model.prepare(effective);
             if (models.get(position) != model) return;
             int reused = 0;
             for (int layer = 0; layer < effective.items().size(); layer++) {
@@ -957,15 +964,18 @@ final class PlacedItems implements Listener {
                 if (flat) {
                     Matrix4f transform = effective.tool() ? ToolModel.transform(effective.rotation())
                             : FlatItemModel.transform(offset.x(), offset.z(), effective.rotation(), layer);
-                    ItemDisplay display = base.getWorld().spawn(base, ItemDisplay.class, entity -> {
-                        tag(entity);
-                        entity.setInvulnerable(true);
-                        entity.setItemStack(PacketHolograms.modelItem(item));
-                        entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-                        entity.setTransformationMatrix(transform);
-                        entity.setShadowRadius(0);
-                    });
-                    if (!model.add(position, display)) return;
+                    if (reused < retained) {
+                        renderItem((ItemDisplay) model.entities.get(reused++), item, previous.items().get(layer), transform);
+                    } else {
+                        ItemDisplay display = base.getWorld().spawn(base, ItemDisplay.class, entity -> {
+                            tag(entity);
+                            entity.setInvulnerable(true);
+                            entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+                            renderItem(entity, item, null, transform);
+                            entity.setShadowRadius(0);
+                        });
+                        if (!model.add(position, display)) return;
+                    }
                 } else if (layer >= model.books.size()) {
                     List<PotionModel.Part> parts = effective.blockParts(layer, compactModels);
                     float height = books ? layer * BookModel.THICKNESS : 0;

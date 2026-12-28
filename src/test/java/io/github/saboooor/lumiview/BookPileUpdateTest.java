@@ -23,6 +23,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
 import org.bukkit.inventory.ItemStack;
@@ -141,6 +142,85 @@ class BookPileUpdateTest {
             verify(box).setInteractionWidth(cluster.width());
             verify(box).setInteractionHeight(cluster.height());
         }
+    }
+
+    @Test
+    void flatEditsRetainOnlyTheVisualsAndRefreshEveryModelWithFilteredItems() {
+        var visuals = trackItemDisplays();
+        var first = book(Material.APPLE);
+        var second = book(Material.BREAD);
+        var safe = book(Material.BREAD);
+        var pair = new PlacedStack(List.of(first, second), 0);
+        try (var packets = mockStatic(PacketHolograms.class)) {
+            packets.when(() -> PacketHolograms.modelItem(first)).thenReturn(first);
+            packets.when(() -> PacketHolograms.modelItem(second)).thenReturn(safe);
+            items.rebuild(position, pair);
+            var edited = pair.brush(0, false).quarterTurn(false);
+            items.rebuild(position, edited);
+            assertEquals(2, visuals.size());
+            assertEquals(4, hitboxes.size());
+            verify(visuals.getFirst()).setItemStack(safe);
+            verify(visuals.getLast()).setItemStack(first);
+            for (int i = 0; i < 2; i++) {
+                var point = edited.offset(i);
+                verify(visuals.get(i)).setTransformationMatrix(FlatItemModel.transform(point.x(), point.z(), 90, i));
+                verify(visuals.get(i), never()).setItemStack(second);
+                verify(visuals.get(i), never()).remove();
+                verify(hitboxes.get(i)).remove();
+                assertFalse(items.isHitbox(hitboxes.get(i)));
+                assertTrue(items.isHitbox(hitboxes.get(i + 2)));
+            }
+            items.rebuild(position, edited.without(1));
+            verify(visuals.getLast()).remove();
+            items.rebuild(position, pair);
+            assertEquals(3, visuals.size());
+            items.rebuild(position, null);
+            visuals.forEach(display -> verify(display).remove());
+            hitboxes.forEach(box -> verify(box).remove());
+        }
+    }
+
+    @Test
+    void unrelatedOrInvalidFlatDisplaysGetFreshVisualsAndFailedUpdatesRetireTheGroup() {
+        var visuals = trackItemDisplays();
+        var tool = new PlacedStack(List.of(book(Material.DIAMOND_PICKAXE)), 0);
+        var disc = new PlacedStack(List.of(book(Material.MUSIC_DISC_CAT)));
+        try (var packets = mockStatic(PacketHolograms.class)) {
+            packets.when(() -> PacketHolograms.modelItem(any())).thenAnswer(call -> call.getArgument(0));
+            items.rebuild(position, tool);
+            items.rebuild(position, tool.quarterTurn(false));
+            assertEquals(1, visuals.size());
+            verify(visuals.getFirst()).setTransformationMatrix(ToolModel.transform(90));
+            verify(visuals.getFirst()).setItemStack(tool.top());
+            packets.verify(() -> PacketHolograms.modelItem(tool.top()));
+            items.rebuild(position, disc);
+            assertEquals(2, visuals.size());
+            when(visuals.getLast().isValid()).thenReturn(false);
+            items.rebuild(position, disc);
+            assertEquals(3, visuals.size());
+            doThrow(new IllegalStateException("removed")).when(visuals.getLast()).setTransformationMatrix(any());
+            items.rebuild(position, disc.quarterTurn(false));
+            visuals.forEach(display -> verify(display).remove());
+            hitboxes.forEach(box -> assertFalse(items.isHitbox(box)));
+            items.rebuild(position, disc);
+            assertEquals(4, visuals.size());
+            assertTrue(items.isHitbox(hitboxes.getLast()));
+        }
+    }
+
+    private List<ItemDisplay> trackItemDisplays() {
+        var visuals = new ArrayList<ItemDisplay>();
+        when(world.spawn(any(Location.class), eq(ItemDisplay.class), ArgumentMatchers.<Consumer<ItemDisplay>>any()))
+                .thenAnswer(call -> {
+                    var display = mock(ItemDisplay.class);
+                    when(display.isValid()).thenReturn(true);
+                    when(display.getUniqueId()).thenReturn(UUID.randomUUID());
+                    when(display.getPersistentDataContainer()).thenReturn(mock(PersistentDataContainer.class));
+                    call.<Consumer<ItemDisplay>>getArgument(2).accept(display);
+                    visuals.add(display);
+                    return display;
+                });
+        return visuals;
     }
 
     @Test
