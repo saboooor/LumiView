@@ -100,6 +100,7 @@ final class PlacedItems implements Listener {
     private final PlacementIndex placements = new PlacementIndex();
     private final PlacementWriter writer = new PlacementWriter();
     private final Map<Position, Model> models = new HashMap<>();
+    private final Map<Position, Long> retryModelsAt = new HashMap<>();
     private final Map<Position, Long> retryDropsAt = new HashMap<>();
     // Reserve both ends of a move, or the recovery space for undelivered items, across callbacks.
     private final Set<Position> reserved = new HashSet<>();
@@ -135,6 +136,7 @@ final class PlacedItems implements Listener {
     void disable() {
         if (retrySaveAt != 0) persist();
         for (Position position : List.copyOf(models.keySet())) removeModel(position);
+        retryModelsAt.clear();
     }
 
     static boolean isBottle(ItemStack item) {
@@ -575,6 +577,8 @@ final class PlacedItems implements Listener {
                 // Repaired supports can show the saved items immediately.
                 if (!retryDropsAt.isEmpty() && limited == stack) retryDropsAt.remove(position);
                 Model model = models.get(position);
+                // Delay only automatic entity retries. Still recover items when a support breaks.
+                if (model == null && retryModelsAt.getOrDefault(position, 0L) > validationTick) continue;
                 if (limited != stack || model == null || !model.valid()) repairs.add(position);
             }
         }
@@ -723,6 +727,7 @@ final class PlacedItems implements Listener {
         if (retryDropsAt.containsKey(position)) return;
         PlacedStack effective = normalize(position, base, stack);
         if (effective == null) return;
+        retryModelsAt.remove(position);
         base.add(.5, 0, .5);
         Model model = models.get(position);
         if (model == null || model.building) {
@@ -787,13 +792,17 @@ final class PlacedItems implements Listener {
             plugin.getLogger().warning("Cannot build placed item model: " + exception.getMessage());
         } finally {
             if (model.building) {
-                models.remove(position, model);
+                // A nested rebuild or unload owns the new state and must not inherit this failure.
+                if (models.remove(position, model) && placements.get(position) == effective) {
+                    retryModelsAt.put(position, validationTick + RETRY_DELAY);
+                }
                 model.trimToLayers(0);
             }
         }
     }
 
     private void removeModel(Position position) {
+        retryModelsAt.remove(position);
         Model model = models.remove(position);
         // An in-progress build owns its partial entities until spawn returns.
         if (model != null && !model.building) model.trimToLayers(0);

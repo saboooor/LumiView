@@ -11,12 +11,20 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockSupport;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Item;
+import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.event.world.EntitiesUnloadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.junit.jupiter.api.AfterEach;
@@ -179,6 +187,104 @@ class BookPileUpdateTest {
         assertEquals(2 * parts + BookModel.parts(Material.WRITTEN_BOOK).size(), displays.size());
         displays.subList(0, parts).forEach(display -> verify(display, never()).remove());
         displays.subList(parts, 2 * parts).forEach(display -> verify(display).remove());
+    }
+
+    @Test
+    void cancelledSpawnsBackOffUntilValidationCanBuildTheWholePileAgain() {
+        var pile = savedPile();
+        cancelAt = 2;
+        items.rebuild(position, pile);
+        for (int i = 1; i < 20; i++) items.validate();
+        assertEquals(3, displays.size());
+        assertTrue(hitboxes.isEmpty());
+        items.validate();
+        assertEquals(3 + BookModel.parts(Material.BOOK).size(), displays.size());
+        assertTrue(items.isHitbox(hitboxes.getFirst()));
+        for (int i = 0; i < 21; i++) items.validate();
+        assertEquals(1, hitboxes.size());
+        verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    @Test
+    void anOngoingSpawnFailureDoesNotLogOrRebuildPartialLayersEveryHalfSecond() {
+        var pile = savedPile();
+        failAt = 2;
+        items.rebuild(position, pile);
+        for (int i = 0; i < 39; i++) items.validate();
+        verify(plugin.getLogger(), times(2)).warning(contains("Spawn cancelled"));
+        displays.forEach(display -> verify(display).remove());
+        failAt = -1;
+        items.validate();
+        assertTrue(items.isHitbox(hitboxes.getFirst()));
+    }
+
+    @Test
+    void aBrokenSupportStillReturnsAllItemsDuringASpawnDelay() {
+        var pile = savedPile();
+        cancelAt = 0;
+        items.rebuild(position, pile);
+        var dropped = mock(Item.class);
+        when(dropped.isValid()).thenReturn(true);
+        when(world.dropItemNaturally(any(), any())).thenReturn(dropped);
+        when(world.getBlockAt(position.location()).isEmpty()).thenReturn(false);
+        for (int i = 0; i <= 20; i++) items.validate();
+        verify(world).dropItemNaturally(any(), same(pile.top()));
+        assertEquals(1, displays.size());
+        assertTrue(hitboxes.isEmpty());
+    }
+
+    @Test
+    void aNewEditCanSupersedeAModelDelayAndStillGetNormalRepairs() {
+        var pile = savedPile();
+        cancelAt = 1;
+        items.rebuild(position, pile);
+        var edited = pile.add(book(Material.WRITTEN_BOOK));
+        assertTrue(items.store(position, edited));
+        items.rebuild(position, edited);
+        assertTrue(items.isHitbox(hitboxes.getFirst()));
+        when(hitboxes.getFirst().isValid()).thenReturn(false);
+        items.validate();
+        assertEquals(2, hitboxes.size());
+        assertTrue(items.isHitbox(hitboxes.getLast()));
+        verify(hitboxes.getLast()).setInteractionHeight(edited.height());
+    }
+
+    @Test
+    void chunkReloadLetsAnInterruptedModelRecoverImmediately() {
+        var pile = savedPile();
+        cancelAt = 1;
+        items.rebuild(position, pile);
+        var chunk = world.getChunkAt(0, 0);
+        items.unloadEntities(new EntitiesUnloadEvent(chunk, List.of()));
+        items.loadEntities(new EntitiesLoadEvent(chunk, List.of()));
+        assertTrue(items.isHitbox(hitboxes.getFirst()));
+        when(displays.getLast().isValid()).thenReturn(false);
+        items.validate();
+        assertFalse(items.isHitbox(hitboxes.getFirst()));
+        assertEquals(2, hitboxes.size());
+        assertTrue(items.isHitbox(hitboxes.getLast()));
+    }
+
+    private PlacedStack savedPile() {
+        Block base = mock(Block.class);
+        Block support = mock(Block.class);
+        BlockData data = mock(BlockData.class);
+        var chunk = mock(Chunk.class);
+        when(world.getUID()).thenReturn(position.world());
+        when(world.getMaxHeight()).thenReturn(320);
+        when(world.getChunkAt(0, 0)).thenReturn(chunk);
+        when(chunk.getWorld()).thenReturn(world);
+        when(chunk.isEntitiesLoaded()).thenReturn(true);
+        when(world.getBlockAt(any(Location.class))).thenReturn(base);
+        when(base.getWorld()).thenReturn(world);
+        when(base.getY()).thenReturn(position.y());
+        when(base.isEmpty()).thenReturn(true);
+        when(base.getRelative(BlockFace.DOWN)).thenReturn(support);
+        when(support.getBlockData()).thenReturn(data);
+        when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
+        var pile = new PlacedStack(List.of(book(Material.BOOK)));
+        assertTrue(items.store(position, pile));
+        return pile;
     }
 
     @Test

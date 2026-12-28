@@ -81,6 +81,8 @@ With `placed-items: true`, you can turn off new placements and additions by sett
 
 For books, food, treasures and bottles, right-click an existing display with the item in either hand to add to it. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
 
+If a plugin blocks the display entities, LumiView removes the incomplete model and keeps the items saved. It retries the model after ten seconds or when the chunk reloads. Removing the support still triggers normal item recovery during the wait.
+
 ### Compact models for busy rooms
 
 Set `compact-models: true` and restart to simplify books and bottles. A four-book pile uses **29 entities instead of 117**, including its one pickup target. Four filled potions use **28 instead of 76**, including all four targets. These counts describe the models. The effect on frame rate and server load depends on the room and the number of viewers.
