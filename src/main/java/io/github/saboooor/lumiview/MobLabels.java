@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -41,7 +42,7 @@ import org.bukkit.inventory.ItemStack;
 
 /** Follow one inspected animal or trader per viewer for two seconds. */
 final class MobLabels implements Listener, SneakInspections.Tool {
-    private record Reading(Breedable target, int id, Location point, Component text, long expiresAt) {}
+    private record Reading(Breedable target, int id, Location point, Component text, Component food, long expiresAt) {}
 
     private final PacketHolograms.Sender sender;
     private final boolean animals;
@@ -81,10 +82,36 @@ final class MobLabels implements Listener, SneakInspections.Tool {
 
         clear(player);
         int id = sender.nextEntityId();
-        Component text = statusFor(target, player.getUniqueId());
+        Component food = target instanceof Animals animal && player.getInventory().getItemInOffHand().getType() == Material.BOWL
+                ? foodOnHand(animal, player.getInventory().getStorageContents()) : null;
+        Component text = describe(target, player.getUniqueId(), food);
         sender.spawnText(player, id, UUID.randomUUID(), point, text, ActivityLabels.BACKGROUND_ARGB,
                 0f, .32f, Display.Billboard.CENTER);
-        readings.put(player.getUniqueId(), new Reading(target, id, point, text, tick + 40));
+        readings.put(player.getUniqueId(), new Reading(target, id, point, text, food, tick + 40));
+    }
+
+    private static Component describe(Breedable target, UUID viewer, Component food) {
+        Component status = statusFor(target, viewer);
+        return food == null ? status : status.appendNewline().append(food);
+    }
+
+    // Check actual stacks once per gesture. Data packs and components can change an animal's diet.
+    static Component foodOnHand(Animals animal, ItemStack[] storage) {
+        var counts = new LinkedHashMap<Material, Long>();
+        for (var item : storage) {
+            if (item == null || item.isEmpty() || ItemComponents.hidesName(item) || !animal.isBreedItem(item)) continue;
+            counts.merge(item.getType(), (long) item.getAmount(), Long::sum);
+        }
+        if (counts.isEmpty()) return Component.text("No matching food on hand", NamedTextColor.GRAY);
+        Component result = Component.text("Food on hand", NamedTextColor.GOLD);
+        int rows = 0;
+        for (var entry : counts.entrySet()) {
+            if (rows == 3) return result.appendNewline().append(Component.text("+" + (counts.size() - rows) + " more", NamedTextColor.GRAY));
+            result = result.appendNewline().append(Component.translatable(entry.getKey(), NamedTextColor.WHITE))
+                    .append(Component.text(" × " + entry.getValue(), NamedTextColor.GREEN));
+            rows++;
+        }
+        return result;
     }
 
     static Location visiblePoint(Player player, LivingEntity target) {
@@ -182,13 +209,13 @@ final class MobLabels implements Listener, SneakInspections.Tool {
                 iterator.remove();
                 continue;
             }
-            Component text = statusFor(reading.target(), entry.getKey());
+            Component text = describe(reading.target(), entry.getKey(), reading.food());
             boolean moved = reading.point().distanceSquared(point) > .0001;
             boolean changed = !reading.text().equals(text);
             if (moved) sender.teleport(player, reading.id(), point);
             if (changed) sender.updateText(player, reading.id(), text);
             if (moved || changed) {
-                entry.setValue(new Reading(reading.target(), reading.id(), point, text, reading.expiresAt()));
+                entry.setValue(new Reading(reading.target(), reading.id(), point, text, reading.food(), reading.expiresAt()));
             }
         }
     }

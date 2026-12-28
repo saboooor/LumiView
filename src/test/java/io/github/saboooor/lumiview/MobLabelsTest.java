@@ -79,6 +79,9 @@ class MobLabelsTest {
         PlayerInventory inventory = mock(PlayerInventory.class);
         when(viewer.getInventory()).thenReturn(inventory);
         when(inventory.getItemInMainHand()).thenReturn(clock);
+        var offhand = mock(ItemStack.class);
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        when(offhand.getType()).thenReturn(Material.AIR);
         when(clock.getType()).thenReturn(Material.CLOCK);
         when(event.getHand()).thenReturn(EquipmentSlot.HAND);
         when(event.getPlayer()).thenReturn(viewer);
@@ -283,6 +286,80 @@ class MobLabelsTest {
         tools.onSneak(sneak);
         verify(world).rayTrace(any(), any(), anyDouble(), any(), eq(false), anyDouble(), any());
         verifyNoInteractions(sender);
+    }
+
+    @Test
+    void anOffhandBowlCountsOnlyVisibleSpeciesFoodOnceAndKeepsTheAnimalTimerLive() {
+        var inventory = viewer.getInventory();
+        when(inventory.getItemInOffHand().getType()).thenReturn(Material.BOWL);
+        var wheat = mock(ItemStack.class);
+        var other = mock(ItemStack.class);
+        var hidden = mock(ItemStack.class);
+        var renamed = mock(ItemStack.class);
+        var grain = mock(Material.class);
+        when(grain.translationKey()).thenReturn("item.minecraft.wheat");
+        when(wheat.getType()).thenReturn(grain);
+        when(renamed.getType()).thenReturn(grain);
+        when(wheat.getAmount()).thenReturn(63);
+        when(renamed.getAmount()).thenReturn(2);
+        when(animal.isBreedItem(wheat)).thenReturn(true);
+        when(animal.isBreedItem(renamed)).thenReturn(true);
+        when(animal.isBreedItem(hidden)).thenReturn(true);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{clock, wheat, null, hidden, other, renamed});
+        when(animal.getAge()).thenReturn(-40);
+        try (var components = mockStatic(ItemComponents.class); var bukkit = mockStatic(Bukkit.class)) {
+            components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+            bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
+            bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+            labels.onInspect(event);
+            var list = Component.text("Food on hand", NamedTextColor.GOLD)
+                    .appendNewline().append(Component.translatable("item.minecraft.wheat", NamedTextColor.WHITE))
+                    .append(Component.text(" × 65", NamedTextColor.GREEN));
+            verify(sender).spawnText(same(viewer), eq(11), any(), any(),
+                    eq(Component.text("Growing · 2s", NamedTextColor.GOLD).appendNewline().append(list)),
+                    anyInt(), eq(0f), anyFloat(), eq(Display.Billboard.CENTER));
+            labels.refresh();
+            when(animal.getAge()).thenReturn(0);
+            labels.refresh();
+            verify(sender).updateText(viewer, 11, Component.text("Adult", NamedTextColor.GREEN).appendNewline().append(list));
+            verify(inventory).getStorageContents();
+            verify(animal).isBreedItem(wheat);
+            verify(animal, never()).isBreedItem(hidden);
+            verify(inventory, never()).getArmorContents();
+            verify(renamed, never()).getItemMeta();
+            verify(wheat, never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
+    void theFoodListIsShortEvenWhenAnAnimalHasManyOptions() {
+        var items = new ItemStack[5];
+        for (int i = 0; i < items.length; i++) {
+            var food = mock(Material.class);
+            when(food.translationKey()).thenReturn("crop." + i);
+            items[i] = mock(ItemStack.class);
+            when(items[i].getType()).thenReturn(food);
+            when(items[i].getAmount()).thenReturn(i + 1);
+        }
+        try (var components = mockStatic(ItemComponents.class)) {
+            assertEquals(Component.text("No matching food on hand", NamedTextColor.GRAY), MobLabels.foodOnHand(animal, items));
+            components.verify(() -> ItemComponents.hidesName(items[0]));
+            when(animal.isBreedItem(any(ItemStack.class))).thenReturn(true);
+            var text = MobLabels.foodOnHand(animal, items);
+            var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+            assertEquals("Food on hand\ncrop.0 × 1\ncrop.1 × 2\ncrop.2 × 3\n+2 more", plain.serialize(text));
+        }
+    }
+
+    @Test
+    void ordinaryClockAndUntrackedAnimalsDoNotReadThePlayersSupplies() {
+        var inventory = viewer.getInventory();
+        labels.onInspect(event);
+        when(inventory.getItemInOffHand().getType()).thenReturn(Material.BOWL);
+        when(animal.isTrackedBy(viewer)).thenReturn(false);
+        labels.onInspect(event);
+        verify(inventory, never()).getStorageContents();
+        verify(animal, never()).isBreedItem(any(ItemStack.class));
     }
 
     @Test

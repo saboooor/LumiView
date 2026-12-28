@@ -175,7 +175,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
             "STRING,spyglass", "NAME_TAG,label your marker", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
             "CHEST,loose supplies", "BRUSH,trim and dye color", "REDSTONE,repeater positions", "PAPER,batch time",
-            "PAPER,firework", "LEAD,circle", "COMPASS,locate request", "STICK,one per post",
+            "PAPER,firework", "LEAD,circle", "COMPASS,locate request", "STICK,one per post", "BOWL,which foods",
             "LEATHER_HORSE_ARMOR,dye slots", "WOLF_ARMOR,dye slots", "HOPPER,move one piece",
             "CRAFTING_TABLE,repeat a display",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})

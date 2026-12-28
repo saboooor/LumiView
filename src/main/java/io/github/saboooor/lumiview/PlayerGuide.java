@@ -445,6 +445,7 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");
+                    tips.pair(Material.BOWL, Material.CLOCK, "With a clock in your main hand and a bowl in your offhand, aim at an animal and press sneak to see which foods you carry for it.");
                     if (tips.includes(GuideTarget.WOLF)) {
                         tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");
                     }

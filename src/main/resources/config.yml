@@ -93,6 +93,7 @@ anvil-estimates: true
 # Hold two worn tools of the same type and press sneak at a grindstone to preview the five percent bonus.
 grindstone-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.
+# A bowl in the offhand adds a private list of carried foods for the animal.
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.
 trader-inspection: true
