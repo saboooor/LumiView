@@ -82,6 +82,7 @@ Sneak-right-click a solid block’s top face with food in either hand to set it 
 - In Survival, **sneak-punch with an empty main hand** to collect the whole bottle group, book pile, treasure group or food display. You get the targeted item first. Anything that won't fit drops beside the display. If the server rejects an overflow drop, the undelivered items stay in the display. Free up space and try again. An ordinary punch still takes one item.
 - Removing/moving its support, or filling the bottle's space with a block or fluid, drops every saved bottle in the group within half a second while the chunk is loaded. If another plugin rejects the drop, LumiView keeps the undelivered items and retries after ten seconds. Restoring the support and clearing the space lets the display reappear immediately.
 - All bottles are stored in `plugins/LumiView/potions.yml` and survive restarts and chunk/world unloads. Like Lumistones, their display entities are rebuilt from saved records rather than saved as independent world entities. Back up this file with the world.
+- Each saved entry uses either a single `item` or an ordered `items` list, with one unit per slot. If LumiView reports a malformed entry at startup, keep the original file and restore a known good backup. The loader refuses to discard conflicting items, trim stack counts or guess an invalid rotation.
 
 ## Placeable books
 

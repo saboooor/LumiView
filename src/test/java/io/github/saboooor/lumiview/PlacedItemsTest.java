@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.bukkit.Bukkit;
@@ -316,6 +317,51 @@ class PlacedItemsTest {
         var failure = assertThrows(IllegalStateException.class, potions()::enable);
         assertTrue(failure.getCause().getMessage().contains("position"));
         assertEquals(saved, Files.readString(file));
+    }
+
+    @Test
+    void refusesToSilentlyDefaultAnExplicitButInvalidSavedRotation() throws IOException {
+        Path file = folder.resolve("potions.yml");
+        String saved = "0:\n  world: " + UUID.randomUUID() + "\n  x: 4\n  y: 64\n  z: 8\n  rotation: east\n";
+        Files.writeString(file, saved);
+        var failure = assertThrows(IllegalStateException.class, potions()::enable);
+        assertTrue(failure.getCause().getMessage().contains("rotation"));
+        assertEquals(saved, Files.readString(file));
+    }
+
+    @Test
+    void readsSingleAndGroupedItemsButNeverGuessesWhichOfTwoRecordsToKeep() {
+        var section = new YamlConfiguration().createSection("5");
+        var bottle = item(Material.GLASS_BOTTLE);
+        when(bottle.clone()).thenReturn(bottle);
+        section.set("item", bottle);
+        assertEquals(90, PlacedItems.readStack(section).rotation());
+        section.set("items", List.of(bottle, bottle));
+        assertThrows(IllegalArgumentException.class, () -> PlacedItems.readStack(section));
+        section.set("item", null);
+        section.set("rotation", -90);
+        assertEquals(-90, PlacedItems.readStack(section).rotation());
+        section.set("rotation", 15.5);
+        assertEquals(15.5, PlacedItems.readStack(section).rotation());
+        assertEquals(2, PlacedItems.readStack(section).items().size());
+        for (Object invalid : List.of(true, "45", Double.NaN, Double.MAX_VALUE, Double.NEGATIVE_INFINITY)) {
+            section.set("rotation", invalid);
+            assertThrows(IllegalArgumentException.class, () -> PlacedItems.readStack(section));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 0, 2, 64})
+    void refusesToTruncateSavedAmountsInEitherFormat(int amount) {
+        var section = new YamlConfiguration().createSection("5");
+        var bottle = item(Material.GLASS_BOTTLE);
+        when(bottle.getAmount()).thenReturn(amount);
+        section.set("item", bottle);
+        assertThrows(IllegalArgumentException.class, () -> PlacedItems.readStack(section));
+        section.set("item", null);
+        section.set("items", List.of(item(Material.POTION), bottle));
+        assertThrows(IllegalArgumentException.class, () -> PlacedItems.readStack(section));
+        verify(bottle, never()).setAmount(anyInt());
     }
 
     @Test

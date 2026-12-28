@@ -708,6 +708,32 @@ final class PlacedItems implements Listener {
         if (model != null && !model.building) model.trimToLayers(0);
     }
 
+    static PlacedStack readStack(ConfigurationSection section) {
+        String key = section.getName();
+        if (!(section.get("rotation", 90) instanceof Number rotation) || !Float.isFinite(rotation.floatValue())) {
+            throw new IllegalArgumentException("Invalid rotation: " + key);
+        }
+        List<?> saved;
+        if (section.contains("items")) {
+            if (section.contains("item")) throw new IllegalArgumentException("Conflicting item records: " + key);
+            saved = section.getList("items");
+            if (saved == null) throw new IllegalArgumentException("Invalid item list: " + key);
+        } else {
+            ItemStack item = section.getItemStack("item"); // Legacy bottle records.
+            if (item == null) throw new IllegalArgumentException("Missing item: " + key);
+            saved = List.of(item);
+        }
+        List<ItemStack> items = new ArrayList<>();
+        for (Object value : saved) {
+            // Placing from a player's hand takes one unit. Loading must never trim a saved stack.
+            if (!(value instanceof ItemStack item) || item.getAmount() != 1) {
+                throw new IllegalArgumentException("Expected one item per display slot: " + key);
+            }
+            items.add(item);
+        }
+        return new PlacedStack(items, rotation.floatValue());
+    }
+
     private void load() {
         if (!file.exists()) return;
         YamlConfiguration data = new YamlConfiguration();
@@ -717,24 +743,11 @@ final class PlacedItems implements Listener {
                 var section = data.getConfigurationSection(key);
                 if (section == null) throw new IllegalArgumentException("Invalid placed item record: " + key);
                 Position position = Position.read(section);
-                List<ItemStack> items = new ArrayList<>();
-                if (section.contains("items")) {
-                    List<?> saved = section.getList("items");
-                    if (saved == null) throw new IllegalArgumentException("Invalid item list: " + key);
-                    for (Object value : saved) {
-                        if (!(value instanceof ItemStack item)) throw new IllegalArgumentException("Invalid item: " + key);
-                        items.add(item);
-                    }
-                } else {
-                    ItemStack item = section.getItemStack("item"); // Legacy bottle records.
-                    if (item == null) throw new IllegalArgumentException("Missing item: " + key);
-                    items.add(item);
-                }
                 if (placements.get(position) != null) throw new IllegalArgumentException("Duplicate placed stack: " + key);
-                placements.restore(position, new PlacedStack(items, (float) section.getDouble("rotation", 90)));
+                placements.restore(position, readStack(section));
             }
         } catch (IOException | InvalidConfigurationException | IllegalArgumentException exception) {
-            throw new IllegalStateException("Cannot load potions.yml; refusing to overwrite saved potions", exception);
+            throw new IllegalStateException("Cannot load potions.yml; refusing to overwrite placed items", exception);
         }
     }
 
