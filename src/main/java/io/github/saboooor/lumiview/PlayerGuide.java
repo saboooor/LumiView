@@ -281,7 +281,7 @@ enum PlayerGuide {
                 if (!placed || !tips.includes(GuideTarget.DISPLAY)) break;
                 tips.add(ItemStack::isEmpty, "Right-click with empty hands or punch to pick up one item.");
                 if (tips.includes(GuideTarget.MOVE)) {
-                    tips.modifier(Material.BRUSH, "Hold one replacement of the same kind with a brush in your offhand. Sneak-right-click a piece to replace it.");
+                    tips.modifier(Material.BRUSH, "Hold a matching stack with a brush in your offhand. Sneak-right-click to exchange one piece. Hold one replacement if your inventory is full.");
                     tips.add(Material.LEAD, "Empty your offhand and sneak-right-click with a lead to pull a display one block toward you.");
                     tips.add(item -> PlacedItems.piston(item.getType()),
                             "Empty your offhand and sneak-right-click with a piston to push a display one block away.");

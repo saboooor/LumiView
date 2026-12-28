@@ -107,9 +107,9 @@ Books keep their colored covers, pages and spine, with less ornamentation. Bottl
 
 **Put paper in your offhand to reverse an edit.** Sneak-right-click with a stick to turn the other way, a feather to bring the bottom book to the top, or a brush to swap counterclockwise. To undo a brush swap, aim at the piece you moved in its new spot. The paper stays in your hand. Empty your offhand to go forward again.
 
-**Replace one piece** by holding a single item of the same category in your main hand and a brush in your offhand. Sneak-right-click the piece to exchange it. Try changing one flower in a full garden, swapping a bottle for a potion or replacing the top book. The other pieces and the display’s orientation stay put.
+**Replace one piece** by holding an item of the same category in your main hand and a brush in your offhand. Sneak-right-click the piece to exchange it. Try changing one flower in a full garden, swapping a bottle for a potion or replacing the top book. The other pieces and the display’s orientation stay put.
 
-In Survival the original item goes straight into the selected slot, even with a full inventory. In Creative your hand stays the same. Both removal and placement must be allowed. A stack of two or more, a different category or an identical item leaves the display alone.
+In Survival only one replacement is used. The old piece joins a matching stack or goes into an empty storage slot. If there’s no room, you’ll see a hint and nothing changes. **Hold just one replacement** to put the old piece directly into the selected slot, even with a full inventory. In Creative your hand stays the same. Both removal and placement must be allowed. A different category or an identical item leaves the display alone.
 
 **Pull a display one block** with a lead in your main hand and an empty offhand. Face the display straight on and sneak-right-click it. The group slides one block opposite the direction you face. Its contents, order and orientation stay together. The lead stays in your hand.
 

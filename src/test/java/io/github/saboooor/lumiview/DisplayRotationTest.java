@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -182,7 +184,94 @@ class DisplayRotationTest {
         verify(world, never()).dropItemNaturally(any(), any());
     }
 
-    enum ExchangeFailure { WRONG_KIND, TOO_MANY, SAME, SLOT_CHANGE, ADVENTURE, DENIED_BREAK,
+    private ItemStack offerStack() {
+        var held = offer(Material.EMERALD);
+        var unit = item(Material.EMERALD);
+        var snapshot = item(Material.EMERALD);
+        when(held.getAmount()).thenReturn(8);
+        when(snapshot.getAmount()).thenReturn(8);
+        when(snapshot.isSimilar(held)).thenReturn(true);
+        when(held.clone()).thenReturn(unit, snapshot);
+        when(inventory.getMaxStackSize()).thenReturn(64);
+        return held;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"15,16,64,true,3", "16,16,64,true,1", "5,64,5,true,1", "1,64,64,false,1"})
+    void stackedExchangePrefersASimilarPileThatFitsThenAnEmptyStorageSlot(int count, int limit,
+                                                                          int capacity, boolean same, int slot) {
+        place(Material.DIAMOND);
+        var taken = items.displayAt(hitbox).top();
+        var held = offerStack();
+        var pile = item(Material.DIAMOND);
+        var combined = item(Material.DIAMOND);
+        when(pile.clone()).thenReturn(combined);
+        when(pile.getAmount()).thenReturn(count);
+        when(taken.isSimilar(pile)).thenReturn(same);
+        when(taken.getMaxStackSize()).thenReturn(limit);
+        when(inventory.getMaxStackSize()).thenReturn(capacity);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held, null, stick, pile});
+        turn();
+        verify(manager).callEvent(argThat(event -> event instanceof BlockPlaceEvent placement
+                && placement.getItemInHand().getAmount() == 1));
+        var next = items.displayAt(hitbox);
+        assertEquals(Material.EMERALD, next.top().getType());
+        assertEquals(1, next.top().getAmount());
+        var hand = org.mockito.ArgumentCaptor.forClass(ItemStack.class);
+        verify(inventory).setItemInMainHand(hand.capture());
+        verify(hand.getValue()).setAmount(7);
+        verify(inventory).setItem(slot, slot == 3 ? combined : taken);
+        if (slot == 3) verify(combined).setAmount(count + 1);
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        verify(pile, never()).setAmount(anyInt());
+        verify(held, never()).setAmount(anyInt());
+        verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"full", "filled during event", "count changed", "save failed"})
+    void stackedExchangeKeepsBothSidesWhenRoomOrOfferDisappearsOrSavingFails(String failure) throws IOException {
+        place(Material.DIAMOND);
+        var before = items.displayAt(hitbox);
+        String saved = Files.readString(folder.resolve("potions.yml"));
+        var held = offerStack();
+        var slots = new ItemStack[]{held, null};
+        when(inventory.getStorageContents()).thenReturn(slots);
+        when(before.top().getMaxStackSize()).thenReturn(64);
+        if (failure.equals("full")) slots[1] = stick;
+        if (failure.equals("save failed")) Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        doAnswer(call -> {
+            if (failure.equals("filled during event")) slots[1] = stick;
+            if (failure.equals("count changed")) when(held.getAmount()).thenReturn(7);
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        assertSame(before, items.displayAt(hitbox));
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(inventory, never()).setItemInMainHand(any());
+        verify(inventory, never()).setItem(anyInt(), any());
+        verify(held, never()).setAmount(anyInt());
+        verify(player, never()).swingHand(any());
+        verify(world, never()).dropItemNaturally(any(), any());
+        if (slots[1] == stick) {
+            verify(player).sendActionBar(Component.text("Make room or hold just one replacement.", NamedTextColor.YELLOW));
+        }
+    }
+
+    @Test
+    void aCreativeStackCanReplaceOnePieceWithoutMakingRoomOrSpendingItems() {
+        place(Material.DIAMOND);
+        when(player.getGameMode()).thenReturn(GameMode.CREATIVE);
+        var held = offerStack();
+        turn();
+        assertEquals(Material.EMERALD, items.displayAt(hitbox).top().getType());
+        assertEquals(1, items.displayAt(hitbox).top().getAmount());
+        verify(held, never()).setAmount(anyInt());
+        verify(inventory, never()).getStorageContents();
+        verify(inventory, never()).setItemInMainHand(any());
+    }
+
+    enum ExchangeFailure { WRONG_KIND, EMPTY, SAME, SLOT_CHANGE, ADVENTURE, DENIED_BREAK,
         DENIED_PLACE, NO_BUILD, REPLACED, NO_BRUSH, UNSENT, DISTANT, OBSTRUCTED, SAVE, LOST_SNEAK }
 
     @ParameterizedTest
@@ -194,7 +283,7 @@ class DisplayRotationTest {
         var saved = Files.readString(folder.resolve("potions.yml"));
         var replacement = offer(reason == ExchangeFailure.WRONG_KIND ? Material.CLOCK : Material.EMERALD);
         switch (reason) {
-            case TOO_MANY -> when(replacement.getAmount()).thenReturn(2);
+            case EMPTY -> when(replacement.getAmount()).thenReturn(0);
             case SAME -> when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(before.top());
             case ADVENTURE -> when(player.getGameMode()).thenReturn(GameMode.ADVENTURE);
             case UNSENT -> when(player.isChunkSent(anyLong())).thenReturn(false);

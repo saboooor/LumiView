@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -42,6 +44,7 @@ import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 import org.joml.Matrix4f;
 
@@ -379,13 +382,14 @@ final class PlacedItems implements Listener {
         GameMode mode = player.getGameMode();
         if (stack == null || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
                 || !player.isOnline() || player.isDead() || !canMove(stack)
-                || held.getAmount() != 1 || !categories.allows(held)) return;
+                || held.getAmount() <= 0 || !categories.allows(held)) return;
         PlacedStack updated = stack.replace(hit.index(), held);
         if (updated == stack) return;
         Block target = editableBlock(player, position, stack, true);
         if (target == null) return;
         int slot = player.getInventory().getHeldItemSlot();
-        ItemStack offered = updated.items().get(hit.index());
+        // Keep the entire offer for revalidation. The display and placement event get one unit.
+        ItemStack offered = held.clone();
         reserved.add(position);
         try {
             var breaking = new BlockBreakEvent(target, player);
@@ -393,16 +397,55 @@ final class PlacedItems implements Listener {
             if (!authorized(breaking, player, mode, target.getLocation())
                     || !stillOffering(player, position, stack, slot, offered)) return;
             var placing = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
-                    offered.clone(), player, true, EquipmentSlot.HAND);
+                    updated.items().get(hit.index()).clone(), player, true, EquipmentSlot.HAND);
             if (!authorized(placing, player, mode, target.getLocation()) || !placing.canBuild()
-                    || !stillOffering(player, position, stack, slot, offered) || !store(position, updated)) return;
-            // One in, one out. Even a full inventory has room in the selected slot.
-            if (mode == GameMode.SURVIVAL) player.getInventory().setItemInMainHand(stack.items().get(hit.index()).clone());
+                    || !stillOffering(player, position, stack, slot, offered)) return;
+            var inventory = player.getInventory();
+            var taken = stack.items().get(hit.index());
+            ReturnSlot destination = null;
+            if (mode == GameMode.SURVIVAL && offered.getAmount() > 1) {
+                destination = returnSlot(inventory, slot, taken);
+                if (destination == null) {
+                    player.sendActionBar(Component.text("Make room or hold just one replacement.", NamedTextColor.YELLOW));
+                    return;
+                }
+            }
+            if (!store(position, updated)) return;
+            if (mode == GameMode.SURVIVAL) {
+                if (destination == null) {
+                    inventory.setItemInMainHand(taken.clone());
+                } else {
+                    offered.setAmount(offered.getAmount() - 1);
+                    inventory.setItemInMainHand(offered);
+                    inventory.setItem(destination.index(), destination.stack());
+                }
+            }
             rebuild(position, updated);
             player.swingHand(EquipmentSlot.HAND);
         } finally {
             reserved.remove(position);
         }
+    }
+
+    private record ReturnSlot(int index, ItemStack stack) {}
+
+    // Plan the return after protection callbacks, before saving. Never drop a piece on the floor.
+    private static ReturnSlot returnSlot(PlayerInventory inventory, int selected, ItemStack taken) {
+        ItemStack[] storage = inventory.getStorageContents();
+        int empty = -1;
+        int limit = Math.min(taken.getMaxStackSize(), inventory.getMaxStackSize());
+        for (int i = 0; i < storage.length; i++) {
+            if (i == selected) continue;
+            ItemStack pile = storage[i];
+            if (pile == null || pile.isEmpty()) {
+                if (empty < 0) empty = i;
+            } else if (pile.getAmount() < limit && taken.isSimilar(pile)) {
+                var combined = pile.clone();
+                combined.setAmount(pile.getAmount() + 1);
+                return new ReturnSlot(i, combined);
+            }
+        }
+        return empty < 0 ? null : new ReturnSlot(empty, taken.clone());
     }
 
     private boolean stillOffering(Player player, Position position, PlacedStack stack, int slot, ItemStack offered) {
