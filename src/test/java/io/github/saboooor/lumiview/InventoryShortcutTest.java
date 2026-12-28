@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -10,6 +11,7 @@ import org.bukkit.block.Barrel;
 import org.bukkit.block.Chest;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.ChestBoat;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
@@ -80,6 +82,44 @@ class InventoryShortcutTest {
         verify(scheduler).runTask(same(plugin), task.capture());
         verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         return task.getValue();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = InventoryAction.class, names = {"PICKUP_ALL", "MOVE_TO_OTHER_INVENTORY", "SWAP_WITH_CURSOR"})
+    void aVehicleClickRechecksTheCarrierAndEachViewerBeforeAnimating(InventoryAction action) {
+        var sender = mock(PacketHolograms.Sender.class);
+        labels = spy(new ActivityLabels(plugin, sender));
+        var boat = mock(ChestBoat.class);
+        when(boat.isValid()).thenReturn(true);
+        when(boat.getInventory()).thenReturn(top);
+        when(top.getHolder(false)).thenReturn(boat);
+        when(event.getAction()).thenReturn(action);
+        when(event.getSlotType()).thenReturn(SlotType.CONTAINER);
+        when(before.getAmount()).thenReturn(7);
+        var observer = mock(Player.class);
+        var viewers = List.of(player, observer);
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(viewers);
+        when(observer.canSee(player)).thenReturn(true);
+        for (var viewer : viewers) {
+            when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+            when(viewer.getEyeLocation()).thenReturn(base);
+            when(viewer.isChunkSent(0L)).thenReturn(true);
+            when(viewer.canSee(boat)).thenReturn(true);
+            when(boat.isTrackedBy(viewer)).thenReturn(true);
+        }
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            when(boat.isInvisible()).thenReturn(true, false);
+            task.run();
+            verifyNoInteractions(sender);
+            when(top.getHolder(false)).thenReturn(barrel, boat);
+            task.run();
+            verifyNoInteractions(sender);
+            when(observer.canSee(boat)).thenReturn(false);
+            task.run();
+            verify(sender).animateItem(same(player), anyInt(), any(), any(), any(), same(before), anyFloat(), anyInt());
+            verify(sender, never()).animateItem(same(observer), anyInt(), any(), any(), any(), any(), anyFloat(), anyInt());
+        }
     }
 
     @ParameterizedTest

@@ -21,7 +21,10 @@ final class InventoryVisibility {
 
     // A virtual menu can name a block as its holder without exposing that block's inventory.
     static boolean isPublicStorage(Inventory inventory) {
-        InventoryHolder holder = inventory.getHolder(false);
+        return isPublicStorage(inventory, inventory.getHolder(false));
+    }
+
+    static boolean isPublicStorage(Inventory inventory, InventoryHolder holder) {
         return (holder instanceof Container || holder instanceof DoubleChest) && canDisplay(inventory, holder);
     }
 
