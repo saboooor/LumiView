@@ -598,10 +598,13 @@ enum PlayerGuide {
                     tips.add(Material.CLOCK, "Sneak-right-click with a clock for timers on " + String.join(" or ", timers) + ".");
                 }
                 if (tips.includes(GuideTarget.CIRCUIT) && config.getBoolean("redstone-labels", true)) {
-                    tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
+                    tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power or rail direction.");
                     if (tips.targets() == null || !tips.includes(GuideTarget.BOOKSHELF)
-                            && !tips.includes(GuideTarget.JUKEBOX) && !tips.includes(GuideTarget.LECTERN)) {
+                            && !tips.includes(GuideTarget.JUKEBOX) && !tips.includes(GuideTarget.LECTERN) && !tips.includes(GuideTarget.RAIL)) {
                         tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
+                    }
+                    if (tips.includes(GuideTarget.RAIL)) {
+                        tips.add(Material.REDSTONE_TORCH, "Aim at a rail and press sneak with a redstone torch. Dots mark both ends. Orange marks the uphill end.");
                     }
                     if (tips.includes(GuideTarget.BOOKSHELF)) {
                         tips.add(Material.REDSTONE_TORCH, "Aim at a chiseled bookshelf and press sneak with a redstone torch to check the last slot and signal.");

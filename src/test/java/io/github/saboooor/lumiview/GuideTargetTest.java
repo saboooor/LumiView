@@ -103,6 +103,17 @@ class GuideTargetTest {
     }
 
     @Test
+    void ordinaryRailsOfferATraceWhenRedstoneReadingsAreEnabled() {
+        when(block.getType()).thenReturn(Material.RAIL);
+        when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.Rail.class));
+        assertTrue(here().contains("uphill end"));
+        assertFalse(here().contains("note block"));
+        config.set("redstone-labels", false);
+        assertFalse(here().contains("uphill end"));
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @Test
     void automationBlocksOfferReadingsWithoutOpeningTheirInventories() {
         when(block.getType()).thenReturn(Material.HOPPER, Material.DROPPER, Material.CRAFTER);
         when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Hopper.class),

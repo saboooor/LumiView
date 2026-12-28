@@ -300,6 +300,8 @@ These hints require `world-displays` and respect `/lumiview hide activity`. Set 
 
 ## Redstone controls
 
+**Trace a junction.** Aim at a rail with a redstone torch and press sneak. Two dots mark the ends of the selected rail. Flip a nearby switch and check which way the curve points now. On slopes, the orange dot marks the high end. Powered rails show whether they boost or brake. Detector and activator rails show whether they’re on. The check leaves the track alone.
+
 Adjust a repeater, comparator, lever or daylight detector to briefly show its new delay or mode above the block. Automatic power changes do not trigger labels. Set `redstone-labels: false` to disable these hints independently of other `world-displays` effects.
 
 **Sneak-right-click with a compass in your main hand** for a private two-second reading. Dust, weighted plates, targets and daylight detectors show signal strength. Sculk sensors also show their listening range and last vibration frequency, if any. Repeaters show delay, power and lock state. Comparators show mode and power state. Other blocks with a powered flag show whether it is on or off. This uses the same `redstone-labels` setting.

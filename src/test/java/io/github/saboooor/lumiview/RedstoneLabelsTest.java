@@ -11,9 +11,11 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.Rotation;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -27,6 +29,7 @@ import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Lightable;
+import org.bukkit.block.data.Rail;
 import org.bukkit.block.data.type.Beehive;
 import org.bukkit.block.data.type.Cake;
 import org.bukkit.block.data.type.Comparator;
@@ -38,6 +41,7 @@ import org.bukkit.block.data.type.EndPortalFrame;
 import org.bukkit.block.data.type.Hopper;
 import org.bukkit.block.data.type.Observer;
 import org.bukkit.block.data.type.Piston;
+import org.bukkit.block.data.type.RedstoneRail;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.RespawnAnchor;
 import org.bukkit.block.data.type.Switch;
@@ -194,6 +198,56 @@ class RedstoneLabelsTest {
         when(block.getBlockData()).thenReturn(comparator, detector);
         assertEquals(Component.text("Comparator · Subtract\nUnpowered", NamedTextColor.RED), RedstoneLabels.reading(block));
         assertEquals(Component.text("Sensor · Inverted\nSignal · 11/15", NamedTextColor.RED), RedstoneLabels.reading(block));
+    }
+
+    @Test
+    void tracingASlopeMarksBothEndsOfOnlyTheSelectedRail() {
+        var player = inspectWithCompass();
+        var torch = mock(ItemStack.class);
+        when(torch.getType()).thenReturn(Material.REDSTONE_TORCH);
+        var rail = mock(Rail.class);
+        when(rail.getShape()).thenReturn(Rail.Shape.ASCENDING_WEST);
+        when(block.getBlockData()).thenReturn(rail);
+        when(block.getX()).thenReturn(16);
+        when(block.getZ()).thenReturn(-1);
+        var eye = key.clone().add(.5, 2, .5);
+        eye.setPitch(90);
+        when(player.getEyeLocation()).thenReturn(eye);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
+                .thenReturn(new RayTraceResult(new Vector(16.5, 64.5, -.5), block, BlockFace.UP));
+        listener.inspect(player, torch);
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(2)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        assertEquals(Color.AQUA, dust.getAllValues().getFirst().getColor());
+        assertEquals(Color.ORANGE, dust.getAllValues().getLast().getColor());
+        assertEquals(16.92, points.getAllValues().getFirst().getX(), 1e-9);
+        assertEquals(16.08, points.getAllValues().getLast().getX(), 1e-9);
+        assertEquals(64.22, points.getAllValues().getFirst().getY(), 1e-9);
+        assertEquals(65.06, points.getAllValues().getLast().getY(), 1e-9);
+        verify(labels).showInspection(eq(player), any(), eq(Component.text("Uphill · east → west", NamedTextColor.RED)));
+        verify(block).getBlockData();
+        verify(block, never()).getRelative(any(BlockFace.class));
+        verify(block, never()).getState(anyBoolean());
+        verify(rail, never()).setShape(any());
+        assertEquals(new Location(world, 16, 64, -1), key);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"POWERED_RAIL,true,Powered · Boost", "POWERED_RAIL,false,Unpowered · Brake",
+            "DETECTOR_RAIL,true,Detector · On", "DETECTOR_RAIL,false,Detector · Off",
+            "ACTIVATOR_RAIL,true,Activator · On", "ACTIVATOR_RAIL,false,Activator · Off"})
+    void specialRailsReadTheirOwnStateWithoutQueryingPassingCarts(Material type, boolean powered, String expected) {
+        var rail = mock(RedstoneRail.class);
+        when(rail.getMaterial()).thenReturn(type);
+        when(rail.isPowered()).thenReturn(powered);
+        when(rail.getShape()).thenReturn(Rail.Shape.NORTH_SOUTH);
+        when(block.getBlockData()).thenReturn(rail);
+        assertEquals(Component.text("Rail · north ↔ south\n" + expected, NamedTextColor.RED), RedstoneLabels.reading(block));
+        verify(block, never()).getState(anyBoolean());
+        verify(rail, never()).setPowered(anyBoolean());
+        verify(block, never()).getWorld();
     }
 
     @Test

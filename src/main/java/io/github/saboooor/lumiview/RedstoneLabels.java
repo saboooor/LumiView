@@ -17,6 +17,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.Powerable;
+import org.bukkit.block.data.Rail;
 import org.bukkit.block.data.type.Beehive;
 import org.bukkit.block.data.type.Comparator;
 import org.bukkit.block.data.type.CopperBulb;
@@ -72,7 +73,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
             labels.showInspection(player, Sightline.label(frame), frameSignal(frame));
             return;
         }
-        Component text = reading(hit.getHitBlock());
+        Component text = reading(hit.getHitBlock(), player);
         if (text == null) return;
         var point = Sightline.label(eye, hit);
         labels.showInspection(player, point, text);
@@ -115,7 +116,16 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
     }
 
     static Component reading(Block block) {
+        return reading(block, null);
+    }
+
+    private static Component reading(Block block, Player viewer) {
         BlockData data = block.getBlockData();
+        if (data instanceof Rail rail) {
+            var route = RailReading.of(rail.getShape());
+            if (viewer != null) route.trace(viewer, block.getLocation());
+            return route.text(rail);
+        }
         if (data instanceof org.bukkit.block.data.type.Jukebox state) {
             if (!state.hasRecord()) return Component.text("Empty\nComparator output · 0/15", NamedTextColor.RED);
             if (!(block.getState(false) instanceof Jukebox jukebox)) return null;
@@ -139,7 +149,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
     }
 
     static boolean supports(Material type, BlockData data) {
-        return data instanceof Powerable || data instanceof AnaloguePowerable || data instanceof Piston
+        return data instanceof Powerable || data instanceof AnaloguePowerable || data instanceof Piston || data instanceof Rail
                 || data instanceof Hopper || data instanceof Dispenser || data instanceof Crafter || isLight(type)
                 || type == Material.CHISELED_BOOKSHELF || type == Material.JUKEBOX || comparatorOutput(type, data) >= 0;
     }

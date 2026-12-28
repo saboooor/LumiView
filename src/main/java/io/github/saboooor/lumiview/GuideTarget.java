@@ -22,7 +22,7 @@ enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
-    ARCHAEOLOGY, ALLAY;
+    ARCHAEOLOGY, ALLAY, RAIL;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -81,6 +81,7 @@ enum GuideTarget {
         if (type.name().endsWith("_SIGN") || WaxInspection.isCopper(type)) targets.add(WAX);
         var data = block.getBlockData();
         if (RedstoneLabels.supports(type, data)) targets.add(CIRCUIT);
+        if (data instanceof org.bukkit.block.data.Rail) targets.add(RAIL);
         switch (type) {
             case CHISELED_BOOKSHELF -> targets.add(BOOKSHELF);
             case JUKEBOX -> targets.add(JUKEBOX);
