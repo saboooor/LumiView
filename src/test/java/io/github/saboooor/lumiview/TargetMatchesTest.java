@@ -83,7 +83,7 @@ class TargetMatchesTest extends ItemComponentFixture {
 
     private void choose(Player player, Player target) {
         aimed = target;
-        matches.inspect(player, block);
+        scores.inspect(player, block);
     }
 
     private void start(Player a, Player b) {
@@ -114,6 +114,39 @@ class TargetMatchesTest extends ItemComponentFixture {
             verify(player, never()).sendActionBar(any(Component.class));
             verify(player, never()).sendMessage(any(Component.class));
         }
+    }
+
+    @Test
+    void checkingYourClockNeverAcceptsAnotherPlayersChoiceOrRevealsTheirProgress() {
+        var clock = mock(ItemStack.class);
+        when(clock.getType()).thenReturn(Material.CLOCK);
+        var bag = mock(PlayerInventory.class);
+        when(bag.getItemInOffHand()).thenReturn(block);
+        when(first.getInventory()).thenReturn(bag);
+        when(second.getInventory()).thenReturn(bag);
+        choose(first, second);
+        scores.refresh(61);
+        scores.inspect(first, clock);
+        scores.inspect(second, clock);
+        verify(first).sendActionBar(Component.text("Target match · Awaiting reply · 12s left", NamedTextColor.GOLD));
+        verify(second).sendActionBar(Component.text("No active target match", NamedTextColor.GRAY));
+        choose(second, first);
+        clearInvocations(first, second);
+        matches.score(first, 13, hit);
+        matches.score(first, 9, hit);
+        matches.score(second, 2, hit);
+        scores.refresh(121);
+        scores.inspect(first, clock);
+        verify(first).sendActionBar(Component.text("Match 2/5 · 22 pts · 57s left", NamedTextColor.GOLD));
+        verify(second, never()).sendActionBar(any(Component.class));
+        verify(first, never()).getEyeLocation();
+        for (int i = 0; i < 3; i++) matches.score(first, 5, hit);
+        scores.refresh(1260);
+        scores.inspect(first, clock);
+        verify(first).sendActionBar(Component.text("Match 5/5 · 37 pts · Waiting · 1s left", NamedTextColor.GOLD));
+        scores.refresh(1261);
+        scores.inspect(first, clock);
+        verify(first).sendActionBar(Component.text("No active target match", NamedTextColor.GRAY));
     }
 
     @Test

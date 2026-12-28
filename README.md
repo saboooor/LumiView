@@ -581,6 +581,8 @@ The next hit starts a new card. A hit without a visible offhand Book and Quill, 
 
 Switch to bows, snowballs or another projectile. Hit any target block five times within the minute. Your action bar tracks your score. Once you finish, extra hits leave your match total unchanged. When both players finish, you each see the result with your own score first. Misses do not count. Agree on a shooting line and equipment before you start.
 
+**Check between shots.** Hold a clock in your main hand and press sneak. A target block in your offhand shows your own match score and time left, or how long your invitation has left. A Book and Quill in your offhand shows your solo scorecard instead. Neither check extends the timer or tells the other player anything.
+
 Tap sneak with a target block to cancel. You can clear a pending choice by doing this while looking away. The match ends without a result if time runs out or a player dies, leaves, changes worlds or hides activity. Players must stay visible to one another for their hits to count. Your offhand book can still record a separate private scorecard.
 
 The score comes from each accepted hit, even when the previous hit is still powering the block. Range is the straight line from the projectile’s recorded origin to the block center, when both are available in the same world. The target chunk must still be visible to you. Disable the readout with `/lv hide activity` or `projectile-readings: false`. It requires `world-displays`.

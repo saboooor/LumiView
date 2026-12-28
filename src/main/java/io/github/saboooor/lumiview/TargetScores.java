@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Chunk;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -16,8 +18,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 
 /** Read the score of this hit, even if a previous shot is still powering the target. */
-final class TargetScores implements Listener {
-    private record Card(long expiresAt, List<Integer> hits) {}
+final class TargetScores implements Listener, SneakInspections.Tool {
+    private record Card(long expiresAt, List<Integer> hits) {
+        int total() { return hits.stream().mapToInt(Integer::intValue).sum(); }
+    }
 
     static final int HITS = 5;
     final TargetMatches matches = new TargetMatches();
@@ -30,6 +34,27 @@ final class TargetScores implements Listener {
                     BLUE_EGG, BROWN_EGG, WIND_CHARGE -> true;
             default -> false;
         };
+    }
+
+    @Override
+    public void inspect(Player player, ItemStack held) {
+        if (held.getType() == Material.TARGET) {
+            if (NoteItems.visible(held)) matches.choose(player);
+            return;
+        }
+        if (held.getType() != Material.CLOCK || player.getGameMode() == GameMode.SPECTATOR) return;
+        var off = player.getInventory().getItemInOffHand();
+        if (off.getType() != Material.TARGET && off.getType() != Material.WRITABLE_BOOK) return;
+        if (!NoteItems.visible(held) || !NoteItems.visible(off)) return;
+        UUID id = player.getUniqueId();
+        if (off.getType() == Material.TARGET) {
+            player.sendActionBar(matches.status(id));
+        } else {
+            var card = cards.get(id);
+            player.sendActionBar(card == null ? Component.text("No active scorecard", NamedTextColor.GRAY)
+                    : Component.text("Scorecard " + card.hits.size() + "/" + HITS + " · " + card.total() + " pts · "
+                            + ActivityLabels.duration(card.expiresAt - tick) + " left", NamedTextColor.GOLD));
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -67,7 +92,7 @@ final class TargetScores implements Listener {
         hits.add(score);
         if (hits.size() == HITS) {
             cards.remove(id);
-            String total = hits.stream().mapToInt(Integer::intValue).sum() + "/" + HITS * 15;
+            String total = card.total() + "/" + HITS * 15;
             String order = hits.stream().map(String::valueOf).collect(Collectors.joining(" "));
             var copy = NoteItems.copy("Copy score", "Target practice\n" + order + "\nTotal " + total);
             player.sendMessage(Component.text("Target practice · " + total + " · " + order, NamedTextColor.GOLD)

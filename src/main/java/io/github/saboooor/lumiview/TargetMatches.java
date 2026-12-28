@@ -5,12 +5,10 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 /** Two players independently choose each other. Only completed matches disclose scores. */
-final class TargetMatches implements SneakInspections.Tool {
+final class TargetMatches {
     private record Choice(UUID partner, long expiresAt) {}
 
     private static final class Side {
@@ -29,9 +27,7 @@ final class TargetMatches implements SneakInspections.Tool {
     private final LinkedHashMap<UUID, Side> playing = new LinkedHashMap<>();
     private long tick;
 
-    @Override
-    public void inspect(Player player, ItemStack held) {
-        if (held.getType() != Material.TARGET || !NoteItems.visible(held)) return;
+    void choose(Player player) {
         UUID id = player.getUniqueId();
         if (playing.containsKey(id)) {
             cancel(id, "Target match cancelled");
@@ -90,9 +86,25 @@ final class TargetMatches implements SneakInspections.Tool {
             result(player, own.score, other.score);
             result(partner, other.score, own.score);
         }
-        String progress = own.hits + "/" + TargetScores.HITS + " · " + own.score + " pts";
-        if (own.hits == TargetScores.HITS && other.hits < TargetScores.HITS) progress += " · Waiting";
-        return line.append(Component.text(" · Match " + progress, NamedTextColor.GOLD));
+        return line.append(Component.text(" · " + progress(own, other.hits < TargetScores.HITS), NamedTextColor.GOLD));
+    }
+
+    private static String progress(Side own, boolean pending) {
+        String text = "Match " + own.hits + "/" + TargetScores.HITS + " · " + own.score + " pts";
+        return own.hits == TargetScores.HITS && pending ? text + " · Waiting" : text;
+    }
+
+    // Only read this player's side. Even a pending choice is private until both players opt in.
+    Component status(UUID id) {
+        var own = playing.get(id);
+        if (own != null) {
+            return Component.text(progress(own, true) + " · " + ActivityLabels.duration(own.expiresAt - tick)
+                    + " left", NamedTextColor.GOLD);
+        }
+        var choice = choices.get(id);
+        if (choice == null) return Component.text("No active target match", NamedTextColor.GRAY);
+        return Component.text("Target match · Awaiting reply · " + ActivityLabels.duration(choice.expiresAt - tick)
+                + " left", NamedTextColor.GOLD);
     }
 
     private static void result(Player player, int own, int other) {

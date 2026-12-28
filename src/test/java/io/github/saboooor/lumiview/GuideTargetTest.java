@@ -869,6 +869,12 @@ class GuideTargetTest extends ItemComponentFixture {
         holding(Material.TARGET, Material.AIR);
         when(block.getType()).thenReturn(Material.TARGET);
         assertTrue(match().contains("target match"));
+        holding(Material.CLOCK, Material.WRITABLE_BOOK);
+        assertTrue(match().contains("scorecard and time left"));
+        assertFalse(match().contains("match score and time left"));
+        holding(Material.CLOCK, Material.TARGET);
+        assertTrue(match().contains("match score and time left"));
+        holding(Material.TARGET, Material.AIR);
         var friend = lookAt(Player.class);
         when(friend.canSee(viewer)).thenReturn(false, true);
         assertFalse(match().contains("target match"));

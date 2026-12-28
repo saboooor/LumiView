@@ -70,6 +70,30 @@ class TargetScoresTest extends ItemComponentFixture {
     }
 
     @Test
+    void aClockWithAnOffhandBookChecksOnlyTheLiveCardWithoutExtendingIt() {
+        var clock = mock(ItemStack.class);
+        when(clock.getType()).thenReturn(Material.CLOCK);
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
+        scores.onHit(hit);
+        scores.refresh(579);
+        scores.onHit(hit);
+        clearInvocations(shooter);
+        components.when(() -> ItemComponents.hidesName(book)).thenReturn(true, false);
+        scores.inspect(shooter, clock);
+        verify(shooter, never()).sendActionBar(any(Component.class));
+        scores.inspect(shooter, clock);
+        scores.refresh(1200);
+        scores.inspect(shooter, clock);
+        var bars = ArgumentCaptor.forClass(Component.class);
+        verify(shooter, times(2)).sendActionBar(bars.capture());
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Scorecard 2/5 · 30 pts · 32s left", plain.serialize(bars.getAllValues().getFirst()));
+        assertEquals("No active scorecard", plain.serialize(bars.getValue()));
+        verify(shooter, never()).sendMessage(any(Component.class));
+        verify(book, never()).getItemMeta();
+    }
+
+    @Test
     void bullseyeRangeUsesTheLaunchPointAndTheCenterOfTheTarget() {
         var origin = new Location(world, -3.5, 60.5, 20.5);
         when(arrow.getOrigin()).thenReturn(origin);
