@@ -31,6 +31,8 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
 class ShelfUpdatesTest {
@@ -203,6 +205,35 @@ class ShelfUpdatesTest {
                     anyDouble(), anyDouble());
         } finally {
             HologramGroup.clear();
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = BlockFace.class, names = {"NORTH", "SOUTH", "EAST", "WEST"})
+    void checksTheShelfFaceBeforeInspectingPreviewMetadata(BlockFace face) {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var held = searchWithCompass();
+        var list = mock(WritableBookMeta.class);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(held.hasItemMeta()).thenReturn(true);
+        when(held.getItemMeta()).thenReturn(list);
+        when(list.getPageCount()).thenReturn(1);
+        when(list.getPage(1)).thenReturn("?iron");
+        when(display.getType()).thenReturn(Material.IRON_INGOT);
+        var data = (org.bukkit.block.data.type.Shelf) live.getBlockData();
+        when(data.getFacing()).thenReturn(face);
+        Location middle = ShelfUpdates.slotAnchor(first, face, 1);
+        when(viewer.getEyeLocation()).thenReturn(middle.clone().subtract(face.getDirection()),
+                middle.clone().add(face.getDirection().multiply(.1)));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+            verify(display, never()).hasItemMeta();
+            verify(display, never()).getType();
+            search.refresh();
+            verify(display).hasItemMeta();
+            verify(viewer).spawnParticle(Particle.HAPPY_VILLAGER, ShelfUpdates.slotAnchor(first, face, 0), 2, .04, .04, .04, 0);
         }
     }
 

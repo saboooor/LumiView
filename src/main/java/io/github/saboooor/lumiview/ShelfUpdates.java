@@ -32,6 +32,7 @@ final class ShelfUpdates implements Listener {
     private static final int RESEND_PASSES = 10;
     private static final int SEARCH_RANGE = 12;
     private static final int SEARCH_LIMIT = 12;
+    private static final double SLOT_DEPTH = .3;
     private static final Preview REAL = new Preview(null, List.of());
 
     private record Key(World world, int x, int z) {
@@ -119,7 +120,7 @@ final class ShelfUpdates implements Listener {
 
     static Location slotAnchor(Location base, BlockFace facing, int slot) {
         double offset = (slot - 1) / 3.0;
-        return base.clone().add(.5, .78, .5).add(facing.getDirection().multiply(.3))
+        return base.clone().add(.5, .78, .5).add(facing.getModX() * SLOT_DEPTH, 0, facing.getModZ() * SLOT_DEPTH)
                 .add(facing.getModZ() * offset, 0, -facing.getModX() * offset);
     }
 
@@ -159,12 +160,16 @@ final class ShelfUpdates implements Listener {
             Preview preview = entry.getValue();
             if (preview == null || !(preview.state() instanceof org.bukkit.block.data.type.Shelf data)) continue;
             if (eye.distanceSquared(base) > (SEARCH_RANGE + 2) * (SEARCH_RANGE + 2)) continue;
+            // All three slots lie on the same plane. Reject the back row before reading any item metadata.
+            BlockFace face = data.getFacing();
+            int x = face.getModX(), z = face.getModZ();
+            double dx = eye.getX() - (base.getX() + .5 + x * SLOT_DEPTH);
+            double dz = eye.getZ() - (base.getZ() + .5 + z * SLOT_DEPTH);
+            if (dx * x + dz * z <= 0) continue;
             for (int slot = 0; slot < preview.items().size(); slot++) {
                 if (!search.matches(preview.items().get(slot))) continue;
-                BlockFace face = data.getFacing();
                 Location point = slotAnchor(base, face, slot);
-                double front = (eye.getX() - point.getX()) * face.getModX() + (eye.getZ() - point.getZ()) * face.getModZ();
-                if (front > 0 && eye.distanceSquared(point) <= SEARCH_RANGE * SEARCH_RANGE) {
+                if (eye.distanceSquared(point) <= SEARCH_RANGE * SEARCH_RANGE) {
                     matches.add(point);
                     if (matches.size() > SEARCH_LIMIT) matches.remove();
                 }
