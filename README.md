@@ -455,6 +455,8 @@ With leather boots in your offhand, use string to mark the floor blocks at the b
 
 Try an upper floor **4 east, 3 north and 5 up** from the lower one. Add three stairs facing east, one full block for the landing and two stairs facing north. Mark the top first to move the landing to the other corner. The route always follows X first from your first mark.
 
+Keep the boots in your offhand, hold the stairs you want and use **`/lv measure list`**. The list includes matching full blocks for all level sections. The route above takes **5 oak stairs and 1 oak plank** with oak stairs in hand, or **5 quartz stairs and 1 quartz block** with quartz stairs. The two floor marks are already in place.
+
 Long staircases show up to 64 nearby positions. Walk and refresh `/lv measure` for the next stretch. Check for headroom and obstacles yourself. The plan counts only the path between the marks and leaves terrain untouched.
 
 ### Plan a minecart track

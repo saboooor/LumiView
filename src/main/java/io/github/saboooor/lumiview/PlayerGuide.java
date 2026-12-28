@@ -901,6 +901,8 @@ enum PlayerGuide {
                     tips.pair(Material.STRING, GableRoof::tool,
                             "Hold stairs or slabs with string in your offhand. Mark level corners for a gable roof. Aqua marks bottom slabs, lime marks top slabs. Refresh /" + label + " measure along the ridge.");
                     tips.pair(Material.LEATHER_BOOTS, Material.STRING, "Measure between two floors with string and offhand leather boots. Orange marks stairs, aqua marks full blocks and lime marks a landing. Reverse the marks to turn the other way.");
+                    tips.pair(Material.LEATHER_BOOTS, GradedPath::stair, "Keep leather boots in your offhand and hold stairs. Use /"
+                            + label + " measure list for the stairs and matching full blocks, including a level landing at a turn.");
                     tips.pair(Material.MINECART, Material.STRING, "Measure between two supports with string and an offhand minecart. Orange marks slopes, aqua marks flat rails and lime marks a curve. Count both stations.");
                     tips.pair(Material.FURNACE_MINECART, Material.STRING, "Measure with string and a furnace minecart in your offhand for powered rails. Supply redstone at each red dot. Use an ordinary rail on the lime turn.");
                     if (config.getBoolean("spyglass-pins", true)) {

@@ -9,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 /** Keep both ends and the optional turn level. Each intervening step can rise by one block. */
 record GradedPath(long rise, long run, long landing, Kind kind) {
@@ -61,9 +62,33 @@ record GradedPath(long rise, long run, long landing, Kind kind) {
                     NamedTextColor.GOLD).appendNewline().append(Component.text("Uphill · " + facing, NamedTextColor.WHITE));
         }
         long flat = plan.run - 1 - rise;
+        if (parts != null) stairParts(viewer.getInventory().getItemInMainHand(), parts, rise, flat);
         return Component.text("Add " + rise + (rise == 1 ? " stair" : " stairs")
                         + " · " + flat + (flat == 1 ? " block" : " blocks"), NamedTextColor.GOLD)
                 .appendNewline().append(Component.text("Face " + facing, NamedTextColor.WHITE));
+    }
+
+    static boolean stair(ItemStack item) {
+        return item != null && item.getType().name().endsWith("_STAIRS") && NoteItems.visible(item);
+    }
+
+    private static void stairParts(ItemStack sample, Map<Material, Long> parts, long rise, long flat) {
+        if (!stair(sample)) return;
+        var stairs = sample.getType();
+        var block = flat == 0 ? null : landingBlock(stairs);
+        if (flat > 0 && block == null) return;
+        parts.put(stairs, rise);
+        if (block != null) parts.put(block, flat);
+    }
+
+    private static Material landingBlock(Material stairs) {
+        var name = stairs.name();
+        var base = name.substring(0, name.length() - "_STAIRS".length());
+        if (base.endsWith("BRICK") || base.endsWith("_TILE")) return Material.getMaterial(base + "S");
+        if (base.equals("QUARTZ") || base.equals("PURPUR")) return Material.getMaterial(base + "_BLOCK");
+        // Bamboo itself is a plant. Prefer planks for all wood sets, including bamboo.
+        var planks = Material.getMaterial(base + "_PLANKS");
+        return planks != null ? planks : Material.getMaterial(base);
     }
 
     private long slots() { return run - 1 - (landing == 0 ? 0 : 1); }

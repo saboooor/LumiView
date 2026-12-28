@@ -1052,6 +1052,51 @@ class BlockMeasurementsTest extends ItemComponentFixture {
                 anyDouble(), anyDouble(), any(Particle.DustOptions.class));
     }
 
+    @ParameterizedTest
+    @CsvSource({"OAK_STAIRS,oak_planks", "BAMBOO_STAIRS,bamboo_planks", "BAMBOO_MOSAIC_STAIRS,bamboo_mosaic",
+            "DEEPSLATE_TILE_STAIRS,deepslate_tiles", "PURPUR_STAIRS,purpur_block", "QUARTZ_STAIRS,quartz_block",
+            "SMOOTH_QUARTZ_STAIRS,smooth_quartz", "WAXED_WEATHERED_CUT_COPPER_STAIRS,waxed_weathered_cut_copper",
+            "BRICK_STAIRS,bricks", "CINNABAR_BRICK_STAIRS,cinnabar_bricks", "RED_WOOL_STAIRS,red_wool"})
+    void aStairSampleIncludesTheMatchingLandingInEitherDirection(Material stairs, String block) {
+        loadWorld();
+        when(sample.getType()).thenReturn(Material.LEATHER_BOOTS);
+        when(string.getType()).thenReturn(stairs);
+        var high = first.clone().add(4, 5, -3);
+        for (var start : List.of(first, high)) {
+            var end = start == first ? high : first;
+            labels.measure(player, start, start);
+            labels.measure(player, end, end);
+            var report = labels.recallMeasurement(player, "lv");
+            var list = "?5x =" + ItemIds.id(stairs) + "\n?1x =" + block;
+            assertTrue(report.children().stream().anyMatch(c -> ClickEvent.copyToClipboard(list).equals(c.clickEvent())));
+        }
+        verify(inventory, never()).getStorageContents();
+    }
+
+    @Test
+    void straightRunsIncludeAllLevelBlocksAndSkipZeroQuantitiesAndHiddenSamples() {
+        loadWorld();
+        when(sample.getType()).thenReturn(Material.LEATHER_BOOTS);
+        when(string.getType()).thenReturn(Material.BRICK_STAIRS);
+        var high = first.clone().add(4, 3, 0);
+        labels.measure(player, first, first);
+        labels.measure(player, high, high);
+        var report = labels.recallMeasurement(player, "lv");
+        assertTrue(report.children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?3x =brick_stairs").equals(c.clickEvent())));
+        var farther = high.clone().add(70, 0, 0);
+        labels.measure(player, first, first);
+        labels.measure(player, farther, farther);
+        var longer = labels.recallMeasurement(player, "lv");
+        assertTrue(longer.children().stream().anyMatch(c -> ClickEvent.copyToClipboard(
+                "?3x =brick_stairs\n?70x =bricks").equals(c.clickEvent())));
+        components.when(() -> ItemComponents.hidesName(string)).thenReturn(true);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("[Copy list]"));
+        components.when(() -> ItemComponents.hidesName(string)).thenReturn(false);
+        when(string.getType()).thenReturn(Material.BRICK_SLAB);
+        assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("[Copy list]"));
+    }
+
     @Test
     void stairsKeepExistingFloorBlocksAtBothEndsAndDistributeFullBlocksBetweenSteps() {
         when(sample.getType()).thenReturn(Material.LEATHER_BOOTS);

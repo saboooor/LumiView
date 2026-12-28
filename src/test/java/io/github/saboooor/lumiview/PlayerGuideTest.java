@@ -415,6 +415,18 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void aStairSampleAndBootsExplainHowToPriceTheLandings() {
+        when(held.getType()).thenReturn(Material.OAK_STAIRS);
+        when(secondary.getType()).thenReturn(Material.LEATHER_BOOTS);
+        assertTrue(page("hands").contains("matching full blocks"));
+        when(held.getType()).thenReturn(Material.OAK_SLAB);
+        assertFalse(page("hands").contains("matching full blocks"));
+        when(held.getType()).thenReturn(Material.OAK_STAIRS);
+        config.set("block-measurements", false);
+        assertFalse(page("hands").contains("matching full blocks"));
+    }
+
+    @Test
     void snowballLayersAndMaterialChecksAreSeparateFromTheGhastlingTool() {
         when(held.getType()).thenReturn(Material.STRING);
         when(secondary.getType()).thenReturn(Material.SNOWBALL);

@@ -96,6 +96,7 @@ pin-sharing: true
 # For a rim, line or posts, keep the offhand tool and hold a sample block to check supplies.
 # Offhand redstone dust plans repeaters along level supports. A lime turn stays dust.
 # Leather boots plan stairs. A minecart marks a track with level ends and a flat curve.
+# With boots still in the offhand, hold stairs for a list including matching full blocks.
 # Stairs or slabs in the main hand with offhand string plan a gable roof on a level footprint.
 # A furnace minecart marks direct redstone inputs on a track made with powered rails.
 # With spyglass-pins enabled, zoom with string in your offhand for corners up to 64 blocks away.
