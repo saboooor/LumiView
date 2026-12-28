@@ -173,6 +173,8 @@ Hold **damaged gear in your main hand and a matching repair material in your off
 
 The estimate uses vanilla material repairs, including each item's custom maximum durability. Combining two tools, XP costs, prior work penalties and server-specific recipes are outside this estimate. Unbreakable gear, hidden tooltips and incompatible materials give no reading. Use `/lumiview hide activity` or set `anvil-estimates: false` to turn it off. This requires `world-displays`.
 
+With `workstations` enabled, an **open anvil** shows nearby viewers the menu’s level cost and how many repair materials it will use. The label says **Too expensive** when the operation reaches the server’s repair limit for the player using the anvil.
+
 ## Cooking and brewing timers
 
 **Sneak-right-click with a clock in your main hand** to check a burning furnace, smoker or blast furnace. The private reading shows the time left on the current recipe and how long the current fuel will burn. After cooking finishes, you can still check the remaining burn time. An active brewing stand shows time left on the batch and remaining fuel charges.

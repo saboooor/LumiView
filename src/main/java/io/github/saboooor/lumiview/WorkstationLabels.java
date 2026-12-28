@@ -197,8 +197,11 @@ final class WorkstationLabels {
         int cost = anvil.getRepairCost();
         if (cost <= 0) return null;
         boolean tooExpensive = cost >= anvil.getMaximumRepairCost() && anvil.getPlayer().getGameMode() != GameMode.CREATIVE;
-        return Component.text(cost + (cost == 1 ? " level" : " levels"),
-                tooExpensive ? NamedTextColor.RED : NamedTextColor.GREEN);
+        int materials = anvil.getRepairItemCountCost();
+        String text = cost + (cost == 1 ? " level" : " levels");
+        if (materials > 0) text += " · " + materials + (materials == 1 ? " material" : " materials");
+        if (tooExpensive) text += "\nToo expensive";
+        return Component.text(text, tooExpensive ? NamedTextColor.RED : NamedTextColor.GREEN);
     }
 
     void refresh() {

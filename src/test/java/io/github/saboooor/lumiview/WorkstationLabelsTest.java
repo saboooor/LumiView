@@ -75,8 +75,20 @@ class WorkstationLabelsTest {
         when(view.getRepairCost()).thenReturn(cost);
         when(view.getMaximumRepairCost()).thenReturn(limit);
 
-        assertEquals(Component.text(cost + (cost == 1 ? " level" : " levels"),
+        assertEquals(Component.text(cost + (cost == 1 ? " level" : " levels") + (tooExpensive ? "\nToo expensive" : ""),
                 tooExpensive ? NamedTextColor.RED : NamedTextColor.GREEN), WorkstationLabels.statusText(view));
+    }
+
+    @Test
+    void showsMaterialCostFromTheCurrentAnvilOperationAndDropsItOnRename() {
+        var view = mock(AnvilView.class);
+        when(view.getMaximumRepairCost()).thenReturn(40);
+        when(view.getRepairCost()).thenReturn(4, 1, 1);
+        when(view.getRepairItemCountCost()).thenReturn(3, 1, 0);
+        assertEquals(Component.text("4 levels · 3 materials", NamedTextColor.GREEN), WorkstationLabels.statusText(view));
+        assertEquals(Component.text("1 level · 1 material", NamedTextColor.GREEN), WorkstationLabels.statusText(view));
+        assertEquals(Component.text("1 level", NamedTextColor.GREEN), WorkstationLabels.statusText(view));
+        verify(view, never()).getTopInventory();
     }
 
     @Test
