@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
@@ -28,6 +29,14 @@ final class ItemComponents {
     static boolean hidesTooltip(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         return display != null && display.hideTooltip();
+    }
+
+    static boolean hides(TooltipDisplay display, DataComponentType... fields) {
+        if (display == null) return false;
+        if (display.hideTooltip()) return true;
+        var hidden = display.hiddenComponents();
+        for (var field : fields) if (hidden.contains(field)) return true;
+        return false;
     }
 
     static Component customName(ItemStack item) { return item.getData(DataComponentTypes.CUSTOM_NAME); }

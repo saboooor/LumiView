@@ -4,13 +4,31 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import io.papermc.paper.datacomponent.DataComponentType;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.List;
+import java.util.Set;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class DisplayItemsTest {
+    @Test
+    void inspectOnlyVisibleFieldsAndResolveTheHiddenSetOnce() {
+        var display = mock(TooltipDisplay.class);
+        var visible = mock(DataComponentType.class);
+        var hidden = mock(DataComponentType.class);
+        when(display.hiddenComponents()).thenReturn(Set.of(hidden));
+        assertFalse(ItemComponents.hides(null, hidden));
+        assertTrue(ItemComponents.hides(display, visible, hidden));
+        verify(display).hiddenComponents();
+        assertTrue(ItemComponents.hides(display, hidden, visible));
+        assertFalse(ItemComponents.hides(display, visible));
+        when(display.hideTooltip()).thenReturn(true);
+        assertTrue(ItemComponents.hides(display, visible));
+        verify(display, times(3)).hiddenComponents();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"written_book_content", "writable_book_content", "container", "bundle_contents",
             "container_loot", "lodestone_tracker", "map_decorations", "lock", "entity_data", "bucket_entity_data",

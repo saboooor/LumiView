@@ -53,8 +53,7 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners) imp
 
     static Component design(ItemStack held, Player player) {
         var display = held.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        if (display != null && (display.hideTooltip() || display.hiddenComponents().contains(DataComponentTypes.BANNER_PATTERNS)
-                || display.hiddenComponents().contains(DataComponentTypes.BASE_COLOR))) return null;
+        if (ItemComponents.hides(display, DataComponentTypes.BANNER_PATTERNS, DataComponentTypes.BASE_COLOR)) return null;
         Material base = held.getType();
         if (base == Material.SHIELD) {
             var color = held.getData(DataComponentTypes.BASE_COLOR);
@@ -98,9 +97,7 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners) imp
 
     static Component heldRecipe(ItemStack held) {
         var display = held.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        if (display != null && (display.hideTooltip() || display.hiddenComponents().contains(DataComponentTypes.POT_DECORATIONS))) {
-            return null;
-        }
+        if (ItemComponents.hides(display, DataComponentTypes.POT_DECORATIONS)) return null;
         var sides = held.getData(DataComponentTypes.POT_DECORATIONS);
         return sides == null ? recipe(null, null, null, null) : recipe(sides.back(), sides.left(), sides.right(), sides.front());
     }

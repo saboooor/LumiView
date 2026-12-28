@@ -60,8 +60,7 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     static Component preview(ItemStack held, ShelfSearch search) {
         boolean bundle = held.getType().name().endsWith("BUNDLE");
         var display = held.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        if (display != null && (display.hideTooltip() || display.hiddenComponents().contains(
-                bundle ? DataComponentTypes.BUNDLE_CONTENTS : DataComponentTypes.CONTAINER))) return null;
+        if (ItemComponents.hides(display, bundle ? DataComponentTypes.BUNDLE_CONTENTS : DataComponentTypes.CONTAINER)) return null;
         // Paper exposes the lock component through its registry without a typed accessor.
         if (held.hasData(DataComponentTypes.CONTAINER_LOOT) || held.hasData(Registry.DATA_COMPONENT_TYPE.getOrThrow(LOCK))) return null;
         if (bundle) {
