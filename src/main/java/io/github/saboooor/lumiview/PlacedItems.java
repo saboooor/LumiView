@@ -51,7 +51,7 @@ import org.joml.Matrix4f;
 /** Saved items are authoritative; tagged display and hitbox entities are disposable models. */
 final class PlacedItems implements Listener {
     private static final int VALIDATION_PERIOD = 10;
-    private static final int REJECTED_DROP_DELAY = 10 * 20;
+    private static final int RETRY_DELAY = 10 * 20;
 
     record Position(UUID world, int x, int y, int z) {
         static Position at(Block block) {
@@ -104,6 +104,7 @@ final class PlacedItems implements Listener {
     private final Map<Position, Long> retryDropsAt = new HashMap<>();
     private final Set<Position> dropping = new HashSet<>();
     private long validationTick;
+    private long retrySaveAt;
     private record Hit(Position position, int index) {}
 
     private final Map<UUID, Hit> hitboxes = new HashMap<>();
@@ -131,6 +132,7 @@ final class PlacedItems implements Listener {
     }
 
     void disable() {
+        if (retrySaveAt != 0) persist();
         for (Position position : List.copyOf(models.keySet())) removeModel(position);
     }
 
@@ -448,7 +450,7 @@ final class PlacedItems implements Listener {
         if (placements.get(position) != remaining) return;
         PlacedStack restored = new PlacedStack(pending, stack.rotation());
         placements.set(position, restored);
-        persist();
+        saveRecoveredItems();
         rebuild(position, restored);
     }
 
@@ -462,9 +464,16 @@ final class PlacedItems implements Listener {
         return false;
     }
 
+    // A rejected drop can follow a successful removal on disk. The undelivered
+    // items must survive even if this chunk never loads again before shutdown.
+    private void saveRecoveredItems() {
+        if (!persist()) retrySaveAt = validationTick + VALIDATION_PERIOD;
+    }
+
     private boolean persist() {
         try {
             save();
+            retrySaveAt = 0;
             return true;
         } catch (IOException | RuntimeException exception) {
             // Building the YAML snapshot can fail before the first file operation.
@@ -477,7 +486,7 @@ final class PlacedItems implements Listener {
         PlacedStack limited = stack.limited();
         if (limited == stack) return stack;
         if (!store(position, limited)) return null;
-        if (dropSavedItems(new Displaced(position, base, stack), limited)) persist();
+        if (dropSavedItems(new Displaced(position, base, stack), limited)) saveRecoveredItems();
         return placements.get(position) == limited && loaded(base) ? limited : null;
     }
 
@@ -485,6 +494,7 @@ final class PlacedItems implements Listener {
 
     void validate() {
         validationTick += VALIDATION_PERIOD;
+        if (retrySaveAt != 0 && retrySaveAt <= validationTick && !persist()) retrySaveAt = validationTick + RETRY_DELAY;
         if (!retryDropsAt.isEmpty()) retryDropsAt.values().removeIf(at -> at <= validationTick);
         var positions = placements.loadedPositions();
         if (positions.isEmpty()) return;
@@ -523,8 +533,7 @@ final class PlacedItems implements Listener {
         for (Displaced entry : displaced) {
             if (dropSavedItems(entry, null)) restored = true;
         }
-        // If this recovery write fails, keep the pending items in memory for the next validation.
-        if (restored) persist();
+        if (restored) saveRecoveredItems();
     }
 
     // The saved pile is empty after displacement, or contains the bottom four books after an upgrade.
@@ -547,7 +556,7 @@ final class PlacedItems implements Listener {
         // Spawn callbacks can unload the chunk or replace the pile. Never overwrite a newer placement.
         if (next == drops.size() || placements.get(entry.position()) != kept) return false;
         // A protection rule can remain in effect for hours. Avoid saving the entire file twice per pass.
-        if (rejected) retryDropsAt.put(entry.position(), validationTick + REJECTED_DROP_DELAY);
+        if (rejected) retryDropsAt.put(entry.position(), validationTick + RETRY_DELAY);
         PlacedStack pending = entry.stack();
         if (next > 0) {
             List<ItemStack> remaining = new ArrayList<>();

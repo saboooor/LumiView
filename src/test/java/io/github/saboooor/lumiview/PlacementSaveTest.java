@@ -190,6 +190,49 @@ class PlacementSaveTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"next pass", "shutdown", "another edit", "backoff"})
+    void aFailedRecoverySaveIsRetriedWithoutNeedingAnotherSpawn(String retry) throws IOException {
+        World world = obstructedWorld();
+        var first = book(90).top();
+        var last = book(90).top();
+        var rejected = mock(Item.class);
+        when(rejected.getItemStack()).thenReturn(last);
+        assertTrue(items.store(position, new PlacedStack(List.of(first, last), 270)));
+        Path temporary = folder.resolve("potions.yml.tmp");
+        Path file = folder.resolve("potions.yml");
+        when(world.dropItemNaturally(any(), same(last))).thenAnswer(call -> {
+            Files.createDirectory(temporary);
+            return rejected;
+        });
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+            items.validate();
+            verify(logger).severe(contains("Cannot save placed items"));
+            assertFalse(Files.readString(file).contains("rotation"));
+            when(world.isChunkLoaded(0, 0)).thenReturn(false);
+            if (retry.equals("backoff")) {
+                items.validate();
+                for (int i = 1; i < 20; i++) items.validate();
+                verify(logger, times(2)).severe(contains("Cannot save placed items"));
+            }
+            Files.delete(temporary);
+            switch (retry) {
+                case "next pass", "backoff" -> items.validate();
+                case "shutdown" -> items.disable();
+                case "another edit" -> assertTrue(items.store(new Position(position.world(), 3, 70, 4), book(180)));
+            }
+            assertTrue(Files.readString(file).contains("rotation: 270.0"));
+            Files.createDirectory(temporary);
+            clearInvocations(logger);
+            items.validate();
+            items.disable();
+            verifyNoInteractions(logger);
+            verify(world).dropItemNaturally(any(), same(first));
+            verify(world).dropItemNaturally(any(), same(last));
+        }
+    }
+
     @Test
     void aRejectedSpawnPreservesOnlyTheUndeliveredItems() throws IOException {
         World world = obstructedWorld();
