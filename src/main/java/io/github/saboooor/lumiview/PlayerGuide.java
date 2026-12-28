@@ -1004,6 +1004,11 @@ enum PlayerGuide {
     }
 
     private static void animalTips(Tips tips) {
+        if (tips.targets() == null) {
+            tips.add(Material.SULFUR_CUBE_BUCKET, "Hold a bucket of sulfur cube and press sneak to check its block and trait.");
+            tips.pair(Material.SULFUR_CUBE_BUCKET, Material.SULFUR_CUBE_BUCKET,
+                    "Hold a bucket of sulfur cube in each hand and press sneak to compare blocks and traits without releasing either cube.");
+        }
         if (tips.includes(GuideTarget.SHEARABLE)) {
             tips.add(Material.SHEARS, "Aim shears at a mob and press sneak to check what you can shear."
                     + (tips.includes(GuideTarget.MOOSHROOM) ? " Shearing a mooshroom turns it into a cow." : ""));

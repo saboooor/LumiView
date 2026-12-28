@@ -251,6 +251,16 @@ final class ItemComponents {
         return visibleMaterial(item, Tag.ITEMS_SULFUR_CUBE_FOOD);
     }
 
+    // AIR means a visible cube without a block. A null result must suppress the entire comparison.
+    static Material sulfurBlock(ItemStack bucket) {
+        var display = bucket.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.SULFUR_CUBE_CONTENT)) return null;
+        var content = bucket.getData(DataComponentTypes.SULFUR_CUBE_CONTENT);
+        if (content == null) return Material.AIR;
+        var block = content.absorbedItem();
+        return hidesName(block) ? null : block.getType();
+    }
+
     // Keep tag handles, not their members. Reloaded packs can change or combine groups.
     private static final class SulfurTags {
         static final List<Tag<Material>> TAGS = Arrays.asList(

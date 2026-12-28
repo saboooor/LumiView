@@ -762,6 +762,20 @@ class MobLabelsTest {
     }
 
     @Test
+    void capturedCubeNeedsNoTargetAndRespectsAnimalSettings() {
+        when(clock.getType()).thenReturn(Material.SULFUR_CUBE_BUCKET);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.sulfurBlock(clock)).thenReturn(Material.AIR);
+            new MobLabels(sender, false, false).inspect(viewer, clock);
+            components.verifyNoInteractions();
+            tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+            verify(viewer).sendActionBar(Component.text("Bucket · No block", NamedTextColor.AQUA));
+            verify(viewer, never()).getEyeLocation();
+            verify(clock, never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
     void sulfurInspectsOnlyAVisibleAdultAndUsesThePlayersOffhand() {
         var cube = aimedAnimal(mock(SulfurCube.class), Material.SULFUR);
         when(cube.getFuseTicks()).thenReturn(-1);

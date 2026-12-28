@@ -203,6 +203,11 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             if (!ItemComponents.hidesName(item)) Froglights.inspect(player, held);
             return;
         }
+        if (animals && held == Material.SULFUR_CUBE_BUCKET) {
+            var result = SulfurReading.buckets(item, player.getInventory().getItemInOffHand());
+            if (result != null) player.sendActionBar(result);
+            return;
+        }
         if (animals && held == Material.SULFUR) {
             var cube = aimedMob(player, SulfurCube.class);
             if (cube != null) {

@@ -8,6 +8,8 @@ import org.bukkit.inventory.ItemStack;
 
 /** Material-only previews. Never ask a cube to swallow the sample or expose nested names. */
 final class SulfurReading {
+    private static final String MIXED = "Mixed traits";
+
     private SulfurReading() {}
 
     static Component preview(SulfurCube cube, ItemStack sample) {
@@ -29,6 +31,30 @@ final class SulfurReading {
         return describe(empty ? "Can swallow" : "Would swap for", type, NamedTextColor.GREEN);
     }
 
+    static Component buckets(ItemStack main, ItemStack offhand) {
+        var first = ItemComponents.sulfurBlock(main);
+        if (first == null) return null;
+        if (offhand == null || offhand.getType() != Material.SULFUR_CUBE_BUCKET) {
+            return first == Material.AIR ? Component.text("Bucket · No block", NamedTextColor.AQUA)
+                    : describe("Bucket", first, NamedTextColor.AQUA);
+        }
+        var second = ItemComponents.sulfurBlock(offhand);
+        if (second == null) return null;
+        if (first == second) {
+            return first == Material.AIR ? Component.text("Neither cube has a block", NamedTextColor.AQUA)
+                    : describe("Same block", first, NamedTextColor.GREEN);
+        }
+        if (first == Material.AIR) return describe("Only offhand", second, NamedTextColor.YELLOW);
+        if (second == Material.AIR) return describe("Only main hand", first, NamedTextColor.YELLOW);
+        String left = trait(first);
+        String right = trait(second);
+        if (left != null && left.equals(right) && !left.equals(MIXED)) {
+            return Component.text("Different blocks · Both " + left, NamedTextColor.GREEN);
+        }
+        return Component.text("Main · " + (left == null ? "Unclassified" : left)
+                + " / Offhand · " + (right == null ? "Unclassified" : right), NamedTextColor.YELLOW);
+    }
+
     private static Component describe(String action, Material type, NamedTextColor color) {
         var text = Component.text(action + " · ", color).append(Component.translatable(type, NamedTextColor.WHITE));
         String trait = trait(type);
@@ -39,7 +65,7 @@ final class SulfurReading {
         String label = null;
         for (var tag : ItemComponents.sulfurTraits()) {
             if (tag == null || !tag.isTagged(type)) continue;
-            if (label != null) return "Mixed traits";
+            if (label != null) return MIXED;
             var key = tag.key().value();
             String name = key.substring(key.lastIndexOf('/') + 1).replace('_', ' ');
             label = Character.toUpperCase(name.charAt(0)) + name.substring(1);

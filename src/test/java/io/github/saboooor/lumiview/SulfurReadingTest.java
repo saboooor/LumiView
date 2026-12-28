@@ -61,6 +61,31 @@ class SulfurReadingTest extends ItemComponentFixture {
     }
 
     @Test
+    void bucketsCompareMaterialsWithoutUsingNamesOrInspectingAnUnrelatedOffhand() {
+        components.when(() -> ItemComponents.sulfurBlock(inside)).thenReturn(oak);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Bucket · block.minecraft.oak_planks", plain.serialize(SulfurReading.buckets(inside, sample)));
+        components.verify(() -> ItemComponents.sulfurBlock(sample), never());
+        when(sample.getType()).thenReturn(Material.SULFUR_CUBE_BUCKET);
+        components.when(() -> ItemComponents.sulfurBlock(sample)).thenReturn(oak, Material.AIR, Material.RED_WOOL);
+        assertTrue(plain.serialize(SulfurReading.buckets(inside, sample)).startsWith("Same block"));
+        assertTrue(plain.serialize(SulfurReading.buckets(inside, sample)).startsWith("Only main hand"));
+        assertEquals("Main · Unclassified / Offhand · Unclassified", plain.serialize(SulfurReading.buckets(inside, sample)));
+        verify(inside, never()).isSimilar(any());
+    }
+
+    @Test
+    void hiddenBucketContentsAreNeverReportedAsEmpty() {
+        when(sample.getType()).thenReturn(Material.SULFUR_CUBE_BUCKET);
+        components.when(() -> ItemComponents.sulfurBlock(inside)).thenReturn(null, Material.AIR);
+        components.when(() -> ItemComponents.sulfurBlock(sample)).thenReturn(null, Material.AIR);
+        assertNull(SulfurReading.buckets(inside, sample));
+        assertNull(SulfurReading.buckets(inside, sample));
+        var text = PlainTextComponentSerializer.plainText().serialize(SulfurReading.buckets(inside, sample));
+        assertEquals("Neither cube has a block", text);
+    }
+
+    @Test
     void ageAndActiveFuseTakePriorityOverEquipment() {
         when(cube.getFuseTicks()).thenReturn(0, -1);
         when(cube.isAdult()).thenReturn(false);

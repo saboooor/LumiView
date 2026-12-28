@@ -333,6 +333,17 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void capturedCubeComparisonRequiresTwoBucketsInTheHandsGuide() {
+        when(held.getType()).thenReturn(Material.SULFUR_CUBE_BUCKET);
+        assertTrue(page("held").contains("check its block"));
+        assertFalse(page("hands").contains("compare blocks and traits"));
+        when(secondary.getType()).thenReturn(Material.SULFUR_CUBE_BUCKET);
+        assertTrue(page("hands").contains("compare blocks and traits"));
+        config.set("animal-inspection", false);
+        assertFalse(page("hands").contains("compare blocks and traits"));
+    }
+
+    @Test
     void bothHandsShowOnlyUsablePairsAndRefreshTheCurrentSlotsWithoutChangingEither() {
         when(held.getType()).thenReturn(Material.STRING);
         when(secondary.getType()).thenReturn(Material.SPECTRAL_ARROW);
