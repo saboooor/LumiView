@@ -3,6 +3,9 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.datacomponent.item.WritableBookContent;
+import io.papermc.paper.text.Filtered;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -179,6 +182,39 @@ class TradeNotesTest extends ItemComponentFixture {
         var terms = ShelfSearch.list(book, clipboard).terms();
         assertEquals(entries.size(), terms.size());
         assertTrue(terms.stream().allMatch(term -> term.requested() == 999_999_999));
+    }
+
+    @Test
+    void longShoppingListsCanBePastedOnePageAtATimeOrCopiedAsAWhole() {
+        var amounts = new java.util.LinkedHashMap<Material, Long>();
+        for (var type : Material.values()) {
+            if (!type.name().endsWith("_ARMOR_TRIM_SMITHING_TEMPLATE")) continue;
+            amounts.put(type, 999_999_999L);
+            if (amounts.size() == 12) break;
+        }
+        assertEquals(12, amounts.size());
+        var button = RequestPlan.copyList(amounts, "Copy missing");
+        String all = ((ClickEvent.Payload.Text) button.clickEvent().payload()).value();
+        var pages = button.children().stream().filter(part -> part.clickEvent() != null).toList();
+        assertTrue(pages.size() >= 3);
+        var draft = mock(WritableBookContent.class);
+        var contents = new ArrayList<Filtered<String>>();
+        var plain = PlainTextComponentSerializer.plainText();
+        for (int i = 0; i < pages.size(); i++) {
+            var page = pages.get(i);
+            assertEquals("[P" + (i + 1) + "]", plain.serialize(page));
+            assertEquals(ClickEvent.Action.COPY_TO_CLIPBOARD, page.clickEvent().action());
+            String slice = ((ClickEvent.Payload.Text) page.clickEvent().payload()).value();
+            assertEquals(i + 1 < pages.size(), slice.endsWith("\n+page"));
+            assertNotNull(page.hoverEvent());
+            contents.add(Filtered.of(slice, null));
+        }
+        when(draft.pages()).thenReturn(contents);
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.draft(book)).thenReturn(draft);
+        assertEquals(ShelfSearch.list(book, all).terms(), ShelfSearch.from(buyer, book).terms());
+        var shortList = RequestPlan.copyList(Map.of(Material.STONE, 12L, Material.BOOK, 3L));
+        assertTrue(shortList.children().isEmpty());
     }
 
     @Test

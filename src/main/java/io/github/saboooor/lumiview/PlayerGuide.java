@@ -518,7 +518,7 @@ enum PlayerGuide {
                     tips.pair(Material.WRITABLE_BOOK, item -> CarriedStorage.supports(item.getType()),
                             "Use a book and quill with ?iron in your offhand to search a held box or bundle. For packing goals, ?64x =stone counts only stone. Aim and press sneak.");
                     tips.pair(Material.PAPER, Material.WRITABLE_BOOK,
-                            "Write ?64x oak log for a quantity. Put +page on a final line to continue your own list. Hold your shopping list with paper in your offhand. Aim at a surface and press sneak to check what you carry.");
+                            "Write ?64x oak log for a quantity. Put +page on a final line to continue. For a long copy, paste P1, P2 and so on into separate pages. Hold your shopping list with paper in your offhand. Aim at a surface and press sneak to check what you carry.");
                     tips.pair(Material.CHEST, Material.WRITABLE_BOOK,
                             "Hold your shopping list with a chest in your offhand. Aim at a surface and press sneak to count loose supplies plus packed boxes and bundles.");
                 }

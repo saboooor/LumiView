@@ -105,6 +105,8 @@ Without a sample, write the following on page one of a **book and quill**. Press
 
 Each page needs at least one valid search and the marker must be its last nonblank line. The finder stops after 12 distinct entries or 12 pages. The first quantity for a repeated entry wins. **Sharing with a helper always stops at page one.**
 
+**Paste longer lists one page at a time.** When a list may wrap past the bottom of a book page, you’ll see **P1**, **P2** and so on next to the full copy button. Click **P1**, paste into the first blank page, then click **P2** and paste into the next. Each section already includes `+page` when another follows. The original button still copies everything at once. The page estimate assumes standard character widths. Custom fonts can change where text wraps.
+
 If you use text filtering and the book has a filtered page, shelf searches, shopping lists and packing checks all use that version.
 
 Hold the book in your main hand, put a compass in your offhand and sneak. Every visible match can sparkle, including several on the same shelf. The first twelve distinct `?` lines match any part of an English material ID or custom name. Capitalization doesn't matter and underscores count as spaces. For example, `?iron` matches both iron ingots and iron axes.

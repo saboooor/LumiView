@@ -1,9 +1,9 @@
 package io.github.saboooor.lumiview;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -25,16 +25,41 @@ final class RequestPlan {
 
     static Component copyList(Map<Material, Long> amounts, String title) {
         if (amounts.isEmpty() || amounts.size() > ShelfSearch.MAX_TERMS) return null;
-        var lines = new StringJoiner("\n");
+        var lines = new ArrayList<String>(amounts.size());
         for (var entry : amounts.entrySet()) {
             long count = entry.getValue();
             if (count < 1 || count > MAX_QUANTITY) return null;
             lines.add("?" + count + "x =" + ItemIds.id(entry.getKey()));
         }
-        String list = lines.toString();
+        var button = copy(title, String.join("\n", lines));
+        int first = 0, page = 1;
+        while (first < lines.size()) {
+            int end = pageEnd(lines, first);
+            if (first == 0 && end == lines.size()) break;
+            String slice = String.join("\n", lines.subList(first, end));
+            if (end < lines.size()) slice += "\n+page";
+            button = button.appendSpace().append(copy("P" + page++, slice));
+            first = end;
+        }
+        return button;
+    }
+
+    private static Component copy(String title, String list) {
         return Component.text("[" + title + "]", NamedTextColor.AQUA)
                 .hoverEvent(Component.text("Paste into a book and quill\n" + list))
                 .clickEvent(ClickEvent.copyToClipboard(list));
+    }
+
+    // The book editor rejects pastes over 14 rows. Budget 18 ASCII characters across 114 pixels
+    // and allow the ID to wrap as a separate word after the quantity. Reserve one row for +page.
+    private static int pageEnd(List<String> lines, int first) {
+        int rows = 0;
+        for (int i = first; i < lines.size(); i++) {
+            String line = lines.get(i);
+            rows += line.length() <= 18 ? 1 : 1 + Math.ceilDiv(line.length() - line.indexOf(' ') - 1, 18);
+            if (i > first && rows > (i == lines.size() - 1 ? 14 : 13)) return i;
+        }
+        return lines.size();
     }
 
     private static LinkedHashMap<Material, Long> goals(ShelfSearch search) {
