@@ -168,6 +168,55 @@ class GuideNavigationTest extends ItemComponentFixture {
     }
 
     @Test
+    void itemLookupOffersExamplesAndNeverReplaysUnknownInput() {
+        assertEquals(List.of("item"), plugin.onTabComplete(player, command, "lv", new String[]{"HELP", "it"}));
+        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"help", "item", ""}).contains("clock"));
+        var prompt = help("item");
+        assertTrue(links(prompt).contains("/lv help item clock"));
+        assertTrue(prompt.children().stream().anyMatch(line ->
+                ClickEvent.suggestCommand("/lv help item ").equals(line.clickEvent())));
+        for (String input : List.of("other:clock", "legacy_log", "/lv hide drops", "clock 0", "clock 9999999999")) {
+            var reply = help("item " + input);
+            assertEquals(links(prompt), links(reply));
+            assertTrue(PlainTextComponentSerializer.plainText().serialize(reply).contains("Unknown item"));
+        }
+        verify(player, never()).getInventory();
+        verify(player, never()).getEyeLocation();
+        verify(player, never()).getPersistentDataContainer();
+    }
+
+    @Test
+    void itemPagesCombineBothHandsOnceAndUseOnlyCanonicalIdsInNavigation() {
+        var type = mock(Material.class);
+        when(type.name()).thenReturn("CLOCK");
+        when(type.isItem()).thenReturn(true);
+        when(type.translationKey()).thenReturn("item.minecraft.clock");
+        var sample = mock(ItemStack.class);
+        when(sample.getType()).thenReturn(Material.CLOCK);
+        when(sample.getAmount()).thenReturn(1);
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS);
+             var stacks = mockStatic(ItemStack.class)) {
+            types.when(() -> Material.getMaterial("CLOCK")).thenReturn(type);
+            stacks.when(() -> ItemStack.of(type)).thenReturn(sample);
+            var first = help("ItEm MINECRAFT:CloCK");
+            assertEquals(List.of("/lv help", "/lv help item clock 2", "/lv help item clock all"), links(first));
+            var second = help("item clock 2");
+            assertTrue(links(second).contains("/lv help item clock"));
+            var all = tips(help("item clock ALL"));
+            assertEquals(all.subList(0, 3), tips(first));
+            assertEquals(all.subList(3, 6), tips(second));
+            assertEquals(all.stream().distinct().toList(), all);
+            assertTrue(all.stream().anyMatch(line -> line.contains("timers on")));
+            assertTrue(all.stream().anyMatch(line -> line.contains("mark its traits")));
+            config.set("animal-inspection", false);
+            assertTrue(tips(help("item clock all")).stream().noneMatch(line -> line.contains("mark its traits")));
+        }
+        verify(player, never()).getInventory();
+        verify(player, never()).getEyeLocation();
+        verify(player, never()).getPersistentDataContainer();
+    }
+
+    @Test
     void findCompletionUsesOnlyWordsThatMatchTheWholeQueryAndCurrentSettings() {
         assertTrue(complete("MI").contains("minecart"));
         assertEquals(List.of("duplication"), complete("allay", "du"));

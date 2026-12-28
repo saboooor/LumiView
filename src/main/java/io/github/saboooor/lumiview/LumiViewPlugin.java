@@ -310,7 +310,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         }
         String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         if (args.length == 0 || action.equals("help")) {
-            if (args.length > 2 && args[1].equalsIgnoreCase("find")) {
+            if (args.length > 2 && args[1].equalsIgnoreCase("item")) {
+                player.sendMessage(PlayerGuide.item(label, args, getConfig()));
+            } else if (args.length > 2 && args[1].equalsIgnoreCase("find")) {
                 String query = String.join(" ", List.of(args).subList(2, args.length));
                 player.sendMessage(PlayerGuide.find(label, query, getConfig()));
             } else if (args.length == 2 || args.length == 3) {
@@ -448,6 +450,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             return ItemPresentations.itemOptions(args);
         } else if (args.length >= 3 && args[0].equalsIgnoreCase("help") && args[1].equalsIgnoreCase("find")) {
             return PlayerGuide.findOptions(alias, args, getConfig());
+        } else if (args.length >= 3 && args[0].equalsIgnoreCase("help") && args[1].equalsIgnoreCase("item")) {
+            return PlayerGuide.itemOptions(args);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {
             options = PlayerGuide.pageOptions(alias, args[1], getConfig());
         } else return List.of();

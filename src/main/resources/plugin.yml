@@ -18,8 +18,9 @@ commands:
       /lumiview pin <status|share|copy|stop|clear>
       /lumiview present [status|stop|offer|amount [item]|list [packed]|fill|shell|border]
       /lumiview present private [amount [item]|list|fill|shell|border]
-      /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|held|offhand|hands|here|match|settings|find] [page|all]
+      /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|held|offhand|hands|here|match|settings|find|item] [page|all]
       /lumiview help find <words...>
+      /lumiview help item <item> [page|all]
       /lumiview <toggle|show|hide|status> [hover|drops|blocks|workstations|activity|animations]
     permission: lumiview.toggle
 permissions:

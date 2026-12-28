@@ -22,7 +22,7 @@ enum PlayerGuide {
     SHELVES("Shelves"), PLACE("Place items"), EDIT("Edit displays"),
     INSPECT("Inspect"), FARM("Farm"), WORKSHOP("Workshop"),
     EXPLORE("Explore"), HELD("In hand"), OFFHAND("Offhand"), HANDS("Both hands"),
-    HERE("Looking at"), MATCH("Match"), SETTINGS("Settings"), FIND("Find");
+    HERE("Looking at"), MATCH("Match"), SETTINGS("Settings"), FIND("Find"), ITEM("By item");
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
     private static final int TIPS_PER_PAGE = 3;
@@ -62,7 +62,7 @@ enum PlayerGuide {
 
     private List<String> instructions(String label, ConfigurationSection config) {
         var lines = new ArrayList<String>();
-        collect(label, config, new Tips(null, false, null, null, lines));
+        collect(label, config, new Tips(null, this, null, null, lines));
         return lines;
     }
 
@@ -83,11 +83,12 @@ enum PlayerGuide {
 
     static Component page(String label, String topic, String selection, ConfigurationSection config, Player player,
                           PlacedItems placed) {
-        boolean all = selection.equalsIgnoreCase("all");
-        if (!all && !selection.matches("[1-9][0-9]{0,8}")) return menu(label);
+        int requested = pageNumber(selection);
+        if (requested < 0) return menu(label);
         for (PlayerGuide page : values()) {
             if (!page.topic().equalsIgnoreCase(topic)) continue;
             if (page == FIND) return find(label, "", config);
+            if (page == ITEM) return itemPrompt(label, false);
             Component text = Component.text("LumiView · " + page.title + "  ", NamedTextColor.GOLD)
                     .append(button("All topics", "/" + label + " help"));
             if (page == SETTINGS) return settings(text, label, player);
@@ -110,10 +111,10 @@ enum PlayerGuide {
                     default -> null;
                 };
                 var partner = page == HANDS || page == MATCH ? player.getInventory().getItemInOffHand() : null;
-                var tips = new Tips(item, page == OFFHAND, partner, targets, lines);
+                var tips = new Tips(item, page, partner, targets, lines);
                 for (var source : values()) source.collect(label, config, tips);
                 if (lines.isEmpty() && page == HANDS) {
-                    var swapped = new Tips(partner, false, item, null, lines);
+                    var swapped = new Tips(partner, HANDS, item, null, lines);
                     for (var source : values()) source.collect(label, config, swapped);
                     if (!lines.isEmpty()) {
                         text = text.appendNewline().append(Component.text("Swap hands to use these controls.", NamedTextColor.YELLOW));
@@ -130,9 +131,58 @@ enum PlayerGuide {
                 lines = page.instructions(label, config);
                 if (lines.isEmpty()) lines.add("This feature is disabled on this server.");
             }
-            return display(text, "/" + label + " help " + page.topic(), lines, all ? 0 : Integer.parseInt(selection));
+            return display(text, "/" + label + " help " + page.topic(), lines, requested);
         }
         return menu(label);
+    }
+
+    private static int pageNumber(String value) {
+        if (value.equalsIgnoreCase("all")) return 0;
+        return value.matches("[1-9][0-9]{0,8}") ? Integer.parseInt(value) : -1;
+    }
+
+    static List<String> itemOptions(String[] args) {
+        String last = args[args.length - 1];
+        if (args.length == 3 && last.isEmpty()) return List.of("brush", "clock", "string", "torch", "writable_book");
+        var names = ItemIds.complete(args, 2);
+        if (names.isEmpty() && args.length > 3 && "all".startsWith(last.toLowerCase(Locale.ROOT))
+                && ItemIds.parse(args, 2, args.length - 1) != null) return List.of("all");
+        return names;
+    }
+
+    private static Component itemHeading(String label, Component title) {
+        String help = "/" + label + " help";
+        return Component.text("LumiView · ", NamedTextColor.GOLD).append(title).appendSpace()
+                .append(button("All topics", help)).appendSpace()
+                .append(Component.text("[Look up]", NamedTextColor.AQUA)
+                        .clickEvent(ClickEvent.suggestCommand(help + " item ")));
+    }
+
+    private static Component itemPrompt(String label, boolean unknown) {
+        String base = "/" + label + " help item ";
+        return itemHeading(label, Component.text(ITEM.title)).appendNewline()
+                .append(Component.text(unknown ? "• Unknown item or page. " : "• Browse both hands without carrying the item. ",
+                        unknown ? NamedTextColor.YELLOW : NamedTextColor.WHITE))
+                .append(Component.text("Select Look up and press Tab, or try ", NamedTextColor.WHITE))
+                .append(button("clock", base + "clock")).appendSpace().append(button("torch", base + "torch"));
+    }
+
+    static Component item(String label, String[] args, ConfigurationSection config) {
+        // An item ID can end in a number, as in "music disc 11". Prefer a complete ID over a page.
+        Material type = ItemIds.parse(args, 2, args.length);
+        int requested = 1;
+        if (type == null && args.length > 3) {
+            requested = pageNumber(args[args.length - 1]);
+            if (requested >= 0) type = ItemIds.parse(args, 2, args.length - 1);
+        }
+        if (type == null) return itemPrompt(label, true);
+        var sample = ItemStack.of(type);
+        var lines = new ArrayList<String>();
+        var tips = new Tips(sample, ITEM, null, null, lines);
+        for (var source : values()) source.collect(label, config, tips);
+        if (lines.isEmpty()) lines.add("No special controls for this item on this server.");
+        var title = Component.translatable(type).hoverEvent(Component.text(ItemIds.id(type)));
+        return display(itemHeading(label, title), "/" + label + " help item " + ItemIds.id(type), lines, requested);
     }
 
     private static String command(String base, int number) {
@@ -178,7 +228,7 @@ enum PlayerGuide {
         var options = new TreeSet<String>();
         var word = SEARCH_WORD.matcher("");
         for (var page : values()) {
-            if (page.contextual() || page == FIND) continue;
+            if (page.contextual() || page == FIND || page == ITEM) continue;
             for (String line : page.searchText(label, config).normalized()) {
                 if (!matchesAll(line, words)) continue;
                 word.reset(line);
@@ -205,7 +255,7 @@ enum PlayerGuide {
         String[] words = normalized.split("\\s+");
         boolean found = false;
         for (var page : values()) {
-            if (page.contextual() || page == FIND) continue;
+            if (page.contextual() || page == FIND || page == ITEM) continue;
             var tips = page.searchText(label, config);
             var matches = new LinkedHashMap<Integer, List<String>>();
             for (int i = 0; i < tips.lines().size(); i++) {
@@ -265,7 +315,7 @@ enum PlayerGuide {
     }
 
     // Topic pages, search and contextual lookups share one set of enabled instructions.
-    private record Tips(ItemStack held, boolean offhand, ItemStack partner, EnumSet<GuideTarget> targets, List<String> lines) {
+    private record Tips(ItemStack held, PlayerGuide view, ItemStack partner, EnumSet<GuideTarget> targets, List<String> lines) {
         boolean includes(GuideTarget target) {
             return targets == null || targets.contains(target);
         }
@@ -284,7 +334,7 @@ enum PlayerGuide {
 
         // Both hands is specifically for combinations. Match also covers single-tool gestures at this target.
         private boolean mainControls() {
-            return !offhand && (partner == null || targets != null);
+            return view != OFFHAND && (partner == null || targets != null);
         }
 
         boolean matches(Predicate<ItemStack> trigger) {
@@ -298,15 +348,18 @@ enum PlayerGuide {
         }
 
         void combination(Predicate<ItemStack> main, Predicate<ItemStack> other, String text) {
-            if (partner == null) either(offhand ? other : main, text);
-            else if (main.test(held) && other.test(partner)) lines.add(text);
+            if (partner != null) {
+                if (main.test(held) && other.test(partner)) lines.add(text);
+            } else if (matches(view == OFFHAND ? other : main) || view == ITEM && matches(other)) {
+                lines.add(text);
+            }
         }
 
         // In-hand lookup also teaches what to move into the offhand. Offhand lookup is specific to that slot.
         void pair(Material modifier, Predicate<ItemStack> main, String text) {
             if (partner != null) {
                 if (partner.getType() == modifier && main.test(held)) lines.add(text);
-            } else if (held == null || held.getType() == modifier || !offhand && main.test(held)) lines.add(text);
+            } else if (held == null || held.getType() == modifier || view != OFFHAND && main.test(held)) lines.add(text);
         }
 
         void pair(Material modifier, Material main, String text) {
@@ -756,7 +809,7 @@ enum PlayerGuide {
                 boolean pair = other == null || RepairEstimates.matchingPair(tips.held(), other) && ItemComponents.wear(other) != null;
                 if (anvil) {
                     boolean material = other != null && !other.isEmpty() && tips.held().isRepairableBy(other);
-                    if (!tips.offhand() && (other == null || material && !ItemComponents.hidesName(other))
+                    if (tips.view() != OFFHAND && (other == null || material && !ItemComponents.hidesName(other))
                             && tips.matches(ItemComponents::materialRepair)) {
                         tips.lines().add("Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand for durability and a Survival level estimate.");
                     }

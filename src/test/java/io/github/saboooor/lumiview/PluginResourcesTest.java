@@ -88,7 +88,8 @@ class PluginResourcesTest {
                 + "]\n/lumiview pin <" + String.join("|", pin)
                 + ">\n/lumiview present [status|stop|offer|amount [item]|list [packed]|fill|shell|border]"
                 + "\n/lumiview present private [amount [item]|list|fill|shell|border]\n/lumiview help ["
-                + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n/lumiview <" + String.join("|", controls)
+                + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n"
+                + "/lumiview help item <item> [page|all]\n/lumiview <" + String.join("|", controls)
                 + "> [" + String.join("|", groups) + "]", declaration.get("usage"));
         assertEquals("lumiview.toggle", declaration.get("permission"));
         try (var bukkit = mockStatic(Bukkit.class)) {

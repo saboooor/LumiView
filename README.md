@@ -43,6 +43,10 @@ Type **`/lumiview`** to open the clickable guide. Choose a topic in chat or type
 
 Long topics show three tips at a time. Click **Next**, **Prev** or **All**. You can also jump to a page with **`/lumiview help place 2`** or see the full list with **`/lumiview help place all`**. Tab after a topic to see the available pages.
 
+**Look up an item before crafting it.** Choose **By item** and click **Look up**, or type `/lv help item clock`. Press Tab to complete an item ID. Spaces, underscores and the `minecraft:` prefix work. Try `/lv help item water bucket` or `/lv help item string all`.
+
+This lists enabled controls for a standard item in either hand. For controls that depend on damage, enchantments or a particular pair of items, check what you’re actually holding.
+
 Choose **In hand** or run **`/lumiview help held`** to find controls for your current main-hand item. Switch items and click **Refresh** to try another. A clock shows both animal and cooking checks. An empty hand shows pickup and inspection controls. Looking up an item never presents it to other players.
 
 Choose **Offhand** or run **`/lumiview help offhand`** to find controls for your offhand item. Try paper for packing lists and reverse controls, a stick for miniature displays, or string for measuring through a spyglass. You can also check which items work in either hand. Switch items and click **Refresh**. The guide reads only the selected hand.
