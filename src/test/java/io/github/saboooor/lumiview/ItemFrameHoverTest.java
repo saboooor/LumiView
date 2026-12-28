@@ -148,6 +148,15 @@ class ItemFrameHoverTest {
     }
 
     @Test
+    void anUnchangedNamedItemReadsMetadataOnlyForTheFirstFrame() {
+        when(item.hasItemMeta()).thenReturn(true);
+        when(item.getItemMeta()).thenReturn(mock(ItemMeta.class));
+        for (int i = 0; i < 10; i++) refresh();
+        verify(item).getItemMeta();
+        verify(item).computeTooltipLines(any(), same(player));
+    }
+
+    @Test
     void suppressesEmptyAndHiddenItems() {
         when(item.isEmpty()).thenReturn(true, false);
         ItemMeta meta = mock(ItemMeta.class);

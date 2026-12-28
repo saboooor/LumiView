@@ -108,7 +108,11 @@ final class HoverLabels implements Listener {
             if (step > 0 && x == location.getX() && y == location.getY() && z == location.getZ()) continue;
             location.set(x, y, z);
             var block = location.getBlock();
-            if (block.isEmpty() || !(block.getState(false) instanceof Shelf shelf)
+            // Material lookup avoids constructing CraftBlockState for water, plants and walls.
+            Material type = block.getType();
+            if (type == null || !type.name().endsWith("_SHELF")
+                    || !player.isChunkSent(Chunk.getChunkKey(x >> 4, z >> 4))
+                    || !(block.getState(false) instanceof Shelf shelf)
                     || !(shelf.getBlockData() instanceof org.bukkit.block.data.type.Shelf data)) continue;
             RayTraceResult hit = shelf.getBlock().getBoundingBox().rayTrace(start, direction, range);
             if (hit == null || hit.getHitBlockFace() != data.getFacing()) continue;
@@ -117,7 +121,7 @@ final class HoverLabels implements Listener {
             if ((!sameShelf && !visible(distance, obstruction)) || nearest != null && distance >= nearest.distance()) continue;
             Vector local = hit.getHitPosition().clone().subtract(location.toVector());
             int slot = shelfSlot(data.getFacing(), local);
-            if (slot < 0 || !player.isChunkSent(Chunk.getChunkKey(x >> 4, z >> 4))) continue;
+            if (slot < 0) continue;
             PreviewItems.Stock stock = plugin.shelfStock(shelf, slot);
             if (stock == null) continue;
             Location anchor = ShelfUpdates.slotAnchor(location, data.getFacing(), slot);
@@ -140,7 +144,7 @@ final class HoverLabels implements Listener {
 
     private static Target frameTarget(ItemFrame frame, double distance) {
         ItemStack item = frame.getItem();
-        if (item.isEmpty() || item.hasItemMeta() && item.getItemMeta().isHideTooltip()) return null;
+        if (item.isEmpty()) return null;
         BlockFace face = frame.getFacing();
         Location anchor = frame.getLocation().add(face.getDirection().multiply(.3));
         if (face.getModY() == 0) anchor.add(0, .45, 0);
@@ -202,7 +206,7 @@ final class HoverLabels implements Listener {
         int slot = books.getSlot(hit.getHitPosition().subtract(base.toVector()));
         if (slot < 0 || slot >= 6 || !data.isSlotOccupied(slot)) return null;
         ItemStack book = books.getInventory().getItem(slot);
-        if (book == null || book.isEmpty() || book.hasItemMeta() && book.getItemMeta().isHideTooltip()) return null;
+        if (book == null || book.isEmpty()) return null;
         BlockFace face = data.getFacing();
         double offset = (slot % 3 - 1) / 3.0;
         Location anchor = base.clone().add(.5, slot < 3 ? .93 : .43, .5)

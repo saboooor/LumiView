@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -21,6 +22,7 @@ class HoverRangeTest {
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         var air = mock(Block.class);
         when(air.isEmpty()).thenReturn(true);
+        when(air.getType()).thenReturn(Material.AIR);
         when(world.getBlockAt(any(Location.class))).thenReturn(air);
         var labels = new HoverLabels(mock(LumiViewPlugin.class), null);
         try (var bukkit = mockStatic(Bukkit.class)) {

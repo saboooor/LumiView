@@ -111,6 +111,20 @@ class ChiseledBookshelfHoverTest {
     }
 
     @Test
+    void aSteadyViewDoesNotCopyTheSameBookMetadataOnEachRefresh() {
+        aim(BlockFace.NORTH, new Vector(.5, .25, 0));
+        when(shelf.getSlot(any())).thenReturn(4);
+        when(data.isSlotOccupied(4)).thenReturn(true);
+        when(inventory.getItem(4)).thenReturn(book);
+        when(book.isSimilar(book)).thenReturn(true);
+        when(book.hasItemMeta()).thenReturn(true);
+        when(book.getItemMeta()).thenReturn(mock(ItemMeta.class));
+        for (int i = 0; i < 10; i++) refresh();
+        verify(book).getItemMeta();
+        verify(book).computeTooltipLines(any(), same(viewer));
+    }
+
+    @Test
     void suppressesHiddenOrMissingBooksEvenIfTheSlotIsMarkedOccupied() {
         aim(BlockFace.NORTH, new Vector(.5, .25, 0));
         when(shelf.getSlot(any())).thenReturn(4);

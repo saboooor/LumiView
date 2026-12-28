@@ -9,6 +9,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -51,6 +52,7 @@ class HoverLabelsTest {
         when(viewer.getEyeLocation()).thenReturn(eye);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         Block block = mock(Block.class);
+        when(block.getType()).thenReturn(Material.WATER, Material.SHORT_GRASS, Material.LIGHT, Material.STONE);
         var visited = new java.util.ArrayList<Location>();
         when(world.getBlockAt(any(Location.class))).thenAnswer(call -> {
             visited.add(call.<Location>getArgument(0).clone());
@@ -64,7 +66,7 @@ class HoverLabelsTest {
         }
         assertEquals(List.of(new Location(world, -1, 64, -3), new Location(world, -1, 64, -2),
                 new Location(world, -1, 64, -1), new Location(world, -1, 64, 0)), visited);
-        verify(block, times(4)).getState(false);
+        verify(block, never()).getState(false);
         verify(block, never()).getState();
     }
 
@@ -79,8 +81,9 @@ class HoverLabelsTest {
         when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         var air = mock(Block.class);
-        when(air.isEmpty()).thenReturn(true);
+        when(air.getType()).thenReturn(Material.AIR);
         var block = mock(Block.class);
+        when(block.getType()).thenReturn(Material.POPLAR_SHELF);
         var shelf = mock(Shelf.class);
         var data = mock(org.bukkit.block.data.type.Shelf.class);
         when(world.getBlockAt(any(Location.class))).thenAnswer(call ->
@@ -105,6 +108,7 @@ class HoverLabelsTest {
             labels.refresh();
             verify(sender).destroy(viewer, 55);
             verify(plugin).shelfStock(shelf, 1);
+            verify(block).getState(false);
         }
     }
 
