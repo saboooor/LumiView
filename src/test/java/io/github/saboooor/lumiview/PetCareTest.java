@@ -86,6 +86,36 @@ class PetCareTest extends ItemComponentFixture {
     }
 
     @Test
+    void thePoisonWarningUsesTheServerTagWithoutInspectingAParrotsOwnerOrHealth() {
+        var cookie = mock(ItemStack.class);
+        var viewer = UUID.randomUUID();
+        var parrot = mock(Parrot.class);
+        components.when(() -> ItemComponents.parrotPoison(cookie)).thenReturn(true, true, false);
+        var danger = Component.text("Poisonous to parrots · Do not feed", NamedTextColor.RED);
+        assertEquals(danger, PetCare.offering(parrot, viewer, cookie));
+        when(parrot.isTamed()).thenReturn(true);
+        assertEquals(danger, PetCare.offering(parrot, viewer, cookie));
+        assertNull(PetCare.offering(parrot, viewer, cookie));
+        verify(parrot, never()).getOwnerUniqueId();
+        verify(parrot, never()).getHealth();
+        verify(cookie, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void onlyWildParrotsTryTamingBeforeCheckingForPoisonWhenBothTagsMatch() {
+        var bird = mock(Parrot.class);
+        when(bird.isTamed()).thenReturn(false, true);
+        var item = mock(ItemStack.class);
+        when(item.getAmount()).thenReturn(1);
+        components.when(() -> ItemComponents.parrotTreat(item)).thenReturn(true);
+        components.when(() -> ItemComponents.parrotPoison(item)).thenReturn(true);
+        assertEquals(Component.text("Taming · 1 in 10 per try", NamedTextColor.AQUA),
+                PetCare.offering(bird, UUID.randomUUID(), item));
+        assertEquals(Component.text("Poisonous to parrots · Do not feed", NamedTextColor.RED),
+                PetCare.offering(bird, UUID.randomUUID(), item));
+    }
+
+    @Test
     void rejectsOtherFoodsEmptyStacksAndConcealedBonesAndChecksAnger() {
         var sample = mock(ItemStack.class);
         var wolf = mock(Wolf.class);

@@ -604,6 +604,10 @@ final class ItemComponents {
         return visibleMaterial(item, Tag.ITEMS_PARROT_FOOD);
     }
 
+    static boolean parrotPoison(ItemStack item) {
+        return visibleMaterial(item, Tag.ITEMS_PARROT_POISONOUS_FOOD);
+    }
+
     static boolean nautilusTreat(ItemStack item) {
         return visibleMaterial(item, Tag.ITEMS_NAUTILUS_TAMING_ITEMS);
     }

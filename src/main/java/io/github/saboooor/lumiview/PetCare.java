@@ -21,6 +21,15 @@ final class PetCare {
         return pet.isTamed() && viewer.equals(pet.getOwnerUniqueId());
     }
 
+    static Component offering(Tameable pet, UUID viewer, ItemStack item) {
+        var hint = pet.isTamed() ? preview(pet, viewer, item) : wild(pet, item);
+        // A wild parrot tries its taming food first if a data pack puts an item in both tags.
+        if (hint == null && pet instanceof Parrot && ItemComponents.parrotPoison(item)) {
+            return Component.text("Poisonous to parrots · Do not feed", NamedTextColor.RED);
+        }
+        return hint;
+    }
+
     static Component wild(Tameable pet, ItemStack item) {
         return switch (pet) {
             case Wolf wolf when item.getType() == Material.BONE && NoteItems.visible(item) -> wolf.isAngry()

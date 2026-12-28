@@ -1137,6 +1137,8 @@ enum PlayerGuide {
                 tips.pair(Material.FEATHER, Material.CLOCK, "Hold a clock with an offhand feather and press sneak at an adult horse to preview full jump height in blocks. Orange marks the peak.");
             }
             if (tips.includes(GuideTarget.PARROT)) {
+                tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::parrotPoison,
+                        "Check food before feeding a parrot. Aim a clock at the bird with a cookie in your offhand and press sneak for a poison warning.");
                 tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::parrotTreat,
                         "Hold a clock with seeds in your offhand. Aim at a wild parrot and press sneak to check taming odds.");
             }

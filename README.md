@@ -1122,6 +1122,8 @@ Check your own **wolf, cat or parrot** the same way to see current and maximum h
 
 The estimate covers at least one success if you can use every item in the stack. Three bones give about a **70%** chance. Ten seeds give about **65%** for a parrot. Each try is independent. These are standard game odds, and server plugins can change the outcome. The preview uses nothing.
 
+**Check a parrot treat first.** Hold a clock, put a cookie in your offhand and press sneak while looking at a wild or tame parrot. A red warning appears for items in the server's `parrot_poisonous_food` tag. The preview does not prevent feeding. Keep the cookie away from the bird.
+
 **Plan a feeding.** Hold a clock with food in your offhand, aim at your injured wolf or cat and press sneak without clicking. Try steak for your wolf or raw cod for your cat. The action bar previews hearts after one portion and the total portions needed for full health. Green means the offhand stack is enough. Yellow means you need more.
 
 For example, a wolf at 6 of 20 hearts would reach 14 hearts after one steak and need two steaks in total. The preview uses the server’s food rules and your pet’s current maximum health. It spends nothing. Other plugins can change the actual healing.

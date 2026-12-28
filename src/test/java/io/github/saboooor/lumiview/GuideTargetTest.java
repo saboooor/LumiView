@@ -472,6 +472,21 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void cookiesExplainTheWarningOnlyOnAParrotAndWithAnimalInspectionEnabled() {
+        var cookie = holding(Material.CLOCK, Material.COOKIE).getItemInOffHand();
+        var bird = lookAt(Parrot.class);
+        assertFalse(match().contains("poison warning"));
+        components.when(() -> ItemComponents.parrotPoison(cookie)).thenReturn(true);
+        assertTrue(match().contains("poison warning"));
+        verify(bird, never()).isTamed();
+        lookAt(Cat.class);
+        assertFalse(match().contains("poison warning"));
+        config.set("animal-inspection", false);
+        lookAt(Parrot.class);
+        assertFalse(match().contains("poison warning"));
+    }
+
+    @Test
     void tamingTipsCheckTheRightAnimalAndOffhandTreat() {
         var treat = holding(Material.CLOCK, Material.WHEAT_SEEDS).getItemInOffHand();
         components.when(() -> ItemComponents.parrotTreat(treat)).thenReturn(true);
