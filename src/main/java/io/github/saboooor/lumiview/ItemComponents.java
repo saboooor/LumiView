@@ -323,6 +323,22 @@ final class ItemComponents {
         return wear(item, true);
     }
 
+    static ProjectileReading.Trident trident(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (item.getAmount() != 1 || hidesName(display) || hides(display, DataComponentTypes.ENCHANTMENTS,
+                DataComponentTypes.DAMAGE, DataComponentTypes.MAX_DAMAGE, DataComponentTypes.UNBREAKABLE,
+                DataComponentTypes.USE_COOLDOWN)) return null;
+        Integer remaining = null;
+        if (!item.hasData(DataComponentTypes.UNBREAKABLE)) {
+            Integer damage = item.getData(DataComponentTypes.DAMAGE);
+            Integer maximum = item.getData(DataComponentTypes.MAX_DAMAGE);
+            if (damage == null || damage < 0 || maximum == null || maximum < 1 || damage > maximum) return null;
+            remaining = maximum - damage;
+        }
+        return new ProjectileReading.Trident(remaining, item.getEnchantmentLevel(Enchantment.RIPTIDE),
+                item.getEnchantmentLevel(Enchantment.LOYALTY));
+    }
+
     static Wear mendingWear(ItemStack item) {
         if (item.getAmount() != 1 || item.getType() == Material.ENCHANTED_BOOK) return null;
         var wear = wear(item);

@@ -677,7 +677,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "LEATHER_HORSE_ARMOR,tabletop dye palette", "WOLF_ARMOR,tabletop dye palette",
             "RED_DYE,four dyes", "RED_DYE,dye slots", "LIGHT_BLUE_DYE,dye slots",
             "CLOCK,next full moon", "BOOK,next full moon",
-            "FIREWORK_ROCKET,elytra", "FIREWORK_STAR,firework", "ELYTRA,glide time",
+            "TRIDENT,Riptide", "FIREWORK_ROCKET,elytra", "FIREWORK_STAR,firework", "ELYTRA,glide time",
             "MUSIC_DISC_WAIT,disc length", "MUSIC_DISC_CREATOR_MUSIC_BOX,disc length",
             "MUSIC_DISC_STAL,display up to four discs",
             "LANTERN,decorative lanterns", "WAXED_OXIDIZED_COPPER_LANTERN,decorative lanterns",
@@ -874,6 +874,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         config.set("firework-readings", false);
         assertFalse(page("explore").contains("firework"));
         assertFalse(page("explore").contains("glide time"));
+        assertTrue(page("explore").contains("Riptide"));
+        config.set("projectile-readings", false);
+        assertFalse(page("explore").contains("Riptide"));
         config.set("moon-calendar", false);
         assertFalse(page("explore").contains("next full moon"));
         assertTrue(page("explore").contains("active spyglass marker"));

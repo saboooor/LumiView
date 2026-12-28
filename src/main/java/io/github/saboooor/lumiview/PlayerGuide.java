@@ -901,6 +901,10 @@ enum PlayerGuide {
                                 "Hold a lowered spyglass with paper in your offhand. Aim at a player sharing a marker within five blocks and press sneak to copy it.");
                     }
                 }
+                if (tips.targets() == null && config.getBoolean("projectile-readings", true)) {
+                    tips.pair(Material.PAPER, Material.TRIDENT,
+                            "Hold a trident with paper in your offhand and press sneak. Check Riptide in water or rain, Loyalty on throws and remaining durability.");
+                }
                 if (tips.targets() == null && config.getBoolean("moon-calendar", true)) {
                     tips.pair(Material.CLOCK, Material.BOOK,
                             "Hold a plain book with a clock in your offhand. Aim at a surface and press sneak for the time and next full moon.");

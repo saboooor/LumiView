@@ -156,6 +156,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (config.getBoolean("moon-calendar", true)) inspections.add(new MoonCalendar(activityLabels));
             if (furnaceLabels != null) inspections.add(new FuelReading(activityLabels));
             if (config.getBoolean("firework-readings", true)) inspections.add(new FireworkReading(activityLabels));
+            if (config.getBoolean("projectile-readings", true)) inspections.add(new ProjectileReading());
             if (config.getBoolean("map-planning", true)) inspections.add(new MapPlanning(activityLabels));
             if (config.getBoolean("beacon-planning", true)) inspections.add(new BeaconPlanning(activityLabels));
             if (config.getBoolean("conduit-planning", true)) inspections.add(new ConduitPlanning(activityLabels));
