@@ -1,6 +1,5 @@
 package io.github.saboooor.lumiview;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -79,29 +78,23 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, Configuratio
     }
 
     static Component counts(List<ItemStack> samples, PlayerInventory inventory) {
-        // Each placed piece is a detached, one-item stack. Preserve the order of first appearance.
-        var visible = new LinkedHashMap<ItemStack, Integer>();
-        boolean concealed = false;
-        for (ItemStack sample : samples) {
-            if (ItemComponents.hidesName(sample)) concealed = true;
-            else visible.merge(sample, 1, Integer::sum);
-        }
-        if (visible.isEmpty()) return null;
-        ItemStack[] storage = inventory.getStorageContents();
-        ItemStack offhand = inventory.getItemInOffHand();
+        var supplies = DisplaySupplies.count(samples, inventory);
+        if (supplies.isEmpty()) return null;
         var result = Component.text().color(NamedTextColor.GOLD);
         long sets = Long.MAX_VALUE;
-        for (var requirement : visible.entrySet()) {
-            ItemStack sample = requirement.getKey();
-            int needed = requirement.getValue();
-            long count = MatchingStacks.carried(storage, offhand, sample);
+        int visible = 0;
+        for (var supply : supplies) {
+            var sample = supply.sample();
+            int needed = supply.needed();
+            long count = supply.carried();
+            visible += needed;
             sets = Math.min(sets, count / needed);
             var color = count >= needed ? NamedTextColor.GREEN : count > 0 ? NamedTextColor.YELLOW : NamedTextColor.RED;
             result.appendNewline().append(BookReading.sharedCover(sample)).append(Component.text(" × " + count, color));
             if (needed > 1) result.append(Component.text(" · " + needed + " per set", NamedTextColor.GRAY));
         }
         String heading = "On hand";
-        if (!concealed && samples.size() > 1) heading += " · " + sets + (sets == 1 ? " set" : " sets");
+        if (visible == samples.size() && visible > 1) heading += " · " + sets + (sets == 1 ? " set" : " sets");
         return result.content(heading).build();
     }
 }

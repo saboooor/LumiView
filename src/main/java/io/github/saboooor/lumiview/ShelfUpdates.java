@@ -189,7 +189,9 @@ final class ShelfUpdates implements Listener {
     Component locate(Player viewer, boolean missingOnly) {
         if (!HologramGroup.HOVER.visibleTo(viewer)) return HIDDEN;
         var inventory = viewer.getInventory();
-        ShelfSearch search = ShelfSearch.from(viewer, inventory.getItemInMainHand());
+        var hand = inventory.getItemInMainHand();
+        if (missingOnly && hand.isEmpty() && !viewer.isDead()) return locateDisplay(viewer);
+        ShelfSearch search = ShelfSearch.from(viewer, hand);
         if (viewer.isDead() || search == null) {
             return Component.text("Hold a sample or a shopping list in your main hand.", NamedTextColor.GRAY);
         }
@@ -203,6 +205,27 @@ final class ShelfUpdates implements Listener {
         return directions(viewer, search, 1);
     }
 
+    private Component locateDisplay(Player viewer) {
+        var group = plugin.aimedDisplay(viewer);
+        if (group == null || !DisplaySupplies.visible(group)) {
+            return Component.text("Aim at a tabletop arrangement or hold a shopping list.", NamedTextColor.GRAY);
+        }
+        var lines = new ArrayList<Component>();
+        for (var supply : DisplaySupplies.count(group.items(), viewer.getInventory())) {
+            long missing = supply.needed() - supply.carried();
+            if (missing <= 0) continue;
+            var sample = supply.sample();
+            var routes = routes(viewer, new ShelfSearch(sample, List.of()), 1);
+            var caption = ActivityLabels.caption(ItemComponents.customName(sample));
+            Component name = caption == null ? Component.translatable(sample.getType()) : Component.text(caption);
+            var line = Component.text("Need " + missing + " × ", NamedTextColor.YELLOW).append(name);
+            lines.add(line.append(routes.isEmpty() ? Component.text(" · No visible shelf", NamedTextColor.GRAY)
+                    : routes.getFirst().position()));
+        }
+        if (lines.isEmpty()) return Component.text("You have a complete set for this display.", NamedTextColor.GREEN);
+        return Component.join(JoinConfiguration.newlines(), lines);
+    }
+
     Component find(Player viewer, String words) {
         if (!HologramGroup.HOVER.visibleTo(viewer)) return HIDDEN;
         ShelfSearch search = ShelfSearch.phrase(words);
@@ -211,11 +234,22 @@ final class ShelfUpdates implements Listener {
         return directions(viewer, search, 3);
     }
 
+    private record Route(Material type, Component position) {
+        Component text() { return Component.translatable(type, NamedTextColor.GREEN).append(position); }
+    }
+
     private Component directions(Player viewer, ShelfSearch search, int limit) {
+        var results = routes(viewer, search, limit);
+        if (results.size() == 1) return results.getFirst().text();
+        if (!results.isEmpty()) return Component.join(JoinConfiguration.newlines(), results.stream().map(Route::text).toList());
+        return Component.text("No matching shelf previews in sight within " + SEARCH_RANGE + " blocks.", NamedTextColor.GRAY);
+    }
+
+    private List<Route> routes(Player viewer, ShelfSearch search, int limit) {
         Location eye = viewer.getEyeLocation();
         var nearest = new ArrayList<>(matches(viewer, eye, search));
         nearest.sort(NEAREST);
-        var results = new ArrayList<Component>(limit);
+        var results = new ArrayList<Route>(limit);
         Location origin = viewer.getLocation();
         for (Match match : nearest) {
             if (!visible(viewer, eye, match)) continue;
@@ -225,13 +259,11 @@ final class ShelfUpdates implements Listener {
             ItemStack item = shown(viewer, shelf, match.slot());
             if (item == null || LumiViewPlugin.previewContainer(shelf) == null) continue;
             String direction = CompassReading.bearing(origin, match.point());
-            results.add(Component.translatable(item.getType(), NamedTextColor.GREEN)
-                    .append(Component.text(" · " + SLOTS.get(match.slot()) + " slot · " + direction, NamedTextColor.WHITE)));
+            results.add(new Route(item.getType(),
+                    Component.text(" · " + SLOTS.get(match.slot()) + " slot · " + direction, NamedTextColor.WHITE)));
             if (results.size() == limit) break;
         }
-        if (results.size() == 1) return results.getFirst();
-        if (!results.isEmpty()) return Component.join(JoinConfiguration.newlines(), results);
-        return Component.text("No matching shelf previews in sight within " + SEARCH_RANGE + " blocks.", NamedTextColor.GRAY);
+        return results;
     }
 
     private PriorityQueue<Match> matches(Player viewer, Location eye, ShelfSearch search) {

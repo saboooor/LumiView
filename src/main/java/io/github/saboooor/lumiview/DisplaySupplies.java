@@ -1,13 +1,34 @@
 package io.github.saboooor.lumiview;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-/** Plan a complete set from storage without mutating live items during protection checks. */
+/** Count carried sets and plan a repeat without mutating live items during protection checks. */
 record DisplaySupplies(PlacedStack display, List<Slot> slots) {
     record Slot(int index, ItemStack before, ItemStack after) {}
+
+    record Supply(ItemStack sample, int needed, long carried) {}
+
+    static boolean visible(PlacedStack group) {
+        return group.showsSupplies() && group.items().stream().noneMatch(ItemComponents::hidesName);
+    }
+
+    static List<Supply> count(List<ItemStack> samples, PlayerInventory inventory) {
+        // Placed pieces are detached single items. Keep the order of first appearance.
+        var visible = new LinkedHashMap<ItemStack, Integer>();
+        for (var sample : samples) {
+            if (!ItemComponents.hidesName(sample)) visible.merge(sample, 1, Integer::sum);
+        }
+        if (visible.isEmpty()) return List.of();
+        var storage = inventory.getStorageContents();
+        var offhand = inventory.getItemInOffHand();
+        var supplies = new ArrayList<Supply>(visible.size());
+        visible.forEach((item, needed) -> supplies.add(new Supply(item, needed, MatchingStacks.carried(storage, offhand, item))));
+        return supplies;
+    }
 
     static DisplaySupplies plan(PlacedStack pattern, PlayerInventory inventory) {
         var storage = inventory.getStorageContents();

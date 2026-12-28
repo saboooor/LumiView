@@ -16,6 +16,7 @@ import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
@@ -600,6 +601,13 @@ final class ActivityLabels implements Listener {
     static String duration(long ticks) {
         long seconds = Math.abs(ticks / 20) + (ticks % 20 == 0 ? 0 : 1);
         return seconds < 60 ? seconds + "s" : seconds / 60 + "m " + seconds % 60 + "s";
+    }
+
+    // Copies and chat messages get one plain line, without commands or hover data.
+    static String caption(Component name) {
+        if (name == null) return null;
+        String plain = PlainTextComponentSerializer.plainText().serialize(name).replaceAll("[\\p{Z}\\p{C}§]+", " ").strip();
+        return plain.isEmpty() ? null : abbreviate(plain);
     }
 
     static String abbreviate(String text) {

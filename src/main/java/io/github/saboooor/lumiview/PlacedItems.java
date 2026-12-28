@@ -356,7 +356,7 @@ final class PlacedItems implements Listener {
         if (moveTool(type)) {
             if (!canMove(stack)) return;
             if (modifier == Material.CRAFTING_TABLE) {
-                if (!repeatDisplays || !stack.showsSupplies() || stack.items().stream().anyMatch(ItemComponents::hidesName)) return;
+                if (!repeatDisplays || !DisplaySupplies.visible(stack)) return;
             } else if (modifier != Material.AIR && modifier != Material.HOPPER) return;
         } else if (!stack.canEdit(type) || modifier != Material.AIR && modifier != Material.PAPER) return;
         Block target = editTarget(player, position, stack, type, modifier);

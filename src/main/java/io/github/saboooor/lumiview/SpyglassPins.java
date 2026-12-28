@@ -8,7 +8,6 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -78,11 +77,7 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
 
     static String caption(ItemStack tag) {
         if (tag.getType() != Material.NAME_TAG || ItemComponents.hidesName(tag)) return null;
-        var name = ItemComponents.customName(tag);
-        if (name == null) return null;
-        // Copies get one plain line. Never forward item formatting, commands or hover data.
-        String plain = PlainTextComponentSerializer.plainText().serialize(name).replaceAll("[\\p{Z}\\p{C}§]+", " ").strip();
-        return plain.isEmpty() ? null : ActivityLabels.abbreviate(plain);
+        return ActivityLabels.caption(ItemComponents.customName(tag));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

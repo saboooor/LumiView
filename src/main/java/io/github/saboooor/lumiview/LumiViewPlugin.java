@@ -21,6 +21,7 @@ import org.bukkit.block.DoubleChest;
 import org.bukkit.block.Furnace;
 import org.bukkit.block.Shelf;
 import org.bukkit.block.data.type.Chest.Type;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -269,6 +270,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     Material requestedSupply(Player viewer) {
         return presentationsEnabled() ? hoverLabels.presentations.requestedType(viewer) : null;
+    }
+
+    PlacedStack aimedDisplay(Player viewer) {
+        if (placedItems == null) return null;
+        var eye = viewer.getEyeLocation();
+        if (!placedItems.hasNearbyHitboxes(eye, 6)) return null;
+        var hit = Sightline.trace(viewer, eye, 6, Interaction.class);
+        return hit != null && hit.getHitEntity() instanceof Interaction box ? placedItems.displayAt(box) : null;
     }
 
     @Override

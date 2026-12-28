@@ -302,6 +302,9 @@ class GuideTargetTest {
         assertTrue(page.contains("push a display"));
         assertTrue(page.contains("one replacement"));
         assertEquals(stack.showsSupplies(), page.contains("repeat a display"));
+        assertEquals(stack.showsSupplies(), page.contains("locate missing"));
+        config.set("shelf-finder", false);
+        assertFalse(here().contains("locate missing"));
         config.set("repeat-displays", false);
         assertFalse(here().contains("repeat a display"));
         assertEquals(count > 1, page.contains("sneak-punch"));

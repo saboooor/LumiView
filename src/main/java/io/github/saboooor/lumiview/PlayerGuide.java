@@ -241,7 +241,12 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.BOOKSHELF) && config.getBoolean("read-chiseled-books", false)) {
                     tips.add(Material.FEATHER, "Sneak-right-click a signed book on a chiseled bookshelf with a feather. Empty your offhand first.");
                 }
-                if (!tips.includes(GuideTarget.SHELF) || !config.getBoolean("shelves", true)) break;
+                if (!config.getBoolean("shelves", true)) break;
+                if (placed && tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("shelf-finder", true)) {
+                    tips.add(ItemStack::isEmpty, "With an empty main hand, aim at a group of samples, plants, treasures or lanterns. Use /"
+                            + label + " locate missing for shelf directions to finish one set.");
+                }
+                if (!tips.includes(GuideTarget.SHELF)) break;
                 tips.add("Face an empty shelf away from the container behind it. Match the front of a chest.");
                 tips.add("Right-click the shelf to open storage. Pair shelves on a double chest for six slots.");
                 if (config.getBoolean("shelf-finder", true)) {

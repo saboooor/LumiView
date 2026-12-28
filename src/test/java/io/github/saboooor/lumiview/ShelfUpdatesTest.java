@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.*;
@@ -254,6 +255,74 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         verify(world, times(3)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
         verify(held, never()).isSimilar(any());
         components.verify(() -> ItemComponents.customName(any()), never());
+    }
+
+    @Test
+    void emptyHandFindsOnlyTheShortfallForOneExactTabletopSet() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var storage = publicStorage();
+        var hand = searchWithCompass();
+        when(hand.isEmpty()).thenReturn(true);
+        when(viewer.isSneaking()).thenReturn(false);
+        when(viewer.getLocation()).thenReturn(new Location(world, -1.5, 63, 2));
+        var material = mock(Material.class);
+        when(material.translationKey()).thenReturn("item.minecraft.emerald");
+        var sample = mock(ItemStack.class);
+        var other = mock(ItemStack.class);
+        var carried = mock(ItemStack.class);
+        when(sample.getType()).thenReturn(material);
+        when(sample.isSimilar(display)).thenReturn(true);
+        when(sample.isSimilar(carried)).thenReturn(true);
+        when(other.getType()).thenReturn(material);
+        var group = mock(PlacedStack.class);
+        when(group.items()).thenReturn(List.of(sample, other, sample));
+        when(group.showsSupplies()).thenReturn(true);
+        when(plugin.aimedDisplay(viewer)).thenReturn(group);
+        components.when(() -> ItemComponents.customName(other)).thenReturn(Component.text("Other\nkind")
+                .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/bad")));
+        when(viewer.getInventory().getStorageContents()).thenReturn(new ItemStack[]{carried});
+        when(carried.getAmount()).thenReturn(1);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+        }
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        var reply = search.locate(viewer, true);
+        assertEquals("Need 1 × item.minecraft.emerald · Left slot · S · 3 blocks · 1 above\n"
+                + "Need 1 × Other kind · No visible shelf", plain.serialize(reply));
+        assertFalse(reply.toString().contains("/bad"));
+        when(storage.isLocked()).thenReturn(true);
+        when(carried.getAmount()).thenReturn(0);
+        assertEquals("Need 2 × item.minecraft.emerald · No visible shelf\n"
+                + "Need 1 × Other kind · No visible shelf", plain.serialize(search.locate(viewer, true)));
+        when(carried.getAmount()).thenReturn(2);
+        var offhand = viewer.getInventory().getItemInOffHand();
+        when(other.isSimilar(offhand)).thenReturn(true);
+        when(viewer.getInventory().getItemInOffHand().getAmount()).thenReturn(1);
+        assertEquals("You have a complete set for this display.", plain.serialize(search.locate(viewer, true)));
+        verify(storage, never()).getInventory();
+        verify(viewer, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(), anyDouble(), anyDouble());
+    }
+
+    @Test
+    void absentHiddenAndUnsupportedDisplaysNeverLeadToInventoryChecks() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        var held = searchWithCompass();
+        when(held.isEmpty()).thenReturn(true);
+        var group = mock(PlacedStack.class);
+        var item = mock(ItemStack.class);
+        when(plugin.aimedDisplay(viewer)).thenReturn(null, group, group);
+        when(group.showsSupplies()).thenReturn(false, true);
+        when(group.items()).thenReturn(List.of(item));
+        components.when(() -> ItemComponents.hidesName(item)).thenReturn(true);
+        for (int i = 0; i < 3; i++) {
+            assertEquals(Component.text("Aim at a tabletop arrangement or hold a shopping list.", NamedTextColor.GRAY),
+                    search.locate(viewer, true));
+        }
+        verify(viewer.getInventory(), never()).getStorageContents();
+        verify(item, never()).getType();
+        verify(item, never()).isSimilar(any());
     }
 
     @Test
