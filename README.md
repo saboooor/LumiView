@@ -497,6 +497,8 @@ With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` con
 
 Dragging items across slots in a nearby public container plays one placement animation after the slots update. It counts only the items added to public slots, up to one full stack. Placing items, picking up stacks and shift-clicking show movement after the slot updates. Taking a full recipe result animates immediately because the output can refill with an identical stack. A slot that rejects the item on your cursor stays quiet. Moves confined to your personal inventory stay private.
 
+Hold a bundle on the cursor and left-click a stack in public storage to see the amount that fits move toward you. Right-click an empty slot to unpack the selected stack. The animation uses the change to the public slot. It never looks inside a bundle on the cursor or in storage.
+
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
 
 ## Anvil repair estimates

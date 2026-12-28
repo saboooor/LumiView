@@ -82,9 +82,10 @@ class InventoryShortcutTest {
         return task.getValue();
     }
 
-    @Test
-    void onlyAnEmptiedPublicSlotConfirmsAFullPickup() {
-        when(event.getAction()).thenReturn(InventoryAction.PICKUP_ALL);
+    @ParameterizedTest
+    @EnumSource(value = InventoryAction.class, names = {"PICKUP_ALL", "PICKUP_ALL_INTO_BUNDLE"})
+    void onlyAnEmptiedPublicSlotConfirmsAFullPickup(InventoryAction action) {
+        when(event.getAction()).thenReturn(action);
         when(event.getSlotType()).thenReturn(SlotType.CONTAINER);
         when(before.getAmount()).thenReturn(19);
         when(before.isSimilar(before)).thenReturn(true);
@@ -162,7 +163,7 @@ class InventoryShortcutTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = InventoryAction.class, names = {"PLACE_ALL", "PLACE_ONE", "PLACE_SOME"})
+    @EnumSource(value = InventoryAction.class, names = {"PLACE_ALL", "PLACE_ONE", "PLACE_SOME", "PLACE_FROM_BUNDLE"})
     void anEmptySlotCanRejectTheCursorEvenWhenPaperReportsAPlacement(InventoryAction action) {
         when(event.getAction()).thenReturn(action);
         when(event.getCurrentItem()).thenReturn(null);
@@ -183,6 +184,7 @@ class InventoryShortcutTest {
 
     @ParameterizedTest
     @CsvSource({"PICKUP_HALF, 7, 3", "PICKUP_ONE, 65, 64", "PICKUP_SOME, 68, 64",
+            "PICKUP_SOME_INTO_BUNDLE, 11, 7",
             "PLACE_ONE, 11, 12", "PLACE_SOME, 60, 64", "PLACE_ALL, 21, 35"})
     void partialClicksUseOnlyTheConfirmedChangeInTheTopSlot(InventoryAction action, int start, int end) {
         when(event.getAction()).thenReturn(action);
@@ -203,6 +205,51 @@ class InventoryShortcutTest {
             verify(after, never()).setAmount(anyInt());
             verify(event, never()).getCursor();
         }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = InventoryAction.class, names = {"PICKUP_SOME_INTO_BUNDLE", "PLACE_FROM_BUNDLE"})
+    void bundleClicksIgnoreUnexpectedWholeRemovalsOrOccupiedDestinations(InventoryAction action) {
+        when(event.getAction()).thenReturn(action);
+        when(before.getAmount()).thenReturn(5);
+        when(after.getAmount()).thenReturn(7);
+        when(after.isSimilar(before)).thenReturn(true);
+        when(after.asQuantity(2)).thenReturn(after);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            when(top.getItem(3)).thenReturn(null, after);
+            task.run();
+            task.run();
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(event, never()).getCursor();
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = InventoryAction.class, names = {"PICKUP_ALL_INTO_BUNDLE", "PICKUP_SOME_INTO_BUNDLE", "PLACE_FROM_BUNDLE"})
+    void bundleTransfersRequirePublicStorageAtClickAndOnConfirmation(InventoryAction action) {
+        when(event.getAction()).thenReturn(action);
+        when(top.getHolder(false)).thenReturn(null, barrel);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            labels.onInventoryClick(event);
+            verify(event, never()).getCurrentItem();
+            clearInvocations(top);
+            Runnable task = schedule(bukkit);
+            when(barrel.isLocked()).thenReturn(true);
+            task.run();
+            verify(top, never()).getItem(3);
+            verify(event, never()).getCursor();
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = InventoryAction.class, names = {"PLACE_ALL_INTO_BUNDLE", "PLACE_SOME_INTO_BUNDLE", "PICKUP_FROM_BUNDLE"})
+    void neverLookInsideABundleInStorage(InventoryAction action) {
+        when(event.getAction()).thenReturn(action);
+        labels.onInventoryClick(event);
+        verify(event, never()).getCurrentItem();
+        verify(event, never()).getCursor();
+        verify(top, never()).getItem(anyInt());
     }
 
     @Test

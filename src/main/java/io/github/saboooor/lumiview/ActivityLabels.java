@@ -465,6 +465,7 @@ final class ActivityLabels implements Listener {
             }
             switch (action) {
                 case PICKUP_ALL, PICKUP_SOME, PICKUP_HALF, PICKUP_ONE, PLACE_ALL, PLACE_SOME, PLACE_ONE,
+                        PICKUP_ALL_INTO_BUNDLE, PICKUP_SOME_INTO_BUNDLE, PLACE_FROM_BUNDLE,
                         SWAP_WITH_CURSOR, HOTBAR_SWAP -> animateSlotClick(event, top, player, loc, blockCenter);
                 default -> { } // No definite transfer between this slot and the player.
             }
@@ -532,8 +533,11 @@ final class ActivityLabels implements Listener {
             Location origin, Location center) {
         int slot = event.getSlot();
         InventoryAction action = event.getAction();
-        Predicate<Inventory> visible = action == InventoryAction.HOTBAR_SWAP
-                ? InventoryVisibility::isPublicStorage : InventoryVisibility::canDisplay;
+        Predicate<Inventory> visible = switch (action) {
+            case HOTBAR_SWAP, PICKUP_ALL_INTO_BUNDLE, PICKUP_SOME_INTO_BUNDLE, PLACE_FROM_BUNDLE ->
+                    InventoryVisibility::isPublicStorage;
+            default -> InventoryVisibility::canDisplay;
+        };
         if (plugin == null || slot < 0 || slot >= top.getSize() || !center.isChunkLoaded() || !visible.test(top)) return;
         ItemStack current = event.getCurrentItem();
         ItemStack before = current == null || current.isEmpty() ? null : current.clone();
@@ -550,8 +554,14 @@ final class ActivityLabels implements Listener {
                 return;
             }
             switch (action) {
-                case PICKUP_ALL -> {
+                case PICKUP_ALL, PICKUP_ALL_INTO_BUNDLE -> {
                     if (after == null) transfer(player, origin, center, hand, before);
+                }
+                case PICKUP_SOME_INTO_BUNDLE -> {
+                    if (after != null) transfer(player, origin, center, hand, difference(before, after, action));
+                }
+                case PLACE_FROM_BUNDLE -> {
+                    if (before == null) transfer(player, origin, hand, center, after);
                 }
                 case PLACE_ALL, PLACE_SOME, PLACE_ONE ->
                         transfer(player, origin, hand, center, difference(after, before, action));
