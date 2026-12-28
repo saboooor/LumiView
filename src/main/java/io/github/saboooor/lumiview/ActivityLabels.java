@@ -219,13 +219,8 @@ final class ActivityLabels implements Listener {
                 || !player.isChunkSent(Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4))) return;
         Component text = FarmInspection.text(block);
         if (text == null) return;
-        UUID id = player.getUniqueId();
-        Transient hint = new Transient(sender.nextEntityId(), tick + 40);
-        hint.viewers.add(id);
-        Transient previous = inspections.put(id, hint);
-        if (previous != null) previous.destroy(sender);
-        sender.spawnText(player, hint.entityId, UUID.randomUUID(), block.getLocation().add(.5, 1.1, .5),
-                text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER);
+        showPrivate(inspections, player, block.getLocation().add(.5, 1.1, .5), text,
+                new Transient(sender.nextEntityId(), tick + 40));
     }
 
     static Component composterText(int level, int maxLevel) {
@@ -596,7 +591,7 @@ final class ActivityLabels implements Listener {
 
     void showPrivateText(Player player, Location location, Component text, int durationTicks) {
         if (!HologramGroup.ACTIVITY.visibleTo(player)) return;
-        showPrivate(player, location, text, new Transient(sender.nextEntityId(), tick + durationTicks));
+        showPrivate(privateLabels, player, location, text, new Transient(sender.nextEntityId(), tick + durationTicks));
     }
 
     void showHarvest(Player player, Location location, ItemStack item, long amount) {
@@ -609,12 +604,12 @@ final class ActivityLabels implements Listener {
             return;
         }
         Harvest harvest = new Harvest(sender.nextEntityId(), tick + 40, item, amount);
-        showPrivate(player, location, harvest.text(), harvest);
+        showPrivate(privateLabels, player, location, harvest.text(), harvest);
     }
 
-    private void showPrivate(Player player, Location location, Component text, Transient entry) {
+    private void showPrivate(Map<UUID, Transient> labels, Player player, Location location, Component text, Transient entry) {
         UUID viewer = player.getUniqueId();
-        Transient previous = privateLabels.put(viewer, entry);
+        Transient previous = labels.put(viewer, entry);
         if (previous != null) previous.destroy(sender);
         entry.viewers.add(viewer);
         sender.spawnText(player, entry.entityId, UUID.randomUUID(), location, text, BACKGROUND_ARGB, 0f,
