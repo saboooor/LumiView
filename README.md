@@ -408,6 +408,12 @@ The estimates use vanilla durability rules, including each item's custom maximum
 
 With `workstations` enabled, an **open anvil** shows nearby viewers the menu’s level cost and how many repair materials it will use. The label says **Too expensive** when the operation reaches the server’s repair limit for the player using the anvil.
 
+## Grindstone repair estimates
+
+**Hold two worn tools of the same type, aim at a grindstone and press sneak.** With the same iron pickaxes at 40 and 70 durability, the grindstone adds a 12-point bonus for **122/250**. It uses 5% of the higher maximum durability, rounded down. The preview also warns that grinding removes non-curse enchantments. Neither tool changes when you check.
+
+Requires `world-displays` and `grindstone-estimates`. The anvil setting is independent. Use `/lumiview hide activity` to hide both previews.
+
 ## Cooking and brewing timers
 
 **Sneak-right-click with a clock in your main hand** to check a burning furnace, smoker or blast furnace. The private reading shows the time left on the current recipe and how long the current fuel will burn. After cooking finishes, you can still check the remaining burn time. An active brewing stand shows time left on the batch and remaining fuel charges.

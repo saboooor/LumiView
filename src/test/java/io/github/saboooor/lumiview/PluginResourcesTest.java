@@ -99,6 +99,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("banner-patterns"));
         assertTrue(config.getBoolean("wax-inspection"));
         assertTrue(config.getBoolean("anvil-estimates"));
+        assertTrue(config.getBoolean("grindstone-estimates"));
         assertTrue(config.getBoolean("farm-inspection"));
         assertTrue(config.getBoolean("trader-inspection"));
         assertEquals(0, config.getInt("shelf-page-seconds", -1));

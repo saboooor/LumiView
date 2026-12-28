@@ -67,6 +67,8 @@ food-readings: true
 # Press sneak while aiming at an anvil with damaged gear and its repair material in the offhand.
 # With two worn tools of the same type, preview combined durability and any excess.
 anvil-estimates: true
+# Hold two worn tools of the same type and press sneak at a grindstone to preview the five percent bonus.
+grindstone-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.

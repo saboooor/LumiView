@@ -406,6 +406,10 @@ enum PlayerGuide {
                     tips.add(item -> ItemComponents.wear(item) != null,
                             "Hold two worn tools of the same type, one in each hand. Aim at an anvil and press sneak for combined durability and excess.");
                 }
+                if (tips.includes(GuideTarget.GRINDSTONE) && config.getBoolean("grindstone-estimates", true)) {
+                    tips.add(item -> ItemComponents.wear(item) != null,
+                            "Hold matching worn gear in both hands. Aim at a grindstone and press sneak for combined durability. Grinding removes non-curse enchantments.");
+                }
             }
             case EXPLORE -> {
                 if (!displays) break;

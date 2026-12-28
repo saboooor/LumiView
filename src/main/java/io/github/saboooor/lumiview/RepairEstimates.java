@@ -10,28 +10,42 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 /** Preview durability changes without opening a menu or consuming either item. */
-record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) implements SneakInspections.Tool {
+record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstones, boolean animals) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack gear) {
         if (animals && gear.getType() == Material.ARMADILLO_SCUTE) {
             previewArmor(player, gear);
             return;
         }
-        if (!anvils) return;
+        if (!anvils && !grindstones) return;
         ItemStack material = player.getInventory().getItemInOffHand();
         if (material.isEmpty()) return;
-        boolean repair = gear.isRepairableBy(material);
-        if (!repair && (gear.getType() != material.getType() || gear.getAmount() != 1 || material.getAmount() != 1
-                || !ItemComponents.anvilPair(gear, material))) return;
+        boolean repair = anvils && gear.isRepairableBy(material);
+        boolean pair = gear.getType() == material.getType() && gear.getAmount() == 1 && material.getAmount() == 1;
+        var first = pair ? ItemComponents.wear(gear) : null;
+        boolean canGrind = grindstones && first != null;
+        boolean canAnvil = repair || (anvils && first != null && ItemComponents.anvilPair(gear, material));
+        if (!canAnvil && !canGrind) return;
 
         var hit = Sightline.block(player, player.getEyeLocation(), 6);
         if (hit == null) return;
         var block = hit.getHitBlock();
         Material type = block.getType();
-        if (type != Material.ANVIL && type != Material.CHIPPED_ANVIL && type != Material.DAMAGED_ANVIL) return;
+        boolean supported = switch (type) {
+            case GRINDSTONE -> canGrind;
+            case ANVIL, CHIPPED_ANVIL, DAMAGED_ANVIL -> canAnvil;
+            default -> false;
+        };
+        if (!supported) return;
         Location base = block.getLocation();
-        if (!ActivityLabels.canInspect(player, base) || ItemComponents.hidesName(material)) return;
-        Component estimate = repair ? estimate(gear, material.getAmount(), false) : combine(gear, material);
+        if (!ActivityLabels.canInspect(player, base)) return;
+        Component estimate;
+        if (type != Material.GRINDSTONE && repair) {
+            if (ItemComponents.hidesName(material)) return;
+            estimate = estimate(gear, material.getAmount(), false);
+        } else {
+            estimate = combine(first, ItemComponents.wear(material), type == Material.GRINDSTONE);
+        }
         if (estimate != null) labels.showPrivateText(player, base.add(.5, 1.15, .5), estimate, 60);
     }
 
@@ -51,21 +65,23 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) i
         labels.showInspection(player, point, text);
     }
 
-    static Component combine(ItemStack gear, ItemStack donor) {
-        var first = ItemComponents.wear(gear);
-        var second = ItemComponents.wear(donor);
+    static Component combine(ItemComponents.Wear first, ItemComponents.Wear second, boolean grinding) {
         if (first == null || second == null) return null;
-        int maximum = first.maximum();
+        int maximum = grinding ? Math.max(first.maximum(), second.maximum()) : first.maximum();
+        int percent = grinding ? 5 : 12;
         // Vanilla computes the bonus with integer multiplication. Skip custom values that would overflow.
-        if (maximum > Integer.MAX_VALUE / 12) return null;
-        int bonus = maximum * 12 / 100;
+        if (maximum > Integer.MAX_VALUE / percent) return null;
+        int bonus = maximum * percent / 100;
         long total = (long) first.remaining() + second.remaining() + bonus;
         if (total > Integer.MAX_VALUE || total <= first.remaining()) return null;
         int after = Math.min((int) total, maximum);
         String detail = first.remaining() + " + " + second.remaining() + " + " + bonus + " bonus";
         if (total > maximum) detail += " · " + (total - maximum) + " excess";
-        return Component.text("Anvil · " + after + "/" + maximum + " durability", NamedTextColor.AQUA)
+        String station = grinding ? "Grindstone" : "Anvil";
+        Component result = Component.text(station + " · " + after + "/" + maximum + " durability", NamedTextColor.AQUA)
                 .appendNewline().append(Component.text(detail, NamedTextColor.GOLD));
+        return grinding ? result.appendNewline().append(Component.text("Removes non-curse enchantments", NamedTextColor.RED))
+                : result;
     }
 
     static Component estimate(ItemStack gear, int available, boolean worn) {

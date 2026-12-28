@@ -30,7 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class RepairEstimatesTest extends ItemComponentFixture {
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final SneakInspections listener = new SneakInspections(List.of(new RepairEstimates(labels, true, true)));
+    private final SneakInspections listener = new SneakInspections(List.of(new RepairEstimates(labels, true, true, true)));
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block target = mock(Block.class);
@@ -111,14 +111,60 @@ class RepairEstimatesTest extends ItemComponentFixture {
 
     @Test
     void theMainHandDeterminesTheCapAndBonusEvenWithDifferentCustomMaxima() {
-        components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(20, 101));
-        components.when(() -> ItemComponents.wear(material)).thenReturn(new ItemComponents.Wear(200, 240));
+        var first = new ItemComponents.Wear(20, 101);
+        var second = new ItemComponents.Wear(200, 240);
         assertEquals(Component.text("Anvil · 101/101 durability", NamedTextColor.AQUA)
                 .appendNewline().append(Component.text("81 + 40 + 12 bonus · 32 excess", NamedTextColor.GOLD)),
-                RepairEstimates.combine(gear, material));
+                RepairEstimates.combine(first, second, false));
         assertEquals(Component.text("Anvil · 149/240 durability", NamedTextColor.AQUA)
                 .appendNewline().append(Component.text("40 + 81 + 28 bonus", NamedTextColor.GOLD)),
-                RepairEstimates.combine(material, gear));
+                RepairEstimates.combine(second, first, false));
+    }
+
+    @Test
+    void grindingUsesAFivePercentBonusAndWarnsAboutEnchantmentLoss() {
+        pair();
+        when(target.getType()).thenReturn(Material.GRINDSTONE);
+        listener.onSneak(sneak);
+        var expected = Component.text("Grindstone · 122/250 durability", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text("40 + 70 + 12 bonus", NamedTextColor.GOLD))
+                .appendNewline().append(Component.text("Removes non-curse enchantments", NamedTextColor.RED));
+        verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5), expected, 60);
+        verify(target, never()).getState(anyBoolean());
+        verify(gear, never()).setItemMeta(any());
+        verify(material, never()).setItemMeta(any());
+    }
+
+    @Test
+    void grindstoneUsesTheHigherCustomMaximumInEitherOrder() {
+        var small = new ItemComponents.Wear(20, 101);
+        var large = new ItemComponents.Wear(200, 240);
+        for (boolean reverse : List.of(true, false)) {
+            var result = RepairEstimates.combine(reverse ? small : large, reverse ? large : small, true);
+            assertEquals("Grindstone · 133/240 durability", ((net.kyori.adventure.text.TextComponent) result).content());
+        }
+    }
+
+    @Test
+    void grindingRequiresTwoWornItemsEvenIfOneIsARepairMaterial() {
+        when(target.getType()).thenReturn(Material.GRINDSTONE);
+        listener.onSneak(sneak);
+        pair();
+        components.when(() -> ItemComponents.wear(material)).thenReturn(null);
+        listener.onSneak(sneak);
+        verifyNoInteractions(labels);
+    }
+
+    @Test
+    void stationSettingsAreIndependent() {
+        pair();
+        var grindOnly = new RepairEstimates(labels, false, true, false);
+        grindOnly.inspect(player, gear);
+        when(target.getType()).thenReturn(Material.GRINDSTONE);
+        new RepairEstimates(labels, true, false, false).inspect(player, gear);
+        verifyNoInteractions(labels);
+        grindOnly.inspect(player, gear);
+        verify(labels).showPrivateText(eq(player), any(), any(), eq(60));
     }
 
     @Test
@@ -128,7 +174,8 @@ class RepairEstimatesTest extends ItemComponentFixture {
         when(gear.getAmount()).thenReturn(2, 1);
         when(material.getAmount()).thenReturn(2, 1);
         components.when(() -> ItemComponents.anvilPair(gear, material)).thenReturn(false);
-        for (int i = 0; i < 4; i++) listener.onSneak(sneak);
+        var anvilOnly = new RepairEstimates(labels, true, false, false);
+        for (int i = 0; i < 4; i++) anvilOnly.inspect(player, gear);
         verify(player, never()).getEyeLocation();
         verifyNoInteractions(labels);
     }
@@ -218,7 +265,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
     void usesOneEighthForWornArmorAndLeavesTheWolfAndScutesUntouched(boolean sitting) {
         Wolf wolf = aimAtWolf();
         when(wolf.isSitting()).thenReturn(sitting);
-        new SneakInspections(List.of(new RepairEstimates(labels, false, true))).onSneak(sneak);
+        new SneakInspections(List.of(new RepairEstimates(labels, false, false, true))).onSneak(sneak);
         Component result = Component.text("Durability · 15 → 47/64", NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text("7 needed · 4 held", NamedTextColor.GOLD));
         if (!sitting) result = result.append(Component.newline())
@@ -250,10 +297,10 @@ class RepairEstimatesTest extends ItemComponentFixture {
 
     @Test
     void anvilAndAnimalSettingsAreIndependent() {
-        new SneakInspections(List.of(new RepairEstimates(labels, false, true))).onSneak(sneak);
+        new SneakInspections(List.of(new RepairEstimates(labels, false, false, true))).onSneak(sneak);
         when(gear.getType()).thenReturn(Material.ARMADILLO_SCUTE);
         when(material.isEmpty()).thenReturn(true);
-        new SneakInspections(List.of(new RepairEstimates(labels, true, false))).onSneak(sneak);
+        new SneakInspections(List.of(new RepairEstimates(labels, true, false, false))).onSneak(sneak);
         verify(player, never()).getEyeLocation();
         verifyNoInteractions(labels);
     }

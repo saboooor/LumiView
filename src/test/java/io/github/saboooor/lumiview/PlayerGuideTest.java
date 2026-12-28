@@ -170,7 +170,11 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("held").contains("two worn tools"));
         config.set("anvil-estimates", false);
         assertFalse(page("held").contains("two worn tools"));
+        assertTrue(page("held").contains("grindstone"));
+        config.set("grindstone-estimates", false);
+        assertFalse(page("held").contains("grindstone"));
         config.set("anvil-estimates", true);
+        assertTrue(page("held").contains("two worn tools"));
         verify(held, never()).computeTooltipLines(any(), any());
         components.when(() -> ItemComponents.wear(held)).thenReturn(null);
         components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
