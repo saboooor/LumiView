@@ -88,8 +88,11 @@ class ShelfUpdatesTest {
         verify(display, never()).resetData(any());
         assertSame(display, updates.shown(viewer, live, 0));
         assertSame(display, updates.shown(waiting, live, 0));
-        updates.refresh();
-        verify(display).clone();
+        // One scheduled repair per ten passes. Its phase depends on the world's hash.
+        for (int i = 0; i < 10; i++) updates.refresh();
+        verify(display, times(2)).clone();
+        verify(cover, times(2)).resetData(pages);
+        verify(snapshot, times(2)).setItem(0, cover);
     }
 
     @Test
