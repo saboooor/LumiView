@@ -61,7 +61,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getOnlinePlayers().forEach(HologramGroup::restore);
         if (config.getBoolean("shelves", true)) {
-            shelves = new ShelfUpdates(this);
+            shelves = new ShelfUpdates(this, config.getInt("shelf-page-seconds", 0));
             Bukkit.getPluginManager().registerEvents(shelves, this);
             Bukkit.getScheduler().runTaskTimer(this, shelves::refresh, 1L, 10L);
         }
@@ -280,7 +280,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     List<ItemStack> shelfPreview(Shelf shelf) {
         if (!empty(shelf)) return List.of();
         PreviewSource source = previewSource(shelf);
-        return source == null ? List.of() : PreviewItems.select(source.contents(), source.offset());
+        if (source == null) return List.of();
+        if (source.page() == 0) return PreviewItems.select(source.contents(), source.offset());
+        return source.slots(false).stream().map(PreviewItems.Stock::item).toList();
     }
 
     PreviewItems.Stock shelfStock(Shelf shelf, int slot) {
@@ -290,31 +292,40 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             return item == null || item.isEmpty() ? null : new PreviewItems.Stock(item, 0);
         }
         PreviewSource source = previewSource(shelf);
-        return source == null ? null : PreviewItems.stock(source.contents(), source.offset() + slot, shelfStockCounts);
+        if (source == null) return null;
+        if (source.page() == 0) return PreviewItems.stock(source.contents(), source.offset() + slot, shelfStockCounts);
+        var slots = source.slots(shelfStockCounts);
+        return slot < slots.size() ? slots.get(slot) : null;
     }
 
-    private record PreviewSource(Inventory contents, int offset) {}
+    private record PreviewSource(Inventory contents, long page, int width, int offset) {
+        List<PreviewItems.Stock> slots(boolean totals) {
+            return PreviewItems.page(contents, page, width, offset, totals);
+        }
+    }
 
     private PreviewSource previewSource(Shelf shelf) {
         if (shelves == null) return null;
         Container container = containerBehind(shelf);
         if (container == null || !safeToPreview(container)) return null;
         Inventory inventory = container.getInventory();
-        return new PreviewSource(inventory, container instanceof Chest chest ? previewOffset(chest, inventory) : 0);
-    }
-
-    private int previewOffset(Chest chest, Inventory inventory) {
-        // Only the second shelf needs to look for a partner. The first always starts at slot zero.
-        if (!(inventory.getHolder(false) instanceof DoubleChest pair)
-                || !(pair.getLeftSide(false) instanceof Chest partner)
-                || chest.getLocation().equals(partner.getLocation())
-                || !(partner.getBlockData() instanceof org.bukkit.block.data.type.Chest data)) return 0;
+        long page = shelves.page();
+        PreviewSource single = new PreviewSource(inventory, page, 3, 0);
+        if (!(container instanceof Chest chest) || !(inventory.getHolder(false) instanceof DoubleChest pair)
+                || !(pair.getLeftSide(false) instanceof Chest left)) return single;
+        boolean first = chest.getLocation().equals(left.getLocation());
+        // On page zero the first shelf always starts at the beginning, even without a partner.
+        if (first && page == 0) return single;
+        var other = first ? pair.getRightSide(false) : left;
+        if (!(other instanceof Chest partner)
+                || !(partner.getBlockData() instanceof org.bukkit.block.data.type.Chest data)) return single;
         Block partnerBlock = partner.getBlock().getRelative(data.getFacing());
         if (!partnerBlock.getWorld().isChunkLoaded(partnerBlock.getX() >> 4, partnerBlock.getZ() >> 4)
                 || !(partnerBlock.getState(false) instanceof Shelf partnerShelf)
-                || !empty(partnerShelf)) return 0;
+                || !empty(partnerShelf)) return single;
         Container partnerBehind = containerBehind(partnerShelf);
-        return partnerBehind != null && partnerBehind.getLocation().equals(partner.getLocation()) ? 3 : 0;
+        return partnerBehind != null && partnerBehind.getLocation().equals(partner.getLocation())
+                ? new PreviewSource(inventory, page, 6, first ? 0 : 3) : single;
     }
 
     static boolean safeToPreview(Container container) {

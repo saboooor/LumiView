@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
@@ -23,7 +24,7 @@ import org.mockito.ArgumentCaptor;
 
 class ShelfUpdatesTest {
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
-    private final ShelfUpdates updates = new ShelfUpdates(plugin);
+    private final ShelfUpdates updates = new ShelfUpdates(plugin, 0);
     private final World world = mock(World.class);
     private final Block block = mock(Block.class);
     private final Shelf live = mock(Shelf.class), outgoing = mock(Shelf.class);
@@ -50,6 +51,21 @@ class ShelfUpdatesTest {
         when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(true);
         when(world.getPlayersSeeingChunk(-1, 0)).thenReturn(List.of(viewer, waiting));
         updates.track(first);
+    }
+
+    @Test
+    void usesServerTicksAndAvoidsIntegerOverflowForLongPageDurations() {
+        for (int seconds : List.of(-1, 0, Integer.MAX_VALUE)) {
+            var fixed = new ShelfUpdates(plugin, seconds);
+            for (int i = 0; i < 10; i++) fixed.refresh();
+            assertEquals(0, fixed.page());
+        }
+        var rotating = new ShelfUpdates(plugin, 2);
+        assertEquals(0, rotating.page());
+        for (int i = 0; i < 14; i++) {
+            rotating.refresh();
+            assertEquals(i / 4, rotating.page());
+        }
     }
 
     @Test

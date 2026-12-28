@@ -43,9 +43,16 @@ final class ShelfUpdates implements Listener {
 
     private final LumiViewPlugin plugin;
     private final Map<Key, Group> chunks = new HashMap<>();
-    private int pass;
+    private final long passesPerPage;
+    private long pass;
 
-    ShelfUpdates(LumiViewPlugin plugin) { this.plugin = plugin; }
+    ShelfUpdates(LumiViewPlugin plugin, int pageSeconds) {
+        this.plugin = plugin;
+        passesPerPage = 2L * pageSeconds;
+    }
+
+    // Hover lookups and both halves of a linked pair use the last shelf refresh as their clock.
+    long page() { return passesPerPage <= 0 || pass == 0 ? 0 : (pass - 1) / passesPerPage; }
 
     void track(Location location) {
         Key key = new Key(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4);
@@ -71,7 +78,7 @@ final class ShelfUpdates implements Listener {
     }
 
     void refresh() {
-        pass = (pass + 1) % RESEND_PASSES;
+        pass++;
         chunks.entrySet().removeIf(entry -> {
             Key key = entry.getKey();
             if (!key.world().isChunkLoaded(key.x(), key.z())) return true;
@@ -120,7 +127,7 @@ final class ShelfUpdates implements Listener {
                 List<ItemStack> items = plugin.shelfPreview(live);
                 if (!items.isEmpty()) next = new Preview(live.getBlockData(), items);
             }
-            boolean repair = next != REAL && Math.floorMod(location.hashCode(), RESEND_PASSES) == pass;
+            boolean repair = next != REAL && Math.floorMod(location.hashCode(), RESEND_PASSES) == pass % RESEND_PASSES;
             List<Player> recipients = !previews || repair || !next.equals(entry.getValue()) ? all : arrivals;
             if (recipients.isEmpty()) continue;
             // Only ever edit the detached state used for the outgoing block update.

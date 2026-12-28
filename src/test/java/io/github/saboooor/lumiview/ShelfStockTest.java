@@ -24,6 +24,7 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class ShelfStockTest {
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
@@ -53,21 +54,26 @@ class ShelfStockTest {
         when(barrel.getInventory()).thenReturn(storage);
     }
 
-    private void enable(boolean counts) {
+    private Runnable enable(boolean counts, int seconds) {
         var config = mock(FileConfiguration.class);
         when(plugin.getConfig()).thenReturn(config);
         when(config.getBoolean("shelves", true)).thenReturn(true);
         when(config.getBoolean("shelf-stock-counts", false)).thenReturn(counts);
+        when(config.getInt("shelf-page-seconds", 0)).thenReturn(seconds);
+        var scheduler = mock(BukkitScheduler.class);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
-            bukkit.when(Bukkit::getScheduler).thenReturn(mock(BukkitScheduler.class));
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             plugin.onEnable();
         }
+        var refresh = ArgumentCaptor.forClass(Runnable.class);
+        verify(scheduler).runTaskTimer(same(plugin), refresh.capture(), eq(1L), eq(10L));
+        return refresh.getValue();
     }
 
     @Test
     void aPreviewAndAnUncountedHoverReadOnlyTheRequiredSlots() {
-        enable(false);
+        enable(false, 0);
         ItemStack[] contents = new ItemStack[54];
         for (int i = 0; i < 3; i++) {
             contents[i] = mock(ItemStack.class);
@@ -86,7 +92,7 @@ class ShelfStockTest {
 
     @Test
     void theSecondChestShelfUsesTheNextThreeItemsOnlyWhenTheFirstShelfIsEmpty() {
-        enable(false);
+        enable(false, 0);
         Chest left = mock(Chest.class), right = mock(Chest.class);
         var pair = mock(DoubleChest.class);
         when(storage.getHolder(false)).thenReturn(pair);
@@ -139,6 +145,80 @@ class ShelfStockTest {
     }
 
     @Test
+    void rotatedChestPagesKeepHoverCountsAndBothShelvesInSync() {
+        Runnable refresh = enable(true, 1);
+        Shelf other = mock(Shelf.class);
+        var otherInventory = mock(ShelfInventory.class);
+        when(other.getInventory()).thenReturn(otherInventory);
+        when(otherInventory.isEmpty()).thenReturn(true);
+        when(other.getBlock()).thenReturn(mock(Block.class));
+        var facing = shelf.getBlockData();
+        when(other.getBlockData()).thenReturn(facing);
+        Chest left = link(shelf, behind, 3, Type.LEFT);
+        Chest right = link(other, mock(Block.class), 4, Type.RIGHT);
+        var pair = mock(DoubleChest.class);
+        when(storage.getHolder(false)).thenReturn(pair);
+        when(pair.getLeftSide(false)).thenReturn(left);
+        when(pair.getRightSide(false)).thenReturn(right);
+        var contents = new ItemStack[11];
+        var previews = new ItemStack[10];
+        for (int i = 0; i < previews.length; i++) {
+            contents[i] = mock(ItemStack.class);
+            previews[i] = mock(ItemStack.class);
+            when(contents[i].clone()).thenReturn(previews[i]);
+            when(contents[i].asOne()).thenReturn(previews[i]);
+            when(contents[i].getAmount()).thenReturn(i + 1);
+        }
+        contents[10] = contents[9];
+        when(storage.iterator()).thenAnswer(call -> Arrays.asList(contents).listIterator());
+        var expected = Arrays.asList(previews);
+        refresh.run();
+        refresh.run();
+        assertEquals(expected.subList(0, 3), plugin.shelfPreview(shelf));
+        assertEquals(expected.subList(3, 6), plugin.shelfPreview(other));
+        refresh.run();
+        assertEquals(expected.subList(6, 9), plugin.shelfPreview(shelf));
+        assertEquals(expected.subList(9, 10), plugin.shelfPreview(other));
+        assertEquals(new PreviewItems.Stock(previews[9], 20), plugin.shelfStock(other, 0));
+        assertNull(plugin.shelfStock(other, 1));
+        assertEquals(new PreviewItems.Stock(previews[8], 9), plugin.shelfStock(shelf, 2));
+        when(otherInventory.isEmpty()).thenReturn(false);
+        assertEquals(expected.subList(3, 6), plugin.shelfPreview(shelf));
+        assertTrue(plugin.shelfPreview(other).isEmpty());
+        when(otherInventory.isEmpty()).thenReturn(true);
+        refresh.run();
+        refresh.run();
+        assertEquals(expected.subList(0, 3), plugin.shelfPreview(shelf));
+        assertEquals(expected.subList(3, 6), plugin.shelfPreview(other));
+        clearInvocations(storage);
+        when(right.isLocked()).thenReturn(true);
+        assertTrue(plugin.shelfPreview(shelf).isEmpty());
+        assertNull(plugin.shelfStock(shelf, 0));
+        verify(storage, never()).iterator();
+    }
+
+    private Chest link(Shelf front, Block container, int x, Type type) {
+        var chest = mock(Chest.class);
+        var data = mock(org.bukkit.block.data.type.Chest.class);
+        var block = front.getBlock();
+        when(block.getState(false)).thenReturn(front);
+        when(block.getWorld()).thenReturn(world);
+        when(block.getRelative(BlockFace.SOUTH)).thenReturn(container);
+        when(container.getRelative(BlockFace.NORTH)).thenReturn(block);
+        when(container.getState(false)).thenReturn(chest);
+        when(container.getWorld()).thenReturn(world);
+        when(chest.getBlock()).thenReturn(container);
+        when(chest.getBlockData()).thenReturn(data);
+        when(chest.getLocation()).thenReturn(new Location(world, x, 64, 4));
+        when(chest.getInventory()).thenReturn(storage);
+        when(chest.getWorld()).thenReturn(world);
+        when(chest.getX()).thenReturn(x);
+        when(data.getType()).thenReturn(type);
+        when(data.getFacing()).thenReturn(BlockFace.NORTH);
+        return chest;
+    }
+
+    @Test
     void onlyCountsAccessibleLinkedStorageAndKeepsRealShelfSlotsSeparate() {
         ItemStack stack = mock(ItemStack.class);
         when(stack.getAmount()).thenReturn(48);
@@ -147,7 +227,7 @@ class ShelfStockTest {
 
         assertNull(plugin.shelfStock(shelf, 0));
         verify(shelf, never()).getBlockData();
-        enable(true);
+        enable(true, 0);
         when(barrel.isLocked()).thenReturn(true);
         assertNull(plugin.shelfStock(shelf, 0));
         when(barrel.isLocked()).thenReturn(false);

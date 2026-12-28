@@ -36,6 +36,35 @@ class PreviewItemsTest {
     }
 
     @Test
+    void pagesWrapOnUniqueMetadataAndLeaveTheLastSlotsEmpty() {
+        var a = item("plain");
+        var more = item("more plain");
+        var b = item("named");
+        var c = item("enchanted");
+        var d = item("last");
+        var empty = item("empty");
+        when(empty.isEmpty()).thenReturn(true);
+        when(a.getAmount()).thenReturn(17);
+        when(more.getAmount()).thenReturn(31);
+        when(b.getAmount()).thenReturn(2);
+        when(c.getAmount()).thenReturn(1);
+        when(d.getAmount()).thenReturn(10);
+        var plain = item("plain preview");
+        when(a.asOne()).thenReturn(plain);
+        when(more.asOne()).thenReturn(plain);
+        for (ItemStack stack : List.of(b, c, d)) when(stack.asOne()).thenReturn(stack);
+        var contents = Arrays.asList(a, empty, null, b, c, d, more);
+        assertEquals(List.of(new PreviewItems.Stock(d, 10)), PreviewItems.page(contents, 1, 3, 0, true));
+        assertEquals(List.of(new PreviewItems.Stock(plain, 48), new PreviewItems.Stock(b, 2),
+                new PreviewItems.Stock(c, 1)), PreviewItems.page(contents, 2, 3, 0, true));
+        assertEquals(List.of(new PreviewItems.Stock(d, 0)), PreviewItems.page(contents, Long.MAX_VALUE, 3, 0, false));
+        assertTrue(PreviewItems.page(List.of(), 1, 6, 3, true).isEmpty());
+        verify(a, never()).setAmount(anyInt());
+        verify(more, never()).setAmount(anyInt());
+        verify(empty, never()).asOne();
+    }
+
+    @Test
     void scansRepeatedStacksUpToTheLastVisibleSlot() {
         var contents = new ItemStack[54];
         var first = item("first");

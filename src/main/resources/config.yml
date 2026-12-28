@@ -2,6 +2,9 @@
 shelves: true
 # Allow anyone who can see a shelf preview to check the matching stock total.
 shelf-stock-counts: false
+# Positive seconds rotate through ALL unique items for everyone who can see a linked shelf.
+# Zero or negative keeps only the first page visible.
+shelf-page-seconds: 0
 placed-items: true
 # Control new placements and additions while existing models remain retrievable.
 place-books: true

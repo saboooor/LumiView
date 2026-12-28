@@ -25,6 +25,12 @@ Supported blocks include chests, trapped chests, barrels, furnaces, blast furnac
 
 All wood variants work. Shelves without a supported container, or shelves already holding real items, keep their normal behavior. Remove any stored shelf items before using a shelf as a preview. Breaking either block removes the preview; stored items remain in the container. No commands or registration are needed, and existing shelves are discovered when their chunks load.
 
+### Rotating shelf previews
+
+Set `shelf-page-seconds: 5` in `plugins/LumiView/config.yml` and restart to rotate through the unique items every five seconds. A single shelf advances three items at a time. Two linked shelves on a double chest advance together by six. The last page leaves unused slots empty, then wraps to the first page. Hover tooltips and optional stock totals follow the current page.
+
+Rotation is off by default (`0`). **Anyone who can see the shelf can see every page.** Only enable it for storage you want to display publicly. Zero or negative values keep the first page visible.
+
 ## Placement settings
 
 With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, or `place-foods` to `false` in `plugins/LumiView/config.yml`. All three default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
@@ -139,7 +145,7 @@ With `world-displays` enabled, lit campfires and soul campfires show how many it
 - Beacons show the pyramid tier and effect range in blocks, including custom ranges reported by Paper. The second line distinguishes a stronger power such as **Speed II** from two separate powers such as **Speed + Regeneration**. This requires `world-displays`.
 - An idle furnace, blast furnace or smoker with input shows **No fuel** when the fuel slot is empty and the last fuel has burned out. **Full →** points to an output stack at its limit. The progress bar takes priority during cooking.
 - Shelf preview stacks are sent only to clients. They are never inserted into the shelf inventory, so breaking a shelf, hoppers, and redstone cannot extract preview items.
-- A shelf has three display slots; a pair in front of a double chest shares six. Extra unique items beyond that capacity are not shown. Separate shelves on other containers each show the same first three unique items.
+- A shelf has three display slots. A pair in front of a double chest shares six. Extra unique items appear only when rotation is enabled. Separate shelves on other containers show the same three items per page.
 - Locked containers and containers with pending loot tables do not show previews or open through shelves. Open a loot container normally first. Both halves of a double chest are checked. Workstation previews, inventory animations, hopper transfers and dispenser effects also hide items from locked containers and containers with pending loot.
 - Blocked chests cannot be opened through shelves. Shulker boxes require an unobstructed block in their opening direction, a conservative check that can reject partial obstructions too.
 - A full beehive or bee nest shows **Smoke detected** or **No smoke** beneath its honey level. This follows the hive’s current campfire smoke state and clears after harvest. It requires `world-displays`.
