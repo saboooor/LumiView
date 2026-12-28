@@ -116,6 +116,17 @@ final class Sightline {
         return (edge - coordinate) / direction;
     }
 
+    static boolean availableSquare(Player viewer, Location center, int radius) {
+        var world = center.getWorld();
+        long x = center.getBlockX(), z = center.getBlockZ();
+        for (int cx = (int) ((x - radius) >> 4); cx <= (x + radius) >> 4; cx++) {
+            for (int cz = (int) ((z - radius) >> 4); cz <= (z + radius) >> 4; cz++) {
+                if (!available(world, viewer, cx, cz)) return false;
+            }
+        }
+        return true;
+    }
+
     static boolean available(World world, Player viewer, int x, int z) {
         return world.isChunkLoaded(x, z) && viewer.isChunkSent(Chunk.getChunkKey(x, z));
     }

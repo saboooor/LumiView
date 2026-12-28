@@ -692,7 +692,7 @@ enum PlayerGuide {
                     tips.pair(Material.PAPER, Material.FILLED_MAP, "Hold a filled map with paper in your offhand. Aim and press sneak to check coverage or return to its edge.");
                 }
                 if (tips.targets() == null && config.getBoolean("fishing-hints", true)) {
-                    tips.add(Material.FISHING_ROD, "Watch your bobber for a bite cue and your catch.");
+                    tips.add(Material.FISHING_ROD, "Press sneak while your bobber floats to check open water. Lime marks an open spot and orange means check the area. Watch your bobber for a bite cue and your catch.");
                 }
                 if (tips.includes(GuideTarget.ANCHOR) && config.getBoolean("anchor-charge-hints", true)) {
                     tips.add(Material.GLOWSTONE, "Charge a respawn anchor with glowstone to see its charges.");

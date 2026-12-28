@@ -176,6 +176,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(WaxInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RepairEstimates.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(EnchantingRoom.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(FishingSpot.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RedstoneLabels.class::isInstance));
             checkSneakListeners(manager, plugin);
             var tasks = ArgumentCaptor.forClass(Runnable.class);

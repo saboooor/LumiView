@@ -122,7 +122,7 @@ trader-inspection: true
 farm-inspection: true
 
 # These effects also require world-displays.
-# Show private bite cues and caught items with fishing XP above the bobber.
+# Check open water with a fishing rod, show private bite cues and show catches with XP.
 fishing-hints: true
 # Privately tally matching harvest and shearing drops for two seconds after the last gesture.
 harvest-hints: true

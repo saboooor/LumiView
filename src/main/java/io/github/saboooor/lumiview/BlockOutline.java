@@ -20,7 +20,7 @@ final class BlockOutline {
         draw(player, min.clone().add(dx, dy, dz), x - 2 * dx, y - 2 * dy, z - 2 * dz, Color.ORANGE);
     }
 
-    private static void draw(Player player, Location min, long x, long y, long z, Color color) {
+    static void draw(Player player, Location min, long x, long y, long z, Color color) {
         // At most 36 dots around a rectangle or 68 around a box.
         int limit = y == 0 ? 9 : 6;
         int nx = (int) Math.min(x, limit), ny = (int) Math.min(y, limit), nz = (int) Math.min(z, limit);

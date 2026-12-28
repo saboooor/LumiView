@@ -72,6 +72,15 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void openWaterInstructionsFollowFishingHints() {
+        when(held.getType()).thenReturn(Material.FISHING_ROD);
+        assertTrue(page("held").contains("open water"));
+        config.set("fishing-hints", false);
+        assertFalse(page("held").contains("open water"));
+        assertFalse(page("explore").contains("bite cue"));
+    }
+
+    @Test
     void theServingPreviewIsIndependentOfTabletopPlacement() {
         when(held.getType()).thenReturn(Material.HONEY_BOTTLE);
         config.set("placed-items", false);

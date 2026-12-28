@@ -7,7 +7,10 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Display;
@@ -46,6 +49,61 @@ class FishingHintsTest extends ItemComponentFixture {
         when(angler.isChunkSent(chunk)).thenReturn(true);
         when(angler.canSee(hook)).thenReturn(true);
         when(sender.nextEntityId()).thenReturn(87, 88);
+    }
+
+    @Test
+    void checkTheCurrentSpotWithoutReelingOrLookingAtLootTimers() {
+        var rod = mock(ItemStack.class);
+        when(rod.getType()).thenReturn(Material.FISHING_ROD);
+        when(angler.getFishHook()).thenReturn(hook);
+        when(angler.getWorld()).thenReturn(world);
+        when(angler.isChunkSent(anyLong())).thenReturn(true);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        when(hook.isValid()).thenReturn(true);
+        when(hook.getState()).thenReturn(FishHook.HookState.BOBBING);
+        when(hook.isInOpenWater()).thenReturn(true, false);
+        var tool = new FishingSpot();
+        tool.inspect(angler, rod);
+        tool.inspect(angler, rod);
+        verify(angler).sendActionBar(Component.text("Open water · Treasure possible", NamedTextColor.GREEN));
+        verify(angler).sendActionBar(Component.text("Not open water · Check the 5×5 area", NamedTextColor.GOLD));
+        for (Color color : new Color[]{Color.LIME, Color.ORANGE}) {
+            verify(angler, times(20)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d),
+                    eq(0d), eq(0d), eq(0d), argThat((Particle.DustOptions dust) -> dust.getColor().equals(color)));
+        }
+        verify(hook, never()).getTimeUntilBite();
+        verify(hook, never()).getWaitTime();
+        verify(hook, never()).retrieve(any());
+        verify(rod, never()).setAmount(anyInt());
+        verifyNoInteractions(sender);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"not a rod", "uncast", "in flight", "entity", "invalid", "invisible", "untracked", "hidden",
+            "different world", "missing column", "unsent diagonal"})
+    void onlyCheckWaterForATrackedBobbingHookWithAllFourColumnsAvailable(String reason) {
+        var rod = mock(ItemStack.class);
+        when(rod.getType()).thenReturn(reason.equals("not a rod") ? Material.STICK : Material.FISHING_ROD);
+        when(angler.getFishHook()).thenReturn(reason.equals("uncast") ? null : hook);
+        when(angler.getWorld()).thenReturn(reason.equals("different world") ? mock(World.class) : world);
+        when(angler.isChunkSent(anyLong())).thenReturn(true);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        when(hook.isValid()).thenReturn(!reason.equals("invalid"));
+        when(hook.isInvisible()).thenReturn(reason.equals("invisible"));
+        when(hook.isTrackedBy(angler)).thenReturn(!reason.equals("untracked"));
+        when(angler.canSee(hook)).thenReturn(!reason.equals("hidden"));
+        when(hook.getState()).thenReturn(switch (reason) {
+            case "in flight" -> FishHook.HookState.UNHOOKED;
+            case "entity" -> FishHook.HookState.HOOKED_ENTITY;
+            default -> FishHook.HookState.BOBBING;
+        });
+        point.setX(-.25);
+        if (reason.equals("missing column")) when(world.isChunkLoaded(-1, 0)).thenReturn(false);
+        if (reason.equals("unsent diagonal")) when(angler.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(false);
+        new FishingSpot().inspect(angler, rod);
+        verify(hook, never()).isInOpenWater();
+        verify(angler, never()).sendActionBar(any(Component.class));
+        if (reason.equals("not a rod")) verify(angler, never()).getFishHook();
     }
 
     @Test

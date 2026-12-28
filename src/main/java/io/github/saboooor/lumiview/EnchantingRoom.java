@@ -29,13 +29,8 @@ record EnchantingRoom(ActivityLabels labels) implements SneakInspections.Tool {
     static Component survey(Player player, Block table, Predicate<Material> power, Predicate<Material> gap) {
         var world = table.getWorld();
         // A partial count could tell a player to replace working shelves.
-        for (int x = (table.getX() - 2) >> 4; x <= (table.getX() + 2) >> 4; x++) {
-            for (int z = (table.getZ() - 2) >> 4; z <= (table.getZ() + 2) >> 4; z++) {
-                if (!Sightline.available(world, player, x, z)) return null;
-            }
-        }
-
         var center = table.getLocation().add(.5, .5, .5);
+        if (!Sightline.availableSquare(player, center, 2)) return null;
         var active = new Particle.DustOptions(Color.LIME, 1.4f);
         var empty = new Particle.DustOptions(Color.AQUA, 1f);
         var blocked = new Particle.DustOptions(Color.ORANGE, 1.6f);

@@ -483,6 +483,10 @@ This requires `world-displays`, standard coordinate scaling in the current Overw
 
 ## Fishing
 
+**Cast your line and press sneak while the bobber floats.** Keep the rod in your main hand. A lime square around your bobber means Paper detects open water. Orange means the spot fails the check. Try again farther from shore. You can leave the line out.
+
+The square shows the 5 × 5 footprint. The check also covers the block below the bobber and two blocks above it. Open water is one condition for treasure. The reading describes the current spot and gives no guarantee about your catch.
+
 When a fish bites, **Bite!** appears above your bobber for up to one second. Reeling in or missing the catch clears it early. A successful catch briefly shows the item's name, count for stacks, and any fishing XP at the bobber's last position. Items with hidden tooltips stay private.
 
 Only the angler sees these hints. Use `/lumiview hide activity` to hide them along with other temporary effects. Fishing hints require `world-displays`. Set `fishing-hints: false` to switch them off server-wide.
