@@ -5,29 +5,39 @@ import java.util.List;
 import org.bukkit.inventory.ItemStack;
 
 /** A group of bottles or foods, or an ordered pile of individually preserved books, bottom first. */
-record PlacedStack(List<ItemStack> items, float rotation) {
+final class PlacedStack {
     static final int MAX_BOOKS = 4;
     static final int MAX_BOTTLES = 4;
     static final int MAX_FOODS = 4;
     private static final int LEGACY_MAX_BOOKS = 8;
 
+    private enum Kind { BOOKS, FOODS, BOTTLES }
+
+    private final List<ItemStack> items;
+    private final float rotation;
+    private final Kind kind;
+
     PlacedStack(List<ItemStack> items) { this(items, 90); }
 
-    PlacedStack {
+    PlacedStack(List<ItemStack> items, float rotation) {
         if (!Float.isFinite(rotation)) throw new IllegalArgumentException("Invalid placed stack rotation");
         if (items.isEmpty() || items.size() > LEGACY_MAX_BOOKS) throw new IllegalArgumentException("Invalid placed stack size");
-        boolean books = allBooks(items);
-        boolean foods = !books && FoodModel.isFood(items.getFirst());
+        this.rotation = rotation;
+        // Classify once per edit. Validation and hover checks run repeatedly on the same snapshot.
+        kind = allBooks(items) ? Kind.BOOKS : FoodModel.isFood(items.getFirst()) ? Kind.FOODS : Kind.BOTTLES;
         List<ItemStack> copies = new ArrayList<>();
         for (ItemStack item : items) {
-            boolean valid = books || (foods ? items.size() <= MAX_FOODS && FoodModel.isFood(item)
-                    : items.size() <= MAX_BOTTLES && PlacedItems.isBottle(item));
+            boolean valid = switch (kind) {
+                case BOOKS -> true;
+                case FOODS -> items.size() <= MAX_FOODS && FoodModel.isFood(item);
+                case BOTTLES -> items.size() <= MAX_BOTTLES && PlacedItems.isBottle(item);
+            };
             if (!valid) throw new IllegalArgumentException("A placed stack must contain books, bottles, or foods");
             ItemStack copy = item.clone();
             copy.setAmount(1);
             copies.add(copy);
         }
-        items = List.copyOf(copies);
+        this.items = List.copyOf(copies);
     }
 
     // A custom FOOD component used to allow books into a food group. Keep those saves
@@ -37,15 +47,19 @@ record PlacedStack(List<ItemStack> items, float rotation) {
         return true;
     }
 
+    List<ItemStack> items() { return items; }
+    float rotation() { return rotation; }
     ItemStack top() { return items.getLast(); }
-    boolean books() { return allBooks(items); }
-    boolean foods() { return !books() && FoodModel.isFood(top()); }
+    boolean books() { return kind == Kind.BOOKS; }
+    boolean foods() { return kind == Kind.FOODS; }
     float height() { return books() ? items.size() * BookModel.THICKNESS : foods() ? FoodModel.HEIGHT : PotionModel.HEIGHT; }
     float width() { return books() ? BookModel.WIDTH : foods() ? FoodModel.WIDTH : PotionModel.WIDTH; }
     boolean canAdd(ItemStack item) {
-        return books() ? BookModel.isBook(item) && items.size() < MAX_BOOKS
-                : foods() ? !BookModel.isBook(item) && FoodModel.isFood(item) && items.size() < MAX_FOODS
-                : PlacedItems.isBottle(item) && items.size() < MAX_BOTTLES;
+        return switch (kind) {
+            case BOOKS -> items.size() < MAX_BOOKS && BookModel.isBook(item);
+            case FOODS -> items.size() < MAX_FOODS && !BookModel.isBook(item) && FoodModel.isFood(item);
+            case BOTTLES -> items.size() < MAX_BOTTLES && PlacedItems.isBottle(item);
+        };
     }
 
     PlacedStack add(ItemStack item) {

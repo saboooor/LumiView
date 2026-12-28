@@ -149,6 +149,21 @@ class PlacedStackTest {
     }
 
     @Test
+    void repeatedValidationAndHoverQueriesDoNotRereadSavedItemData() {
+        for (Material type : List.of(Material.WRITTEN_BOOK, Material.APPLE, Material.POTION)) {
+            ItemStack original = item(type, mock(ItemMeta.class), 1);
+            PlacedStack group = new PlacedStack(List.of(original, original, original, original));
+            Object[] copies = group.items().toArray();
+            clearInvocations(copies);
+            assertEquals(type == Material.WRITTEN_BOOK, group.books());
+            assertEquals(type == Material.APPLE, group.foods());
+            assertTrue(group.height() > 0);
+            assertTrue(group.width() > 0);
+            verifyNoInteractions(copies);
+        }
+    }
+
+    @Test
     void customEdibleBooksKeepBookGeometryAndCannotJoinNewFoodGroups() {
         ItemStack book = item(Material.WRITTEN_BOOK, mock(ItemMeta.class), 1);
         ItemStack apple = item(Material.APPLE, mock(ItemMeta.class), 1);
