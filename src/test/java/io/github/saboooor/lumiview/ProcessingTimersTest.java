@@ -11,12 +11,15 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BrewingStand;
+import org.bukkit.block.Campfire;
 import org.bukkit.block.Furnace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,6 +102,59 @@ class ProcessingTimersTest {
         verify(labels).showPrivateText(same(player), any(),
                 eq(Component.text("Brewing · 3s\nFuel · 8", NamedTextColor.LIGHT_PURPLE)), eq(40));
         verify(stand, never()).getInventory();
+    }
+
+    @Test
+    void campfireReadingSkipsUnlitEmptyAndDisabledSlots() {
+        var fire = mock(Campfire.class);
+        var data = mock(org.bukkit.block.data.type.Campfire.class);
+        when(block.getType()).thenReturn(Material.CAMPFIRE);
+        when(block.getState(false)).thenReturn(fire);
+        when(fire.getBlockData()).thenReturn(data);
+        when(fire.getSize()).thenReturn(4);
+        when(fire.getItem(1)).thenReturn(mock(ItemStack.class));
+        when(fire.getCookTimeTotal(1)).thenReturn(600);
+        when(fire.isCookingDisabled(1)).thenReturn(true);
+        timers.onInspect(click);
+        verify(fire, never()).getItem(anyInt());
+        when(data.isLit()).thenReturn(true);
+        timers.onInspect(click);
+        verifyNoInteractions(labels);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"CAMPFIRE", "SOUL_CAMPFIRE"})
+    void campfireClockNamesVisibleDishesAndUsesEachRecipeTime(Material type) {
+        var fire = mock(Campfire.class);
+        var data = mock(org.bukkit.block.data.type.Campfire.class);
+        when(block.getType()).thenReturn(type);
+        when(block.getState(false)).thenReturn(fire);
+        when(fire.getBlockData()).thenReturn(data);
+        when(data.isLit()).thenReturn(true);
+        when(fire.getSize()).thenReturn(4);
+        ItemStack first = mock(ItemStack.class), second = mock(ItemStack.class), hidden = mock(ItemStack.class);
+        when(fire.getItem(0)).thenReturn(first);
+        when(fire.getCookTimeTotal(0)).thenReturn(400);
+        when(fire.getCookTime(0)).thenReturn(359);
+        Component name = Component.text("Dinner", NamedTextColor.GOLD);
+        when(first.effectiveName()).thenReturn(name);
+        when(fire.getItem(1)).thenReturn(hidden);
+        when(fire.getCookTimeTotal(1)).thenReturn(600);
+        var meta = mock(ItemMeta.class);
+        when(hidden.hasItemMeta()).thenReturn(true);
+        when(hidden.getItemMeta()).thenReturn(meta);
+        when(meta.isHideTooltip()).thenReturn(true);
+        when(fire.getItem(3)).thenReturn(second);
+        when(fire.getCookTimeTotal(3)).thenReturn(120);
+        when(fire.getCookTime(3)).thenReturn(121);
+        Component fish = Component.translatable("item.minecraft.cod");
+        when(second.effectiveName()).thenReturn(fish);
+        new ProcessingTimers(plugin, labels, false, false).onInspect(click);
+        var expected = Component.empty().append(name).append(Component.text(" · 3s", NamedTextColor.GOLD))
+                .append(Component.newline()).append(fish).append(Component.text(" · Ready", NamedTextColor.GREEN));
+        verify(labels).showPrivateText(same(player), eq(key.clone().add(.5, 1.25, .5)), eq(expected), eq(40));
+        verify(hidden, never()).effectiveName();
+        verify(click, never()).setCancelled(anyBoolean());
     }
 
     @Test

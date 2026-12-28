@@ -112,10 +112,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getPluginManager().registerEvents(tileDisplayLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
             activityLabels = new ActivityLabels(this);
-            if (furnaceLabels != null || brewingStandLabels != null) {
-                Bukkit.getPluginManager().registerEvents(new ProcessingTimers(this, activityLabels,
-                        furnaceLabels != null, brewingStandLabels != null), this);
-            }
+            Bukkit.getPluginManager().registerEvents(new ProcessingTimers(this, activityLabels,
+                    furnaceLabels != null, brewingStandLabels != null), this);
             if (config.getBoolean("harvest-hints", true)) {
                 Bukkit.getPluginManager().registerEvents(new HarvestHints(activityLabels), this);
             }

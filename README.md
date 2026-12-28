@@ -163,6 +163,8 @@ Each reading lasts two seconds and shows the estimate at the time you clicked. C
 
 With `world-displays` enabled, lit campfires and soul campfires show how many items are cooking and the time until the next one finishes. The countdown uses each slot’s recipe time at 20 ticks per second. It ignores empty and disabled slots and disappears when the fire goes out.
 
+**Sneak-right-click a lit campfire with a clock in your main hand** to see each dish and its remaining cooking time for two seconds. Only you see this list. Items with hidden tooltips are omitted.
+
 ## Behavior and limits
 
 - Beacons show the pyramid tier and effect range in blocks, including custom ranges reported by Paper. The second line distinguishes a stronger power such as **Speed II** from two separate powers such as **Speed + Regeneration**. This requires `world-displays`.

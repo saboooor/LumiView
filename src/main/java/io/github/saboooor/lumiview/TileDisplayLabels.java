@@ -48,25 +48,8 @@ final class TileDisplayLabels extends BlockLabels {
     }
 
     private static Snapshot campfireSnapshot(Campfire campfire, Location base) {
-        if (!(campfire.getBlockData() instanceof org.bukkit.block.data.type.Campfire data) || !data.isLit()) {
-            return null;
-        }
-        int cooking = 0;
-        int next = Integer.MAX_VALUE;
-        for (int i = 0; i < campfire.getSize(); i++) {
-            ItemStack item = campfire.getItem(i);
-            if (item == null || item.isEmpty() || campfire.isCookingDisabled(i)) continue;
-            int total = campfire.getCookTimeTotal(i);
-            if (total <= 0) continue;
-            cooking++;
-            next = Math.min(next, total - Math.max(0, campfire.getCookTime(i)));
-        }
-        if (cooking == 0) return null;
-        String prefix = cooking > 1 ? "Next in " : "";
-        String time = next <= 0 ? "Ready" : prefix + Math.ceilDiv(next, 20) + "s";
-        Component text = Component.text(cooking + " cooking", NamedTextColor.GOLD)
-                .append(Component.text(" · ", NamedTextColor.GRAY))
-                .append(Component.text(time, NamedTextColor.WHITE));
+        Component text = CampfireCooking.summary(campfire);
+        if (text == null) return null;
         return new Snapshot(text, base.clone().add(.5, 1.05, .5), Display.Billboard.CENTER, null, null);
     }
 

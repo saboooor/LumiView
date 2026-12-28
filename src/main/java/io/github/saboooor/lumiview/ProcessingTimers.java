@@ -6,6 +6,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BrewingStand;
+import org.bukkit.block.Campfire;
 import org.bukkit.block.Furnace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -16,7 +17,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
-/** A private, point-in-time reading of an active furnace or brewing stand. */
+/** A private, point-in-time reading of an active cooking or brewing block. */
 record ProcessingTimers(LumiViewPlugin plugin, ActivityLabels labels, boolean furnaces, boolean brewing) implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInspect(PlayerInteractEvent event) {
@@ -29,6 +30,7 @@ record ProcessingTimers(LumiViewPlugin plugin, ActivityLabels labels, boolean fu
         boolean enabled = switch (block.getType()) {
             case FURNACE, BLAST_FURNACE, SMOKER -> furnaces;
             case BREWING_STAND -> brewing;
+            case CAMPFIRE, SOUL_CAMPFIRE -> true;
             default -> false;
         };
         if (!enabled) return;
@@ -37,6 +39,7 @@ record ProcessingTimers(LumiViewPlugin plugin, ActivityLabels labels, boolean fu
         Component reading = switch (block.getState(false)) {
             case Furnace furnace when InventoryVisibility.canDisplay(furnace) -> cookingTime(furnace);
             case BrewingStand stand when InventoryVisibility.canDisplay(stand) -> brewingTime(stand);
+            case Campfire fire -> CampfireCooking.details(fire);
             default -> null;
         };
         if (reading != null) labels.showPrivateText(player, base.add(.5, 1.25, .5), reading, 40);
