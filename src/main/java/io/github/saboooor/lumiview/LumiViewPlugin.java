@@ -360,27 +360,25 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         PreviewSource source = previewSource(shelf);
         if (source == null) return List.of();
         if (source.page() == 0) return PreviewItems.select(source.contents(), source.offset());
-        return source.slots(false).stream().map(PreviewItems.Stock::item).toList();
+        return PreviewItems.page(source.contents(), source.page(), source.width(), source.offset());
     }
 
-    PreviewItems.Stock shelfStock(Shelf shelf, int slot) {
+    PreviewItems.Stock shelfStock(Player viewer, Shelf shelf, int slot) {
         if (slot < 0 || slot >= 3) return null;
         if (!empty(shelf)) {
             ItemStack item = shelf.getInventory().getItem(slot);
             return item == null || item.isEmpty() ? null : new PreviewItems.Stock(item, 0);
         }
-        PreviewSource source = previewSource(shelf);
-        if (source == null) return null;
-        if (source.page() == 0) return PreviewItems.stock(source.contents(), source.offset() + slot, shelfStockCounts);
-        var slots = source.slots(shelfStockCounts);
-        return slot < slots.size() ? slots.get(slot) : null;
+        if (shelves == null) return null;
+        ItemStack shown = shelves.shown(viewer, shelf, slot);
+        if (shown == null) return null;
+        // The image is cached. A newly locked or unlinked container must still go quiet at once.
+        Container container = containerBehind(shelf);
+        if (container == null || !safeToPreview(container)) return null;
+        return new PreviewItems.Stock(shown, shelfStockCounts ? PreviewItems.total(container.getInventory(), shown) : 0);
     }
 
-    private record PreviewSource(Inventory contents, long page, int width, int offset) {
-        List<PreviewItems.Stock> slots(boolean totals) {
-            return PreviewItems.page(contents, page, width, offset, totals);
-        }
-    }
+    private record PreviewSource(Inventory contents, long page, int width, int offset) {}
 
     private PreviewSource previewSource(Shelf shelf) {
         if (shelves == null) return null;

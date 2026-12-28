@@ -98,7 +98,7 @@ class HoverLabelsTest {
         var stack = mock(ItemStack.class);
         when(stack.clone()).thenReturn(stack);
         when(stack.computeTooltipLines(any(), same(viewer))).thenReturn(List.of(Component.text("Apple")));
-        when(plugin.shelfStock(shelf, 1)).thenReturn(new PreviewItems.Stock(stack, 10));
+        when(plugin.shelfStock(viewer, shelf, 1)).thenReturn(new PreviewItems.Stock(stack, 10));
         when(sender.nextEntityId()).thenReturn(55);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
@@ -109,7 +109,7 @@ class HoverLabelsTest {
             verify(sender).spawnText(same(viewer), eq(55), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
             labels.refresh();
             verify(sender).destroy(viewer, 55);
-            verify(plugin).shelfStock(shelf, 1);
+            verify(plugin).shelfStock(viewer, shelf, 1);
             verify(block).getState(false);
         }
     }

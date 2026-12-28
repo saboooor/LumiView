@@ -67,8 +67,19 @@ final class ShelfUpdates implements Listener {
         this.finder = finder;
     }
 
-    // Hover lookups and both halves of a linked pair use the last shelf refresh as their clock.
+    // Both halves of a linked pair use the last shelf refresh as their clock.
     long page() { return passesPerPage <= 0 || pass == 0 ? 0 : (pass - 1) / passesPerPage; }
+
+    // A hopper can change the inventory between sending a preview and hovering its slot.
+    ItemStack shown(Player viewer, Shelf shelf, int slot) {
+        Location location = shelf.getLocation();
+        Group group = chunks.get(new Key(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4));
+        if (group == null || !group.viewers.contains(viewer.getUniqueId())) return null;
+        Preview preview = group.shelves.get(location);
+        if (preview == null || slot < 0 || slot >= preview.items().size()
+                || !preview.state().equals(shelf.getBlockData())) return null;
+        return preview.items().get(slot);
+    }
 
     void track(Location location) {
         Key key = new Key(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4);

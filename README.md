@@ -43,6 +43,8 @@ Set `shelf-page-seconds: 5` in `plugins/LumiView/config.yml` and restart to rota
 
 Rotation is off by default (`0`). **Anyone who can see the shelf can see every page.** Only enable it for storage you want to display publicly. Zero or negative values keep the first page visible.
 
+Hover labels follow the preview sent to you. When a hopper rearranges storage, the label stays with the pictured item until the next shelf update. Locking the container suppresses its tooltip immediately.
+
 ## Placement settings
 
 With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.

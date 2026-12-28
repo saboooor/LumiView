@@ -135,7 +135,7 @@ final class HoverLabels implements Listener {
             Vector local = hit.getHitPosition().clone().subtract(location.toVector());
             int slot = shelfSlot(data.getFacing(), local);
             if (slot < 0) continue;
-            PreviewItems.Stock stock = plugin.shelfStock(shelf, slot);
+            PreviewItems.Stock stock = plugin.shelfStock(player, shelf, slot);
             if (stock == null) continue;
             Location anchor = ShelfUpdates.slotAnchor(location, data.getFacing(), slot);
             nearest = new Target(anchor, stock.item(), distance, 0, stock.total());

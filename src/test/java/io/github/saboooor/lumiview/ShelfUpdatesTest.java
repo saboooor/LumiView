@@ -1,6 +1,8 @@
 package io.github.saboooor.lumiview;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.*;
 
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
@@ -61,6 +63,26 @@ class ShelfUpdatesTest {
     }
 
     @Test
+    void aResentChangedOrInvalidatedShelfCannotUseAnotherViewersLastImage() {
+        when(live.getLocation()).thenReturn(first);
+        when(waiting.isChunkSent(anyLong())).thenReturn(true);
+        updates.refresh();
+        assertSame(display, updates.shown(viewer, live, 0));
+        assertSame(display, updates.shown(waiting, live, 0));
+        updates.forgetViewer(viewer.getUniqueId());
+        assertNull(updates.shown(viewer, live, 0));
+        assertSame(display, updates.shown(waiting, live, 0));
+        updates.refresh();
+        assertSame(display, updates.shown(viewer, live, 0));
+        when(live.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Shelf.class));
+        assertNull(updates.shown(viewer, live, 0));
+        updates.refresh();
+        assertSame(display, updates.shown(viewer, live, 0));
+        updates.invalidate(block);
+        assertNull(updates.shown(viewer, live, 0));
+    }
+
+    @Test
     void marksOnlyTheCurrentPreviewSlotForTheSearcherWithNoExtraInventoryReads() {
         var search = new ShelfUpdates(plugin, 1, true);
         search.track(first);
@@ -82,7 +104,7 @@ class ShelfUpdatesTest {
             search.refresh();
             verify(plugin, times(3)).shelfPreview(live);
             verify(live, never()).getInventory();
-            verify(plugin, never()).shelfStock(any(), anyInt());
+            verify(plugin, never()).shelfStock(any(), any(), anyInt());
             verify(world).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
             verify(sample, never()).setAmount(anyInt());
         }

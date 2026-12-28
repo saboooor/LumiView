@@ -38,7 +38,7 @@ class PreviewItemsTest {
     @Test
     void pagesWrapOnUniqueMetadataAndLeaveTheLastSlotsEmpty() {
         var a = item("plain");
-        var more = item("more plain");
+        var more = item("plain");
         var b = item("named");
         var c = item("enchanted");
         var d = item("last");
@@ -49,16 +49,17 @@ class PreviewItemsTest {
         when(b.getAmount()).thenReturn(2);
         when(c.getAmount()).thenReturn(1);
         when(d.getAmount()).thenReturn(10);
-        var plain = item("plain preview");
+        var plain = item("plain");
         when(a.asOne()).thenReturn(plain);
         when(more.asOne()).thenReturn(plain);
         for (ItemStack stack : List.of(b, c, d)) when(stack.asOne()).thenReturn(stack);
         var contents = Arrays.asList(a, empty, null, b, c, d, more);
-        assertEquals(List.of(new PreviewItems.Stock(d, 10)), PreviewItems.page(contents, 1, 3, 0, true));
-        assertEquals(List.of(new PreviewItems.Stock(plain, 48), new PreviewItems.Stock(b, 2),
-                new PreviewItems.Stock(c, 1)), PreviewItems.page(contents, 2, 3, 0, true));
-        assertEquals(List.of(new PreviewItems.Stock(d, 0)), PreviewItems.page(contents, Long.MAX_VALUE, 3, 0, false));
-        assertTrue(PreviewItems.page(List.of(), 1, 6, 3, true).isEmpty());
+        assertEquals(List.of(d), PreviewItems.page(contents, 1, 3, 0));
+        assertEquals(List.of(plain, b, c), PreviewItems.page(contents, 2, 3, 0));
+        assertEquals(List.of(d), PreviewItems.page(contents, Long.MAX_VALUE, 3, 0));
+        assertTrue(PreviewItems.page(List.of(), 1, 6, 3).isEmpty());
+        assertEquals(48, PreviewItems.total(contents, plain));
+        assertEquals(10, PreviewItems.total(contents, d));
         verify(a, never()).setAmount(anyInt());
         verify(more, never()).setAmount(anyInt());
         verify(empty, never()).asOne();
@@ -124,16 +125,12 @@ class PreviewItemsTest {
         contents[5] = item("d");
         contents[53] = more;
 
-        assertEquals(0, PreviewItems.stock(Arrays.asList(contents), 3, false).total());
-        verify(more, never()).getAmount();
-        PreviewItems.Stock selected = PreviewItems.stock(Arrays.asList(contents), 3, true);
-        assertEquals(121, selected.total());
-        verify(selected.item()).setAmount(1);
+        assertEquals(121, PreviewItems.total(Arrays.asList(contents), item("diamond")));
+        verify(plain, never()).clone();
         verify(plain, never()).setAmount(anyInt());
         verify(more, never()).clone();
         verify(named, never()).clone();
-        assertEquals(32, PreviewItems.stock(Arrays.asList(contents), 4, true).total());
-        assertNull(PreviewItems.stock(Arrays.asList(contents), 6, true));
-        assertNull(PreviewItems.stock(List.of(plain, more), 1, true));
+        assertEquals(32, PreviewItems.total(Arrays.asList(contents), item("named diamond")));
+        assertEquals(0, PreviewItems.total(List.of(plain, more), named));
     }
 }
