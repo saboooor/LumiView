@@ -276,7 +276,13 @@ class VisibilityTest {
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure"}));
         verify(player).sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "other"}));
-        verify(player).sendMessage(Component.text("/lv measure [share|view|stop|clear]", NamedTextColor.GRAY));
+        assertEquals(List.of("list", "packed"), plugin.onTabComplete(player, command, "lv", new String[]{"MEASURE", "view", ""}));
+        assertEquals(List.of("packed"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "VIEW", "P"}));
+        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"measure", "list", ""}).isEmpty());
+        for (String[] args : List.of(new String[]{"measure", "view", "clear"}, new String[]{"measure", "list", "packed"},
+                new String[]{"measure", "view", "list", "extra"})) assertTrue(plugin.onCommand(player, command, "lv", args));
+        verify(player, times(4)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed]", NamedTextColor.GRAY)
+                .appendNewline().append(Component.text("/lv measure view [list|packed]")));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "FIND", "oak", "log"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "REQUEST"}));

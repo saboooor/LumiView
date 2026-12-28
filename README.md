@@ -471,11 +471,15 @@ Press sneak while aiming at open sky with the string or run `/lumiview measure c
 
 **Copy a route’s shopping list.** Run `/lv measure` or `/lv measure view` with a minecart, furnace minecart, scaffolding or redstone dust in your offhand. Hover over **Copy list** to preview the materials, then click to copy them for a book and quill. The list covers the entire run. It includes one redstone block per direct input for powered track and assumes a wire already has a power source. Bring your own support blocks.
 
+**Check what you still need.** On any plan with **Copy list**, click **Supplies** or run `/lv measure list`. The private checklist counts visible items of each material in your inventory, including both hands. Use `/lv measure packed` to include accessible shulker boxes and bundles one level deep. **Copy missing** gives you just the shortfall.
+
+For example, start a 7 × 11 oak stair roof with 64 oak stairs in hand and 11 oak slabs in your bag. The checklist shows the slabs ready and 2 stairs missing. If item presentations are enabled, empty your main hand and click **Nearby** or **Private** to draft a request for 2 stairs. Review it before sending. Aim at your helper for a private request. The checklist itself shares nothing.
+
 ### Share a measurement
 
 After marking both corners, use **`/lv measure share`**. Other players within five blocks can aim at you and run **`/lv measure view`**. You must both be visible to each other with activity hints enabled.
 
-Try a glow ink sac in your offhand to see the outline, then switch to stone and click **Refresh** while aiming at the builder. You'll see how much stone **you** would need. The builder's inventory stays private. Viewing leaves your own results and first corner intact.
+Try a glow ink sac in your offhand to see the outline, then switch to stone and click **Refresh** while aiming at the builder. You'll see how much stone **you** would need. For plans with shopping lists, click **Supplies**, use `/lv measure view list` or include packed items with `/lv measure view packed`. Keep aiming at the builder when refreshing. The builder's inventory stays private. Viewing leaves your own results and first corner intact.
 
 **To see a shared outline without opening chat**, hold a glow ink sac in your main hand and paper in your offhand. Aim at the builder and press sneak. Look for **Shared** above your hotbar.
 

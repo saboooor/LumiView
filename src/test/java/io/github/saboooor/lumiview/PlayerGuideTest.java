@@ -894,6 +894,11 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("glowstone dust"));
         assertTrue(page("explore").contains("repeater positions"));
         assertTrue(page("explore").contains("Copy list for rails, wire, scaffolding, obsidian or torches"));
+        assertFalse(page("explore").contains("measure packed"));
+        assertTrue(page("explore").contains("measure list"));
+        config.set("carried-storage", true);
+        assertTrue(page("explore").contains("measure packed"));
+        config.set("carried-storage", false);
         assertTrue(page("explore").contains("nearby stretch"));
         assertTrue(page("explore").contains("border"));
         assertTrue(page("explore").contains("/lv measure"));

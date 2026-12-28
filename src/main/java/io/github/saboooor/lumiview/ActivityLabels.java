@@ -695,7 +695,7 @@ final class ActivityLabels implements Listener {
         if (survey == null) {
             return Component.text("Mark two corners with string to measure a build.", NamedTextColor.GRAY);
         }
-        return measurementText(player, label, survey, false);
+        return measurementText(player, label, survey, false, null);
     }
 
     Component shareMeasurement(Player owner, String label, boolean enabled) {
@@ -720,7 +720,18 @@ final class ActivityLabels implements Listener {
 
     Component viewMeasurement(Player viewer, String label) {
         var survey = sharedSurvey(viewer);
-        return survey == null ? null : measurementText(viewer, label, survey, true);
+        return survey == null ? null : measurementText(viewer, label, survey, true, null);
+    }
+
+    Component measurementSupplies(Player viewer, String label, boolean guest, RequestPlan plan) {
+        if (!HologramGroup.ACTIVITY.visibleTo(viewer)) {
+            return Component.text("Show holograms and activity to check supplies.", NamedTextColor.GRAY);
+        }
+        var survey = guest ? sharedSurvey(viewer) : currentSurvey(viewer);
+        if (survey == null) return Component.text(guest
+                ? "Aim at a player within five blocks who is sharing a measurement."
+                : "Mark two corners with string to measure a build.", NamedTextColor.GRAY);
+        return measurementText(viewer, label, survey, guest, plan);
     }
 
     void redrawMeasurement(Player viewer, boolean guest) {
@@ -740,17 +751,28 @@ final class ActivityLabels implements Listener {
         return survey != null && survey.shared ? survey : null;
     }
 
-    private Component measurementText(Player viewer, String label, Survey survey, boolean guest) {
+    private Component measurementText(Player viewer, String label, Survey survey, boolean guest, RequestPlan plan) {
         String title = guest ? "Shared measurement" : survey.shared ? "Sharing measurement" : "Last measurement";
         String refresh = "/" + label + (guest ? " measure view" : " measure");
+        if (plan != null) refresh += plan.packed() ? " packed" : " list";
         Component text = Component.text(title + " · " + duration(survey.expiresAt - tick) + " left ", NamedTextColor.AQUA)
                 .append(Component.text("[Refresh]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(refresh)));
         if (!guest && survey.shared) text = text.appendSpace().append(stopSharing(label));
         var parts = new LinkedHashMap<Material, Long>();
         var report = BlockMeasurements.measure(survey.first, survey.last, viewer, parts);
         var copy = RequestPlan.copyList(parts);
-        if (copy != null) text = text.appendSpace().append(copy);
-        return text.appendNewline().append(report);
+        if (copy != null) {
+            text = text.appendSpace().append(copy);
+            if (plan == null) {
+                text = text.appendSpace().append(Component.text("[Supplies]", NamedTextColor.GOLD)
+                        .clickEvent(ClickEvent.runCommand(refresh + " list")));
+            }
+        }
+        text = text.appendNewline().append(report);
+        if (plan == null) return text;
+        if (copy == null) return text.appendNewline().append(Component.text(
+                "Choose a plan with a shopping list, like a minecart in your offhand.", NamedTextColor.GRAY));
+        return text.appendNewline().append(plan.supplies(viewer.getInventory(), label, parts));
     }
 
     void clearMeasurement(Player player) {

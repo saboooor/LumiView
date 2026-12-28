@@ -1145,6 +1145,55 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void suppliesRefreshRechecksSharingAndUsesOnlyTheGuestsCurrentPlan() {
+        var guest = nearbyBuilder();
+        var tools = mock(PlayerInventory.class);
+        when(guest.getInventory()).thenReturn(tools);
+        when(tools.getItemInOffHand()).thenReturn(sample);
+        when(sample.getType()).thenReturn(Material.FURNACE_MINECART);
+        var plan = mock(RequestPlan.class);
+        when(plan.packed()).thenReturn(true);
+        when(plan.supplies(eq(tools), eq("lv"), anyMap())).thenReturn(Component.text("Private shortages"));
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(labels.measurementSupplies(guest, "lv", true, plan)).contains("Aim at"));
+        verify(guest, never()).getInventory();
+        labels.shareMeasurement(player, "lv", true);
+        assertTrue(labels.viewMeasurement(guest, "lv").children().stream()
+                .anyMatch(c -> ClickEvent.runCommand("/lv measure view list").equals(c.clickEvent())));
+        var report = labels.measurementSupplies(guest, "lv", true, plan);
+        assertTrue(plain.serialize(report).endsWith("Private shortages"));
+        assertEquals(ClickEvent.runCommand("/lv measure view packed"), report.children().getFirst().clickEvent());
+        verify(plan).supplies(tools, "lv", java.util.Map.of(Material.POWERED_RAIL, 7L, Material.RAIL, 1L,
+                Material.REDSTONE_BLOCK, 2L));
+        when(sample.getType()).thenReturn(Material.MINECART);
+        labels.measurementSupplies(guest, "lv", true, plan);
+        verify(plan).supplies(tools, "lv", java.util.Map.of(Material.RAIL, 8L));
+        labels.shareMeasurement(player, "lv", false);
+        clearInvocations(guest);
+        assertTrue(plain.serialize(labels.measurementSupplies(guest, "lv", true, plan)).contains("Aim at"));
+        verify(guest, never()).getInventory();
+        verify(player, never()).getInventory();
+    }
+
+    @Test
+    void listsSkipUnpricedAndExpiredSelectionsAndRespectActivityVisibility() {
+        nearbyBuilder();
+        var plan = new RequestPlan(false, true);
+        var plain = PlainTextComponentSerializer.plainText();
+        var report = labels.measurementSupplies(player, "lv", false, plan);
+        assertEquals(ClickEvent.runCommand("/lv measure list"), report.children().getFirst().clickEvent());
+        assertTrue(plain.serialize(report).contains("Choose a plan"));
+        verify(inventory, never()).getStorageContents();
+        clearInvocations(player);
+        HologramGroup.ACTIVITY.setHidden(player, true);
+        assertTrue(plain.serialize(labels.measurementSupplies(player, "lv", false, plan)).contains("Show holograms"));
+        HologramGroup.ACTIVITY.setHidden(player, false);
+        labels.clearMeasurement(player);
+        assertTrue(plain.serialize(labels.measurementSupplies(player, "lv", false, plan)).contains("Mark two corners"));
+        verify(player, never()).getInventory();
+    }
+
+    @Test
     void copyingASharedRouteReadsOnlyTheGuestsOffhandAndDoesNotChangeTheSurvey() {
         var friend = nearbyBuilder();
         when(friend.getInventory()).thenReturn(inventory);
@@ -1184,7 +1233,8 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         labels.measure(player, end, end);
         var text = labels.recallMeasurement(player, "lv");
         var actions = text.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
-        assertEquals(List.of(ClickEvent.runCommand("/lv measure"), ClickEvent.copyToClipboard(list.replace('|', '\n'))), actions);
+        assertEquals(List.of(ClickEvent.runCommand("/lv measure"), ClickEvent.copyToClipboard(list.replace('|', '\n')),
+                ClickEvent.runCommand("/lv measure list")), actions);
         var display = BlockMeasurements.measure(first, end, player);
         assertFalse(PlainTextComponentSerializer.plainText().serialize(display).contains("[Copy list]"));
         verify(inventory, never()).getStorageContents();
@@ -1199,7 +1249,10 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         when(sample.getType()).thenReturn(tool);
         labels.measure(player, first, first);
         labels.measure(player, end, end);
-        assertFalse(PlainTextComponentSerializer.plainText().serialize(labels.recallMeasurement(player, "lv")).contains("[Copy list]"));
+        var text = PlainTextComponentSerializer.plainText().serialize(labels.recallMeasurement(player, "lv"));
+        assertFalse(text.contains("[Copy list]") || text.contains("[Supplies]"));
+        labels.measurementSupplies(player, "lv", false, new RequestPlan(true, true));
+        verify(inventory, never()).getStorageContents();
     }
 
     @Test

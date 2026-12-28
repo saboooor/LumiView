@@ -84,7 +84,8 @@ class PluginResourcesTest {
         assertEquals(List.of("frame"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "fr"}));
         assertEquals(List.of("list"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "li"}));
         assertEquals("/lumiview measure [" + String.join("|", measure)
-                + "]\n/lumiview locate [missing|request]\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
+                + "]\n/lumiview measure view [list|packed]\n/lumiview locate [missing|request]"
+                + "\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
                 + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
                 + ">\n/lumiview present [status|stop|offer|amount [item]|list [packed]|fill|shell|border|frame]"

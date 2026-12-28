@@ -13,10 +13,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 /** Only offer a draft for a known material. Never copy book text into chat or a command. */
-final class RequestPlan {
+record RequestPlan(boolean packed, boolean drafts) {
     static final int MAX_QUANTITY = 999_999_999;
-
-    private RequestPlan() {}
 
     // Only emit complete, parseable shopping lists. Never use custom names or book text.
     static Component copyList(Map<Material, Long> amounts) {
@@ -91,7 +89,17 @@ final class RequestPlan {
             return Component.text("Hold a book and quill with a quantity and exact item ID on page one, like ?64x oak_log.",
                     NamedTextColor.GRAY);
         }
-        count(inventory, needs, packed);
+        return new RequestPlan(packed, true).check(inventory, label, needs, inventory.getHeldItemSlot(),
+                needs.size() < search.terms().size());
+    }
+
+    // The sample itself can be useful here. Only a book supplying its own list is excluded.
+    Component supplies(PlayerInventory inventory, String label, Map<Material, Long> parts) {
+        return check(inventory, label, new LinkedHashMap<>(parts), -1, false);
+    }
+
+    private Component check(PlayerInventory inventory, String label, Map<Material, Long> needs, int excluded, boolean skipped) {
+        count(inventory, needs, excluded);
         var text = Component.text().append(Component.text(packed ? "Private list · Loose + packed"
                 : "Private list · Exact item quantities", NamedTextColor.AQUA));
         String base = "/" + label + " present ";
@@ -102,20 +110,24 @@ final class RequestPlan {
             if (amount == 0) {
                 text.append(Component.text(" · Ready", NamedTextColor.GREEN));
             } else {
-                String goal = amount + " " + ItemIds.id(type);
-                text.append(Component.text(" · Need " + amount + " ", NamedTextColor.YELLOW))
-                        .append(draft("[Nearby]", NamedTextColor.GOLD, base + goal)).appendSpace()
-                        .append(draft("[Private]", NamedTextColor.AQUA, base + "private " + goal));
+                text.append(Component.text(" · Need " + amount, NamedTextColor.YELLOW));
+                if (drafts) {
+                    String goal = amount + " " + ItemIds.id(type);
+                    text.appendSpace().append(draft("[Nearby]", NamedTextColor.GOLD, base + goal)).appendSpace()
+                            .append(draft("[Private]", NamedTextColor.AQUA, base + "private " + goal));
+                }
             }
         }
-        if (needs.size() < search.terms().size()) {
+        if (skipped) {
             text.appendNewline().append(Component.text("Skipped partial names, duplicates or lines without quantities.", NamedTextColor.GRAY));
         }
         needs.values().removeIf(amount -> amount == 0);
         var copy = copyList(needs, "Copy missing");
         if (copy != null) {
-            text.appendNewline().append(Component.text("Empty your main hand and click to draft. Aim at one player for Private. "
-                    + "Review before sending.", NamedTextColor.AQUA));
+            if (drafts) {
+                text.appendNewline().append(Component.text("Empty your main hand and click to draft. Aim at one player for Private. "
+                        + "Review before sending.", NamedTextColor.AQUA));
+            }
             text.appendNewline().append(copy).append(Component.text(" · Shopping list of shortages", NamedTextColor.GRAY));
         }
         return text.build();
@@ -125,18 +137,17 @@ final class RequestPlan {
         return Component.text(button, color).hoverEvent(Component.text(command)).clickEvent(ClickEvent.suggestCommand(command));
     }
 
-    private static void count(PlayerInventory inventory, Map<Material, Long> needs, boolean packed) {
+    private void count(PlayerInventory inventory, Map<Material, Long> needs, int excluded) {
         var storage = inventory.getStorageContents();
-        int book = inventory.getHeldItemSlot();
         var offhand = inventory.getItemInOffHand();
         for (int slot = 0; slot < storage.length; slot++) {
-            if (slot != book) subtract(needs, storage[slot], 1);
+            if (slot != excluded) subtract(needs, storage[slot], 1);
         }
         subtract(needs, offhand, 1);
         if (!packed || complete(needs)) return;
         var reader = new CarriedStorage.PackedReader<List<ItemStack>>(contents -> contents);
         for (int slot = 0; slot <= storage.length; slot++) {
-            if (slot == book && slot < storage.length) continue;
+            if (slot == excluded && slot < storage.length) continue;
             var item = slot == storage.length ? offhand : storage[slot];
             var contents = reader.read(item);
             if (contents == null) continue;

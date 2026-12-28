@@ -867,6 +867,8 @@ enum PlayerGuide {
                 if (tips.targets() == null && config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
                     tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies. Click Copy list for rails, wire, scaffolding, obsidian or torches.");
+                    tips.add(Material.STRING, "Click Supplies or use /" + label + " measure list to check what you still need."
+                            + (config.getBoolean("carried-storage", true) ? " Use /" + label + " measure packed to count boxes and bundles too." : ""));
                     tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::sampleBlock,
                             "Measure with string and a block in your offhand to check fill and shell costs. Frame counts all twelve edges. Flat walls and floors show the border cost.");
                     tips.pair(Material.GLOW_INK_SAC, Material.STRING, "Measure with string and mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
@@ -902,7 +904,7 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("block-measurements", true)
                         && config.getBoolean("measurement-sharing", true)) {
                     tips.add(Material.STRING, "Offer your last measurement with /" + label + " measure share. Aim at a nearby builder and use /"
-                            + label + " measure view with your own offhand item. End sharing with /" + label + " measure stop.");
+                            + label + " measure view with your own offhand item. Click Supplies to check your inventory. End sharing with /" + label + " measure stop.");
                     tips.pair(Material.PAPER, Material.GLOW_INK_SAC, "Aim at a builder sharing a measurement within five blocks. Press sneak with a glow ink sac and offhand paper to see their outline.");
                 }
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("spyglass-pins", true)) {

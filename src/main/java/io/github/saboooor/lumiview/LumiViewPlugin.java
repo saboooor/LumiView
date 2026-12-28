@@ -45,7 +45,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
             "locate", "privacy", "measure");
-    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear");
+    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed");
+    private static final List<String> MEASURE_LISTS = List.of("list", "packed");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -340,10 +341,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             return true;
         }
         if (action.equals("measure")) {
-            String option = args.length == 2 ? args[1].toLowerCase(Locale.ROOT) : "";
-            if (args.length > 2 || args.length == 2 && !MEASURE_OPTIONS.contains(option)) {
+            String option = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+            boolean guest = option.equals("view");
+            boolean shared = guest || option.equals("share") || option.equals("stop");
+            String mode = args.length == 3 ? args[2].toLowerCase(Locale.ROOT) : option;
+            if (args.length > 3 || args.length == 3 && (!guest || !MEASURE_LISTS.contains(mode))
+                    || args.length == 2 && !MEASURE_OPTIONS.contains(option)) {
                 player.sendMessage(Component.text("/" + label + " measure [" + String.join("|", MEASURE_OPTIONS) + "]",
-                        NamedTextColor.GRAY));
+                        NamedTextColor.GRAY).appendNewline().append(Component.text("/" + label + " measure view [list|packed]")));
             } else if (activityLabels == null || !getConfig().getBoolean("block-measurements", true)) {
                 player.sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
             } else if (option.isEmpty()) {
@@ -351,9 +356,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             } else if (option.equals("clear")) {
                 activityLabels.clearMeasurement(player);
                 player.sendMessage(Component.text("Measurement cleared.", NamedTextColor.GRAY));
-            } else if (!getConfig().getBoolean("measurement-sharing", true)) {
+            } else if (shared && !getConfig().getBoolean("measurement-sharing", true)) {
                 player.sendMessage(Component.text("Measurement sharing is disabled on this server.", NamedTextColor.GRAY));
-            } else if (option.equals("view")) {
+            } else if (MEASURE_LISTS.contains(mode)) {
+                boolean packed = mode.equals("packed");
+                player.sendMessage(packed && !storageEnabled()
+                        ? Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY)
+                        : activityLabels.measurementSupplies(player, label, guest, new RequestPlan(packed, presentationsEnabled())));
+            } else if (guest) {
                 var text = activityLabels.viewMeasurement(player, label);
                 player.sendMessage(text != null ? text : Component.text(
                         "Aim at a player within five blocks who is sharing a measurement.", NamedTextColor.GRAY));
@@ -454,6 +464,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "measure" -> MEASURE_OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("view")) {
+            options = MEASURE_LISTS;
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("list")) {
             options = List.of("packed");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("private")) {

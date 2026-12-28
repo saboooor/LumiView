@@ -649,6 +649,58 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @Test
+    void measurementListsIncludeTheSelectedSampleAndRespectStorageAndPresentationSettings() {
+        var type = mock(Material.class);
+        when(type.name()).thenReturn("OAK_STAIRS");
+        when(type.translationKey()).thenReturn("block.minecraft.oak_stairs");
+        var selected = stack(type, 12);
+        var loose = stack(type, 10);
+        var box = stack(Material.SHULKER_BOX, 2);
+        var inside = stack(type, 20);
+        var hidden = stack(type, 64);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{selected, hidden, box});
+        when(inventory.getItemInOffHand()).thenReturn(loose);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        components.when(() -> ItemComponents.packedContents(box)).thenReturn(List.of(inside));
+        var parts = java.util.Map.of(type, 66L);
+        var ordinary = new RequestPlan(false, true).supplies(inventory, "lv", parts);
+        var events = ordinary.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(ClickEvent.suggestCommand("/lv present 44 oak_stairs"),
+                ClickEvent.suggestCommand("/lv present private 44 oak_stairs"), ClickEvent.copyToClipboard("?44x =oak_stairs")), events);
+        components.verify(() -> ItemComponents.packedContents(box), never());
+        var packed = new RequestPlan(true, false).supplies(inventory, "lumiview", parts);
+        assertEquals(List.of(ClickEvent.copyToClipboard("?4x =oak_stairs")),
+                packed.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
+        assertFalse(PlainTextComponentSerializer.plainText().serialize(packed).contains("draft"));
+        when(selected.getAmount()).thenReturn(16);
+        var ready = new RequestPlan(true, true).supplies(inventory, "lv", parts);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(ready).endsWith("oak_stairs · Ready"));
+        verify(hidden, never()).getAmount();
+        verify(inventory, times(3)).getStorageContents();
+    }
+
+    @Test
+    void personalAndGuestMaterialListsRespectIndependentServerSettings() {
+        config.set("measurement-sharing", false);
+        plugin.onCommand(owner, command, "lv", new String[]{"measure", "VIEW", "List"});
+        plugin.onCommand(owner, command, "lv", new String[]{"measure", "view", "packed"});
+        config.set("carried-storage", false);
+        plugin.onCommand(owner, command, "lv", new String[]{"measure", "packed"});
+        verifyNoInteractions(activity);
+        plugin.onCommand(owner, command, "lv", new String[]{"measure", "LIST"});
+        verify(activity).measurementSupplies(owner, "lv", false, new RequestPlan(false, true));
+        config.set("measurement-sharing", true);
+        config.set("carried-storage", true);
+        config.set("item-presentations", false);
+        plugin.onCommand(owner, command, "lumiview", new String[]{"measure", "VIEW", "PACKED"});
+        verify(activity).measurementSupplies(owner, "lumiview", true, new RequestPlan(true, false));
+        config.set("block-measurements", false);
+        plugin.onCommand(owner, command, "lv", new String[]{"measure", "list"});
+        verifyNoMoreInteractions(activity);
+        verifyNoInteractions(inventory);
+    }
+
+    @Test
     void packedListCountsVisibleUnitsOncePerBoxAndStopsAsSoonAsTheListIsReady() {
         var wood = mock(Material.class);
         when(wood.name()).thenReturn("OAK_LOG");
