@@ -263,6 +263,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     // The client discards its entities even if this UUID is back before the next refresh.
     private void forgetDisplays(Player player) {
         var id = player.getUniqueId();
+        if (placedItems != null) placedItems.forgetViewer(id);
         if (shelves != null) shelves.forgetViewer(id);
         if (droppedItemLabels != null) droppedItemLabels.forgetViewer(id);
         if (furnaceLabels != null) furnaceLabels.forgetViewer(id);

@@ -36,6 +36,7 @@ import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -1239,6 +1240,119 @@ class DisplayRotationTest {
         verify(paper, never()).setAmount(anyInt());
         verify(feather, never()).setAmount(anyInt());
         verify(inventory, never()).addItem(any(ItemStack[].class));
+    }
+
+    private List<Interaction> selectPieces() {
+        place(Material.BREAD);
+        place(Material.APPLE);
+        place(Material.COOKIE);
+        place(Material.CARROT);
+        var group = List.copyOf(spawned.subList(spawned.size() - 4, spawned.size()));
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(player.isChunkSent(anyLong())).thenReturn(true);
+        when(player.getEyeLocation()).thenReturn(new Location(world, .5, 71, 3));
+        var brush = item(Material.BRUSH);
+        var string = item(Material.STRING);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(brush);
+        when(inventory.getItemInOffHand()).thenReturn(string);
+        for (var box : group) {
+            when(box.isTrackedBy(player)).thenReturn(true);
+            when(player.canSee(box)).thenReturn(true);
+        }
+        return group;
+    }
+
+    private void pick(Interaction part) {
+        var event = new PlayerInteractEntityEvent(player, part, EquipmentSlot.HAND);
+        items.interact(event);
+        assertTrue(event.isCancelled());
+    }
+
+    @Test
+    void stringSwapsOppositePiecesOnlyAfterTheSecondChoiceAndApproval() throws IOException {
+        var group = selectPieces();
+        var original = items.displayAt(group.getFirst());
+        String saved = Files.readString(folder.resolve("potions.yml"));
+        pick(group.getFirst());
+        verify(player).sendActionBar(Component.text("Piece selected · Pick another within 15s", NamedTextColor.AQUA));
+        assertSame(original, items.displayAt(group.getFirst()));
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verifyNoInteractions(manager);
+        pick(group.getLast());
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        verify(player).swingHand(EquipmentSlot.HAND);
+        var changed = items.displayAt(hitbox);
+        assertEquals(original.rotation(), changed.rotation());
+        assertEquals(List.of(Material.CARROT, Material.APPLE, Material.COOKIE, Material.BREAD),
+                changed.items().stream().map(ItemStack::getType).toList());
+        group.forEach(box -> assertFalse(items.isHitbox(box)));
+        verify(inventory, never()).addItem(any(ItemStack[].class));
+        verify(inventory.getItemInOffHand(), never()).setAmount(anyInt());
+        verify(inventory.getItem(EquipmentSlot.HAND), never()).setItemMeta(any());
+    }
+
+    enum SelectFailure { SAME, HIDDEN, OUT_OF_REACH, OTHER_PLAYER, EXPIRED, QUIT, DEATH, DENIED, CHANGED_TOOL, SAVE }
+
+    @ParameterizedTest
+    @EnumSource(SelectFailure.class)
+    void noPartialSwapOnCancellationOrLostSelection(SelectFailure failure) throws IOException {
+        var group = selectPieces();
+        var original = items.displayAt(group.getFirst());
+        String saved = Files.readString(folder.resolve("potions.yml"));
+        pick(group.getFirst());
+        switch (failure) {
+            case SAME -> pick(group.getFirst());
+            case HIDDEN -> when(player.canSee(group.getLast())).thenReturn(false);
+            case OUT_OF_REACH -> when(player.getEyeLocation()).thenReturn(new Location(world, .5, 71, 8));
+            case OTHER_PLAYER -> when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+            case EXPIRED -> {
+                when(world.isChunkLoaded(0, 0)).thenReturn(false);
+                for (int i = 0; i < 30; i++) items.validate();
+                when(world.isChunkLoaded(0, 0)).thenReturn(true);
+            }
+            case QUIT -> items.forgetViewer(player.getUniqueId());
+            case DEATH -> {
+                var death = mock(PlayerDeathEvent.class);
+                when(death.getEntity()).thenReturn(player);
+                items.onDeath(death);
+            }
+            case DENIED -> doAnswer(call -> {
+                call.getArgument(0, BlockPlaceEvent.class).setCancelled(true);
+                return null;
+            }).when(manager).callEvent(any(BlockPlaceEvent.class));
+            case CHANGED_TOOL -> doAnswer(call -> {
+                when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(stick);
+                return null;
+            }).when(manager).callEvent(any(BlockPlaceEvent.class));
+            case SAVE -> Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        }
+        pick(group.getLast());
+        assertSame(original, items.displayAt(group.getFirst()));
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(player, never()).swingHand(any());
+    }
+
+    @Test
+    void anInterveningEditInvalidatesTheFirstChoiceEvenIfTheGroupSizeIsUnchanged() {
+        var group = selectPieces();
+        pick(group.getFirst());
+        var brush = inventory.getItem(EquipmentSlot.HAND);
+        var string = inventory.getItemInOffHand();
+        var empty = item(Material.AIR);
+        when(empty.isEmpty()).thenReturn(true);
+        when(inventory.getItemInOffHand()).thenReturn(empty);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(stick);
+        pick(group.getLast());
+        var rotated = items.displayAt(hitbox);
+        assertNotSame(group.getLast(), hitbox);
+        when(hitbox.isTrackedBy(player)).thenReturn(true);
+        when(player.canSee(hitbox)).thenReturn(true);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(brush);
+        when(inventory.getItemInOffHand()).thenReturn(string);
+        pick(hitbox);
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        verify(player).sendActionBar(Component.text("Selection cleared", NamedTextColor.GRAY));
+        assertSame(rotated, items.displayAt(hitbox));
     }
 
     @Test

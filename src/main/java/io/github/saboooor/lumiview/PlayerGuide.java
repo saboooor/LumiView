@@ -445,6 +445,7 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.SWAP)) {
                     tips.reversible(Material.BRUSH, "Sneak-right-click with a brush and empty offhand to swap pieces clockwise. Hold paper in your offhand to swap counterclockwise.");
+                    tips.pair(Material.STRING, Material.BRUSH, "Hold a brush with string in your offhand. Sneak-right-click two pieces on one display within 15 seconds to swap them. Pick the same piece twice to cancel.");
                 }
                 if (tips.includes(GuideTarget.SIGNED_BOOK) && config.getBoolean("read-placed-books", false)) {
                     tips.add(ItemStack::isEmpty, "Sneak-right-click with empty hands to read a signed book.");

@@ -206,6 +206,11 @@ final class PlacedStack {
         if (books() || items.size() < 2) return this;
         int next = items.size() == 4 ? (reverse ? COUNTERCLOCKWISE : CLOCKWISE)[index]
                 : Math.floorMod(index + (reverse ? -1 : 1), items.size());
+        return swap(index, next);
+    }
+
+    PlacedStack swap(int index, int next) {
+        if (books() || index == next) return this;
         if (items.get(index).isSimilar(items.get(next))) return this;
         List<ItemStack> updated = new ArrayList<>(items);
         Collections.swap(updated, index, next);

@@ -11,6 +11,7 @@ shelf-stock-counts: false
 # Positive seconds rotate through ALL unique items for everyone who can see a linked shelf.
 # Zero or negative keeps only the first page visible.
 shelf-page-seconds: 0
+# With a brush and offhand string, sneak-right-click two pieces on a display to swap them.
 placed-items: true
 # With an offhand crafting table, repeat a sample, plant, treasure, artifact, dye or lantern group from carried supplies.
 repeat-displays: true

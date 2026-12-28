@@ -39,6 +39,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -119,8 +120,10 @@ final class PlacedItems implements Listener {
     private long validationTick;
     private long retrySaveAt;
     private record Hit(Position position, int index) {}
+    private record Selection(UUID box, Hit hit, long expiresAt) {}
 
     private final Map<UUID, Hit> hitboxes = new HashMap<>();
+    private final Map<UUID, Selection> selections = new HashMap<>();
 
     PlacedItems(LumiViewPlugin plugin) {
         this(plugin, new YamlConfiguration());
@@ -148,6 +151,7 @@ final class PlacedItems implements Listener {
     }
 
     void disable() {
+        selections.clear();
         if (retrySaveAt != 0) persist();
         for (Position position : List.copyOf(models.keySet())) removeModel(position);
         retryModelsAt.clear();
@@ -323,7 +327,7 @@ final class PlacedItems implements Listener {
             } else if (player.isSneaking() && held != null
                     && (held.getType() == Material.STICK || held.getType() == Material.FEATHER
                     || held.getType() == Material.BRUSH || moveTool(held.getType()))) {
-                rearrange(player, hit, held, offhand);
+                rearrange(player, hit, event.getRightClicked(), held, offhand);
             } else {
                 retrieve(player, position, hit.index());
             }
@@ -445,7 +449,29 @@ final class PlacedItems implements Listener {
                 || drop.getItemStack().isEmpty());
     }
 
-    private void rearrange(Player player, Hit hit, ItemStack tool, ItemStack offhand) {
+    void forgetViewer(UUID id) { selections.remove(id); }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(PlayerDeathEvent event) { forgetViewer(event.getEntity().getUniqueId()); }
+
+    private Selection select(Player player, Hit hit, Entity box) {
+        UUID id = player.getUniqueId();
+        var first = selections.remove(id);
+        if (!Sightline.tracked(player, box)) return null;
+        if (first == null) {
+            selections.put(id, new Selection(box.getUniqueId(), hit, validationTick + 300));
+            player.sendActionBar(Component.text("Piece selected · Pick another within 15s", NamedTextColor.AQUA));
+            return null;
+        }
+        // Even when a rebuild reuses visible displays, it replaces their pickup targets.
+        if (first.hit() == hit || !first.hit().position().equals(hit.position()) || hitboxes.get(first.box()) != first.hit()) {
+            player.sendActionBar(Component.text("Selection cleared", NamedTextColor.GRAY));
+            return null;
+        }
+        return first;
+    }
+
+    private void rearrange(Player player, Hit hit, Entity box, ItemStack tool, ItemStack offhand) {
         Position position = hit.position();
         PlacedStack stack = placements.get(position);
         GameMode mode = player.getGameMode();
@@ -453,27 +479,31 @@ final class PlacedItems implements Listener {
                 || !player.isOnline() || player.isDead()) return;
         Material type = tool.getType();
         Material modifier = offhand.isEmpty() ? Material.AIR : offhand.getType();
+        boolean selecting = type == Material.BRUSH && modifier == Material.STRING;
         if (moveTool(type)) {
             if (!canMove(stack)) return;
             if (modifier == Material.CRAFTING_TABLE) {
                 if (!repeatDisplays || !DisplaySupplies.visible(stack)) return;
             } else if (modifier != Material.AIR && modifier != Material.HOPPER && modifier != Material.SLIME_BALL
                     && modifier != Material.IRON_CHAIN) return;
-        } else if (!stack.canEdit(type) || modifier != Material.AIR && modifier != Material.PAPER) return;
+        } else if (!stack.canEdit(type) || !selecting && modifier != Material.AIR && modifier != Material.PAPER) return;
         Block target = editTarget(player, position, stack, type, modifier);
         if (target == null) return;
         if (moveTool(type)) {
             move(player, mode, hit, stack, target, tool, modifier);
             return;
         }
+        var first = selecting ? select(player, hit, box) : null;
+        if (selecting && first == null) return;
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                 tool.clone(), player, true, EquipmentSlot.HAND);
         if (!authorized(change, player, mode, target.getLocation()) || !change.canBuild()
                 || editTarget(player, position, stack, type, modifier) == null) return;
+        if (first != null && (hitboxes.get(first.box()) != first.hit() || !Sightline.tracked(player, box))) return;
         boolean modified = modifier == Material.PAPER;
         PlacedStack updated = switch (type) {
             case FEATHER -> stack.cycleBooks(modified);
-            case BRUSH -> stack.brush(hit.index(), modified);
+            case BRUSH -> first == null ? stack.brush(hit.index(), modified) : stack.swap(first.hit().index(), hit.index());
             default -> stack.quarterTurn(modified);
         };
         if (updated == stack || !store(position, updated)) return;
@@ -701,7 +731,7 @@ final class PlacedItems implements Listener {
         if (modifier == Material.AIR ? !offhand.isEmpty() : offhand.getType() != modifier) return null;
         ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
         if (held == null || held.isEmpty() || held.getType() != tool) return null;
-        return editableBlock(player, position, stack, moveTool(tool));
+        return editableBlock(player, position, stack, moveTool(tool) || modifier == Material.STRING);
     }
 
     private Block editableBlock(Player player, Position position, PlacedStack stack, boolean requireReach) {
@@ -850,6 +880,7 @@ final class PlacedItems implements Listener {
 
     void validate() {
         validationTick += VALIDATION_PERIOD;
+        if (!selections.isEmpty()) selections.values().removeIf(selection -> selection.expiresAt() <= validationTick);
         if (retrySaveAt != 0 && retrySaveAt <= validationTick && !persist()) retrySaveAt = validationTick + RETRY_DELAY;
         if (!retryDropsAt.isEmpty()) retryDropsAt.values().removeIf(at -> at <= validationTick);
         var positions = placements.loadedPositions();

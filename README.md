@@ -162,6 +162,8 @@ You can also fill a bundle yourself with one to four pieces of a single supporte
 
 **Put paper in your offhand to reverse an edit.** Sneak-right-click with a stick to turn the other way, a feather to bring the bottom book to the top, or a brush to swap counterclockwise. To undo a brush swap, aim at the piece you moved in its new spot. The paper stays in your hand. Empty your offhand to go forward again.
 
+**Swap two pieces you choose.** Hold a brush in your main hand and string in your offhand. Sneak-right-click one piece, then another on the same display within 15 seconds. Try opposite corners of a four-piece arrangement. Click the first piece twice to cancel. Only you see the selection. Changes to the display cancel it, and books still use a feather.
+
 **Replace one piece** by holding an item of the same category in your main hand and a brush in your offhand. Sneak-right-click the piece to exchange it. Try changing one flower in a full garden, swapping a bottle for a potion or replacing the top book. The other pieces and the display’s orientation stay put.
 
 In Survival only one replacement is used. The old piece joins a matching stack or goes into an empty storage slot. If there’s no room, you’ll see a hint and nothing changes. **Hold just one replacement** to put the old piece directly into the selected slot, even with a full inventory. In Creative your hand stays the same. Both removal and placement must be allowed. A different category or an identical item leaves the display alone.
