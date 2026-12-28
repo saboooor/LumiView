@@ -87,6 +87,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("place-discs"));
         assertTrue(config.getBoolean("carried-storage"));
         assertTrue(config.getBoolean("food-readings"));
+        assertTrue(config.getBoolean("potion-readings"));
         assertTrue(config.getBoolean("shelf-finder"));
         assertTrue(config.getBoolean("item-presentations"));
         assertTrue(config.getBoolean("spyglass-pins"));

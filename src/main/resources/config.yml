@@ -67,6 +67,8 @@ carried-storage: true
 # Compare tabletop dishes or check the remaining slices and next bite of a cake with paper.
 # Paper in the offhand previews the effect of a single serving of food held in the main hand.
 food-readings: true
+# Aim at tabletop potions with paper and press sneak to compare effects and durations.
+potion-readings: true
 # Press sneak while aiming at an anvil with damaged gear and its repair material in the offhand.
 # With two worn tools of the same type, preview combined durability and any excess.
 anvil-estimates: true

@@ -64,10 +64,10 @@ class TileDisplayLabelsTest extends ItemComponentFixture {
         var upgraded = Component.translatable("potion.withAmplifier", NamedTextColor.WHITE, speed,
                 Component.translatable("potion.potency.1", "2"));
         assertEquals(tier.append(upgraded), TileDisplayLabels.beaconText(4, 50,
-                TileDisplayLabels.beaconEffect("effect.minecraft.speed", 1), null));
+                PotionReading.effectName("effect.minecraft.speed", 1), null));
         assertEquals(tier.append(speed).append(Component.text(" + ", NamedTextColor.GRAY)).append(regen),
-                TileDisplayLabels.beaconText(4, 50, TileDisplayLabels.beaconEffect("effect.minecraft.speed", 0),
-                        TileDisplayLabels.beaconEffect("effect.minecraft.regeneration", 0)));
+                TileDisplayLabels.beaconText(4, 50, PotionReading.effectName("effect.minecraft.speed", 0),
+                        PotionReading.effectName("effect.minecraft.regeneration", 0)));
     }
 
     @Test

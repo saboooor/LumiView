@@ -13,6 +13,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
 
 /** Access Paper item components without copying unrelated item metadata. */
 final class ItemComponents {
@@ -102,6 +103,18 @@ final class ItemComponents {
         if (food == null || !Float.isFinite(food.saturation()) || !item.hasData(DataComponentTypes.CONSUMABLE)) return null;
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         return hidesName(display) || hides(display, DataComponentTypes.FOOD, DataComponentTypes.CONSUMABLE) ? null : food;
+    }
+
+    record Brew(List<PotionEffect> effects, float scale) {}
+
+    static Brew brew(ItemStack item) {
+        var contents = item.getData(DataComponentTypes.POTION_CONTENTS);
+        if (contents == null) return null;
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.POTION_CONTENTS,
+                DataComponentTypes.POTION_DURATION_SCALE)) return null;
+        float scale = item.getDataOrDefault(DataComponentTypes.POTION_DURATION_SCALE, 1f);
+        return Float.isFinite(scale) && scale >= 0 ? new Brew(contents.allEffects(), scale) : null;
     }
 
     record Disc(Component description, int ticks, int signal) {}

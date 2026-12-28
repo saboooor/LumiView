@@ -68,6 +68,9 @@ final class PlacedStack {
     ItemStack top() { return items.getLast(); }
     boolean books() { return kind == Kind.BOOKS; }
     boolean foods() { return kind == Kind.FOODS; }
+    boolean potions() {
+        return kind == Kind.BOTTLES && items.stream().anyMatch(item -> PotionReading.form(item.getType()) != null);
+    }
     boolean discs() { return kind == Kind.DISCS; }
     boolean treasures() { return kind == Kind.TREASURES; }
     boolean samples() { return kind == Kind.SAMPLES; }

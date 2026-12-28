@@ -289,6 +289,9 @@ class GuideTargetTest {
         assertEquals(read, page.contains("read a signed book"));
         assertEquals(type == Material.OAK_PLANKS, page.contains("matching supplies"));
         assertEquals(type == Material.APPLE, page.contains("saturation per serving"));
+        assertEquals(type == Material.POTION, page.contains("tabletop potions"));
+        config.set("potion-readings", false);
+        assertFalse(here().contains("tabletop potions"));
         config.set("food-readings", false);
         assertFalse(here().contains("saturation per serving"));
         verify(stack.top(), never()).getItemMeta();

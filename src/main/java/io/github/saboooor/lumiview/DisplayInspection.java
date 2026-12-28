@@ -40,6 +40,8 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, Configuratio
             text = tracks(group.items());
         } else if (group.foods() && config.getBoolean("food-readings", true)) {
             text = menu(group.items());
+        } else if (group.potions() && config.getBoolean("potion-readings", true)) {
+            text = PotionReading.list(group.items());
         } else if (config.getBoolean("book-pile-index", false) && group.canEdit(Material.FEATHER)
                 && player.getGameMode() != GameMode.SPECTATOR) {
             text = BookReading.index(player, group.items());

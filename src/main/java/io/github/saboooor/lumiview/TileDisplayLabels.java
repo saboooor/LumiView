@@ -61,15 +61,7 @@ final class TileDisplayLabels extends BlockLabels {
     }
 
     private static Component beaconEffect(PotionEffect effect) {
-        return effect == null ? null : beaconEffect(effect.getType().translationKey(), effect.getAmplifier());
-    }
-
-    static Component beaconEffect(String key, int amplifier) {
-        Component name = Component.translatable(key, NamedTextColor.WHITE);
-        if (amplifier <= 0) return name;
-        // Choosing the same power twice upgrades the primary effect and leaves the secondary empty.
-        Component level = Component.translatable("potion.potency." + amplifier, Long.toString(1L + amplifier));
-        return Component.translatable("potion.withAmplifier", NamedTextColor.WHITE, name, level);
+        return effect == null ? null : PotionReading.effectName(effect.getType().translationKey(), effect.getAmplifier());
     }
 
     static Component beaconText(int tier, double range, Component primary, Component secondary) {
