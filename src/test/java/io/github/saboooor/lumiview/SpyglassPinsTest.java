@@ -275,7 +275,7 @@ class SpyglassPinsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"wall", "untracked", "vanished", "hidden recipient", "invisible", "spectator",
+    @ValueSource(strings = {"wall", "far", "untracked", "vanished", "hidden recipient", "invisible", "spectator",
             "inactive", "hidden", "unsent", "arrived", "reset", "stopped", "cleared", "replaced", "private again"})
     void anUnavailableOfferLeavesMyOwnMarkerAlone(String reason) {
         nearby();
@@ -287,6 +287,7 @@ class SpyglassPinsTest {
         switch (reason) {
             case "wall" -> doReturn(new RayTraceResult(new Vector(4, 65, 1), target, BlockFace.NORTH))
                     .when(world).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
+            case "far" -> eye.setZ(5.01);
             case "untracked" -> when(player.isTrackedBy(friend)).thenReturn(false);
             case "vanished" -> when(friend.canSee((Entity) player)).thenReturn(false);
             case "hidden recipient" -> when(player.canSee(friend)).thenReturn(false);
@@ -295,7 +296,10 @@ class SpyglassPinsTest {
             case "inactive" -> HologramGroup.ACTIVITY.setHidden(player, true);
             case "hidden" -> HologramGroup.GLOBAL.setHidden(friend, true);
             case "unsent" -> when(friend.isChunkSent(Chunk.getChunkKey(0, 3))).thenReturn(false);
-            case "arrived" -> eye.setZ(47);
+            case "arrived" -> {
+                eye.setZ(47);
+                when(friend.getEyeLocation()).thenReturn(new Location(world, 4, 65, 43));
+            }
             case "reset" -> pins.forgetViewer(id);
             case "stopped" -> command(player, "stop");
             case "cleared" -> command(player, "clear");

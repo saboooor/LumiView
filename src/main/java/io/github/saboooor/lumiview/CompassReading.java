@@ -30,7 +30,7 @@ record CompassReading(ActivityLabels labels) implements SneakInspections.Tool {
         Component reading = target != null && target.isWorldLoaded() && target.getWorld() == eye.getWorld()
                 ? Component.text(bearing(player.getLocation(), target), NamedTextColor.GREEN)
                 : Component.text("No signal here", NamedTextColor.GRAY);
-        var point = Sightline.label(hit.getHitPosition().toLocation(eye.getWorld()), hit.getHitBlockFace());
+        var point = Sightline.label(eye, hit);
         labels.showInspection(player, point, title.append(Component.newline()).append(reading));
     }
 

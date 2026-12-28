@@ -31,7 +31,7 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners) imp
             text = layers(banner, player);
             if (text == null) return;
         } else return;
-        var point = Sightline.label(hit.getHitPosition().toLocation(eye.getWorld()), hit.getHitBlockFace());
+        var point = Sightline.label(eye, hit);
         labels.showPrivateText(player, point, text, 100);
     }
 

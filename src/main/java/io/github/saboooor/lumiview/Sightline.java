@@ -15,25 +15,31 @@ final class Sightline {
     private Sightline() {}
 
     static <T extends Entity> T entity(Player viewer, Class<T> type, double maximum) {
-        Location eye = viewer.getEyeLocation();
-        var direction = eye.getDirection();
-        double range = loadedRange(eye, direction, maximum, viewer);
-        if (range <= 0) return null;
-        var hit = eye.getWorld().rayTrace(eye, direction, range, FluidCollisionMode.NEVER, false, 0,
-                target -> target != viewer && type.isInstance(target) && !target.isInvisible()
-                        && target.isTrackedBy(viewer) && viewer.canSee(target));
-        return hit != null && type.isInstance(hit.getHitEntity()) ? type.cast(hit.getHitEntity()) : null;
+        var hit = trace(viewer, viewer.getEyeLocation(), maximum, type);
+        return hit == null ? null : type.cast(hit.getHitEntity());
     }
 
     static RayTraceResult block(Player viewer, Location eye, double maximum) {
+        return trace(viewer, eye, maximum, null);
+    }
+
+    static RayTraceResult trace(Player viewer, Location eye, double maximum, Class<? extends Entity> type) {
         Vector direction = eye.getDirection();
         double range = loadedRange(eye, direction, maximum, viewer);
         if (range <= 0) return null;
-        var hit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false);
-        if (hit == null || hit.getHitBlock() == null || hit.getHitBlockFace() == null
-                || hit.getHitPosition().distanceSquared(eye.toVector()) > range * range) return null;
+        var hit = type == null ? eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false)
+                : eye.getWorld().rayTrace(eye, direction, range, FluidCollisionMode.NEVER, false, 0,
+                        target -> target != viewer && type.isInstance(target) && !target.isInvisible()
+                                && target.isTrackedBy(viewer) && viewer.canSee(target));
+        if (hit == null || hit.getHitPosition().distanceSquared(eye.toVector()) > range * range) return null;
+        if (hit.getHitEntity() != null) return type != null && type.isInstance(hit.getHitEntity()) ? hit : null;
+        if (hit.getHitBlock() == null || hit.getHitBlockFace() == null) return null;
         var block = hit.getHitBlock();
         return available(eye.getWorld(), viewer, block.getX() >> 4, block.getZ() >> 4) ? hit : null;
+    }
+
+    static Location label(Location eye, RayTraceResult hit) {
+        return label(hit.getHitPosition().toLocation(eye.getWorld()), hit.getHitBlockFace());
     }
 
     // Keep the text outside the hit face, including when looking up at a ceiling.

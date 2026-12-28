@@ -46,7 +46,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         if (hit == null) return;
         Component text = reading(hit.getHitBlock());
         if (text == null) return;
-        var point = Sightline.label(hit.getHitPosition().toLocation(eye.getWorld()), hit.getHitBlockFace());
+        var point = Sightline.label(eye, hit);
         labels.showInspection(player, point, text);
     }
 
