@@ -973,6 +973,10 @@ enum PlayerGuide {
                     tips.pair(Material.PAPER, Material.TRIDENT,
                             "Hold a trident with paper in your offhand and press sneak. Check Riptide in water or rain, Loyalty on throws and remaining durability.");
                 }
+                if (tips.targets() == null && config.getBoolean("weather-clock", true)) {
+                    tips.pair(Material.CLOCK, ItemComponents::lightningRod,
+                            "Hold a lightning rod with a clock in your offhand. Aim at a surface and press sneak for world weather and the next change.");
+                }
                 if (tips.targets() == null && config.getBoolean("moon-calendar", true)) {
                     tips.pair(Material.CLOCK, Material.BOOK,
                             "Hold a plain book with a clock in your offhand. Aim at a surface and press sneak for the time and next full moon.");

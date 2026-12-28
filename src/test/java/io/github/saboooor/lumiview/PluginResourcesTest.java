@@ -141,6 +141,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("measurement-sharing"));
         assertTrue(config.getBoolean("compass-readings"));
         assertTrue(config.getBoolean("moon-calendar"));
+        assertTrue(config.getBoolean("weather-clock"));
         assertTrue(config.getBoolean("projectile-readings"));
         assertTrue(config.getBoolean("map-planning"));
         assertTrue(config.getBoolean("beacon-planning"));
@@ -211,6 +212,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(SpyglassPins.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(MoonCalendar.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(WeatherClock.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(ProjectileReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(TargetScores.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(MendingReading.class::isInstance));

@@ -111,6 +111,8 @@ measurement-sharing: true
 compass-readings: true
 # A plain book and an offhand clock show world time, moon phase and days to the next full moon.
 moon-calendar: true
+# Hold a lightning rod and an offhand clock for a private reading of the world's weather timers.
+weather-clock: true
 # With paper in the offhand, check fireworks and estimate base glide time for held or equipped elytra.
 # Hold gunpowder at a crafting table to compare standard rocket batches and fuse times.
 firework-readings: true

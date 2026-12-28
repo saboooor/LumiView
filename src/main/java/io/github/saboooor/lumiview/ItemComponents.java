@@ -326,6 +326,10 @@ final class ItemComponents {
         return lines.size() > 1 ? lines.get(1) : null;
     }
 
+    static boolean lightningRod(ItemStack item) {
+        return visibleMaterial(item, Tag.ITEMS_LIGHTNING_RODS);
+    }
+
     private static boolean visibleMaterial(ItemStack item, Tag<Material> tag) {
         // Bukkit.getTag can return null when the server doesn't publish the tag.
         return tag != null && !item.isEmpty() && tag.isTagged(item.getType()) && !hidesName(item);

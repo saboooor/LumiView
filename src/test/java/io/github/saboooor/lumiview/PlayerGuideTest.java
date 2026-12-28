@@ -970,6 +970,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("explore").contains("Riptide"));
         config.set("moon-calendar", false);
         assertFalse(page("explore").contains("next full moon"));
+        assertTrue(page("explore").contains("lightning rod"));
+        config.set("weather-clock", false);
+        assertFalse(page("explore").contains("lightning rod"));
         assertTrue(page("explore").contains("active spyglass marker"));
         assertTrue(page("explore").contains("corner up to 64 blocks"));
         assertTrue(page("explore").contains("from a marker"));

@@ -29,7 +29,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Artifacts](#tabletop-artifacts) · [Arrows](#tabletop-arrows) · [Dyes](#tabletop-dye-palettes) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Lay out a route | [Stairs](#plan-stairs) · [Tracks](#plan-a-minecart-track) · [Wiring](#plan-a-redstone-wire) · [Recall a plan](#recall-a-measurement) |
-| Explore | [Fireworks](#check-a-rocket-before-flight) · [Bows and crossbows](#check-a-crossbow) · [Arrow supplies](#plan-arrow-supplies) · [Tipped arrows](#preview-tipped-arrows) · [Targets](#target-practice) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
+| Explore | [Fireworks](#check-a-rocket-before-flight) · [Bows and crossbows](#check-a-crossbow) · [Arrow supplies](#plan-arrow-supplies) · [Tipped arrows](#preview-tipped-arrows) · [Targets](#target-practice) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) · [Weather](#weather-clock) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
 | Check a workstation | [Recipes](#take-crafting-notes) · [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) · [Mending](#plan-a-mending-repair) |
@@ -610,6 +610,12 @@ The preview checks the last point of durability and the held item’s cooldown f
 Hold a **plain book in your main hand and a clock in your offhand**. Aim at a surface within six blocks and press sneak without clicking. A private reading shows the current world time, moon phase and number of in-game days until the next full moon. Neither item changes.
 
 The forecast assumes the standard eight-day cycle. At a full moon it counts eight days to the next one. Custom timelines can differ. Fixed-time worlds and worlds without skylight give no reading. Use `/lumiview hide activity` or set `moon-calendar: false` to disable it. This requires `world-displays`.
+
+## Weather clock
+
+Hold a **lightning rod with a clock in your offhand**. Aim at a surface within six blocks and press sneak. Waxed and oxidized rods work too. The private reading shows the world's weather and an estimate of the next change. During rain or snow, you can see whether thunder is due to start or end before the sky clears.
+
+The times use server ticks. Sleeping, commands and plugins can change them. A clear override shows its remaining duration, and a paused weather cycle has no countdown. Your biome, shelter and personal weather settings can change what you see locally. The reading requires a world with weather and visible activity hints. Set `weather-clock: false` to disable it.
 
 ## Compass readings
 
