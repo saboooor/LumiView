@@ -890,6 +890,8 @@ For a hands-off check, **hold the clock, aim at a nearby animal and press sneak*
 
 **Identify an aquarium animal.** Hold a name tag in your main hand, aim at a tropical fish, axolotl or salmon within six blocks and press sneak without clicking. Tropical fish show the localized name or pattern you’d see on a bucket, followed by separate swatches for the body and markings. Axolotls show their variant and salmon show their size. The tag can be blank. The check leaves names and animals untouched.
 
+**Compare a catch with your tank.** Hold a bucket of tropical fish, aim at another tropical fish and press sneak. Green means the pattern and both colors match. Yellow lists the differences. Try the same gesture with a bucket of salmon to compare sizes or a bucket of axolotl to compare variants. The animal stays in the bucket. Missing or concealed variant details give no comparison.
+
 **Check a tadpole before feeding it.** Hold slimeballs in your main hand, aim at a tadpole within six blocks and press sneak without clicking. Read the time until it becomes a frog, followed by estimates for one slimeball and the useful portion of your stack. A newly hatched tadpole starts at 20 minutes. One feed cuts that to 18 minutes. Eight would bring it to 8 minutes 39 seconds.
 
 Each feed saves 10% of the remaining time, rounded down to whole seconds. **Save your slime** means another feeding would save no time. Age-locked tadpoles show **Age locked**. These estimates assume normal ticking and immediate feeding. The preview spends nothing.

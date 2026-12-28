@@ -291,6 +291,52 @@ class MobLabelsTest {
     }
 
     @Test
+    void bucketComparisonsRequireVisibleDetailsAndTheSameKindOfAnimal() {
+        var salmon = aimedAnimal(mock(Salmon.class), Material.AXOLOTL_BUCKET);
+        when(salmon.getVariant()).thenReturn(Salmon.Variant.MEDIUM);
+        try (var components = mockStatic(ItemComponents.class)) {
+            labels.inspect(viewer, clock);
+            verify(salmon, never()).getVariant();
+            when(clock.getType()).thenReturn(Material.SALMON_BUCKET);
+            components.when(() -> ItemComponents.bucketVariant(clock)).thenReturn(null, Salmon.Variant.MEDIUM);
+            labels.inspect(viewer, clock);
+            verify(viewer, never()).sendActionBar(any(Component.class));
+            tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+            verify(viewer).sendActionBar(Component.text("Salmon · Both medium", NamedTextColor.GREEN));
+            var axolotl = aimedAnimal(mock(Axolotl.class), Material.AXOLOTL_BUCKET);
+            when(axolotl.getVariant()).thenReturn(Axolotl.Variant.CYAN);
+            components.when(() -> ItemComponents.bucketVariant(clock)).thenReturn(Axolotl.Variant.BLUE);
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Bucket · blue / Axolotl · cyan", NamedTextColor.YELLOW));
+            verify(axolotl, never()).setVariant(any());
+        }
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void aFishBucketChecksOnlyTheThreeAppearanceFields() {
+        var fish = aimedAnimal(mock(TropicalFish.class), Material.TROPICAL_FISH_BUCKET);
+        when(fish.getPattern()).thenReturn(TropicalFish.Pattern.KOB);
+        when(fish.getBodyColor()).thenReturn(DyeColor.RED);
+        when(fish.getPatternColor()).thenReturn(DyeColor.BLUE);
+        try (var components = mockStatic(ItemComponents.class)) {
+            var same = new Aquarium.Fish(TropicalFish.Pattern.KOB, DyeColor.RED, DyeColor.BLUE);
+            var reversed = new Aquarium.Fish(TropicalFish.Pattern.KOB, DyeColor.BLUE, DyeColor.RED);
+            var other = new Aquarium.Fish(TropicalFish.Pattern.BETTY, DyeColor.RED, DyeColor.BLUE);
+            components.when(() -> ItemComponents.fishBucket(clock)).thenReturn(null, same, reversed, other);
+            labels.inspect(viewer, clock);
+            verify(viewer, never()).sendActionBar(any(Component.class));
+            for (int i = 0; i < 3; i++) labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Same pattern and colors", NamedTextColor.GREEN));
+            verify(viewer).sendActionBar(Component.text("Different · body color, marking color", NamedTextColor.YELLOW));
+            verify(viewer).sendActionBar(Component.text("Different · pattern", NamedTextColor.YELLOW));
+            components.verify(() -> ItemComponents.fishName(any(), any(), any()), never());
+        }
+        verify(clock, never()).getItemMeta();
+        verify(fish, never()).customName();
+    }
+
+    @Test
     void aquariumChecksRequireAnimalHintsAndAVisibleTrackedTarget() {
         var fish = aimedAnimal(mock(TropicalFish.class), Material.NAME_TAG);
         new MobLabels(sender, false, true).inspect(viewer, clock);

@@ -199,6 +199,28 @@ final class ItemComponents {
         return visibleMaterial(item, Tag.ITEMS_FROG_FOOD);
     }
 
+    static Enum<?> bucketVariant(ItemStack bucket) {
+        var display = bucket.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display)) return null;
+        return switch (bucket.getType()) {
+            case AXOLOTL_BUCKET -> hides(display, DataComponentTypes.AXOLOTL_VARIANT)
+                    ? null : bucket.getData(DataComponentTypes.AXOLOTL_VARIANT);
+            case SALMON_BUCKET -> hides(display, DataComponentTypes.SALMON_SIZE)
+                    ? null : bucket.getData(DataComponentTypes.SALMON_SIZE);
+            default -> null;
+        };
+    }
+
+    static Aquarium.Fish fishBucket(ItemStack bucket) {
+        var display = bucket.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.TROPICAL_FISH_PATTERN,
+                DataComponentTypes.TROPICAL_FISH_BASE_COLOR, DataComponentTypes.TROPICAL_FISH_PATTERN_COLOR)) return null;
+        var pattern = bucket.getData(DataComponentTypes.TROPICAL_FISH_PATTERN);
+        var body = bucket.getData(DataComponentTypes.TROPICAL_FISH_BASE_COLOR);
+        var markings = bucket.getData(DataComponentTypes.TROPICAL_FISH_PATTERN_COLOR);
+        return pattern == null || body == null || markings == null ? null : new Aquarium.Fish(pattern, body, markings);
+    }
+
     // Let the server choose a localized species for common combinations and a pattern for others.
     static Component fishName(TropicalFish.Pattern pattern, DyeColor body, DyeColor markings) {
         var sample = ItemStack.of(Material.TROPICAL_FISH_BUCKET);

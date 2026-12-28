@@ -124,8 +124,8 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             else leads.put(player.getUniqueId(), gauge);
             return;
         }
-        if (animals && held == Material.NAME_TAG) {
-            Aquarium.identify(player);
+        if (animals && Aquarium.tool(held)) {
+            Aquarium.inspect(player, item);
             return;
         }
         if (animals && held == Material.SLIME_BALL) {

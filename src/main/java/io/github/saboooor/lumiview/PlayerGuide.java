@@ -693,6 +693,15 @@ enum PlayerGuide {
                 if ((tips.includes(GuideTarget.TROPICAL_FISH) || tips.includes(GuideTarget.SALMON)
                         || tips.includes(GuideTarget.AXOLOTL)) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.NAME_TAG, "Aim at a tropical fish, salmon or axolotl with a name tag and press sneak to identify its colors, size or variant.");
+                    if (tips.includes(GuideTarget.TROPICAL_FISH)) {
+                        tips.add(Material.TROPICAL_FISH_BUCKET, "Aim at a tropical fish with a bucket of tropical fish and press sneak to compare pattern, body and marking colors.");
+                    }
+                    if (tips.includes(GuideTarget.SALMON)) {
+                        tips.add(Material.SALMON_BUCKET, "Aim at a salmon with a bucket of salmon and press sneak to compare sizes without releasing it.");
+                    }
+                    if (tips.includes(GuideTarget.AXOLOTL)) {
+                        tips.add(Material.AXOLOTL_BUCKET, "Aim at an axolotl with a bucket of axolotl and press sneak to compare variants without releasing it.");
+                    }
                 }
                 if (tips.includes(GuideTarget.TADPOLE) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.SLIME_BALL, "Aim at a tadpole with slimeballs and press sneak. Preview time to a frog after one feed and the useful part of your stack.");

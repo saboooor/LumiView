@@ -115,6 +115,23 @@ class GuideTargetTest {
     }
 
     @Test
+    void matchingBucketTipsStaySpecificToEachAnimal() {
+        var hands = holding(Material.TROPICAL_FISH_BUCKET, Material.AIR);
+        lookAt(TropicalFish.class);
+        assertTrue(match().contains("compare pattern"));
+        lookAt(Salmon.class);
+        assertFalse(match().contains("compare pattern"));
+        when(hands.getItemInMainHand().getType()).thenReturn(Material.SALMON_BUCKET);
+        assertTrue(match().contains("compare sizes"));
+        lookAt(Axolotl.class);
+        assertFalse(match().contains("compare sizes"));
+        when(hands.getItemInMainHand().getType()).thenReturn(Material.AXOLOTL_BUCKET);
+        assertTrue(match().contains("compare variants"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("compare variants"));
+    }
+
+    @Test
     void aTadpoleTeachesFeedingWithoutReadingItsAge() {
         var tadpole = lookAt(Tadpole.class);
         assertTrue(here().contains("slimeballs"));
