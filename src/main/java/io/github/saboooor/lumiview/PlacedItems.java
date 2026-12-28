@@ -292,8 +292,12 @@ final class PlacedItems implements Listener {
                 && player.getInventory().getItemInMainHand().isEmpty();
     }
 
-    private static void dropNearby(Location location, ItemStack leftover) {
-        location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover);
+    private static boolean dropNearby(Location location, ItemStack leftover) {
+        var drop = location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover);
+        // Paper returns the discarded entity even if ItemSpawnEvent denied its entry.
+        // Explicit removal, pickup or an emptied stack mean a listener handled the item.
+        return drop != null && (drop.isValid() || drop.isInWorld() || drop.getRemoveEventCause() != null
+                || drop.getItemStack().isEmpty());
     }
 
     private void rearrange(Player player, Position position, ItemStack tool) {
@@ -390,10 +394,7 @@ final class PlacedItems implements Listener {
         try {
             while (player.isOnline() && !player.isDead()) {
                 var leftover = player.getInventory().addItem(pending.get(index).clone()).get(0);
-                if (leftover != null) {
-                    if (!loaded(location)) break;
-                    dropNearby(location, leftover);
-                }
+                if (leftover != null && (!loaded(location) || !dropNearby(location, leftover))) break;
                 pending.remove(index);
                 if (!group || pending.isEmpty()) return;
                 index = pending.size() - 1;
@@ -485,7 +486,7 @@ final class PlacedItems implements Listener {
         try {
             if (placements.get(entry.position()) == kept) removeModel(entry.position());
             for (; next < drops.size() && loaded(entry.location()); next++) {
-                dropNearby(entry.location(), drops.get(next).clone());
+                if (!dropNearby(entry.location(), drops.get(next).clone())) break;
             }
         } catch (RuntimeException exception) {
             plugin.getLogger().severe("Cannot drop placed items at " + entry.position() + ": " + exception.getMessage());

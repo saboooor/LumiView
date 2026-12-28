@@ -16,6 +16,8 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Item;
+import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class PlacementSaveTest {
     @TempDir Path folder;
     private final Logger logger = mock(Logger.class);
+    private final Item delivered = mock(Item.class);
     private final Position position = new Position(UUID.randomUUID(), 2, 70, 4);
     private PlacedItems items;
 
@@ -66,6 +69,8 @@ class PlacementSaveTest {
 
     private World obstructedWorld() {
         World world = mock(World.class);
+        when(delivered.isValid()).thenReturn(true);
+        when(world.dropItemNaturally(any(), any())).thenReturn(delivered);
         Chunk chunk = mock(Chunk.class);
         Block obstruction = mock(Block.class);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
@@ -109,11 +114,11 @@ class PlacementSaveTest {
         assertTrue(items.store(position, legacy));
         when(world.dropItemNaturally(any(), same(first))).thenAnswer(call -> {
             if (unload) when(world.isChunkLoaded(0, 0)).thenReturn(false);
-            return null;
+            return delivered;
         });
         if (!unload) {
             when(world.dropItemNaturally(any(), same(second)))
-                    .thenThrow(new IllegalStateException("cannot spawn")).thenReturn(null);
+                    .thenThrow(new IllegalStateException("cannot spawn")).thenReturn(delivered);
         }
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
@@ -143,7 +148,7 @@ class PlacementSaveTest {
         assertTrue(items.store(position, new PlacedStack(List.of(first, second))));
         assertTrue(items.store(new Position(position.world(), 3, 70, 4), other));
         when(world.dropItemNaturally(any(), same(second)))
-                .thenThrow(new IllegalStateException("cannot spawn")).thenReturn(null);
+                .thenThrow(new IllegalStateException("cannot spawn")).thenReturn(delivered);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
             items.validate();
@@ -168,7 +173,7 @@ class PlacementSaveTest {
         when(world.dropItemNaturally(any(), any())).thenAnswer(call -> {
             Files.createDirectory(temporary);
             throw new IllegalStateException("cannot spawn");
-        }).thenReturn(null);
+        }).thenReturn(delivered);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
             items.validate();
@@ -177,6 +182,53 @@ class PlacementSaveTest {
             items.validate();
             items.validate();
             verify(world, times(2)).dropItemNaturally(any(), any());
+        }
+    }
+
+    @Test
+    void aRejectedSpawnPreservesOnlyTheUndeliveredItems() throws IOException {
+        World world = obstructedWorld();
+        var first = book(90).top();
+        var second = book(90).top();
+        var rejected = mock(Item.class);
+        when(rejected.isDead()).thenReturn(true);
+        when(rejected.getItemStack()).thenReturn(second);
+        when(world.dropItemNaturally(any(), same(second))).thenReturn(rejected, delivered);
+        assertTrue(items.store(position, new PlacedStack(List.of(first, second), 270)));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+            items.validate();
+            assertTrue(Files.readString(folder.resolve("potions.yml")).contains("rotation: 270.0"));
+            items.validate();
+            verify(world).dropItemNaturally(any(), same(first));
+            verify(world, times(2)).dropItemNaturally(any(), same(second));
+            assertFalse(Files.readString(folder.resolve("potions.yml")).contains("rotation"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"removed", "picked-up", "empty", "in-world"})
+    void neverRecreatesItemsAlreadyHandledByAnotherListener(String outcome) throws IOException {
+        World world = obstructedWorld();
+        var handled = mock(Item.class);
+        switch (outcome) {
+            case "removed" -> when(handled.getRemoveEventCause()).thenReturn(EntityRemoveEvent.Cause.PLUGIN);
+            case "picked-up" -> when(handled.getRemoveEventCause()).thenReturn(EntityRemoveEvent.Cause.PICKUP);
+            case "empty" -> {
+                var empty = mock(ItemStack.class);
+                when(empty.isEmpty()).thenReturn(true);
+                when(handled.getItemStack()).thenReturn(empty);
+            }
+            case "in-world" -> when(handled.isInWorld()).thenReturn(true);
+        }
+        when(world.dropItemNaturally(any(), any())).thenReturn(handled);
+        assertTrue(items.store(position, book(90)));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+            items.validate();
+            items.validate();
+            verify(world).dropItemNaturally(any(), any());
+            assertFalse(Files.readString(folder.resolve("potions.yml")).contains("rotation"));
         }
     }
 

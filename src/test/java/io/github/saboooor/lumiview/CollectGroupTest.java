@@ -25,6 +25,7 @@ import org.bukkit.block.BlockSupport;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
@@ -45,7 +46,7 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 
 class CollectGroupTest {
-    enum Interruption { INVENTORY, DROP, DISCONNECT, UNLOAD }
+    enum Interruption { INVENTORY, DROP, CANCELLED, DISCONNECT, UNLOAD }
 
     @TempDir Path folder;
     private final Player player = mock(Player.class);
@@ -76,6 +77,9 @@ class CollectGroupTest {
         UUID id = UUID.randomUUID();
         when(world.getUID()).thenReturn(id);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var delivered = mock(Item.class);
+        when(delivered.isValid()).thenReturn(true);
+        when(world.dropItemNaturally(any(), any())).thenReturn(delivered);
         when(world.getMaxHeight()).thenReturn(320);
         WorldBorder border = mock(WorldBorder.class);
         when(world.getWorldBorder()).thenReturn(border);
@@ -204,14 +208,21 @@ class CollectGroupTest {
         switch (interruption) {
             case INVENTORY -> when(inventory.addItem(last)).thenThrow(new IllegalStateException("cannot add"))
                     .thenReturn(new HashMap<>());
-            case DROP, UNLOAD -> {
+            case DROP, CANCELLED, UNLOAD -> {
                 var leftover = new HashMap<Integer, ItemStack>();
                 leftover.put(0, last);
                 when(inventory.addItem(last)).thenAnswer(call -> {
                     if (interruption == Interruption.UNLOAD) when(world.isChunkLoaded(0, 0)).thenReturn(false);
                     return leftover;
                 }).thenReturn(new HashMap<>());
-                when(world.dropItemNaturally(any(), same(last))).thenThrow(new IllegalStateException("cannot drop"));
+                if (interruption == Interruption.CANCELLED) {
+                    var rejected = mock(Item.class);
+                    when(rejected.isDead()).thenReturn(true);
+                    when(rejected.getItemStack()).thenReturn(last);
+                    when(world.dropItemNaturally(any(), same(last))).thenReturn(rejected);
+                } else {
+                    when(world.dropItemNaturally(any(), same(last))).thenThrow(new IllegalStateException("cannot drop"));
+                }
             }
             case DISCONNECT -> when(inventory.addItem(middle)).thenAnswer(call -> {
                 when(player.isOnline()).thenReturn(false);
@@ -220,7 +231,8 @@ class CollectGroupTest {
         }
         punch(targets.get(1));
         verify(inventory, never()).addItem(first);
-        verify(world, times(interruption == Interruption.DROP ? 1 : 0)).dropItemNaturally(any(), same(last));
+        boolean attempted = interruption == Interruption.DROP || interruption == Interruption.CANCELLED;
+        verify(world, times(attempted ? 1 : 0)).dropItemNaturally(any(), same(last));
         assertTrue(Files.readString(folder.resolve("potions.yml")).contains("world:"));
         when(player.isOnline()).thenReturn(true);
         if (interruption == Interruption.UNLOAD) {
