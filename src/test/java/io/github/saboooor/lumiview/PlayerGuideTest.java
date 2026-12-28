@@ -80,6 +80,18 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void publicBookshelfIndexIsIndependentOfPageReadingHoverAndPlacement() {
+        when(held.getType()).thenReturn(Material.PAPER);
+        assertFalse(page("held").contains("title index"));
+        for (var key : List.of("hover-labels", "placed-items", "shelves", "read-chiseled-books")) config.set(key, false);
+        config.set("bookshelf-index", true);
+        assertTrue(page("held").contains("title index"));
+        assertFalse(page("shelves").contains("feather"));
+        config.set("world-displays", false);
+        assertFalse(page("held").contains("title index"));
+    }
+
+    @Test
     void publicPileIndexRequiresOptInAndDisplaysButDoesNotGrantBookReading() {
         when(held.getType()).thenReturn(Material.PAPER);
         assertFalse(page("edit").contains("pile index"));

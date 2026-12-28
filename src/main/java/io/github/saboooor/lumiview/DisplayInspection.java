@@ -6,29 +6,37 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-/** Use paper to check a tabletop display without picking up its contents. */
-record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean bookIndex,
-                         boolean discSignals, boolean foodReadings) implements SneakInspections.Tool {
+/** Use paper to check a display or public bookshelf without picking up its contents. */
+record DisplayInspection(PlacedItems placed, ActivityLabels labels, ConfigurationSection config) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
         if (held.getType() != Material.PAPER) return;
-        var box = Sightline.entity(player, Interaction.class, 6);
-        if (box == null) return;
+        var eye = player.getEyeLocation();
+        var hit = placed == null ? Sightline.block(player, eye, 6) : Sightline.trace(player, eye, 6, Interaction.class);
+        if (hit == null) return;
+        if (!(hit.getHitEntity() instanceof Interaction box)) {
+            if (!config.getBoolean("bookshelf-index", false)) return;
+            var index = BookReading.shelfIndex(player, hit);
+            if (index != null) labels.showPrivateText(player, Sightline.label(eye, hit), index, 100);
+            return;
+        }
         var group = placed.displayAt(box);
         if (group == null) return;
         Component text;
         if (group.samples()) {
             text = counts(group.items(), player.getInventory());
-        } else if (discSignals && group.discs()) {
+        } else if (group.discs() && config.getBoolean("redstone-labels", true)) {
             text = tracks(group.items());
-        } else if (foodReadings && group.foods()) {
+        } else if (group.foods() && config.getBoolean("food-readings", true)) {
             text = menu(group.items());
-        } else if (bookIndex && group.canEdit(Material.FEATHER) && player.getGameMode() != GameMode.SPECTATOR) {
+        } else if (config.getBoolean("book-pile-index", false) && group.canEdit(Material.FEATHER)
+                && player.getGameMode() != GameMode.SPECTATOR) {
             text = BookReading.index(player, group.items());
         } else {
             return;

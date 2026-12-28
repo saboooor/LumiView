@@ -197,6 +197,9 @@ enum PlayerGuide {
         boolean placed = config.getBoolean("placed-items", true);
         switch (this) {
             case SHELVES -> {
+                if (displays && tips.includes(GuideTarget.BOOKSHELF) && config.getBoolean("bookshelf-index", false)) {
+                    tips.add(Material.PAPER, "Aim at the front of a chiseled bookshelf and press sneak with paper for a private title index.");
+                }
                 if (tips.includes(GuideTarget.BOOKSHELF) && config.getBoolean("read-chiseled-books", false)) {
                     tips.add(Material.FEATHER, "Sneak-right-click a signed book on a chiseled bookshelf with a feather. Empty your offhand first.");
                 }

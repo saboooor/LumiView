@@ -28,6 +28,9 @@ import org.bukkit.util.RayTraceResult;
 
 /** Optional in-place reading. A feather click must never remove the selected book. */
 record BookReading(boolean chiseled, boolean framed) implements Listener {
+    static final List<String> SHELF_SLOTS = List.of("Top left", "Top middle", "Top right",
+            "Bottom left", "Bottom middle", "Bottom right");
+
     record Slot(int index, ItemStack book) {}
 
     static String textFor(Player reader, Filtered<String> text) {
@@ -46,6 +49,25 @@ record BookReading(boolean chiseled, boolean framed) implements Listener {
             if (list == null) list = Component.text("Book pile · feather turns", NamedTextColor.GOLD);
             String label = turns == 0 ? "Top" : Integer.toString(turns);
             list = list.appendNewline().append(Component.text(label + " · ", NamedTextColor.AQUA))
+                    .append(cover(reader, book));
+        }
+        return list;
+    }
+
+    static Component shelfIndex(Player reader, RayTraceResult hit) {
+        Block block = hit.getHitBlock();
+        if (block == null || block.getType() != Material.CHISELED_BOOKSHELF
+                || !(block.getBlockData() instanceof org.bukkit.block.data.type.ChiseledBookshelf data)
+                || data.getFacing() != hit.getHitBlockFace() || reader.getGameMode() == GameMode.SPECTATOR
+                || !(block.getState(false) instanceof ChiseledBookshelf shelf) || !InventoryVisibility.canDisplay(shelf)) return null;
+        var inventory = shelf.getInventory();
+        Component list = null;
+        for (int slot = 0; slot < SHELF_SLOTS.size(); slot++) {
+            if (!data.isSlotOccupied(slot)) continue;
+            var book = inventory.getItem(slot);
+            if (book == null || book.isEmpty() || ItemComponents.hidesName(book)) continue;
+            if (list == null) list = Component.text("Bookshelf", NamedTextColor.GOLD);
+            list = list.appendNewline().append(Component.text(SHELF_SLOTS.get(slot) + " · ", NamedTextColor.AQUA))
                     .append(cover(reader, book));
         }
         return list;

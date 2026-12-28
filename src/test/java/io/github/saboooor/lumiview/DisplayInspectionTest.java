@@ -12,6 +12,7 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
@@ -99,19 +100,23 @@ class DisplayInspectionTest extends ItemComponentFixture {
         when(group.foods()).thenReturn(true);
         when(group.items()).thenReturn(List.of(item));
         when(item.effectiveName()).thenReturn(Component.text("Apple"));
-        var tool = new DisplayInspection(placed, labels, false, false, true);
+        var tool = new DisplayInspection(placed, labels, new YamlConfiguration());
+        when(viewer.getEyeLocation()).thenReturn(point);
         try (var sight = mockStatic(Sightline.class)) {
-            sight.when(() -> Sightline.entity(viewer, Interaction.class, 6)).thenReturn(null, box);
+            var hit = new RayTraceResult(point.toVector(), box);
+            sight.when(() -> Sightline.trace(viewer, point, 6, Interaction.class)).thenReturn(null, hit);
             tool.inspect(viewer, paper);
             tool.inspect(viewer, paper);
-            new DisplayInspection(placed, labels, false, false, false).inspect(viewer, paper);
+            var config = new YamlConfiguration();
+            config.set("food-readings", false);
+            new DisplayInspection(placed, labels, config).inspect(viewer, paper);
             verify(group, never()).items();
             tool.inspect(viewer, paper);
             verifyNoInteractions(labels);
             components.when(() -> ItemComponents.food(item)).thenReturn(meal);
             tool.inspect(viewer, paper);
             verify(labels).showPrivateText(viewer, point.clone().add(0, 1, 0), DisplayInspection.menu(List.of(item)), 100);
-            verifyNoInteractions(viewer);
+            verify(viewer, never()).getInventory();
             verify(paper, never()).setAmount(anyInt());
             verify(box, never()).remove();
         }
@@ -148,23 +153,29 @@ class DisplayInspectionTest extends ItemComponentFixture {
         var hit = mock(Interaction.class);
         var disc = mock(ItemStack.class);
         var group = mock(PlacedStack.class);
-        var origin = new Location(mock(World.class), 0, 67, 0);
+        var world = mock(World.class);
+        var origin = new Location(world, 0, 67, 0);
+        when(player.getEyeLocation()).thenReturn(origin);
         when(paper.getType()).thenReturn(Material.PAPER);
         when(hit.getLocation()).thenAnswer(call -> origin.clone());
         when(placed.displayAt(hit)).thenReturn(group);
         when(group.discs()).thenReturn(true);
         when(group.items()).thenReturn(List.of(disc));
         try (var sight = mockStatic(Sightline.class)) {
-            sight.when(() -> Sightline.entity(player, Interaction.class, 6)).thenReturn(hit);
-            new DisplayInspection(placed, labels, false, false, true).inspect(player, paper);
+            var target = new RayTraceResult(origin.toVector(), hit);
+            sight.when(() -> Sightline.trace(player, origin, 6, Interaction.class)).thenReturn(target);
+            var config = new YamlConfiguration();
+            config.set("redstone-labels", false);
+            new DisplayInspection(placed, labels, config).inspect(player, paper);
             verify(group, never()).items();
-            var tool = new DisplayInspection(placed, labels, false, true, true);
+            var tool = new DisplayInspection(placed, labels, new YamlConfiguration());
             tool.inspect(player, paper);
             verifyNoInteractions(labels);
             components.when(() -> ItemComponents.disc(disc)).thenReturn(new ItemComponents.Disc(Component.text("Song"), 1800, 5));
             tool.inspect(player, paper);
             verify(labels).showPrivateText(player, origin.clone().add(0, 1, 0), DisplayInspection.tracks(List.of(disc)), 100);
-            verifyNoInteractions(player, disc);
+            verify(player, never()).getInventory();
+            verifyNoInteractions(disc);
             verify(paper, never()).setAmount(anyInt());
         }
     }
@@ -173,7 +184,7 @@ class DisplayInspectionTest extends ItemComponentFixture {
     void onlyPaperAndASentVisiblePaletteReadTheViewersInventory() {
         var placed = mock(PlacedItems.class);
         var labels = mock(ActivityLabels.class);
-        var tool = new DisplayInspection(placed, labels, false, true, true);
+        var tool = new DisplayInspection(placed, labels, new YamlConfiguration());
         var player = mock(Player.class);
         var paper = mock(ItemStack.class);
         var world = mock(World.class);

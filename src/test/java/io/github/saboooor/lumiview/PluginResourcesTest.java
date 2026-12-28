@@ -77,6 +77,7 @@ class PluginResourcesTest {
         assertFalse(config.getBoolean("compact-models", true));
         assertFalse(config.getBoolean("read-placed-books", true));
         assertFalse(config.getBoolean("book-pile-index", true));
+        assertFalse(config.getBoolean("bookshelf-index", true));
         assertFalse(config.getBoolean("read-chiseled-books", true));
         assertFalse(config.getBoolean("read-framed-books", true));
         assertTrue(config.getBoolean("place-treasures"));
@@ -152,8 +153,12 @@ class PluginResourcesTest {
             plugin.onDisable();
             config.set("read-chiseled-books", false);
             config.set("read-framed-books", true);
+            config.set("bookshelf-index", true);
             plugin.onEnable();
             verify(manager).registerEvents(eq(new BookReading(false, true)), same(plugin));
+            var listeners = ArgumentCaptor.forClass(SneakInspections.class);
+            verify(manager, times(3)).registerEvents(listeners.capture(), same(plugin));
+            assertTrue(listeners.getValue().tools().stream().anyMatch(DisplayInspection.class::isInstance));
             plugin.onDisable();
             verifyNoInteractions(logger);
         }

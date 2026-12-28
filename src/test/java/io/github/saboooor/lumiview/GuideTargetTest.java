@@ -189,8 +189,11 @@ class GuideTargetTest {
         var page = here();
         assertTrue(page.contains("last slot"));
         assertFalse(page.contains("signed book"));
+        assertFalse(page.contains("title index"));
         config.set("redstone-labels", false);
+        config.set("bookshelf-index", true);
         assertFalse(here().contains("last slot"));
+        assertTrue(here().contains("title index"));
         verify(block, never()).getState(anyBoolean());
     }
 

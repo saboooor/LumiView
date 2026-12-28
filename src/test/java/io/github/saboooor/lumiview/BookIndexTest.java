@@ -13,9 +13,11 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.RayTraceResult;
 import org.junit.jupiter.api.Test;
 
 class BookIndexTest {
@@ -74,7 +76,9 @@ class BookIndexTest {
         var group = mock(PlacedStack.class);
         var box = mock(Interaction.class);
         var paper = mock(ItemStack.class);
-        var point = new Location(mock(World.class), 2, 68, 4);
+        var world = mock(World.class);
+        var point = new Location(world, 2, 68, 4);
+        when(reader.getEyeLocation()).thenReturn(point);
         when(box.getLocation()).thenAnswer(call -> point.clone());
         when(placed.displayAt(box)).thenReturn(group);
         when(paper.getType()).thenReturn(Material.PAPER);
@@ -83,11 +87,14 @@ class BookIndexTest {
         when(group.items()).thenReturn(List.of(first, top));
         when(first.effectiveName()).thenReturn(Component.text("Book"));
         when(top.effectiveName()).thenReturn(Component.text("Notes"));
-        var tool = new DisplayInspection(placed, labels, true, true, true);
+        var config = new YamlConfiguration();
+        config.set("book-pile-index", true);
+        var tool = new DisplayInspection(placed, labels, config);
         try (var sight = mockStatic(Sightline.class); var components = mockStatic(ItemComponents.class)) {
-            sight.when(() -> Sightline.entity(reader, Interaction.class, 6)).thenReturn(null, box);
+            var hit = new RayTraceResult(point.toVector(), box);
+            sight.when(() -> Sightline.trace(reader, point, 6, Interaction.class)).thenReturn(null, hit);
             tool.inspect(reader, paper);
-            new DisplayInspection(placed, labels, false, true, true).inspect(reader, paper);
+            new DisplayInspection(placed, labels, new YamlConfiguration()).inspect(reader, paper);
             tool.inspect(reader, paper);
             tool.inspect(reader, paper);
             verify(group, never()).items();

@@ -322,6 +322,8 @@ Click **Stop**, run `/lumiview present stop`, or change hotbar slots to end it e
 
 Aim at one of the six slots on the front of a **chiseled bookshelf** to read the book’s tooltip. Looking at a book leaves it in place and preserves the shelf’s comparator output.
 
+For a public library, set `bookshelf-index: true` and restart. **Hold paper, aim at the front of a chiseled bookshelf within six blocks and press sneak** to see titles by slot for five seconds. Empty slots and concealed books are skipped. The index respects text filtering and leaves the comparator alone. It is private, requires `world-displays` and works independently of hover labels, linked shelves, tabletop displays and page reading. Leave it off for private collections.
+
 For a public library, enable `read-chiseled-books: true` and restart. With a feather in your main hand and your offhand empty, **sneak-right-click the front of a signed book** within five blocks to open a copy. The book stays on the shelf, and its comparator output stays unchanged. Ordinary clicks still take books. This option is independent of placed piles and container previews.
 
 To put a readable guide on a wall, enable `read-framed-books: true` and restart. Put a signed book in a visible item frame or glow item frame. Use the same feather gesture to open it without rotating it. An ordinary click still turns it. This works independently of hover labels.
