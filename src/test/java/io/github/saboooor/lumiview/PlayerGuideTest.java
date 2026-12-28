@@ -163,7 +163,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
             "STRING,spyglass", "NAME_TAG,label your marker", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
             "CHEST,loose supplies", "BRUSH,trim and dye color", "REDSTONE,repeater positions", "PAPER,batch time",
-            "PAPER,firework",
+            "PAPER,firework", "LEAD,circle",
             "LEATHER_HORSE_ARMOR,dye slots", "WOLF_ARMOR,dye slots", "HOPPER,move one piece",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})
     void offhandTipsShowTheMatchingPartner(Material material, String tip) {
@@ -214,7 +214,7 @@ class PlayerGuideTest extends ItemComponentFixture {
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "STICK,offhand to reverse", "FEATHER,offhand to go back", "BRUSH,counterclockwise",
-            "LEAD,pull a display", "WATER_BUCKET,9 × 9", "BUCKET,existing water",
+            "LEAD,pull a display", "LEAD,circle", "STRING,arch", "WATER_BUCKET,9 × 9", "BUCKET,existing water",
             "PISTON,push a display", "STICKY_PISTON,push a display",
             "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",

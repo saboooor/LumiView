@@ -161,6 +161,86 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void leadAtTheSecondCornerTracesOnePrivateCircleAboveTheFloor() {
+        var end = first.clone().add(-8, 0, -8);
+        when(target.getLocation()).thenReturn(first, end);
+        tool.onSneak(sneak);
+        verifyNoInteractions(sample);
+        when(sample.getType()).thenReturn(Material.LEAD);
+        tool.onSneak(sneak);
+        var text = ArgumentCaptor.forClass(Component.class);
+        verify(sender).spawnText(same(player), eq(13), any(), any(), text.capture(), anyInt(), anyFloat(), anyFloat(), any());
+        assertEquals("X 9 · Y 1 · Z 9\n81 blocks\nCircle · Rim 24 · Filled 69",
+                PlainTextComponentSerializer.plainText().serialize(text.getValue()));
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(24)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        assertEquals(24, points.getAllValues().stream().distinct().count());
+        assertTrue(points.getAllValues().stream().allMatch(p -> p.getY() > 67 && p.getY() < 67.25));
+        assertTrue(points.getAllValues().contains(new Location(world, -1.5, 67.15, -.5)));
+        assertTrue(dust.getAllValues().stream().allMatch(d -> d.getColor().equals(Color.AQUA)));
+        verify(sample, never()).setAmount(anyInt());
+        verify(inventory, never()).getStorageContents();
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"10,0,0,1", "10,0,0,12", "0,10,-2,0", "0,10,12,0"})
+    void wallArchesFaceTheBuilderAndIncludeTheMiddleRow(int dx, int dz, int eyeX, int eyeZ) {
+        when(player.getEyeLocation()).thenReturn(new Location(world, eyeX, 67, eyeZ));
+        when(sample.getType()).thenReturn(Material.LEAD);
+        var end = first.clone().add(dx, 6, dz);
+        var text = BlockMeasurements.measure(end, first, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text).endsWith("Oval · Rim 24 · Filled 61\nArch · 13 blocks"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(24)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        int upper = 0;
+        for (int i = 0; i < 24; i++) {
+            var p = points.getAllValues().get(i);
+            if (dx == 0) assertEquals(eyeX < 2 ? 1.85 : 3.15, p.getX(), 1e-10);
+            else assertEquals(eyeZ < 7 ? 6.85 : 8.15, p.getZ(), 1e-10);
+            boolean arch = p.getY() >= 69.5;
+            if (arch) upper++;
+            assertEquals(arch ? Color.LIME : Color.AQUA, dust.getAllValues().get(i).getColor());
+        }
+        assertEquals(13, upper);
+    }
+
+    @Test
+    void circleCountsIncludeAllBlocksEvenAcrossUnsentOrUnloadedChunks() {
+        when(sample.getType()).thenReturn(Material.LEAD);
+        when(world.isChunkLoaded(-1, 0)).thenReturn(false);
+        when(player.isChunkSent(Chunk.getChunkKey(0, -1))).thenReturn(false);
+        var a = new Location(world, -4, 72, -4);
+        var b = new Location(world, 3, 72, 3);
+        var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(a, b, player));
+        assertTrue(text.endsWith("Circle · Rim 20 · Filled 52"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(10)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        for (var point : points.getAllValues()) {
+            assertEquals(point.getX() > 0, point.getZ() > 0);
+            assertEquals(71.85, point.getY(), 1e-10);
+        }
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+    }
+
+    @Test
+    void unsuitableCircleBoxesGiveAdviceWithoutTracingAnyBlocks() {
+        when(sample.getType()).thenReturn(Material.LEAD);
+        for (var end : List.of(first, second, first.clone().add(5, 1, 0), first.clone().add(31, 0, 4),
+                new Location(world, Integer.MIN_VALUE, first.getY(), Integer.MAX_VALUE))) {
+            var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(first, end, player));
+            assertTrue(text.endsWith("Mark a flat wall or floor, 3–31 per side"), text);
+        }
+        verify(player, never()).getEyeLocation();
+        verifyNoInteractions(world);
+    }
+
+    @Test
     void redstoneAtTheSecondMarkPlansFromTheFirstSupportAndLeavesBothEndsForDust() {
         var end = first.clone().subtract(31, 0, 0);
         when(target.getLocation()).thenReturn(first, end);

@@ -47,7 +47,8 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         boolean ink = type == Material.GLOW_INK_SAC;
         boolean center = type == Material.GLOWSTONE_DUST;
         boolean wire = type == Material.REDSTONE;
-        boolean estimate = !ink && !center && !wire && ItemComponents.visibleBlock(sample);
+        boolean ellipse = type == Material.LEAD;
+        boolean estimate = !ink && !center && !wire && !ellipse && ItemComponents.visibleBlock(sample);
         int size = estimate ? sample.getMaxStackSize() : 0;
         String units = volume.equals(BigInteger.ONE) ? " block" : " blocks";
         Component result = Component.text("X " + x + " · Y " + y + " · Z " + z, NamedTextColor.AQUA)
@@ -58,9 +59,10 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
             }
             return result.appendNewline().append(new RedstoneLine(Math.max(x, z)).preview(player, first, last));
         }
-        if (ink || center) {
+        if (ink || center || ellipse) {
             var min = new Location(last.getWorld(), Math.min(first.getBlockX(), last.getBlockX()),
                     Math.min(first.getBlockY(), last.getBlockY()), Math.min(first.getBlockZ(), last.getBlockZ()));
+            if (ellipse) return result.appendNewline().append(BlockEllipse.preview(player, min, x, y, z));
             if (ink) {
                 BlockOutline.draw(player, min, x, y, z);
                 return result;

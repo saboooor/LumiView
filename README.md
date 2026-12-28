@@ -315,6 +315,8 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 **Use glowstone dust in your offhand to find the center.** An orange outline marks the middle blocks. The text gives directions from your second mark. For an 8 × 5 floor marked from northwest to southeast, look **3–4 west · 2 north** from the second corner. An even span has two middle blocks. The directions still work if the center is too far away to see.
 
+**Use a lead in your offhand to trace a circle or oval.** Mark opposite corners of a flat wall, floor or ceiling, 3–31 blocks per side. A dot marks each block of the rim. A 9 × 9 square gives a circle with a **24-block rim** or **69 blocks filled**. On a wall, lime dots mark the upper arch, including the middle row for odd heights. Follow just those 13 dots for a rounded doorway.
+
 **Use redstone dust in your offhand to plan a wire.** Mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
 
 The plan assumes power 15 at the first dust, default repeater delays and no side inputs. A 32-block row takes **30 dust and two repeaters**, on blocks **16 and 31**. The second repeater moves back one block so the row ends with dust at power 15. The reading includes the final power and delay in redstone ticks.
