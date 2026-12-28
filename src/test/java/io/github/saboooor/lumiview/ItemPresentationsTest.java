@@ -758,16 +758,18 @@ class ItemPresentationsTest extends ItemComponentFixture {
     void tabCompletionKeepsTheNamespaceAndOnlyReplacesTheLastWord() {
         var items = new java.util.TreeSet<>(List.of("light_blue_terracotta", "light_blue_wool", "light_gray_wool", "oak_log"));
         assertEquals(List.of("minecraft:oak_log"),
-                ItemPresentations.complete(items, new String[]{"present", "1", "MINECRAFT:OAK"}));
+                ItemIds.complete(items, new String[]{"present", "1", "MINECRAFT:OAK"}, 2));
         assertEquals(List.of("blue_terracotta", "blue_wool"),
-                ItemPresentations.complete(items, new String[]{"present", "12", "light", "BL"}));
+                ItemIds.complete(items, new String[]{"present", "12", "light", "BL"}, 2));
         assertEquals(List.of("wool"),
-                ItemPresentations.complete(items, new String[]{"present", "12", "minecraft:light", "blue", "w"}));
+                ItemIds.complete(items, new String[]{"present", "12", "minecraft:light", "blue", "w"}, 2));
         assertEquals(List.of("wool"),
-                ItemPresentations.complete(items, new String[]{"present", "12", "light_gray", ""}));
-        assertTrue(ItemPresentations.complete(items, new String[]{"present", "12", "other:oak"}).isEmpty());
+                ItemIds.complete(items, new String[]{"present", "12", "light_gray", ""}, 2));
+        assertEquals(List.of("blue_terracotta", "blue_wool"),
+                ItemIds.complete(items, new String[]{"present", "private", "12", "light", "b"}, 3));
+        assertTrue(ItemIds.complete(items, new String[]{"present", "12", "other:oak"}, 2).isEmpty());
         for (int i = 0; i < 200; i++) items.add("item_" + i);
-        var results = ItemPresentations.complete(items, new String[]{"present", "12", "item"});
+        var results = ItemIds.complete(items, new String[]{"present", "12", "item"}, 2);
         assertEquals(32, results.size());
         assertEquals("item_0", results.getFirst());
         verifyNoInteractions(inventory, held);

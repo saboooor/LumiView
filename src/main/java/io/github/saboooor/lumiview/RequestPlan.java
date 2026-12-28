@@ -2,7 +2,6 @@ package io.github.saboooor.lumiview;
 
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
@@ -30,7 +29,7 @@ final class RequestPlan {
         for (var entry : amounts.entrySet()) {
             long count = entry.getValue();
             if (count < 1 || count > MAX_QUANTITY) return null;
-            lines.add("?" + count + "x =" + entry.getKey().name().toLowerCase(Locale.ROOT));
+            lines.add("?" + count + "x =" + ItemIds.id(entry.getKey()));
         }
         String list = lines.toString();
         return Component.text("[" + title + "]", NamedTextColor.AQUA)
@@ -43,7 +42,7 @@ final class RequestPlan {
         if (search != null) {
             for (var term : search.terms()) {
                 if (term.requested() == 0) continue;
-                var type = ItemPresentations.material(term.itemId());
+                var type = ItemIds.parse(term.itemId());
                 if (type != null) needs.putIfAbsent(type, (long) term.requested());
             }
         }
@@ -83,7 +82,7 @@ final class RequestPlan {
             if (amount == 0) {
                 text.append(Component.text(" · Ready", NamedTextColor.GREEN));
             } else {
-                String goal = amount + " " + type.name().toLowerCase(Locale.ROOT);
+                String goal = amount + " " + ItemIds.id(type);
                 text.append(Component.text(" · Need " + amount + " ", NamedTextColor.YELLOW))
                         .append(draft("[Nearby]", NamedTextColor.GOLD, base + goal)).appendSpace()
                         .append(draft("[Private]", NamedTextColor.AQUA, base + "private " + goal));
