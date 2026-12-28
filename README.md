@@ -286,6 +286,8 @@ With an **ordinary compass**, the same gesture points to the block you marked wi
 
 **Put paper in your offhand with an ordinary compass** to find your saved respawn point. This works without a spyglass. It shows the position you set, even if the bed or anchor has since been destroyed or blocked. It does not check whether you can still respawn there. If you have no personal spawn in this world, you get **No signal here**. Remove the paper to resume checking an active marker.
 
+**Aim at either half of a bed or at a respawn anchor** with the same compass and paper. Press sneak to check whether the saved position matches it. Look for **This bed**, **This anchor** or **Elsewhere** above the bearing. Checking does not set your spawn, use the bed or spend a charge.
+
 For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. Untracked custom targets and hidden tooltips give no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
 
 ## Plan a Nether portal

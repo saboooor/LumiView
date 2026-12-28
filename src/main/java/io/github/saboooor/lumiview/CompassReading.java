@@ -4,6 +4,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.CompassMeta;
@@ -48,12 +50,29 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
             target = marker;
             name = "Spyglass marker";
         }
+        boolean local = target != null && target.isWorldLoaded() && target.getWorld() == eye.getWorld();
+        if (respawn && local) name += spawnMatch(hit.getHitBlock(), target);
         Component title = Component.text(name, NamedTextColor.AQUA);
-        Component reading = target != null && target.isWorldLoaded() && target.getWorld() == eye.getWorld()
+        Component reading = local
                 ? Component.text(bearing(player.getLocation(), target), NamedTextColor.GREEN)
                 : Component.text("No signal here", NamedTextColor.GRAY);
         var point = Sightline.label(eye, hit);
         labels.showInspection(player, point, title.append(Component.newline()).append(reading));
+    }
+
+    // Compare the visible block with a saved point in this world. Vanilla saves the bed head.
+    static String spawnMatch(Block block, Location target) {
+        Material type = block.getType();
+        boolean anchor = type == Material.RESPAWN_ANCHOR;
+        if (!anchor && !type.name().endsWith("_BED")) return "";
+        int x = block.getX(), z = block.getZ();
+        if (!anchor && block.getBlockData() instanceof Bed bed && bed.getPart() == Bed.Part.FOOT) {
+            var facing = bed.getFacing();
+            x += facing.getModX();
+            z += facing.getModZ();
+        }
+        if (target.getBlockX() != x || target.getBlockY() != block.getY() || target.getBlockZ() != z) return " · Elsewhere";
+        return anchor ? " · This anchor" : " · This bed";
     }
 
     static String bearing(Location origin, Location target) {

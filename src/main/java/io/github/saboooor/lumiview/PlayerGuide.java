@@ -418,11 +418,14 @@ enum PlayerGuide {
                     tips.add(item -> item.getType() == Material.BOOK || item.getType() == Material.CLOCK,
                             "Hold a plain book with a clock in your offhand. Aim at a surface and press sneak for the time and next full moon.");
                 }
-                if (tips.targets() == null && config.getBoolean("compass-readings", true)) {
+                boolean compass = config.getBoolean("compass-readings", true);
+                if (compass && (tips.includes(GuideTarget.BED) || tips.includes(GuideTarget.ANCHOR))) {
+                    tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.PAPER,
+                            "Hold an ordinary compass with paper in your offhand. Aim at a surface and press sneak to find your saved respawn or check a bed or anchor.");
+                }
+                if (compass && tips.targets() == null) {
                     tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,
                             "Aim at a surface and press sneak with a recovery or lodestone compass for a bearing.");
-                    tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.PAPER,
-                            "Hold an ordinary compass with paper in your offhand. Aim at a surface and press sneak to find your saved respawn point.");
                     if (config.getBoolean("spyglass-pins", true)) {
                         tips.add(Material.COMPASS, "Aim at a surface and press sneak with an ordinary compass to find your active spyglass marker.");
                     }

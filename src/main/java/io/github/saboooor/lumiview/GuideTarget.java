@@ -17,7 +17,7 @@ import org.bukkit.entity.Wolf;
 /** Match the visible target to guide topics without inspecting inventories or block entities. */
 enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, PALETTE, DISCS, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
-    PLANT, SOIL, BERRIES, ANIMAL, WOLF, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN, ANVIL, ANCHOR, PORTAL;
+    PLANT, SOIL, BERRIES, ANIMAL, WOLF, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN, ANVIL, BED, ANCHOR, PORTAL;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -61,6 +61,7 @@ enum GuideTarget {
         if (ShelfUpdates.isShelf(type)) targets.add(SHELF);
         if (FarmInspection.canPlanWater(type, block.getWorld())) targets.add(SOIL);
         if (type.name().endsWith("_BANNER")) targets.add(BANNER);
+        if (type.name().endsWith("_BED")) targets.add(BED);
         if (type.name().endsWith("_SIGN") || WaxInspection.isCopper(type)) targets.add(WAX);
         var data = block.getBlockData();
         if (RedstoneLabels.supports(type, data)) targets.add(CIRCUIT);

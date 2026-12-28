@@ -14,6 +14,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
@@ -30,6 +31,7 @@ import org.mockito.MockedStatic;
 
 class CompassReadingTest {
     private final World world = mock(World.class);
+    private final Block surface = mock(Block.class);
     private final Player player = mock(Player.class);
     private final ItemStack held = mock(ItemStack.class);
     private final ItemStack offhand = mock(ItemStack.class);
@@ -55,7 +57,10 @@ class CompassReadingTest {
         UUID worldId = UUID.randomUUID();
         when(world.getUID()).thenReturn(worldId);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        Block surface = mock(Block.class);
+        when(surface.getType()).thenReturn(Material.STONE);
+        when(surface.getX()).thenReturn(2);
+        when(surface.getY()).thenReturn(65);
+        when(surface.getZ()).thenReturn(5);
         when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
                 .thenReturn(new RayTraceResult(new Vector(2, 65, 5), surface, BlockFace.NORTH));
         bukkit = mockStatic(Bukkit.class);
@@ -129,6 +134,48 @@ class CompassReadingTest {
         verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
         verify(world, never()).getChunkAt(anyInt(), anyInt());
         verify(offhand, never()).setAmount(anyInt());
+        verifyNoInteractions(pins);
+    }
+
+    @Test
+    void aimingAtAnAnchorComparesOnlyItsPositionWithoutUsingACharge() {
+        when(held.getType()).thenReturn(Material.COMPASS);
+        when(offhand.getType()).thenReturn(Material.PAPER);
+        when(surface.getType()).thenReturn(Material.RESPAWN_ANCHOR);
+        when(player.getRespawnLocation(false)).thenReturn(new Location(world, 2, 65, 5), new Location(world, 2, 66, 5));
+        compass.onSneak(sneak);
+        compass.onSneak(sneak);
+        verify(labels).showInspection(player, point, Component.text("Saved respawn · This anchor", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text("S · 4 blocks · 1 above", NamedTextColor.GREEN)));
+        verify(labels).showInspection(player, point, Component.text("Saved respawn · Elsewhere", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text("S · 4 blocks · 2 above", NamedTextColor.GREEN)));
+        verify(surface, never()).getBlockData();
+        verify(surface, never()).getState();
+        verify(player, never()).getRespawnLocation(true);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"HEAD,NORTH,2,5", "FOOT,NORTH,2,4", "FOOT,SOUTH,2,6", "FOOT,EAST,3,5", "FOOT,WEST,1,5"})
+    void eitherHalfIdentifiesTheSavedBedWithoutInspectingOtherBlocks(Bed.Part part, BlockFace face, int x, int z) {
+        when(held.getType()).thenReturn(Material.COMPASS);
+        when(offhand.getType()).thenReturn(Material.PAPER);
+        var bed = mock(Bed.class);
+        when(surface.getType()).thenReturn(Material.RED_BED);
+        when(surface.getBlockData()).thenReturn(bed);
+        when(bed.getPart()).thenReturn(part);
+        when(bed.getFacing()).thenReturn(face);
+        var head = new Location(world, x, 65, z);
+        var adjacent = head.clone().add(face.getModZ(), 0, -face.getModX());
+        when(player.getRespawnLocation(false)).thenReturn(head, adjacent);
+        compass.onSneak(sneak);
+        compass.onSneak(sneak);
+        verify(labels).showInspection(player, point, Component.text("Saved respawn · This bed", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text(CompassReading.bearing(player.getLocation(), head), NamedTextColor.GREEN)));
+        verify(labels).showInspection(player, point, Component.text("Saved respawn · Elsewhere", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text(CompassReading.bearing(player.getLocation(), adjacent), NamedTextColor.GREEN)));
+        verify(surface, never()).getRelative(any(BlockFace.class));
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(player, never()).getRespawnLocation(true);
         verifyNoInteractions(pins);
     }
 

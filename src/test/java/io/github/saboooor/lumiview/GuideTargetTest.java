@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -98,6 +99,18 @@ class GuideTargetTest {
         for (int i = 0; i < 3; i++) assertTrue(here().contains("redstone torch"));
         verify(block, never()).getState(anyBoolean());
         verify(block, never()).getState();
+    }
+
+    @Test
+    void checkingABedOrAnchorNeverQueriesThePlayersSpawnWhileReadingHelp() {
+        for (var type : List.of(Material.RESPAWN_ANCHOR, Material.RED_BED, Material.STRAW_BED)) {
+            when(block.getType()).thenReturn(type);
+            config.set("compass-readings", true);
+            assertTrue(here().contains("saved respawn"));
+            config.set("compass-readings", false);
+            assertFalse(here().contains("saved respawn"));
+        }
+        verify(viewer, never()).getRespawnLocation(anyBoolean());
     }
 
     @Test
