@@ -115,7 +115,7 @@ Add a group name to any of the four commands to adjust just that group. For exam
 
 | Group | What it controls |
 | --- | --- |
-| `hover` | Shelf finder sparkles and tooltips on shelves, chiseled bookshelves, placed items, item frames and armor stands |
+| `hover` | Item presentations, shelf finder sparkles and tooltips on shelves, chiseled bookshelves, placed items, item frames and armor stands |
 | `drops` | Floating item names, counts and despawn timers |
 | `blocks` | Furnace, brewing stand, beacon, hive, jukebox, lectern and campfire displays |
 | `workstations` | Item previews and status text above open menus |
@@ -140,6 +140,12 @@ Mark another spot to replace it, or repeat the gesture on empty sky to clear it.
 When a fish bites, **Bite!** appears above your bobber for up to one second. Reeling in or missing the catch clears it early. A successful catch briefly shows the item's name, count for stacks, and any fishing XP at the bobber's last position. Items with hidden tooltips stay private.
 
 Only the angler sees these hints. Use `/lumiview hide activity` to hide them along with other temporary effects. Fishing hints require `world-displays`. Set `fishing-hints: false` to switch them off server-wide.
+
+## Show an item to another player
+
+Hold the item in your main hand and run **`/lumiview present`**. For 20 seconds, people within five blocks can **sneak and aim at you** to see its normal LumiView tooltip. You keep the item. Other players never receive an inventory window or a copy. No one can inspect your hand without that command.
+
+Click **Stop**, run `/lumiview present stop`, or change hotbar slots to end it early. Changing the item or its count, becoming invisible, dying, changing worlds, disconnecting or hiding hover labels also ends it. Walls block the reading. Items with hidden tooltips are ineligible. Both players need `hover` enabled. Set `item-presentations: false` to disable this interaction independently of other hover labels.
 
 ## Hover labels
 

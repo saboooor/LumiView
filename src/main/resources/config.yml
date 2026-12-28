@@ -15,6 +15,8 @@ place-foods: true
 place-treasures: true
 place-tools: true
 hover-labels: true
+# Let a player explicitly share their held item's tooltip for 20 seconds with /lumiview present.
+item-presentations: true
 # Allow players with both hands empty to sneak-click and read signed books on top of piles.
 read-placed-books: false
 # Allow readers with a feather to open signed books directly from chiseled bookshelves.

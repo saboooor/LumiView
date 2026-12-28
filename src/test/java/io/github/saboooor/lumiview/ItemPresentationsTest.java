@@ -1,0 +1,229 @@
+package io.github.saboooor.lumiview;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Predicate;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.command.Command;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InjectMocks;
+import org.mockito.MockedStatic;
+import org.mockito.MockitoAnnotations;
+import org.mockito.Spy;
+
+class ItemPresentationsTest {
+    private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
+    @Spy private final HoverLabels labels = new HoverLabels(null, null, sender);
+    @InjectMocks private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
+    private final YamlConfiguration config = new YamlConfiguration();
+    private final Command command = mock(Command.class);
+    private final Player owner = mock(Player.class);
+    private final Player viewer = mock(Player.class);
+    private final PlayerInventory inventory = mock(PlayerInventory.class);
+    private final ItemStack held = mock(ItemStack.class);
+    private final ItemStack copy = mock(ItemStack.class);
+    private final World world = mock(World.class);
+    private final UUID id = UUID.randomUUID();
+    private MockedStatic<Bukkit> bukkit;
+    private AutoCloseable mocks;
+
+    @BeforeEach
+    void setup() {
+        mocks = MockitoAnnotations.openMocks(this);
+        when(plugin.getConfig()).thenReturn(config);
+        doCallRealMethod().when(plugin).onCommand(any(), any(), anyString(), any());
+        when(command.getName()).thenReturn("lumiview");
+        when(owner.getUniqueId()).thenReturn(id);
+        when(owner.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInMainHand()).thenReturn(held);
+        when(held.clone()).thenReturn(copy);
+        when(held.getAmount()).thenReturn(3);
+        when(copy.getAmount()).thenReturn(3);
+        when(copy.isSimilar(held)).thenReturn(true);
+        when(copy.isSimilar(copy)).thenReturn(true);
+        when(copy.clone()).thenReturn(copy);
+        when(copy.computeTooltipLines(any(), same(viewer))).thenReturn(List.of(Component.text("Gift")));
+        when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(viewer.getEyeLocation()).thenAnswer(call -> new Location(world, 4, 65, 3));
+        when(viewer.isSneaking()).thenReturn(true);
+        when(viewer.isChunkSent(0L)).thenReturn(true);
+        when(viewer.canSee((Entity) owner)).thenReturn(true);
+        when(owner.canSee(viewer)).thenReturn(true);
+        when(owner.isTrackedBy(viewer)).thenReturn(true);
+        when(owner.getLocation()).thenAnswer(call -> new Location(world, 4, 64, 6));
+        when(owner.getHeight()).thenReturn(1.8);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.getBlockAt(any(Location.class))).thenReturn(mock(Block.class));
+        when(world.rayTraceEntities(any(), any(), eq(5.0), eq(0.0), any())).thenAnswer(call -> {
+            Predicate<Entity> filter = call.getArgument(4);
+            assertFalse(filter.test(viewer));
+            return filter.test(owner) ? new RayTraceResult(new Vector(4, 65, 6), owner) : null;
+        });
+        when(sender.nextEntityId()).thenReturn(55);
+        bukkit = mockStatic(Bukkit.class);
+        bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(owner);
+        bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+    }
+
+    @AfterEach
+    void reset() throws Exception {
+        bukkit.close();
+        mocks.close();
+        HologramGroup.clear();
+    }
+
+    private void present() {
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"PRESENT"}));
+    }
+
+    @Test
+    void requiresExplicitConsentAndSneakingAndOnlySendsTooltipTextToTheViewer() {
+        labels.refresh();
+        verify(owner, never()).getInventory();
+        present();
+        verify(owner).sendMessage(argThat((Component text) -> text.children().stream()
+                .anyMatch(part -> ClickEvent.runCommand("/lv present stop").equals(part.clickEvent()))));
+        when(viewer.isSneaking()).thenReturn(false, true);
+        labels.refresh();
+        verifyNoInteractions(sender);
+        labels.refresh();
+        labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(55), any(), eq(new Location(world, 4, 66.25, 6)),
+                eq(Component.empty().append(Component.text("Gift"))), anyInt(), anyFloat(), anyFloat(), any());
+        verify(sender).nextEntityId();
+        verifyNoMoreInteractions(sender);
+        verify(copy).computeTooltipLines(any(), same(viewer));
+        verify(held, never()).computeTooltipLines(any(), any());
+        verify(inventory, never()).getContents();
+        verify(viewer, never()).getInventory();
+        verify(viewer, never()).sendMessage(any(Component.class));
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "STOP"}));
+        labels.refresh();
+        verify(sender).destroy(viewer, 55);
+    }
+
+    @Test
+    void invalidArgumentsEmptyHandsHiddenTooltipsAndDisabledServersNeverStartSharing() {
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "drops"}));
+        config.set("item-presentations", false);
+        present();
+        verify(owner, never()).getInventory();
+        config.set("item-presentations", true);
+        when(held.isEmpty()).thenReturn(true, false);
+        present();
+        ItemMeta meta = mock(ItemMeta.class);
+        when(held.hasItemMeta()).thenReturn(true);
+        when(held.getItemMeta()).thenReturn(meta);
+        when(meta.isHideTooltip()).thenReturn(true);
+        present();
+        labels.refresh();
+        verify(held, never()).clone();
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void afterAHideTheViewerMustLookAgainAndAnOptedOutOwnerCannotPresent() {
+        present();
+        labels.refresh();
+        HologramGroup.HOVER.setHidden(viewer, true);
+        labels.refresh();
+        verify(sender).destroy(viewer, 55);
+        HologramGroup.HOVER.setHidden(owner, true);
+        present();
+        HologramGroup.HOVER.setHidden(viewer, false);
+        labels.refresh();
+        assertNull(labels.presentations.sample(owner, viewer));
+        verify(sender).nextEntityId();
+    }
+
+    @Test
+    void expiresInTwentySecondsWithoutNeedingAViewer() {
+        present();
+        for (int i = 0; i < 199; i++) labels.presentations.refresh();
+        assertSame(copy, labels.presentations.sample(owner, viewer));
+        labels.refresh();
+        assertNull(labels.presentations.sample(owner, viewer));
+        verifyNoInteractions(sender);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"wall", "chunk", "tracking", "vanished", "hidden-viewer", "viewer-opt-out"})
+    void inaccessibleViewersGetNothing(String reason) {
+        present();
+        switch (reason) {
+            case "wall" -> when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+                    .thenReturn(new RayTraceResult(new Vector(4, 65, 4)));
+            case "chunk" -> when(viewer.isChunkSent(0L)).thenReturn(false);
+            case "tracking" -> when(owner.isTrackedBy(viewer)).thenReturn(false);
+            case "vanished" -> when(viewer.canSee((Entity) owner)).thenReturn(false);
+            case "hidden-viewer" -> when(owner.canSee(viewer)).thenReturn(false);
+            case "viewer-opt-out" -> HologramGroup.HOVER.setHidden(viewer, true);
+        }
+        labels.refresh();
+        verify(copy, never()).computeTooltipLines(any(), any());
+        verifyNoInteractions(sender);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"slot", "switched-back", "item", "amount", "world", "death", "invisible", "hidden",
+            "quit", "disconnected", "spectator", "disable"})
+    void endsWithoutEverShowingAReplacementItem(String reason) {
+        present();
+        labels.refresh();
+        var other = mock(ItemStack.class);
+        when(other.getAmount()).thenReturn(3);
+        switch (reason) {
+            case "slot" -> when(inventory.getHeldItemSlot()).thenReturn(1);
+            case "switched-back" -> labels.onSlotChange(new PlayerItemHeldEvent(owner, 0, 1));
+            case "item" -> when(inventory.getItemInMainHand()).thenReturn(other);
+            case "amount" -> when(held.getAmount()).thenReturn(2);
+            case "world" -> labels.changeWorld(new PlayerChangedWorldEvent(owner, world));
+            case "death" -> {
+                var event = mock(PlayerDeathEvent.class);
+                when(event.getEntity()).thenReturn(owner);
+                labels.onDeath(event);
+            }
+            case "invisible" -> when(owner.isInvisible()).thenReturn(true);
+            case "hidden" -> HologramGroup.GLOBAL.setHidden(owner, true);
+            case "quit" -> {
+                var event = mock(PlayerQuitEvent.class);
+                when(event.getPlayer()).thenReturn(owner);
+                labels.quit(event);
+            }
+            case "disconnected" -> bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(null);
+            case "spectator" -> when(owner.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            case "disable" -> bukkit.when(() -> Bukkit.getPlayer(viewer.getUniqueId())).thenReturn(viewer);
+        }
+        if (reason.equals("disable")) labels.disable();
+        labels.refresh();
+        assertNull(labels.presentations.sample(owner, viewer));
+        verify(sender).destroy(viewer, 55);
+        verify(sender, never()).updateText(any(), anyInt(), any());
+        verify(other, never()).computeTooltipLines(any(), any());
+    }
+}

@@ -181,13 +181,15 @@ class VisibilityTest {
         }
         verify(player, never()).getPersistentDataContainer();
         assertTrue(HologramGroup.GLOBAL.visibleTo(player));
-        assertEquals(List.of("toggle", "show", "hide", "status", "help"),
+        assertEquals(List.of("toggle", "show", "hide", "status", "help", "present"),
                 plugin.onTabComplete(player, command, "lv", new String[]{""}));
         assertEquals(List.of("show", "status"), plugin.onTabComplete(player, command, "lv", new String[]{"S"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"z"}).isEmpty());
         assertEquals(List.of("hover", "drops", "blocks", "workstations", "activity"),
                 plugin.onTabComplete(player, command, "lv", new String[]{"hide", ""}));
         assertEquals(List.of("workstations"), plugin.onTabComplete(player, command, "lv", new String[]{"SHOW", "Wo"}));
+        assertEquals(List.of("stop"), plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "S"}));
+        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"present", "drops"}).isEmpty());
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"unknown", "w"}).isEmpty());
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"show", "drops", ""}).isEmpty());
         var console = mock(CommandSender.class);

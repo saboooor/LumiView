@@ -95,6 +95,9 @@ class PlayerGuideTest {
         config.set("trader-inspection", false);
         assertFalse(page("inspect").contains("emerald"));
         assertTrue(page("inspect").contains("animal"));
+        assertTrue(page("inspect").contains("/lv present"));
+        config.set("item-presentations", false);
+        assertFalse(page("inspect").contains("present"));
         assertFalse(page("place").contains("tool"));
         config.set("world-displays", false);
         assertTrue(page("inspect").contains("armor stands"));

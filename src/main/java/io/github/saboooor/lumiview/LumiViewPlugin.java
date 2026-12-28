@@ -40,7 +40,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
-    private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help");
+    private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -78,7 +78,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (config.getBoolean("hover-labels", true)) {
             hoverLabels = new HoverLabels(this, placedItems);
             Bukkit.getPluginManager().registerEvents(hoverLabels, this);
-            Bukkit.getScheduler().runTaskTimer(this, hoverLabels::refresh, 2L, 2L);
+            Bukkit.getScheduler().runTaskTimer(this, hoverLabels::refresh, HoverLabels.PERIOD, HoverLabels.PERIOD);
         }
         if (config.getBoolean("dropped-items", true)) {
             droppedItemLabels = new DroppedItemLabels(config.getInt("dropped-item-timer-window-seconds", -1));
@@ -230,6 +230,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             player.sendMessage(args.length == 2 ? PlayerGuide.page(label, args[1], getConfig(), player) : PlayerGuide.menu(label));
             return true;
         }
+        if (action.equals("present")) {
+            if (hoverLabels == null || !getConfig().getBoolean("item-presentations", true)) {
+                player.sendMessage(Component.text("Item presentations are disabled on this server.", NamedTextColor.GRAY));
+            } else {
+                hoverLabels.presentations.command(player, label, args);
+            }
+            return true;
+        }
         HologramGroup group = switch (args.length) {
             case 1 -> HologramGroup.GLOBAL;
             case 2 -> HologramGroup.parse(args[1]);
@@ -249,7 +257,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         List<String> options;
         if (args.length == 1) options = ACTIONS;
         else if (args.length == 2 && ACTIONS.contains(args[0].toLowerCase(Locale.ROOT))) {
-            options = args[0].equalsIgnoreCase("help") ? PlayerGuide.TOPICS : HologramGroup.OPTIONS;
+            options = switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "help" -> PlayerGuide.TOPICS;
+                case "present" -> List.of("stop");
+                default -> HologramGroup.OPTIONS;
+            };
         } else return List.of();
         String prefix = args[args.length - 1];
         return options.stream()

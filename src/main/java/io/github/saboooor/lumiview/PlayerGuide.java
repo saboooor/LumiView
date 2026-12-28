@@ -44,7 +44,7 @@ enum PlayerGuide {
             Component text = Component.text("LumiView · " + page.title + "  ", NamedTextColor.GOLD)
                     .append(button("All topics", "/" + label + " help"));
             if (page == SETTINGS) return settings(text, label, player);
-            List<String> lines = page.lines(config);
+            List<String> lines = page.lines(label, config);
             if (lines.isEmpty()) lines.add("This feature is disabled on this server.");
             for (String line : lines) {
                 text = text.append(Component.newline()).append(Component.text("• ", NamedTextColor.AQUA))
@@ -74,7 +74,7 @@ enum PlayerGuide {
         return text;
     }
 
-    private List<String> lines(ConfigurationSection config) {
+    private List<String> lines(String label, ConfigurationSection config) {
         List<String> lines = new ArrayList<>();
         boolean displays = config.getBoolean("world-displays", true);
         boolean placed = config.getBoolean("placed-items", true);
@@ -113,6 +113,9 @@ enum PlayerGuide {
                 if (config.getBoolean("hover-labels", true)) {
                     String items = placed ? "shelf slots or placed items" : "shelf slots";
                     lines.add("Aim at " + items + ". Sneak to inspect frames and armor stands.");
+                    if (config.getBoolean("item-presentations", true)) {
+                        lines.add("Use /" + label + " present to show your held item for 20 seconds. Sneak and aim at a presenter to inspect it.");
+                    }
                 }
                 if (!displays) break;
                 if (config.getBoolean("farm-inspection", true)) {

@@ -23,8 +23,11 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -35,6 +38,7 @@ import org.bukkit.util.Vector;
 /** A single private client-side hologram per viewer, refreshed while their crosshair points at an item. */
 final class HoverLabels implements Listener {
     static final double RANGE = 5;
+    static final int PERIOD = 2;
     static final int BACKGROUND_ARGB = Color.fromARGB(160, 0, 0, 0).asARGB();
     private static final TooltipContext TOOLTIP = TooltipContext.create();
     private static final TooltipContext ADVANCED = TOOLTIP.asAdvanced();
@@ -42,6 +46,7 @@ final class HoverLabels implements Listener {
     private final PlacedItems placedItems;
     private final PacketHolograms.Sender sender;
     private final Map<UUID, Label> labels = new HashMap<>();
+    final ItemPresentations presentations = new ItemPresentations();
 
     record Target(Location location, ItemStack item, double distance, int books, long stored) {
         Target(Location location, ItemStack item, double distance) { this(location, item, distance, 0, 0); }
@@ -60,6 +65,7 @@ final class HoverLabels implements Listener {
     }
 
     void refresh() {
+        presentations.refresh();
         for (Player player : Bukkit.getOnlinePlayers()) {
             Target target = player.isDead() || !HologramGroup.HOVER.visibleTo(player) ? null : target(player);
             update(player, target);
@@ -79,6 +85,7 @@ final class HoverLabels implements Listener {
         RayTraceResult entityHit = !traceEntities ? null
                 : eye.getWorld().rayTraceEntities(eye, direction, range, 0, entity -> {
                     boolean target = switch (entity) {
+                        case Player owner -> inspect && presentations.sample(owner, player) != null;
                         case ItemFrame frame -> inspect && frame.isVisible();
                         case ArmorStand stand -> inspect && !stand.isMarker() && stand.isVisible() && stand.isValid();
                         case Interaction hitbox -> placedItems != null && placedItems.isHitbox(hitbox);
@@ -89,7 +96,11 @@ final class HoverLabels implements Listener {
         if (entityHit != null && entityHit.getHitEntity() != null) {
             double distance = entityHit.getHitPosition().distance(start);
             if (visible(distance, obstruction)) {
-                if (entityHit.getHitEntity() instanceof ItemFrame frame) {
+                if (entityHit.getHitEntity() instanceof Player owner) {
+                    ItemStack item = presentations.sample(owner, player);
+                    Location point = owner.getLocation().add(0, owner.getHeight() + .45, 0);
+                    if (item != null && player.isChunkSent(Chunk.getChunkKey(point))) nearest = new Target(point, item, distance);
+                } else if (entityHit.getHitEntity() instanceof ItemFrame frame) {
                     nearest = frameTarget(frame, distance);
                 } else if (entityHit.getHitEntity() instanceof ArmorStand stand) {
                     nearest = standTarget(stand, entityHit.getHitPosition().getY(), distance);
@@ -286,10 +297,21 @@ final class HoverLabels implements Listener {
     }
 
     @EventHandler
-    public void quit(PlayerQuitEvent event) { labels.remove(event.getPlayer().getUniqueId()); }
+    public void quit(PlayerQuitEvent event) { forget(event.getPlayer()); }
 
     @EventHandler
-    public void changeWorld(PlayerChangedWorldEvent event) { labels.remove(event.getPlayer().getUniqueId()); }
+    public void changeWorld(PlayerChangedWorldEvent event) { forget(event.getPlayer()); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSlotChange(PlayerItemHeldEvent event) { presentations.stop(event.getPlayer()); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) { presentations.stop(event.getEntity()); }
+
+    private void forget(Player player) {
+        labels.remove(player.getUniqueId());
+        presentations.stop(player);
+    }
 
     private void remove(Player player) {
         Label label = labels.remove(player.getUniqueId());
@@ -297,6 +319,7 @@ final class HoverLabels implements Listener {
     }
 
     void disable() {
+        presentations.clear();
         for (UUID id : List.copyOf(labels.keySet())) {
             Label label = labels.remove(id);
             Player player = Bukkit.getPlayer(id);

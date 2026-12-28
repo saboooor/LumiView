@@ -42,8 +42,10 @@ class PluginResourcesTest {
         var declaration = info.getCommands().get("lumiview");
         assertNotNull(declaration);
         var topics = plugin.onTabComplete(player, command, "lumiview", new String[]{"help", ""});
-        var controls = actions.stream().filter(action -> !action.equals("help")).toList();
-        assertEquals("/lumiview help [" + String.join("|", topics) + "]\n/lumiview <" + String.join("|", controls)
+        var presentation = plugin.onTabComplete(player, command, "lumiview", new String[]{"present", ""});
+        var controls = actions.stream().filter(action -> !action.equals("help") && !action.equals("present")).toList();
+        assertEquals("/lumiview present [" + String.join("|", presentation) + "]\n/lumiview help ["
+                + String.join("|", topics) + "]\n/lumiview <" + String.join("|", controls)
                 + "> [" + String.join("|", groups) + "]", declaration.get("usage"));
         assertEquals("lumiview.toggle", declaration.get("permission"));
         try (var bukkit = mockStatic(Bukkit.class)) {
@@ -68,6 +70,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("place-treasures"));
         assertTrue(config.getBoolean("place-tools"));
         assertTrue(config.getBoolean("shelf-finder"));
+        assertTrue(config.getBoolean("item-presentations"));
         assertTrue(config.getBoolean("spyglass-pins"));
         assertTrue(config.getBoolean("block-measurements"));
         assertTrue(config.getBoolean("anvil-estimates"));
