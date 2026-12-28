@@ -33,7 +33,7 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         if (type != Material.PAPER && (checklist || type != Material.WRITABLE_BOOK)) return;
         ShelfSearch search = null;
         if (checklist || type == Material.WRITABLE_BOOK) {
-            search = ShelfSearch.from(checklist ? held : offhand);
+            search = ShelfSearch.from(player, checklist ? held : offhand);
             if (search == null || search.terms().isEmpty()) return;
         }
         var eye = player.getEyeLocation();

@@ -1,5 +1,7 @@
 package io.github.saboooor.lumiview;
 
+import com.destroystokyo.paper.ClientOption;
+import io.papermc.paper.text.Filtered;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Chunk;
@@ -25,6 +27,12 @@ import org.bukkit.util.RayTraceResult;
 /** Optional in-place reading. A feather click must never remove the selected book. */
 record BookReading(boolean chiseled, boolean framed) implements Listener {
     record Slot(int index, ItemStack book) {}
+
+    static String textFor(Player reader, Filtered<String> text) {
+        String filtered = text.filtered();
+        return filtered != null && Boolean.TRUE.equals(reader.getClientOption(ClientOption.TEXT_FILTERING_ENABLED))
+                ? filtered : text.raw();
+    }
 
     // Lecterns prefer signed content if a custom item carries both components.
     static int pageCount(ItemStack book) {

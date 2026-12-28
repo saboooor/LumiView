@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.destroystokyo.paper.ClientOption;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.text.Filtered;
 import java.util.ArrayList;
@@ -235,6 +236,28 @@ class CarriedStorageTest {
         tool.inspect(player, held);
         tool.inspect(player, held);
         verify(player, never()).getEyeLocation();
+        verifyNoInteractions(labels);
+    }
+
+    @Test
+    void aFilteredPageWithoutAQueryCannotExposeTheOriginalChecklist() {
+        var player = mock(Player.class);
+        var inventory = mock(PlayerInventory.class);
+        var list = mock(ItemStack.class);
+        var content = mock(WritableBookContent.class);
+        var paper = mock(ItemStack.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(player.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        when(player.getEyeLocation()).thenReturn(new Location(mock(World.class), 0, 65, 0));
+        when(inventory.getItemInOffHand()).thenReturn(paper);
+        when(paper.getType()).thenReturn(Material.PAPER);
+        when(list.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.draft(list)).thenReturn(content);
+        when(content.pages()).thenReturn(List.of(Filtered.of("?original", "")));
+        var labels = mock(ActivityLabels.class);
+        new CarriedStorage(labels).inspect(player, list);
+        verify(player, never()).getEyeLocation();
+        verify(inventory, never()).getStorageContents();
         verifyNoInteractions(labels);
     }
 

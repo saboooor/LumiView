@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.destroystokyo.paper.ClientOption;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.text.Filtered;
 import java.util.AbstractList;
@@ -11,6 +12,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +24,7 @@ class ShelfSearchTest {
     private final WritableBookContent draft = mock(WritableBookContent.class);
     private final ItemStack book = mock(ItemStack.class);
     private final ItemStack target = mock(ItemStack.class);
+    private final Player reader = mock(Player.class);
 
     @AfterEach
     void closeRegistry() { components.close(); }
@@ -43,9 +46,20 @@ class ShelfSearchTest {
     }
 
     @Test
+    void eachReaderSearchesAndDisplaysOnlyTheTextTheyWouldRead() {
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?iron", "?2x copper")));
+        when(reader.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true, false, true);
+        assertEquals(List.of(new ShelfSearch.Term("copper", 2)), ShelfSearch.from(reader, book).terms());
+        assertEquals(List.of(new ShelfSearch.Term("iron", 0)), ShelfSearch.from(reader, book).terms());
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?iron", "")));
+        assertTrue(ShelfSearch.from(reader, book).terms().isEmpty());
+        verify(book, never()).setItemMeta(any());
+    }
+
+    @Test
     void searchesOnlyExplicitFirstPageLinesAndTreatsMaterialIdsLikeWords() {
         firstPage("note ?iron\n ?Oak_Log \r\n? oak log\n?\n?  \n?pick");
-        var search = ShelfSearch.from(book);
+        var search = ShelfSearch.from(reader, book);
         assertEquals(List.of("oak log", "pick"), search.terms().stream().map(ShelfSearch.Term::phrase).toList());
         when(target.getType()).thenReturn(Material.OAK_LOG, Material.IRON_INGOT, Material.DIAMOND_PICKAXE);
         assertTrue(search.matches(target));
@@ -53,21 +67,22 @@ class ShelfSearchTest {
         assertTrue(search.matches(target));
         verify(book, never()).getItemMeta();
         verify(draft).pages();
+        verifyNoInteractions(reader);
     }
 
     @Test
     void observesEditsAndHonorsTheWritablePageLengthLimitOnOversizedComponents() {
         firstPage("?iron\n" + "x".repeat(1017) + "\n?hidden");
-        assertEquals(List.of(new ShelfSearch.Term("iron", 0)), ShelfSearch.from(book).terms());
+        assertEquals(List.of(new ShelfSearch.Term("iron", 0)), ShelfSearch.from(reader, book).terms());
         firstPage("?apple");
-        assertEquals(List.of(new ShelfSearch.Term("apple", 0)), ShelfSearch.from(book).terms());
+        assertEquals(List.of(new ShelfSearch.Term("apple", 0)), ShelfSearch.from(reader, book).terms());
         verify(book, never()).getItemMeta();
     }
 
     @Test
     void quantityPrefixesLeaveThePhraseAvailableForSingleShelfAndBoxMatches() {
         firstPage("?64X  Oak_Log\n?16× iron\n?oak log\n?2x IRON\n?Backup Pick");
-        var search = ShelfSearch.from(book);
+        var search = ShelfSearch.from(reader, book);
         assertEquals(List.of(new ShelfSearch.Term("oak log", 64), new ShelfSearch.Term("iron", 16),
                 new ShelfSearch.Term("backup pick", 0)), search.terms());
         when(target.getType()).thenReturn(Material.OAK_LOG, Material.IRON_NUGGET, Material.STONE);
@@ -90,7 +105,7 @@ class ShelfSearchTest {
     void capsDistinctPhrasesAndMatchesLiteralPunctuationWithoutReadingPreviewPages() {
         firstPage("?*\n?*\n" + IntStream.range(0, 20)
                 .mapToObj(index -> "?item" + index).collect(Collectors.joining("\n")));
-        var search = ShelfSearch.from(book);
+        var search = ShelfSearch.from(reader, book);
         assertEquals(12, search.terms().size());
         assertEquals("item10", search.terms().getLast().phrase());
         when(target.getType()).thenReturn(Material.WRITABLE_BOOK);
@@ -104,7 +119,7 @@ class ShelfSearchTest {
     @Test
     void stackNamesAndHiddenFlagsAreNeverCachedByMaterial() {
         firstPage("?copper\n?spare");
-        var search = ShelfSearch.from(book);
+        var search = ShelfSearch.from(reader, book);
         when(target.getType()).thenReturn(Material.DIAMOND_AXE);
         components.when(() -> ItemComponents.customName(target)).thenReturn(Component.text("Spare"), null,
                 Component.text("Spare"));
@@ -119,7 +134,7 @@ class ShelfSearchTest {
     void comparingAPackedSampleDoesNotMaterializeItsInventoryOrTooltip() {
         when(book.getType()).thenReturn(Material.BLUE_SHULKER_BOX);
         when(book.isSimilar(target)).thenReturn(true);
-        assertTrue(ShelfSearch.from(book).matches(target));
+        assertTrue(ShelfSearch.from(reader, book).matches(target));
         verify(book, never()).getItemMeta();
         verify(book, never()).hasItemMeta();
         components.verify(() -> ItemComponents.customName(book), never());
@@ -130,22 +145,22 @@ class ShelfSearchTest {
     void aDraftWithRemovedContentStillWorksAsAnExactSample() {
         components.when(() -> ItemComponents.draft(book)).thenReturn(null);
         when(book.isSimilar(target)).thenReturn(true);
-        assertTrue(ShelfSearch.from(book).matches(target));
+        assertTrue(ShelfSearch.from(reader, book).matches(target));
         verify(book, never()).getItemMeta();
     }
 
     @Test
     void hiddenSignedEmptyAndOrdinaryBooksDoNotStartAList() {
         components.when(() -> ItemComponents.hidesTooltip(book)).thenReturn(true, false);
-        assertNull(ShelfSearch.from(book));
+        assertNull(ShelfSearch.from(reader, book));
         when(book.getType()).thenReturn(Material.WRITTEN_BOOK, Material.WRITABLE_BOOK);
         when(book.isSimilar(target)).thenReturn(true);
-        assertTrue(ShelfSearch.from(book).matches(target));
+        assertTrue(ShelfSearch.from(reader, book).matches(target));
         components.verify(() -> ItemComponents.draft(book), never());
         when(draft.pages()).thenReturn(List.of());
-        assertTrue(ShelfSearch.from(book).matches(target));
+        assertTrue(ShelfSearch.from(reader, book).matches(target));
         firstPage("?  \nNo queries\n?\n");
-        assertTrue(ShelfSearch.from(book).matches(target));
+        assertTrue(ShelfSearch.from(reader, book).matches(target));
         verify(book, times(3)).isSimilar(target);
         verifyNoInteractions(target);
     }

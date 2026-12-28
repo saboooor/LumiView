@@ -51,6 +51,8 @@ Without a sample, write the following on page one of a **book and quill**. Press
 ?backup pick
 ```
 
+If you use text filtering and the book has a filtered page, shelf searches, shopping lists and packing checks all use that version.
+
 Hold the book in your main hand, put a compass in your offhand and sneak. Every visible match can sparkle, including several on the same shelf. The first twelve distinct `?` lines match any part of an English material ID or custom name. Capitalization doesn't matter and underscores count as spaces. For example, `?iron` matches both iron ingots and iron axes.
 
 Edit the list to change your search. Ordinary notes are ignored. With no search lines or with a signed book, the finder looks for an exact copy as usual. Your list stays private. The finder reads only current shelf previews and never opens a container or reads books on a shelf.

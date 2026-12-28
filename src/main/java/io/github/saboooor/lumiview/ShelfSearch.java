@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
@@ -20,14 +21,14 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
     // Searches run on the server thread. Cache only the finite set of material names.
     private static final Map<Material, Target> MATERIALS = new EnumMap<>(Material.class);
 
-    static ShelfSearch from(ItemStack held) {
+    static ShelfSearch from(Player reader, ItemStack held) {
         if (held.isEmpty() || ItemComponents.hidesTooltip(held)) return null;
         var draft = held.getType() == Material.WRITABLE_BOOK ? ItemComponents.draft(held) : null;
         if (draft != null) {
             var pages = draft.pages();
             if (!pages.isEmpty()) {
                 // Access just the first page of Paper's lazy view. Match its writable page limit.
-                String first = pages.getFirst().raw();
+                String first = BookReading.textFor(reader, pages.getFirst());
                 return list(held, first.length() > 1024 ? first.substring(0, 1024) : first);
             }
         }

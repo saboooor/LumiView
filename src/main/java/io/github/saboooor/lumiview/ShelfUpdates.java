@@ -129,7 +129,7 @@ final class ShelfUpdates implements Listener {
         if (!viewer.isSneaking() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return;
         var inventory = viewer.getInventory();
         if (inventory.getItemInOffHand().getType() != Material.COMPASS) return;
-        ShelfSearch search = ShelfSearch.from(inventory.getItemInMainHand());
+        ShelfSearch search = ShelfSearch.from(viewer, inventory.getItemInMainHand());
         if (search == null) return;
         Location eye = viewer.getEyeLocation();
         int minX = Location.locToBlock(eye.getX() - SEARCH_RANGE) >> 4;
