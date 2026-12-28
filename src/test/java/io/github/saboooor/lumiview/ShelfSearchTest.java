@@ -101,6 +101,49 @@ class ShelfSearchTest extends ItemComponentFixture {
     }
 
     @Test
+    void continueOnlyAtTheEndOfAListPageUsingEachReadersFilteredText() {
+        when(draft.pages()).thenReturn(List.of(
+                Filtered.of("?raw one", "?2x =stone\n +page  \r\n  "),
+                Filtered.of("?raw two", "?8x minecraft:stone\n?Backup Pick\r\n+page"),
+                Filtered.of("?4x oak_log\n+page", "?3x =torch"),
+                Filtered.of("?private", null)));
+        when(reader.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        assertEquals(List.of(new ShelfSearch.Term("=stone", 2), new ShelfSearch.Term("backup pick", 0),
+                new ShelfSearch.Term("=torch", 3)), ShelfSearch.from(reader, book).terms());
+        when(reader.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(false);
+        assertEquals(List.of(new ShelfSearch.Term("raw one", 0)), ShelfSearch.from(reader, book).terms());
+        verify(book, never()).setItemMeta(any());
+    }
+
+    @Test
+    void notesEmptyPagesAndTruncatedContentsNeverEnableLaterPages() {
+        for (String page : List.of("Notes\n+page", "? \n+page", "?a\n+page\nnotes", "?a\n+page notes",
+                "?a\n?+page", "?a\n+page" + " ".repeat(1024))) {
+            firstPage(page);
+            assertNotNull(ShelfSearch.from(reader, book));
+        }
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?a\n+page", null), Filtered.of("\n+page", null),
+                Filtered.of("?private", null)));
+        assertEquals(List.of(new ShelfSearch.Term("a", 0)), ShelfSearch.from(reader, book).terms());
+    }
+
+    @Test
+    void neverReadBeyondTwelvePagesOrTwelveDistinctTerms() {
+        for (boolean duplicates : List.of(true, false)) {
+            when(draft.pages()).thenReturn(new AbstractList<>() {
+                @Override public int size() { return 100; }
+                @Override public Filtered<String> get(int page) {
+                    assertTrue(page < (duplicates ? 12 : 2));
+                    var entries = duplicates ? "?a" : IntStream.range(0, 6).mapToObj(i -> "?" + page + "-" + i)
+                            .collect(Collectors.joining("\n"));
+                    return Filtered.of(entries + "\n+page", null);
+                }
+            });
+            assertEquals(duplicates ? 1 : 12, ShelfSearch.from(reader, book).terms().size());
+        }
+    }
+
+    @Test
     void observesEditsAndHonorsTheWritablePageLengthLimitOnOversizedComponents() {
         firstPage("?iron\n" + "x".repeat(1017) + "\n?hidden");
         assertEquals(List.of(new ShelfSearch.Term("iron", 0)), ShelfSearch.from(reader, book).terms());

@@ -497,12 +497,13 @@ class ItemPresentationsTest extends ItemComponentFixture {
         when(copy.getType()).thenReturn(Material.WRITABLE_BOOK);
         components.when(() -> ItemComponents.draft(held)).thenReturn(book);
         when(owner.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
-        String page = "private notes\n?64x oak log\n?16x =iron_ingot\n?4x minecraft:oak_log\n?secret\n?6x /tell";
+        String page = "private notes\n?64x oak log\n?16x =iron_ingot\n?4x minecraft:oak_log\n?secret\n?6x /tell\n+page";
         when(book.pages()).thenReturn(List.of(Filtered.of("?30x diamond", page), Filtered.of("?15x gold", null)));
         try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(material);
             types.when(() -> Material.getMaterial("IRON_INGOT")).thenReturn(iron);
             plugin.onCommand(owner, command, "lv", new String[]{"present", "PRIVATE", "LiSt"});
+            types.verify(() -> Material.getMaterial("GOLD"), never());
         }
         var third = mock(Player.class);
         when(third.getUniqueId()).thenReturn(UUID.randomUUID());
@@ -609,8 +610,9 @@ class ItemPresentationsTest extends ItemComponentFixture {
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
         components.when(() -> ItemComponents.draft(held)).thenReturn(book);
         when(owner.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
-        String page = "private notes\n?64x oak log\n?4x iron_ingot\n?2x minecraft:oak_log\n?secret\n?6x /help";
-        when(book.pages()).thenReturn(List.of(Filtered.of("?30x diamond", page), Filtered.of("?15x gold", null)));
+        String page = "private notes\n?64x oak log\n+page";
+        when(book.pages()).thenReturn(List.of(Filtered.of("?30x diamond", page),
+                Filtered.of("?15x gold", "?4x iron_ingot\n?2x minecraft:oak_log\n?secret\n?6x /help")));
         var logs = stack(wood, 12);
         var hidden = stack(wood, 52);
         var offhand = stack(wood, 3);

@@ -401,7 +401,7 @@ enum PlayerGuide {
                     tips.modifier(Material.COMPASS, item -> !item.isEmpty() && item.getType() != Material.WRITABLE_BOOK
                                     && !ItemComponents.hidesName(item),
                             "Sneak with a compass in your offhand and a sample in your main hand. Matching previews sparkle.");
-                    tips.pair(Material.COMPASS, Material.WRITABLE_BOOK, "Write ?iron or ?oak log on separate lines on page one of a book and quill. Sneak holding the book with a compass in your offhand.");
+                    tips.pair(Material.COMPASS, Material.WRITABLE_BOOK, "Write ?iron or ?oak log on separate lines on page one of a book and quill. End a list page with +page to continue. Sneak holding the book with a compass in your offhand.");
                     tips.pair(Material.RECOVERY_COMPASS, Material.WRITABLE_BOOK,
                             "Sneak with a shopping list and a recovery compass in your offhand. Only missing supplies sparkle. Try ?64x =stone for stone alone.");
                     tips.add("Hold a sample or list and use /" + label + " locate for the closest visible slot in chat. Use /"
@@ -518,7 +518,7 @@ enum PlayerGuide {
                     tips.pair(Material.WRITABLE_BOOK, item -> CarriedStorage.supports(item.getType()),
                             "Use a book and quill with ?iron in your offhand to search a held box or bundle. For packing goals, ?64x =stone counts only stone. Aim and press sneak.");
                     tips.pair(Material.PAPER, Material.WRITABLE_BOOK,
-                            "Write ?64x oak log for a quantity. Hold your shopping list with paper in your offhand. Aim at a surface and press sneak to check what you carry.");
+                            "Write ?64x oak log for a quantity. Put +page on a final line to continue your own list. Hold your shopping list with paper in your offhand. Aim at a surface and press sneak to check what you carry.");
                     tips.pair(Material.CHEST, Material.WRITABLE_BOOK,
                             "Hold your shopping list with a chest in your offhand. Aim at a surface and press sneak to count loose supplies plus packed boxes and bundles.");
                 }
@@ -576,7 +576,7 @@ enum PlayerGuide {
                         }
                         if (displays) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list, aim at one helper and use /" + label
-                                    + " present private list to share exact material goals from page one. Keep holding the book while they take a supply note.");
+                                    + " present private list to share exact material goals from page one only. Keep holding the book while they take a supply note.");
                         }
                         if (displays && config.getBoolean("carried-storage", true)) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label

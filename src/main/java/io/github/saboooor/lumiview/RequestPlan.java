@@ -52,7 +52,8 @@ final class RequestPlan {
     // Only explicit quantities survive. Neither player's inventory counts belong in a shared list.
     static Component share(Player owner, ItemStack book) {
         if (book.getType() != Material.WRITABLE_BOOK) return null;
-        var selected = goals(ShelfSearch.from(owner, book));
+        // Continuation pages are private even when the owner shares their first page.
+        var selected = goals(ShelfSearch.from(owner, book, 1));
         var copy = copyList(selected);
         if (copy == null) return null;
         String title = selected.size() == 1 ? "1 material" : selected.size() + " materials";

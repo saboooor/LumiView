@@ -57,14 +57,23 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
     private static final Map<Material, Target> MATERIALS = new EnumMap<>(Material.class);
 
     static ShelfSearch from(Player reader, ItemStack held) {
+        return from(reader, held, MAX_TERMS);
+    }
+
+    static ShelfSearch from(Player reader, ItemStack held, int pageLimit) {
         if (held.isEmpty() || ItemComponents.hidesName(held)) return null;
         var draft = held.getType() == Material.WRITABLE_BOOK ? ItemComponents.draft(held) : null;
         if (draft != null) {
             var pages = draft.pages();
             if (!pages.isEmpty()) {
-                // Access just the first page of Paper's lazy view. Match its writable page limit.
-                String first = BookReading.textFor(reader, pages.getFirst());
-                return list(held, first.length() > 1024 ? first.substring(0, 1024) : first);
+                // Access Paper's lazy pages only when the previous visible page asks for another.
+                int limit = Math.min(pageLimit, pages.size());
+                if (limit == 1) return list(held, BookReading.textFor(reader, pages.getFirst()));
+                var terms = new LinkedHashMap<String, Term>();
+                for (int i = 0; i < limit; i++) {
+                    if (!readPage(terms, BookReading.textFor(reader, pages.get(i)))) break;
+                }
+                return new ShelfSearch(held, List.copyOf(terms.values()));
             }
         }
         return new ShelfSearch(held, List.of());
@@ -72,9 +81,20 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
 
     static ShelfSearch list(ItemStack held, String page) {
         var terms = new LinkedHashMap<String, Term>();
+        readPage(terms, page);
+        return new ShelfSearch(held, List.copyOf(terms.values()));
+    }
+
+    private static boolean readPage(Map<String, Term> terms, String page) {
+        boolean truncated = page.length() > 1024;
+        if (truncated) page = page.substring(0, 1024);
+        boolean entry = false;
+        boolean more = false;
         var lines = page.lines().iterator();
         while (terms.size() < MAX_TERMS && lines.hasNext()) {
-            String line = lines.next().stripLeading();
+            String line = lines.next().strip();
+            if (line.isEmpty()) continue;
+            more = line.equals("+page");
             if (!line.startsWith("?")) continue;
             String phrase = normalize(line.substring(1));
             if (phrase.isEmpty()) continue;
@@ -85,9 +105,11 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
                 phrase = quantity.group(2);
             }
             phrase = selector(phrase);
-            if (!phrase.isEmpty()) terms.putIfAbsent(phrase, new Term(phrase, requested));
+            if (phrase.isEmpty()) continue;
+            entry = true;
+            terms.putIfAbsent(phrase, new Term(phrase, requested));
         }
-        return new ShelfSearch(held, List.copyOf(terms.values()));
+        return entry && more && !truncated && terms.size() < MAX_TERMS;
     }
 
     private static String normalize(String value) {
