@@ -326,9 +326,16 @@ class GuideTargetTest extends ItemComponentFixture {
         when(inventory.getItemInMainHand().getType()).thenReturn(Material.SHEARS);
         assertTrue(match().contains("what you can shear"));
         assertFalse(match().contains("mooshroom"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.SULFUR);
+        assertTrue(match().contains("block inside"));
+        assertFalse(match().contains("block swap"));
+        var sample = inventory.getItemInOffHand();
+        components.when(() -> ItemComponents.visibleBlock(sample)).thenReturn(true);
+        assertTrue(match().contains("block swap"));
         config.set("animal-inspection", false);
         assertFalse(here().contains("sulfur cube"));
         verify(cube, never()).getAge();
+        verify(cube, never()).getEquipped();
     }
 
     @Test

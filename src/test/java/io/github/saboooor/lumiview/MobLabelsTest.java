@@ -762,6 +762,21 @@ class MobLabelsTest {
     }
 
     @Test
+    void sulfurInspectsOnlyAVisibleAdultAndUsesThePlayersOffhand() {
+        var cube = aimedAnimal(mock(SulfurCube.class), Material.SULFUR);
+        when(cube.getFuseTicks()).thenReturn(-1);
+        when(cube.isAdult()).thenReturn(true);
+        when(cube.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        verify(cube, never()).getEquipped();
+        var empty = viewer.getInventory().getItemInOffHand();
+        when(empty.isEmpty()).thenReturn(true);
+        tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+        verify(viewer).sendActionBar(Component.text("Sulfur cube · Empty", NamedTextColor.AQUA));
+        verify(cube, never()).swallow(any());
+    }
+
+    @Test
     void slimeballsCheckTheCubesFoodTagAndGivePickupAdviceOnlyForAnUnprimedAdult() {
         var cube = aimedAnimal(mock(SulfurCube.class), Material.SLIME_BALL);
         when(cube.getFuseTicks()).thenReturn(0, -1);

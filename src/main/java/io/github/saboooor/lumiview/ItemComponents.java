@@ -251,6 +251,25 @@ final class ItemComponents {
         return visibleMaterial(item, Tag.ITEMS_SULFUR_CUBE_FOOD);
     }
 
+    // Keep tag handles, not their members. Reloaded packs can change or combine groups.
+    private static final class SulfurTags {
+        static final List<Tag<Material>> TAGS = Arrays.asList(
+                Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_BOUNCY, Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_EXPLOSIVE,
+                Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_FAST_FLAT, Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_FAST_SLIDING,
+                Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_HIGH_RESISTANCE, Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_HOT,
+                Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_LIGHT, Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_REGULAR,
+                Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_SLOW_BOUNCY, Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_SLOW_FLAT,
+                Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_SLOW_SLIDING, Tag.ITEMS_SULFUR_CUBE_ARCHETYPE_STICKY);
+    }
+
+    static List<Tag<Material>> sulfurTraits() {
+        return SulfurTags.TAGS;
+    }
+
+    static boolean swallowable(Material type) {
+        return Tag.ITEMS_SULFUR_CUBE_SWALLOWABLE != null && Tag.ITEMS_SULFUR_CUBE_SWALLOWABLE.isTagged(type);
+    }
+
     static Enum<?> bucketVariant(ItemStack bucket) {
         var display = bucket.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display)) return null;

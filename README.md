@@ -1046,6 +1046,10 @@ Each feed saves 10% of the remaining time, rounded down to whole seconds. **Save
 
 **Check a sulfur cube with the same slimeballs.** A young cube shows the time to adulthood and the effect of one feed or several. An adult needs an **empty bucket** for pickup. The block it swallowed goes with it. A lit fuse takes priority over the pickup hint.
 
+**Test a block before a sulfur cube swallows it.** Hold sulfur in your main hand with your offhand empty. Aim at an adult cube within six blocks and press sneak to see the material inside. Put a sample in your offhand and repeat. Look for **Can swallow**, **Already inside**, **Would swap for** or **Cannot swallow sample**. The preview leaves both items alone.
+
+Try oak planks for **Bouncy**, a honeycomb block for **Sticky** or wool for **Light**. These labels follow the server’s standard sulfur cube item tags. Custom packs can combine traits or define different behavior. A renamed sample of the same material still counts as the same block.
+
 **Match a frog to a froglight.** Hold magma cream and press sneak while aiming at a frog within six blocks. A temperate frog produces ochre, a cold frog produces verdant and a warm frog produces pearlescent. Hold a froglight instead to compare your sample. Aim at a magma cube with either item to see if it is small enough for a frog to eat (size 1). The check respects the server’s frog food tag. Colors assume standard loot tables.
 
 **Check an allay before spending an amethyst shard.** Hold the shard in your main hand, aim at an allay within six blocks and press sneak without clicking. Play a disc in a nearby jukebox and check again. The action bar turns green when the allay is dancing and ready to duplicate. After a duplication, check either allay for its remaining cooldown. This uses the same animal settings and leaves your stack untouched.

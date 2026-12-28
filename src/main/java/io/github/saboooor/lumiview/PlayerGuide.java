@@ -1062,6 +1062,9 @@ enum PlayerGuide {
         }
         if (tips.includes(GuideTarget.SULFUR_CUBE)) {
             tips.add(Material.SLIME_BALL, "Aim slimeballs at a sulfur cube and press sneak to check growth and when you can use an empty bucket.");
+            tips.add(Material.SULFUR, "Hold sulfur and press sneak at a sulfur cube to identify the block inside.");
+            tips.combination(item -> item.getType() == Material.SULFUR, ItemComponents::visibleBlock,
+                    "Hold sulfur with a sample in your offhand. Aim at a sulfur cube and press sneak to preview a block swap and its trait.");
         }
         if (tips.includes(GuideTarget.FROG) || tips.includes(GuideTarget.MAGMA_CUBE)) {
             tips.add(item -> Froglights.tool(item.getType()),
