@@ -229,6 +229,12 @@ Check either half of a tall pitcher crop for the same soil reading. A torchflowe
 
 Use the same gesture on turtle or sniffer eggs to see their hatch stage. Turtle nests also show the number of eggs. Stage 3/3 means the egg has reached its last crack stage and still needs to hatch.
 
+## Checking villagers and wandering traders
+
+With an **emerald in your main hand**, aim at a villager within six blocks and press sneak without clicking. Only you see their profession, level, progress toward the next level and restocks used today. Babies show growth time. Unemployed villagers and nitwits have no trade progress. No trade menu opens and LumiView never requests offers or prices.
+
+Aim at a visible wandering trader the same way to check its departure timer. The timer pauses while the trader is trading. Set `trader-inspection: false` to turn off these readings independently of `animal-inspection`. Both use `world-displays` and respect `/lumiview hide activity`.
+
 ## Checking animals
 
 **Sneak-right-click an animal with a clock in your main hand** to check growth, breeding cooldown or time in love mode. The private reading follows the animal for two seconds. This requires `world-displays` and `animal-inspection` (both enabled by default).

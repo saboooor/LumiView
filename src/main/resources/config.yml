@@ -36,6 +36,8 @@ block-measurements: true
 anvil-estimates: true
 # Sneak-right-click with a clock for a private age, breeding and farm resource check.
 animal-inspection: true
+# Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.
+trader-inspection: true
 # Check crops and eggs with empty hands, or aim with bone meal to include berry plants.
 farm-inspection: true
 

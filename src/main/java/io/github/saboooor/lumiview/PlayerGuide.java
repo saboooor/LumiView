@@ -119,6 +119,7 @@ enum PlayerGuide {
                     lines.add("Or aim with bone meal and press sneak. This also checks berry plants without picking them.");
                 }
                 if (config.getBoolean("animal-inspection", true)) lines.add("Aim at an animal with a clock and press sneak.");
+                if (config.getBoolean("trader-inspection", true)) lines.add("Aim at a villager or wandering trader with an emerald and press sneak.");
                 List<String> timers = new ArrayList<>();
                 timers.add("lit campfires");
                 if (config.getBoolean("furnaces", true)) timers.add("burning furnaces");

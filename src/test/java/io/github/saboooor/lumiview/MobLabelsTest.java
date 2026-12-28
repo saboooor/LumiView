@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.*;
 
 import java.util.UUID;
@@ -28,6 +29,7 @@ import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Turtle;
+import org.bukkit.entity.Villager;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -42,9 +44,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class AnimalLabelsTest {
+class MobLabelsTest {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
-    private final AnimalLabels labels = new AnimalLabels(sender);
+    private final MobLabels labels = new MobLabels(sender, true, true);
     private final Animals animal = mock(Animals.class);
     private final World world = mock(World.class);
     private final UUID worldId = UUID.randomUUID();
@@ -80,14 +82,14 @@ class AnimalLabelsTest {
     @Test
     void roundsTimersUpAndAvoidsPromisingBreedingForEveryAdult() {
         when(animal.getAge()).thenReturn(-1381, 1, 0, -1, 30);
-        assertEquals(Component.text("Growing · 1m 10s", NamedTextColor.GOLD), AnimalLabels.status(animal));
-        assertEquals(Component.text("Cooldown · 1s", NamedTextColor.GOLD), AnimalLabels.status(animal));
-        assertEquals(Component.text("Adult", NamedTextColor.GREEN), AnimalLabels.status(animal));
+        assertEquals(Component.text("Growing · 1m 10s", NamedTextColor.GOLD), MobLabels.status(animal));
+        assertEquals(Component.text("Cooldown · 1s", NamedTextColor.GOLD), MobLabels.status(animal));
+        assertEquals(Component.text("Adult", NamedTextColor.GREEN), MobLabels.status(animal));
         when(animal.getAgeLock()).thenReturn(true);
-        assertEquals(Component.text("Baby · Age locked", NamedTextColor.GRAY), AnimalLabels.status(animal));
-        assertEquals(Component.text("Adult · Age locked", NamedTextColor.GRAY), AnimalLabels.status(animal));
+        assertEquals(Component.text("Baby · Age locked", NamedTextColor.GRAY), MobLabels.status(animal));
+        assertEquals(Component.text("Adult · Age locked", NamedTextColor.GRAY), MobLabels.status(animal));
         when(animal.getLoveModeTicks()).thenReturn(41);
-        assertEquals(Component.text("In love · 3s", NamedTextColor.LIGHT_PURPLE), AnimalLabels.status(animal));
+        assertEquals(Component.text("In love · 3s", NamedTextColor.LIGHT_PURPLE), MobLabels.status(animal));
     }
 
     @Test
@@ -96,13 +98,13 @@ class AnimalLabelsTest {
         when(hen.getAge()).thenReturn(-1, 0, 21, 0);
         when(hen.isChickenJockey()).thenReturn(true, false);
         when(hen.getEggLayTime()).thenReturn(1201, 0);
-        assertEquals(Component.text("Growing · 1s", NamedTextColor.GOLD), AnimalLabels.status(hen));
-        assertEquals(Component.text("Adult", NamedTextColor.GREEN), AnimalLabels.status(hen));
+        assertEquals(Component.text("Growing · 1s", NamedTextColor.GOLD), MobLabels.status(hen));
+        assertEquals(Component.text("Adult", NamedTextColor.GREEN), MobLabels.status(hen));
         verify(hen, never()).getEggLayTime();
         assertEquals(Component.text("Cooldown · 2s", NamedTextColor.GOLD)
                 .append(Component.newline()).append(Component.text("Next egg · 1m 1s", NamedTextColor.AQUA)),
-                AnimalLabels.status(hen));
-        assertEquals(adultWith("Egg due"), AnimalLabels.status(hen));
+                MobLabels.status(hen));
+        assertEquals(adultWith("Egg due"), MobLabels.status(hen));
         verify(hen, never()).setEggLayTime(anyInt());
     }
 
@@ -115,32 +117,32 @@ class AnimalLabelsTest {
     void showsCurrentFarmResourcesWithoutUsingThemOrRevealingStewEffects() {
         var sheep = mock(Sheep.class);
         when(sheep.readyToBeSheared()).thenReturn(false, true);
-        assertEquals(adultWith("Sheared"), AnimalLabels.status(sheep));
-        assertEquals(adultWith("Ready to shear"), AnimalLabels.status(sheep));
+        assertEquals(adultWith("Sheared"), MobLabels.status(sheep));
+        assertEquals(adultWith("Ready to shear"), MobLabels.status(sheep));
         verify(sheep, never()).shear();
 
         var cow = mock(MushroomCow.class);
         when(cow.hasEffectsForNextStew()).thenReturn(false, true);
-        assertEquals(Component.text("Adult", NamedTextColor.GREEN), AnimalLabels.status(cow));
-        assertEquals(adultWith("Suspicious stew ready"), AnimalLabels.status(cow));
+        assertEquals(Component.text("Adult", NamedTextColor.GREEN), MobLabels.status(cow));
+        assertEquals(adultWith("Suspicious stew ready"), MobLabels.status(cow));
         verify(cow, never()).getStewEffects();
 
         var bee = mock(Bee.class);
         when(bee.hasNectar()).thenReturn(true, false);
-        assertEquals(adultWith("Carrying nectar"), AnimalLabels.status(bee));
-        assertEquals(Component.text("Adult", NamedTextColor.GREEN), AnimalLabels.status(bee));
+        assertEquals(adultWith("Carrying nectar"), MobLabels.status(bee));
+        assertEquals(Component.text("Adult", NamedTextColor.GREEN), MobLabels.status(bee));
         verify(bee, never()).getHive();
 
         var turtle = mock(Turtle.class);
         when(turtle.hasEgg()).thenReturn(true);
         when(turtle.isLayingEgg()).thenReturn(false, true);
-        assertEquals(adultWith("Carrying eggs"), AnimalLabels.status(turtle));
-        assertEquals(adultWith("Laying eggs"), AnimalLabels.status(turtle));
+        assertEquals(adultWith("Carrying eggs"), MobLabels.status(turtle));
+        assertEquals(adultWith("Laying eggs"), MobLabels.status(turtle));
 
         var goat = mock(Goat.class);
         when(goat.hasLeftHorn()).thenReturn(true, false);
-        assertEquals(adultWith("Horns 1/2"), AnimalLabels.status(goat));
-        assertEquals(adultWith("Horns 0/2"), AnimalLabels.status(goat));
+        assertEquals(adultWith("Horns 1/2"), MobLabels.status(goat));
+        assertEquals(adultWith("Horns 0/2"), MobLabels.status(goat));
     }
 
     @Test
@@ -151,8 +153,8 @@ class AnimalLabelsTest {
         when(llama.getMaxDomestication()).thenReturn(70);
         when(llama.isTamed()).thenReturn(false, true);
         when(llama.isCarryingChest()).thenReturn(false, true);
-        assertEquals(adultWith("Temper 22/70 · With chest 3 slots"), AnimalLabels.status(llama));
-        assertEquals(adultWith("Tamed · Chest 15 slots"), AnimalLabels.status(llama));
+        assertEquals(adultWith("Temper 22/70 · With chest 3 slots"), MobLabels.status(llama));
+        assertEquals(adultWith("Tamed · Chest 15 slots"), MobLabels.status(llama));
         verify(llama, never()).getInventory();
         verify(llama, never()).getOwner();
         var donkey = mock(Donkey.class);
@@ -160,8 +162,8 @@ class AnimalLabelsTest {
         when(donkey.isTamed()).thenReturn(true);
         when(mule.isTamed()).thenReturn(true);
         when(mule.isCarryingChest()).thenReturn(true);
-        assertEquals(adultWith("Tamed · With chest 15 slots"), AnimalLabels.status(donkey));
-        assertEquals(adultWith("Tamed · Chest 15 slots"), AnimalLabels.status(mule));
+        assertEquals(adultWith("Tamed · With chest 15 slots"), MobLabels.status(donkey));
+        assertEquals(adultWith("Tamed · Chest 15 slots"), MobLabels.status(mule));
         verify(donkey, never()).getInventory();
         verify(mule, never()).getInventory();
     }
@@ -170,7 +172,7 @@ class AnimalLabelsTest {
     void foalsOnlyShowGrowthAndHorseComparisonsUseBaseTraits() {
         Horse foal = mock(Horse.class);
         when(foal.getAge()).thenReturn(-59);
-        assertEquals(Component.text("Growing · 3s", NamedTextColor.GOLD), AnimalLabels.status(foal));
+        assertEquals(Component.text("Growing · 3s", NamedTextColor.GOLD), MobLabels.status(foal));
         verify(foal, never()).getAttribute(any());
         var health = mock(AttributeInstance.class);
         var speed = mock(AttributeInstance.class);
@@ -178,9 +180,43 @@ class AnimalLabelsTest {
         when(health.getBaseValue()).thenReturn(25.0);
         when(speed.getBaseValue()).thenReturn(.279877);
         when(jump.getBaseValue()).thenReturn(.6987);
-        assertEquals(" · 12.5 ♥\nSpeed 0.28 · Jump 0.699", AnimalLabels.horseTraits(health, speed, jump));
-        assertEquals("", AnimalLabels.horseTraits(null, speed, jump));
+        assertEquals(" · 12.5 ♥\nSpeed 0.28 · Jump 0.699", MobLabels.horseTraits(health, speed, jump));
+        assertEquals("", MobLabels.horseTraits(null, speed, jump));
         verify(speed, never()).getValue();
+    }
+
+    @Test
+    void emeraldsAndClocksUseIndependentSettingsAndOnlyTrackTheRequestedKindOfMob() {
+        var baby = mock(Villager.class);
+        when(baby.getAge()).thenReturn(-20);
+        when(baby.getWorld()).thenReturn(world);
+        when(baby.isValid()).thenReturn(true);
+        when(baby.getLocation()).thenAnswer(call -> new Location(world, 3, 64, 2));
+        when(baby.isTrackedBy(viewer)).thenReturn(true);
+        when(viewer.canSee(baby)).thenReturn(true);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenAnswer(call -> {
+                    Predicate<Entity> filter = call.getArgument(6);
+                    assertFalse(filter.test(animal));
+                    return filter.test(baby) ? new RayTraceResult(new Vector(4, 65, 5), baby) : null;
+                });
+        var tradersOnly = new MobLabels(sender, false, true);
+        var animalsOnly = new MobLabels(sender, true, false);
+        var sneak = new PlayerToggleSneakEvent(viewer, true);
+        tradersOnly.onInspect(event);
+        tradersOnly.onSneak(sneak);
+        when(clock.getType()).thenReturn(Material.EMERALD);
+        animalsOnly.onSneak(sneak);
+        verify(world, never()).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
+        when(baby.isInvisible()).thenReturn(true, false);
+        tradersOnly.onSneak(sneak);
+        verifyNoInteractions(sender);
+        tradersOnly.onSneak(sneak);
+        verify(sender).spawnText(same(viewer), eq(11), any(), any(), eq(Component.text("Growing · 1s", NamedTextColor.GOLD)),
+                anyInt(), anyFloat(), anyFloat(), any());
+        verify(baby, never()).getRecipes();
+        verify(baby, never()).getInventory();
     }
 
     @Test

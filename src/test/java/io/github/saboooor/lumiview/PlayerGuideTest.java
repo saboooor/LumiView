@@ -91,6 +91,10 @@ class PlayerGuideTest {
         config.set("farm-inspection", false);
         assertFalse(page("inspect").contains("bone meal"));
         assertFalse(page("inspect").contains("farmland"));
+        assertTrue(page("inspect").contains("emerald"));
+        config.set("trader-inspection", false);
+        assertFalse(page("inspect").contains("emerald"));
+        assertTrue(page("inspect").contains("animal"));
         assertFalse(page("place").contains("tool"));
         config.set("world-displays", false);
         assertTrue(page("inspect").contains("armor stands"));

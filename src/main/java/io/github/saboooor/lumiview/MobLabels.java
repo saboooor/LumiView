@@ -13,8 +13,10 @@ import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Bee;
+import org.bukkit.entity.Breedable;
 import org.bukkit.entity.ChestedHorse;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
@@ -34,21 +36,25 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
-/** A short, private reading above the animal a player inspects with a clock. */
-final class AnimalLabels implements Listener {
-    private record Reading(Animals animal, int id, Location point, Component text, long expiresAt) {}
+/** Follow one inspected animal or trader per viewer for two seconds. */
+final class MobLabels implements Listener {
+    private record Reading(Breedable target, int id, Location point, Component text, long expiresAt) {}
 
     private final PacketHolograms.Sender sender;
+    private final boolean animals;
+    private final boolean traders;
     private final Map<UUID, Reading> readings = new HashMap<>();
     private long tick;
 
-    AnimalLabels(PacketHolograms.Sender sender) {
+    MobLabels(PacketHolograms.Sender sender, boolean animals, boolean traders) {
         this.sender = sender;
+        this.animals = animals;
+        this.traders = traders;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInspect(PlayerInteractEntityEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof Animals animal)) return;
+        if (!animals || event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof Animals animal)) return;
         Player player = event.getPlayer();
         if (!player.isSneaking() || player.getInventory().getItemInMainHand().getType() != Material.CLOCK) return;
         inspect(player, animal);
@@ -58,42 +64,48 @@ final class AnimalLabels implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSneak(PlayerToggleSneakEvent event) {
         Player player = event.getPlayer();
-        if (!event.isSneaking() || player.isDead() || !HologramGroup.ACTIVITY.visibleTo(player)
-                || player.getInventory().getItemInMainHand().getType() != Material.CLOCK) return;
+        if (!event.isSneaking() || player.isDead() || player.hasActiveItem() || !HologramGroup.ACTIVITY.visibleTo(player)) return;
+        Material held = player.getInventory().getItemInMainHand().getType();
+        Class<? extends Breedable> type;
+        if (animals && held == Material.CLOCK) type = Animals.class;
+        else if (traders && held == Material.EMERALD) type = AbstractVillager.class;
+        else return;
         Location eye = player.getEyeLocation();
         var direction = eye.getDirection();
         double range = Sightline.loadedRange(eye, direction, 6, player);
         if (range <= 0) return;
         var hit = eye.getWorld().rayTrace(eye, direction, range, FluidCollisionMode.NEVER, false, 0,
-                entity -> entity instanceof Animals animal && !animal.isInvisible()
-                        && animal.isTrackedBy(player) && player.canSee(animal));
-        if (hit != null && hit.getHitEntity() instanceof Animals animal) inspect(player, animal);
+                entity -> type.isInstance(entity) && !entity.isInvisible()
+                        && entity.isTrackedBy(player) && player.canSee(entity));
+        if (hit != null && type.isInstance(hit.getHitEntity())) inspect(player, type.cast(hit.getHitEntity()));
     }
 
-    private void inspect(Player player, Animals animal) {
-        Location point = visiblePoint(player, animal);
+    private void inspect(Player player, Breedable target) {
+        Location point = visiblePoint(player, target);
         if (point == null) return;
 
         Reading previous = readings.remove(player.getUniqueId());
         if (previous != null) sender.destroy(player, previous.id());
         int id = sender.nextEntityId();
-        Component text = status(animal);
+        Component text = status(target);
         sender.spawnText(player, id, UUID.randomUUID(), point, text, ActivityLabels.BACKGROUND_ARGB,
                 0f, .32f, Display.Billboard.CENTER);
-        readings.put(player.getUniqueId(), new Reading(animal, id, point, text, tick + 40));
+        readings.put(player.getUniqueId(), new Reading(target, id, point, text, tick + 40));
     }
 
-    private static Location visiblePoint(Player player, Animals animal) {
-        if (!HologramGroup.ACTIVITY.visibleTo(player) || !animal.isValid() || animal.isInvisible()
-                || player.getWorld() != animal.getWorld() || !player.canSee(animal) || !animal.isTrackedBy(player)) {
+    private static Location visiblePoint(Player player, Breedable target) {
+        if (!HologramGroup.ACTIVITY.visibleTo(player) || !target.isValid() || target.isInvisible()
+                || player.getWorld() != target.getWorld() || !player.canSee(target) || !target.isTrackedBy(player)) {
             return null;
         }
-        Location point = animal.getLocation().add(0, animal.getHeight() + .2, 0);
+        Location point = target.getLocation().add(0, target.getHeight() + .2, 0);
         return player.isChunkSent(Chunk.getChunkKey(point.getBlockX() >> 4, point.getBlockZ() >> 4))
                 && player.getEyeLocation().distanceSquared(point) <= 8 * 8 ? point : null;
     }
 
-    static Component status(Animals animal) {
+    static Component status(Breedable target) {
+        if (target instanceof AbstractVillager trader) return TraderStatus.text(trader);
+        Animals animal = (Animals) target;
         int age = animal.getAge();
         Component status = ageStatus(animal, age);
         if (age < 0) return status;
@@ -153,19 +165,19 @@ final class AnimalLabels implements Listener {
             var entry = iterator.next();
             Player player = Bukkit.getPlayer(entry.getKey());
             Reading reading = entry.getValue();
-            Location point = tick >= reading.expiresAt() ? null : visiblePoint(player, reading.animal());
+            Location point = tick >= reading.expiresAt() ? null : visiblePoint(player, reading.target());
             if (point == null || !reading.point().isWorldLoaded() || point.getWorld() != reading.point().getWorld()) {
                 if (player != null) sender.destroy(player, reading.id());
                 iterator.remove();
                 continue;
             }
-            Component text = status(reading.animal());
+            Component text = status(reading.target());
             boolean moved = reading.point().distanceSquared(point) > .0001;
             boolean changed = !reading.text().equals(text);
             if (moved) sender.teleport(player, reading.id(), point);
             if (changed) sender.updateText(player, reading.id(), text);
             if (moved || changed) {
-                entry.setValue(new Reading(reading.animal(), reading.id(), point, text, reading.expiresAt()));
+                entry.setValue(new Reading(reading.target(), reading.id(), point, text, reading.expiresAt()));
             }
         }
     }

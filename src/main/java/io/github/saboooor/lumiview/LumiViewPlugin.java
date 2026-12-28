@@ -49,7 +49,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private FurnaceLabels furnaceLabels;
     private BrewingStandLabels brewingStandLabels;
     private WorkstationLabels workstationLabels;
-    private AnimalLabels animalLabels;
+    private MobLabels mobLabels;
     private SpyglassPins spyglassPins;
     private TileDisplayLabels tileDisplayLabels;
     private ActivityLabels activityLabels;
@@ -106,10 +106,12 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 Bukkit.getPluginManager().registerEvents(spyglassPins, this);
                 Bukkit.getScheduler().runTaskTimer(this, spyglassPins::refresh, SpyglassPins.PERIOD, SpyglassPins.PERIOD);
             }
-            if (config.getBoolean("animal-inspection", true)) {
-                animalLabels = new AnimalLabels(PacketHolograms.INSTANCE);
-                Bukkit.getPluginManager().registerEvents(animalLabels, this);
-                Bukkit.getScheduler().runTaskTimer(this, animalLabels::refresh, 2L, 2L);
+            boolean animals = config.getBoolean("animal-inspection", true);
+            boolean traders = config.getBoolean("trader-inspection", true);
+            if (animals || traders) {
+                mobLabels = new MobLabels(PacketHolograms.INSTANCE, animals, traders);
+                Bukkit.getPluginManager().registerEvents(mobLabels, this);
+                Bukkit.getScheduler().runTaskTimer(this, mobLabels::refresh, 2L, 2L);
             }
             tileDisplayLabels = new TileDisplayLabels();
             Bukkit.getPluginManager().registerEvents(tileDisplayLabels, this);
@@ -152,7 +154,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     public void onDisable() {
         disableModule(activityLabels, ActivityLabels::disable);
         disableModule(tileDisplayLabels, TileDisplayLabels::disable);
-        disableModule(animalLabels, AnimalLabels::disable);
+        disableModule(mobLabels, MobLabels::disable);
         disableModule(spyglassPins, SpyglassPins::disable);
         disableModule(workstationLabels, WorkstationLabels::disable);
         disableModule(brewingStandLabels, BrewingStandLabels::disable);
@@ -166,7 +168,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         // Paper can enable this instance again with a different set of modules.
         activityLabels = null;
         tileDisplayLabels = null;
-        animalLabels = null;
+        mobLabels = null;
         spyglassPins = null;
         workstationLabels = null;
         brewingStandLabels = null;
