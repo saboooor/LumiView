@@ -12,7 +12,7 @@ commands:
       /lumiview pin <share|copy|stop|clear>
       /lumiview present [stop]
       /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|held|here|settings]
-      /lumiview <toggle|show|hide|status> [hover|drops|blocks|workstations|activity]
+      /lumiview <toggle|show|hide|status> [hover|drops|blocks|workstations|activity|animations]
     permission: lumiview.toggle
 permissions:
   lumiview.toggle:

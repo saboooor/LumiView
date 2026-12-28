@@ -239,6 +239,49 @@ class ActivityLabelsTest {
     }
 
     @Test
+    void optingOutOfMotionMidFlightKeepsStaticHintsAndOtherViewersIntact() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(91, 92, 93, 94);
+        var labels = new ActivityLabels(null, sender);
+        var world = mock(World.class);
+        var here = new Location(world, 3, 65, 5);
+        var viewer = mock(Player.class);
+        var actor = mock(Player.class);
+        var stack = mock(ItemStack.class);
+        when(stack.clone()).thenReturn(stack);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(viewer, actor));
+        when(viewer.canSee(actor)).thenReturn(true);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            for (var player : List.of(viewer, actor)) {
+                var id = UUID.randomUUID();
+                when(player.getUniqueId()).thenReturn(id);
+                when(player.getEyeLocation()).thenReturn(here);
+                when(player.isChunkSent(0L)).thenReturn(true);
+                bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
+            }
+            labels.animateItem(actor, here, here, here, stack, .2f, 6);
+            labels.showInspection(viewer, here, Component.text("Delay"));
+            HologramGroup.ANIMATIONS.setHidden(viewer, true);
+            labels.clearAnimations(viewer);
+            verify(sender).destroy(viewer, 91);
+            labels.animateItem(actor, here, here, here, stack, .2f, 6);
+            labels.showItem(here, here, stack, .2f, 12);
+            verify(sender, never()).animateItem(same(viewer), eq(93), any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(sender).animateItem(same(actor), eq(93), any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(sender).spawnItem(same(viewer), eq(94), any(), any(), any(), anyFloat(), any());
+            for (int i = 0; i < 4; i++) labels.refresh();
+            verify(sender).destroy(actor, 91);
+            verify(sender).destroy(actor, 93);
+            verify(sender).destroy(viewer, 91);
+            verify(sender, never()).destroy(viewer, 92);
+            verify(sender, never()).destroy(viewer, 94);
+        } finally {
+            HologramGroup.clear();
+        }
+    }
+
+    @Test
     void skipsDisplayAllocationsUntilSomeoneCanSeeTheEffect() {
         var sender = mock(PacketHolograms.Sender.class);
         when(sender.nextEntityId()).thenReturn(80, 81);

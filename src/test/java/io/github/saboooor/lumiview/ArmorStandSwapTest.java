@@ -116,6 +116,18 @@ class ArmorStandSwapTest {
     }
 
     @Test
+    void hidingAnimationsBetweenTheClickAndTheSlotUpdateSuppressesTheSwap() {
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            var task = schedule(bukkit);
+            HologramGroup.ANIMATIONS.setHidden(player, true);
+            task.run();
+            verifyNoInteractions(sender);
+        } finally {
+            HologramGroup.ANIMATIONS.setHidden(player, false);
+        }
+    }
+
+    @Test
     void ignoresDisabledAnimationsHiddenStandsAndIdenticalExchanges() {
         plugin.getConfig().set("inventory-animations", false);
         new ActivityLabels(plugin, sender).onArmorStand(event);

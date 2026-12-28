@@ -165,7 +165,7 @@ class ItemPresentationsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"hover", "activity", "all", "drops"})
+    @ValueSource(strings = {"hover", "activity", "all", "drops", "animations"})
     void turningDisplaysBackOnBeforeRefreshCannotRestorePreviousOffers(String group) {
         when(owner.getPersistentDataContainer()).thenReturn(mock(PersistentDataContainer.class));
         present();
@@ -181,6 +181,10 @@ class ItemPresentationsTest {
             verify(markers).clear(owner);
             verify(activity).clear(owner);
             verify(animals).clear(owner);
+        } else if (group.equals("animations")) {
+            verify(activity).clearAnimations(owner);
+            verifyNoMoreInteractions(activity);
+            verifyNoInteractions(markers, animals);
         } else {
             verifyNoInteractions(markers, activity, animals);
         }

@@ -139,7 +139,7 @@ class VisibilityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"hover", "drops", "blocks", "workstations", "activity"})
+    @ValueSource(strings = {"hover", "drops", "blocks", "workstations", "activity", "animations"})
     void explicitCategorySwitchesAreIdempotent(String group) {
         var plugin = mock(LumiViewPlugin.class, CALLS_REAL_METHODS);
         var command = mock(Command.class);
@@ -157,13 +157,38 @@ class VisibilityTest {
             for (var category : HologramGroup.values()) {
                 assertTrue(category.visibleTo(other));
                 if (!action.equals("status")) {
-                    assertEquals(action.equals("show") || category != selected, category.visibleTo(player));
+                    boolean alsoHidden = selected == HologramGroup.ACTIVITY && category == HologramGroup.ANIMATIONS;
+                    assertEquals(action.equals("show") || category != selected && !alsoHidden, category.visibleTo(player));
                 }
             }
         }
         verify(data).set(key, PersistentDataType.BYTE, (byte) 1);
         verify(data).remove(key);
         verifyNoMoreInteractions(data);
+    }
+
+    @Test
+    void animationPreferenceSurvivesReconnectAndTogglingTheParentGroup() {
+        var player = mock(Player.class);
+        var data = mock(PersistentDataContainer.class);
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(player.getPersistentDataContainer()).thenReturn(data);
+        var key = NamespacedKey.fromString("lumiview:hidden_animations");
+        when(data.has(key, PersistentDataType.BYTE)).thenReturn(true);
+        HologramGroup.restore(player);
+        assertTrue(HologramGroup.ACTIVITY.visibleTo(player));
+        assertFalse(HologramGroup.ANIMATIONS.visibleTo(player));
+        HologramGroup.ACTIVITY.apply(player, "hide", "lv");
+        HologramGroup.ACTIVITY.apply(player, "show", "lv");
+        assertFalse(HologramGroup.ANIMATIONS.visibleTo(player));
+        HologramGroup.ACTIVITY.apply(player, "hide", "lv");
+        HologramGroup.ANIMATIONS.apply(player, "show", "lv");
+        verify(data).remove(key);
+        verify(player).sendMessage(Component.text("LumiView moving item animations enabled. Run /lv show activity to see them.",
+                NamedTextColor.GRAY));
+        assertFalse(HologramGroup.ANIMATIONS.visibleTo(player));
+        HologramGroup.ACTIVITY.apply(player, "show", "lv");
+        assertTrue(HologramGroup.ANIMATIONS.visibleTo(player));
     }
 
     @Test
@@ -185,7 +210,7 @@ class VisibilityTest {
                 plugin.onTabComplete(player, command, "lv", new String[]{""}));
         assertEquals(List.of("show", "status"), plugin.onTabComplete(player, command, "lv", new String[]{"S"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"z"}).isEmpty());
-        assertEquals(List.of("hover", "drops", "blocks", "workstations", "activity"),
+        assertEquals(List.of("hover", "drops", "blocks", "workstations", "activity", "animations"),
                 plugin.onTabComplete(player, command, "lv", new String[]{"hide", ""}));
         assertEquals(List.of("workstations"), plugin.onTabComplete(player, command, "lv", new String[]{"SHOW", "Wo"}));
         assertEquals(List.of("stop"), plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "S"}));

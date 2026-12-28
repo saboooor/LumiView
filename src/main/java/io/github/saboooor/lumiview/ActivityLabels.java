@@ -269,7 +269,7 @@ final class ActivityLabels implements Listener {
     }
 
     private void animateBook(Player player, Location base, Supplier<ItemStack> source, boolean inserting) {
-        if (!player.isOnline() || !HologramGroup.ACTIVITY.visibleTo(player) || player.getWorld() != base.getWorld()
+        if (!player.isOnline() || !HologramGroup.ANIMATIONS.visibleTo(player) || player.getWorld() != base.getWorld()
                 || !base.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(base))) return;
         Location top = base.clone().add(.5, 1.1, .5);
         Location hand = player.getLocation().add(0, player.getHeight() * .6, 0);
@@ -379,7 +379,7 @@ final class ActivityLabels implements Listener {
     }
 
     private static boolean canSeeStand(Player player, org.bukkit.entity.ArmorStand stand) {
-        return player.isOnline() && HologramGroup.ACTIVITY.visibleTo(player) && stand.isValid()
+        return player.isOnline() && HologramGroup.ANIMATIONS.visibleTo(player) && stand.isValid()
                 && !stand.isMarker() && stand.isVisible() && player.getWorld() == stand.getWorld()
                 && player.canSee(stand) && stand.isTrackedBy(player);
     }
@@ -664,8 +664,9 @@ final class ActivityLabels implements Listener {
         Transient entry = null;
         UUID uuid = null;
         ItemStack snapshot = null;
+        var group = actor == null ? HologramGroup.ACTIVITY : HologramGroup.ANIMATIONS;
         for (Player player : viewers) {
-            if (!HologramGroup.ACTIVITY.visibleTo(player) || !player.isChunkSent(chunkKey)
+            if (!group.visibleTo(player) || !player.isChunkSent(chunkKey)
                     || player.getEyeLocation().distanceSquared(center) > RANGE * RANGE) continue;
             // An inventory animation would otherwise reveal the position of a hidden player.
             if (actor != null && player != actor && !player.canSee(actor)) continue;
@@ -690,12 +691,16 @@ final class ActivityLabels implements Listener {
         if (!privateLabels.isEmpty()) tickList(privateLabels.values().iterator());
         tickList(active.values().iterator());
         tickList(bites.values().iterator());
-        tickList(animations.iterator());
+        tickList(animations.iterator(), HologramGroup.ANIMATIONS);
         tickList(inspections.values().iterator());
         if (!measurements.isEmpty()) tickList(measurements.values().iterator());
     }
 
     private void tickList(Iterator<Transient> iterator) {
+        tickList(iterator, HologramGroup.ACTIVITY);
+    }
+
+    private void tickList(Iterator<Transient> iterator, HologramGroup group) {
         while (iterator.hasNext()) {
             Transient entry = iterator.next();
             if (tick >= entry.expiresAt) {
@@ -705,7 +710,7 @@ final class ActivityLabels implements Listener {
                 Iterator<UUID> viewerIter = entry.viewers.iterator();
                 while (viewerIter.hasNext()) {
                     Player player = Bukkit.getPlayer(viewerIter.next());
-                    if (player == null || !HologramGroup.ACTIVITY.visibleTo(player)) {
+                    if (!group.visibleTo(player)) {
                         if (player != null) sender.destroy(player, entry.entityId);
                         viewerIter.remove();
                     }
@@ -720,6 +725,10 @@ final class ActivityLabels implements Listener {
 
     void clear(Player player) { removeViewer(player.getUniqueId(), player); }
 
+    void clearAnimations(Player player) {
+        animations.removeIf(removeFromDisplay(player.getUniqueId(), player));
+    }
+
     void forgetViewer(UUID id) { removeViewer(id, null); }
 
     // Quitting or changing worlds already cleared the client. Hiding and instant respawns need explicit removal.
@@ -728,14 +737,18 @@ final class ActivityLabels implements Listener {
             Transient entry = personal.remove(id);
             if (entry != null && viewer != null) sender.destroy(viewer, entry.entityId);
         }
-        Predicate<Transient> abandoned = entry -> {
+        Predicate<Transient> abandoned = removeFromDisplay(id, viewer);
+        active.values().removeIf(abandoned);
+        bites.values().removeIf(abandoned);
+        animations.removeIf(abandoned);
+    }
+
+    private Predicate<Transient> removeFromDisplay(UUID id, Player viewer) {
+        return entry -> {
             if (!entry.viewers.remove(id)) return false;
             if (viewer != null) sender.destroy(viewer, entry.entityId);
             return entry.viewers.isEmpty();
         };
-        active.values().removeIf(abandoned);
-        bites.values().removeIf(abandoned);
-        animations.removeIf(abandoned);
     }
 
     void disable() {

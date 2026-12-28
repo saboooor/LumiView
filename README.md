@@ -170,6 +170,8 @@ Add a group name to any of the four commands to adjust just that group. For exam
 
 Hiding `hover` ends your item presentation. Hiding `activity` clears your marker, measurements, inspection hints and harvest totals. Hiding everything does both. Showing labels again or respawning starts fresh.
 
+Use **`/lumiview hide animations`** to stop moving items while keeping inspection text and stationary previews. This affects only your view. Use `/lumiview show animations` to bring them back. Animations also require `activity` to be on. Turning activity off and back on preserves your animation choice.
+
 | Group | What it controls |
 | --- | --- |
 | `hover` | Item presentations, shelf finder sparkles and tooltips on shelves, chiseled bookshelves, placed items, item frames and armor stands |
@@ -177,6 +179,7 @@ Hiding `hover` ends your item presentation. Hiding `activity` clears your marker
 | `blocks` | Furnace, brewing stand, beacon, hive, jukebox, lectern and campfire displays |
 | `workstations` | Item previews and status text above open menus |
 | `activity` | Temporary hints, inspections, inventory animations and transfer effects |
+| `animations` | Moving items between players and containers, armor stands or lecterns |
 
 Your choices survive reconnects and server restarts. The global `/lumiview hide` switch remembers your group choices, and `/lumiview show` restores only the groups you enabled. Server settings still apply. All four commands use the `lumiview.toggle` permission, granted by default. Shelf previews and placed models remain visible.
 

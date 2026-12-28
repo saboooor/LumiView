@@ -295,6 +295,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 if (spyglassPins != null) spyglassPins.clear(player);
                 if (activityLabels != null) activityLabels.clear(player);
                 if (mobLabels != null) mobLabels.clear(player);
+            } else if (group == HologramGroup.ANIMATIONS && activityLabels != null) {
+                activityLabels.clearAnimations(player);
             }
         }
         return true;

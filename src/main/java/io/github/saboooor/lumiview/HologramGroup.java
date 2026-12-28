@@ -19,7 +19,8 @@ enum HologramGroup {
     DROPS("drops", "dropped item labels"),
     BLOCKS("blocks", "block displays"),
     WORKSTATIONS("workstations", "workstation previews"),
-    ACTIVITY("activity", "activity hints and animations");
+    ACTIVITY("activity", "activity hints and animations"),
+    ANIMATIONS("animations", "moving item animations");
 
     private static final List<HologramGroup> GROUPS = Arrays.stream(values()).filter(group -> group != GLOBAL).toList();
     static final List<String> OPTIONS = GROUPS.stream().map(group -> group.option).toList();
@@ -47,7 +48,8 @@ enum HologramGroup {
     boolean visibleTo(Player player) {
         if (player == null) return false;
         UUID id = player.getUniqueId();
-        return GLOBAL.enabledFor(id) && (this == GLOBAL || enabledFor(id));
+        return GLOBAL.enabledFor(id) && (this == GLOBAL || enabledFor(id))
+                && (this != ANIMATIONS || ACTIVITY.enabledFor(id));
     }
 
     void setHidden(Player player, boolean value) {
@@ -90,9 +92,17 @@ enum HologramGroup {
         } else if (!GLOBAL.visibleTo(player)) {
             player.sendMessage(Component.text(subject + " enabled. Run /" + label + " show to restore enabled groups.",
                     NamedTextColor.GRAY));
+        } else if (this == ANIMATIONS && !ACTIVITY.enabledFor(id)) {
+            player.sendMessage(Component.text(subject + " enabled. Run /" + label + " show activity to see them.",
+                    NamedTextColor.GRAY));
         } else {
-            String excluded = this == GLOBAL ? GROUPS.stream().filter(group -> group.hidden.contains(id))
-                    .map(group -> group.option).collect(Collectors.joining(", ")) : "";
+            String excluded = "";
+            if (this == GLOBAL) {
+                excluded = GROUPS.stream().filter(group -> group.hidden.contains(id))
+                        .map(group -> group.option).collect(Collectors.joining(", "));
+            } else if (this == ACTIVITY && !ANIMATIONS.enabledFor(id)) {
+                excluded = ANIMATIONS.option;
+            }
             String suffix = excluded.isEmpty() ? "." : " except for " + excluded + ".";
             player.sendMessage(Component.text(subject + " shown" + suffix, NamedTextColor.GREEN));
         }

@@ -76,6 +76,9 @@ enum PlayerGuide {
         if (!HologramGroup.GLOBAL.enabledFor(id)) {
             text = text.append(Component.newline()).append(Component.text(
                     "All holograms are hidden. Group choices stay saved.", NamedTextColor.GRAY));
+        } else if (!HologramGroup.ACTIVITY.enabledFor(id)) {
+            text = text.append(Component.newline()).append(Component.text(
+                    "Showing animations also requires activity.", NamedTextColor.GRAY));
         }
         for (var group : HologramGroup.values()) {
             boolean global = group == HologramGroup.GLOBAL;

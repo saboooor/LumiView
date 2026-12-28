@@ -143,7 +143,7 @@ class PlayerGuideTest {
         var settings = PlayerGuide.page("lv", "SeTTings", config, player, null);
         var links = settings.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of("help", "help settings", "show", "hide hover", "show drops", "hide blocks",
-                "hide workstations", "hide activity").stream().map(s -> ClickEvent.runCommand("/lv " + s)).toList(), links);
+                "hide workstations", "hide activity", "hide animations").stream().map(s -> ClickEvent.runCommand("/lv " + s)).toList(), links);
         assertTrue(page("settings").contains("Group choices stay saved"));
         assertTrue(page("settings").contains("drops  Off [Show]"));
         assertTrue(page("settings").contains("hover  On [Hide]"));
@@ -158,6 +158,7 @@ class PlayerGuideTest {
         assertTrue(page("settings").contains("activity  On [Hide]"));
         HologramGroup.ACTIVITY.setHidden(player, true);
         assertTrue(page("settings").contains("activity  Off [Show]"));
+        assertTrue(page("settings").contains("animations also requires activity"));
         assertFalse(page("settings").contains("Group choices stay saved"));
     }
 

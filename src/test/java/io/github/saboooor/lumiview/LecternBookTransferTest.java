@@ -92,6 +92,20 @@ class LecternBookTransferTest {
     }
 
     @Test
+    void hidingAnimationsAvoidsReadingOrAnimatingTheBook() {
+        HologramGroup.ANIMATIONS.setHidden(reader, true);
+        try {
+            labels.onInsertBook(insert);
+            labels.onTakeBook(take);
+        } finally {
+            HologramGroup.ANIMATIONS.setHidden(reader, false);
+        }
+        verify(insert, never()).getBook();
+        verify(take, never()).getBook();
+        verifyNoInteractions(sender);
+    }
+
+    @Test
     void skipsRemoteOrHiddenReadersBeforeFetchingTheBook() {
         when(reader.getWorld()).thenReturn(mock(World.class), world);
         labels.onInsertBook(insert);
