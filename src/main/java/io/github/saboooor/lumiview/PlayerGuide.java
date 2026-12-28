@@ -751,6 +751,9 @@ enum PlayerGuide {
                         tips.add(Material.AXOLOTL_BUCKET, "Aim at an axolotl with a bucket of axolotl and press sneak to compare variants without releasing it.");
                     }
                 }
+                if (tips.includes(GuideTarget.MOOSHROOM) && config.getBoolean("animal-inspection", true)) {
+                    tips.add(Material.BOWL, "Aim at a mooshroom with a bowl and press sneak to check stew readiness before using a flower.");
+                }
                 if (tips.includes(GuideTarget.GOAT) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.GOAT_HORN, "Aim at a goat with a goat horn and press sneak to compare its horn group and check how many horns remain.");
                 }

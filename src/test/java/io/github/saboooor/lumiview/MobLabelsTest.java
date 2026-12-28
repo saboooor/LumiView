@@ -420,6 +420,39 @@ class MobLabelsTest {
     }
 
     @Test
+    void bowlRespectsTheNextServingEvenIfTheMooshroomChangesColor() {
+        var cow = aimedAnimal(mock(MushroomCow.class), Material.BOWL);
+        when(cow.getVariant()).thenReturn(MushroomCow.Variant.BROWN, MushroomCow.Variant.RED);
+        when(cow.hasEffectsForNextStew()).thenReturn(false, true, false);
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        when(cow.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        verify(cow, never()).getAge();
+        labels.inspect(viewer, clock);
+        labels.inspect(viewer, clock);
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text(
+                "Mushroom stew · Feed a small flower first for suspicious stew", NamedTextColor.GOLD));
+        verify(viewer).sendActionBar(Component.text("Suspicious stew ready · Collect with a bowl", NamedTextColor.GREEN));
+        verify(viewer).sendActionBar(Component.text(
+                "Mushroom stew · Only brown mooshrooms take flowers", NamedTextColor.AQUA));
+        verify(cow, times(2)).getVariant();
+        verify(cow, never()).getStewEffects();
+        verify(cow, never()).clearEffectsForNextStew();
+    }
+
+    @Test
+    void mooshroomCalvesOnlyShowGrowthAndAgeLocks() {
+        var calf = mock(MushroomCow.class);
+        when(calf.getAge()).thenReturn(-81);
+        when(calf.getAgeLock()).thenReturn(false, true);
+        assertEquals(Component.text("Growing · 5s", NamedTextColor.GOLD), MobLabels.stew(calf));
+        assertEquals(Component.text("Baby · Age locked", NamedTextColor.GRAY), MobLabels.stew(calf));
+        verify(calf, never()).getVariant();
+        verify(calf, never()).hasEffectsForNextStew();
+    }
+
+    @Test
     void testsOnlyTheAimedRamBlockAndStopsAtUnsentChunks() {
         when(clock.getType()).thenReturn(Material.GOAT_HORN);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);

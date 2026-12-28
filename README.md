@@ -982,6 +982,8 @@ For a hands-off check, **hold the clock, aim at a nearby animal and press sneak*
 
 **Compare a catch with your tank.** Hold a bucket of tropical fish, aim at another tropical fish and press sneak. Green means the pattern and both colors match. Yellow lists the differences. Try the same gesture with a bucket of salmon to compare sizes or a bucket of axolotl to compare variants. The animal stays in the bucket. Missing or concealed variant details give no comparison.
 
+**Check a mooshroom with a bowl.** Hold a bowl, aim at a mooshroom from within six blocks and press sneak without clicking. A red adult normally gives mushroom stew. For suspicious stew, feed a brown adult a small flower first. Check again before using another flower. The reading tells you when to use the bowl and leaves the effect a surprise. Calves show their growth or age lock.
+
 **Compare a goat horn.** Hold a horn, aim at a goat from within six blocks and press sneak without clicking. Check for a regular or screaming goat and the number of horns left. Young goats show **Growing**. **Same group** means the server lists your horn among that type of goat’s possible drops. The individual goat could drop a different horn.
 
 **Test a ram wall.** Aim the horn at a block within six blocks and press sneak. Green means the block can break a goat’s horn when rammed. Try stone and cobblestone. Check the lower and upper blocks separately since either can count. The test uses the server’s `snaps_goat_horn` block tag and leaves your horn silent.

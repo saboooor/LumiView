@@ -27,6 +27,7 @@ import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Piglin;
 import org.bukkit.entity.PiglinBrute;
 import org.bukkit.entity.Player;
@@ -134,6 +135,20 @@ class GuideTargetTest extends ItemComponentFixture {
         assertTrue(match().contains("compare variants"));
         config.set("animal-inspection", false);
         assertFalse(here().contains("compare variants"));
+    }
+
+    @Test
+    void bowlTipsRequireAMooshroomAndLeaveTheStewAlone() {
+        var cow = lookAt(MushroomCow.class);
+        holding(Material.BOWL, Material.AIR);
+        assertTrue(match().contains("stew readiness"));
+        verify(cow, never()).hasEffectsForNextStew();
+        verify(cow, never()).getStewEffects();
+        lookAt(Cow.class);
+        assertFalse(here().contains("stew readiness"));
+        lookAt(MushroomCow.class);
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("stew readiness"));
     }
 
     @Test

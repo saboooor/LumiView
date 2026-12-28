@@ -146,6 +146,11 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             }
             return;
         }
+        if (animals && held == Material.BOWL) {
+            var cow = Sightline.entity(player, MushroomCow.class, 6);
+            if (cow != null && visiblePoint(player, cow) != null) player.sendActionBar(stew(cow));
+            return;
+        }
         if (animals && held == Material.PITCHER_POD) {
             var sniffer = Sightline.entity(player, Sniffer.class, 6);
             if (sniffer != null && visiblePoint(player, sniffer) != null) player.sendActionBar(SnifferTrail.show(player, sniffer));
@@ -379,6 +384,18 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         };
         if (detail == null) return status;
         return status.append(Component.newline()).append(Component.text(detail, NamedTextColor.AQUA));
+    }
+
+    static Component stew(MushroomCow cow) {
+        int age = cow.getAge();
+        if (age < 0) return ageStatus(cow, age);
+        // A lightning strike can change the variant after the cow takes a flower.
+        if (cow.hasEffectsForNextStew()) {
+            return Component.text("Suspicious stew ready · Collect with a bowl", NamedTextColor.GREEN);
+        }
+        return cow.getVariant() == MushroomCow.Variant.BROWN
+                ? Component.text("Mushroom stew · Feed a small flower first for suspicious stew", NamedTextColor.GOLD)
+                : Component.text("Mushroom stew · Only brown mooshrooms take flowers", NamedTextColor.AQUA);
     }
 
     private static String horns(Goat goat) {
