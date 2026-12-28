@@ -515,7 +515,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "LANTERN,decorative lanterns", "WAXED_OXIDIZED_COPPER_LANTERN,decorative lanterns",
             "HEART_POTTERY_SHERD,four artifacts", "FLOW_BANNER_PATTERN,four artifacts",
             "NETHERITE_UPGRADE_SMITHING_TEMPLATE,four artifacts",
-            "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
+            "WRITABLE_BOOK,?iron", "WRITABLE_BOOK,/lv present list", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
             "TORCH,read light", "SOUL_TORCH,read light", "COPPER_TORCH,read light", "CHERRY_PLANKS,building samples",
             "STONE,building samples", "COBBLESTONE,building samples", "POLISHED_DEEPSLATE,building samples",
             "PAPER,matching supplies", "FLOWER_POT,tabletop plants", "OAK_SAPLING,flower pot", "ALLIUM,flower pot",

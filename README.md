@@ -513,6 +513,14 @@ Hold the item in your main hand and run **`/lumiview present`**. For 20 seconds,
 
 **Out of an item?** Empty your main hand and run **`/lv present 64 oak_log`**. Type the first letters of an item ID after the amount and press Tab. Try `/lv present 64 oak_l` for `oak_log`. Use the exact ID with or without `minecraft:`. Spaces work too, as in `/lv present 32 light blue wool`. Helpers see **Looking for**, the material, your requested quantity and their own count. The request lasts 20 seconds. Changing slots or filling your hand ends it. You can stop it yourself with `/lv present stop`.
 
+**Draft requests from a shopping list.** Hold a book and quill with lines such as `?64x oak_log` and `?16x iron_ingot` on page one and run `/lv present list`. Only you see the results. With 12 oak logs in storage and three in your offhand, the oak row offers a request for 49.
+
+1. Check the missing amounts and put the book away. Select an empty hotbar slot.
+2. Open chat and click **Draft** beside a missing item. Review or edit the suggested command.
+3. Send the command to ask for that one material. Rerun the list after your supplies change.
+
+The plan uses the first quantity for each exact item ID among your [shopping list entries](#search-with-a-shopping-list). Partial names and ordinary notes stay out of the draft. It counts visible loose items by material, including renamed stacks and your offhand. It skips the book itself, packed contents and armor. Drafting leaves any active presentation alone.
+
 **Request the blocks missing from a build.** Within one minute of [measuring two corners](#measure-a-build), hold a sample block in your **main hand**. Use **`/lumiview present fill`** for the whole selection, **`/lumiview present shell`** for a hollow box or **`/lumiview present border`** for the rim of a flat wall or floor. Shell and border work where the measurement shows a separate cost.
 
 For example, the border of a 5 × 4 floor needs 14 blocks. If you carry 12 matching blocks including the sample, the request is for two. The calculation uses the same matching items as the measurement. Helpers see the offered tooltip and missing quantity for 20 seconds. Your corners and inventory stay private. Run the command again to recalculate. No request starts if you already have enough.

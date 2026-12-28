@@ -3,6 +3,9 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.destroystokyo.paper.ClientOption;
+import io.papermc.paper.datacomponent.item.WritableBookContent;
+import io.papermc.paper.text.Filtered;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -177,6 +180,68 @@ class ItemPresentationsTest extends ItemComponentFixture {
         verify(inventory, never()).getStorageContents();
         verify(copy, never()).computeTooltipLines(any(), any());
         verifyNoInteractions(shelves);
+    }
+
+    @Test
+    void aShoppingListOffersPrivateDraftsForExactShortfallsOnly() {
+        var wood = mock(Material.class);
+        var iron = mock(Material.class);
+        when(wood.name()).thenReturn("OAK_LOG");
+        when(wood.isItem()).thenReturn(true);
+        when(wood.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(iron.isItem()).thenReturn(true);
+        when(iron.translationKey()).thenReturn("item.minecraft.iron_ingot");
+        var book = mock(WritableBookContent.class);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.draft(held)).thenReturn(book);
+        when(owner.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        String page = "private notes\n?64x oak log\n?4x iron_ingot\n?2x minecraft:oak_log\n?secret\n?6x /help";
+        when(book.pages()).thenReturn(List.of(Filtered.of("?30x diamond", page), Filtered.of("?15x gold", null)));
+        var logs = stack(wood, 12);
+        var hidden = stack(wood, 52);
+        var offhand = stack(wood, 3);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        var storage = new ItemStack[]{logs, held, hidden, stack(iron, 16), null, stack(Material.STRIPPED_OAK_LOG, 64)};
+        when(inventory.getStorageContents()).thenReturn(storage);
+        when(inventory.getHeldItemSlot()).thenReturn(1);
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        try (var types = mockStatic(Material.class)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+            types.when(() -> Material.getMaterial("IRON_INGOT")).thenReturn(iron);
+            plugin.onCommand(owner, command, "lv", new String[]{"present", "LiSt"});
+            types.verify(() -> Material.getMaterial("DIAMOND"), never());
+            types.verify(() -> Material.getMaterial("GOLD"), never());
+        }
+        var message = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(owner).sendMessage(message.capture());
+        String plain = PlainTextComponentSerializer.plainText().serialize(message.getValue());
+        assertTrue(plain.contains("oak_log · Need 49 [Draft]"), plain);
+        assertTrue(plain.contains("iron_ingot · Ready"), plain);
+        assertFalse(plain.contains("secret") || plain.contains("/help") || plain.contains("private notes"));
+        assertEquals(List.of(ClickEvent.suggestCommand("/lv present 49 oak_log")),
+                message.getValue().children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
+        assertNull(labels.presentations.offer(owner, viewer));
+        verify(inventory).getStorageContents();
+        verify(held, never()).clone();
+        verify(held, never()).computeTooltipLines(any(), any());
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void listPlanningLeavesAnExistingOfferAloneAndSkipsIneligibleNotesBeforeCounting() {
+        present();
+        var existing = labels.presentations.offer(owner, viewer);
+        assertNotNull(existing);
+        var args = new String[]{"present", "list"};
+        when(held.getType()).thenReturn(Material.WRITTEN_BOOK);
+        plugin.onCommand(owner, command, "lv", args);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
+        plugin.onCommand(owner, command, "lv", args);
+        components.verify(() -> ItemComponents.draft(held), never());
+        verify(inventory, never()).getStorageContents();
+        assertSame(existing, labels.presentations.offer(owner, viewer));
+        verify(held).clone();
     }
 
     @Test
