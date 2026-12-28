@@ -339,7 +339,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                     player.sendMessage(Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY));
                 } else {
                     String words = args.length == 2 ? null : String.join(" ", List.of(args).subList(2, args.length));
-                    player.sendMessage(PackedLocator.locate(player, label, words));
+                    player.sendMessage(PackedLocator.locate(player, label, words,
+                            presentationsEnabled() ? hoverLabels.presentations : null));
                 }
                 return true;
             }

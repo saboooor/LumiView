@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -130,6 +131,52 @@ class ItemPresentationsTest extends ItemComponentFixture {
         verify(viewer).sendMessage(result);
         verify(owner, never()).sendMessage(any(Component.class));
         verify(viewer, never()).getInventory();
+    }
+
+    @Test
+    void onlyTheHelperSeesLooseAndPackedTotalsAndAccessStopsAsSoonAsTheOfferChanges() {
+        aimAtOwner();
+        var bag = mock(PlayerInventory.class);
+        var empty = stack(Material.AIR, 0);
+        var box = stack(Material.BUNDLE, 1);
+        var logs = stack(Material.OAK_LOG, 52);
+        var hidden = stack(Material.OAK_LOG, 32);
+        var unrelated = stack(Material.STRIPPED_OAK_LOG, 64);
+        var visible = stack(Material.OAK_LOG, 12);
+        when(empty.isEmpty()).thenReturn(true);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(bag.getItemInMainHand()).thenReturn(empty);
+        when(bag.getItemInOffHand()).thenReturn(box);
+        when(bag.getStorageContents()).thenReturn(new ItemStack[]{null, visible, hidden, unrelated});
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        components.when(() -> ItemComponents.customName(box)).thenReturn(Component.text("Wood"));
+        components.when(() -> ItemComponents.packedContents(box)).thenReturn(List.of(logs, hidden, unrelated));
+        String[] packed = {"locate", "packed"};
+        present();
+        plugin.onCommand(viewer, command, "lv", packed);
+        verify(bag, never()).getStorageContents();
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "64"});
+        clearInvocations(owner);
+        var plain = PlainTextComponentSerializer.plainText();
+        plugin.onCommand(viewer, command, "lv", packed);
+        verify(viewer).sendMessage(argThat((Component message) -> plain.serialize(message)
+                .equals("Requested × 64\nLoose 12 · Packed 52 · Ready\nOffhand · Wood × 52")));
+        when(logs.getAmount()).thenReturn(30);
+        plugin.onCommand(viewer, command, "lv", packed);
+        verify(viewer).sendMessage(argThat((Component message) -> plain.serialize(message)
+                .contains("Loose 12 · Packed 30 · Need 22")));
+        config.set("item-presentations", false);
+        plugin.onCommand(viewer, command, "lv", packed);
+        config.set("item-presentations", true);
+        when(held.getAmount()).thenReturn(2, 3);
+        plugin.onCommand(viewer, command, "lv", packed);
+        plugin.onCommand(viewer, command, "lv", packed);
+        verify(bag, times(2)).getStorageContents();
+        components.verify(() -> ItemComponents.packedContents(box), times(2));
+        verify(owner, never()).sendMessage(any(Component.class));
+        verify(inventory, never()).getStorageContents();
+        verify(copy, never()).computeTooltipLines(any(), any());
+        verifyNoInteractions(shelves);
     }
 
     @Test

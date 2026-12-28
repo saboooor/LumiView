@@ -15,16 +15,26 @@ final class PackedLocator {
 
     private PackedLocator() {}
 
-    static Component locate(Player viewer, String label, String words) {
+    static Component locate(Player viewer, String label, String words, ItemPresentations offers) {
         if (viewer.isDead() || !HologramGroup.ACTIVITY.visibleTo(viewer)) {
             return Component.text("Show holograms and activity to search carried containers.", NamedTextColor.GRAY);
         }
         var inventory = viewer.getInventory();
-        var search = words == null ? ShelfSearch.from(viewer, inventory.getItemInMainHand()) : ShelfSearch.phrase(words);
+        ShelfSearch search;
+        if (words == null) {
+            var held = inventory.getItemInMainHand();
+            if (held.isEmpty() && offers != null) {
+                var request = offers.request(viewer);
+                if (request != null) return results(inventory, ShelfSearch.request(request.type()), request.amount());
+            }
+            search = ShelfSearch.from(viewer, held);
+        } else {
+            search = ShelfSearch.phrase(words);
+        }
         if (search == null) {
             return Component.text("Hold a sample or shopping list, or use /" + label + " locate packed <words...>.", NamedTextColor.GRAY);
         }
-        return results(inventory, search);
+        return results(inventory, search, 0);
     }
 
     private record Match(int slot, ItemStack box, long amount) {
@@ -40,23 +50,34 @@ final class PackedLocator {
         }
     }
 
-    static Component results(PlayerInventory inventory, ShelfSearch search) {
+    static Component results(PlayerInventory inventory, ShelfSearch search, int requested) {
         var reader = new CarriedStorage.PackedReader<>(items -> count(items, search));
         var matches = new ArrayList<Match>();
         var storage = inventory.getStorageContents();
-        long total = 0;
+        long total = 0, loose = 0;
         for (int i = 0; i <= storage.length; i++) {
             boolean offhand = i == storage.length;
             var box = offhand ? inventory.getItemInOffHand() : storage[i];
+            if (requested > 0 && box != null && search.matches(box)) loose += box.getAmount();
             Long perBox = reader.read(box);
             if (perBox == null || perBox == 0) continue;
             long amount = perBox * box.getAmount();
             matches.add(new Match(offhand ? -1 : i, box, amount));
             total += amount;
         }
-        if (matches.isEmpty()) return Component.text("No matches in carried boxes or bundles.", NamedTextColor.GRAY);
+        var text = Component.text();
+        if (requested > 0) {
+            long missing = requested - loose - total;
+            text.append(Component.text("Requested × " + requested, NamedTextColor.GOLD))
+                    .appendNewline().append(Component.text("Loose " + loose + " · Packed " + total, NamedTextColor.WHITE))
+                    .append(missing <= 0 ? Component.text(" · Ready", NamedTextColor.GREEN)
+                            : Component.text(" · Need " + missing, NamedTextColor.YELLOW));
+        } else if (matches.isEmpty()) {
+            return Component.text("No matches in carried boxes or bundles.", NamedTextColor.GRAY);
+        } else {
+            text.append(Component.text("Packed matches × " + total, NamedTextColor.GOLD));
+        }
         matches.sort(Comparator.comparingLong(Match::amount).reversed());
-        var text = Component.text().append(Component.text("Packed matches × " + total, NamedTextColor.GOLD));
         for (int i = 0; i < Math.min(matches.size(), LIMIT); i++) text.appendNewline().append(matches.get(i).line());
         int more = matches.size() - LIMIT;
         if (more > 0) text.appendNewline().append(Component.text("+ " + more + (more == 1 ? " more slot" : " more slots"),

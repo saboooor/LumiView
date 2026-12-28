@@ -263,6 +263,9 @@ class GuideTargetTest {
         assertTrue(page.contains("lowered spyglass"));
         assertTrue(page.contains("/lv present"));
         assertTrue(page.contains("/lv locate request"));
+        assertTrue(page.contains("/lv locate packed"));
+        config.set("carried-storage", false);
+        assertFalse(here().contains("locate packed"));
         assertTrue(page.contains("/lv measure view"));
         config.set("measurement-sharing", false);
         assertFalse(here().contains("measure view"));

@@ -479,6 +479,8 @@ For example, the border of a 5 × 4 floor needs 14 blocks. If you carry 12 match
 
 **Helping with a request?** Aim at the person asking from within five blocks. Run **`/lumiview locate request`** for directions to up to three matching [shelf previews](#find-a-matching-shelf). Or sneak while aiming at them with an **empty main hand** and a **compass in your offhand**. Matching slots sparkle for you. The search checks the exact material, including renamed stacks. A stripped oak log won't match an oak log. Only active quantity requests work, and you need `shelves` and `shelf-finder` enabled. The requester gets no shelf or location information.
 
+**Check your packed supplies for a request.** Empty your main hand, aim at the requester and run `/lv locate packed`. If they ask for 64 logs and you have 12 loose plus 52 in a bundle, you'll see **Loose 12 · Packed 52 · Ready** and the bundle's slot. Only you see this. It uses [carried storage](#check-a-packed-box-or-bundle) and works with shelves disabled.
+
 Click **Stop**, run `/lumiview present stop`, or change hotbar slots to end it early. Changing the item or its count, becoming invisible, dying, changing worlds, disconnecting or hiding hover labels also ends it. Walls block the reading. Items with hidden tooltips are ineligible. Both players need `hover` enabled. Set `item-presentations: false` to disable this interaction independently of other hover labels.
 
 ## Hover labels

@@ -415,6 +415,10 @@ enum PlayerGuide {
                     if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("item-presentations", true)) {
                         tips.add(item -> !item.isEmpty() && !ItemComponents.hidesName(item),
                                 "Use /" + label + " present to show your held item for 20 seconds. Add a quantity to request supplies. Sneak and aim at a presenter to inspect it.");
+                        if (displays && config.getBoolean("carried-storage", true)) {
+                            tips.add(ItemStack::isEmpty, "Aim at someone requesting supplies with your main hand empty. Use /" + label
+                                    + " locate packed to check your loose and packed supplies and find the right boxes.");
+                        }
                         if (displays && config.getBoolean("block-measurements", true)) {
                             tips.add(ItemComponents::visibleBlock, "After measuring, hold a block in your main hand. Use /" + label
                                     + " present fill, shell or border to request just the missing blocks for 20 seconds.");

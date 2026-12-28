@@ -65,7 +65,7 @@ class PackedLocatorTest extends ItemComponentFixture {
         storage[22] = box(Material.GREEN_BUNDLE, "Green", item(Material.OAK_LOG, 13));
         storage[35] = box(Material.RED_SHULKER_BOX, "Red", item(Material.OAK_LOG, 41));
         prepare(box(Material.YELLOW_BUNDLE, "Gold", item(Material.OAK_LOG, 13)));
-        var result = PackedLocator.locate(viewer, "lv", "OAK_log");
+        var result = PackedLocator.locate(viewer, "lv", "OAK_log", null);
         assertEquals("Packed matches × 95\nRow 3 · Slot 9 · Red × 41\nRow 1 · Slot 1 · Blue × 24"
                 + "\nRow 2 · Slot 5 · Green × 13\nOffhand · Gold × 13\nHotbar 2 · Hot Bar × 4", plain.serialize(result));
         assertPlain(result);
@@ -88,12 +88,12 @@ class PackedLocatorTest extends ItemComponentFixture {
         storage[1] = copy;
         when(inventory.getItemInMainHand()).thenReturn(sample);
         assertEquals("Packed matches × 8\nHotbar 2 · Pack × 4\nOffhand · Pack × 4",
-                plain.serialize(PackedLocator.locate(viewer, "lv", null)));
+                plain.serialize(PackedLocator.locate(viewer, "lv", null, null)));
         components.verify(() -> ItemComponents.packedContents(copy));
         components.when(() -> ItemComponents.packedContents(copy)).thenReturn(null);
-        assertEquals("No matches in carried boxes or bundles.", plain.serialize(PackedLocator.locate(viewer, "lv", null)));
+        assertEquals("No matches in carried boxes or bundles.", plain.serialize(PackedLocator.locate(viewer, "lv", null, null)));
         components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
-        assertTrue(plain.serialize(PackedLocator.locate(viewer, "lv", null)).contains("/lv locate packed"));
+        assertTrue(plain.serialize(PackedLocator.locate(viewer, "lv", null, null)).contains("/lv locate packed"));
         verify(inventory, times(2)).getStorageContents();
         verify(sample, never()).setAmount(anyInt());
     }
@@ -107,7 +107,7 @@ class PackedLocatorTest extends ItemComponentFixture {
         storage[34] = box(Material.SHULKER_BOX, "Pair", logs);
         when(storage[34].getAmount()).thenReturn(2);
         var list = ShelfSearch.list(null, "?oak\n?64x log");
-        var text = plain.serialize(PackedLocator.results(inventory, list));
+        var text = plain.serialize(PackedLocator.results(inventory, list, 0));
         assertTrue(text.startsWith("Packed matches × 28\nRow 3 · Slot 8 · Pair × 8\nHotbar 1 · Oak × 4"));
         assertTrue(text.endsWith("Hotbar 4 · Oak × 4\n+ 1 more slot"));
         components.verify(() -> ItemComponents.packedContents(single));
@@ -119,7 +119,7 @@ class PackedLocatorTest extends ItemComponentFixture {
         when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
         HologramGroup.ACTIVITY.setHidden(viewer, true);
         try {
-            assertTrue(plain.serialize(PackedLocator.locate(viewer, "lv", "stone")).contains("Show holograms"));
+            assertTrue(plain.serialize(PackedLocator.locate(viewer, "lv", "stone", null)).contains("Show holograms"));
             verify(viewer, never()).getInventory();
         } finally {
             HologramGroup.clear();

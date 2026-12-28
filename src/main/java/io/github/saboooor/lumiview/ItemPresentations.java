@@ -17,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 /** A player explicitly offers one tooltip. No viewer ever reads another player's inventory. */
 final class ItemPresentations {
     record Presentation(int slot, ItemStack sample, int requested, long until) {}
+    record Request(Material type, int amount) {}
 
     record Supplies(int requested, long carried) {
         Component line() {
@@ -117,8 +118,13 @@ final class ItemPresentations {
                 && PacketHolograms.sameStack(show.sample(), inventory.getItemInMainHand());
     }
 
-    // A helper can search only for the explicitly requested material. Never pass along the offered stack.
     Material requestedType(Player viewer) {
+        var request = request(viewer);
+        return request == null ? null : request.type();
+    }
+
+    // A helper can search only for the explicitly requested material. Never pass along the offered stack.
+    Request request(Player viewer) {
         if (active.isEmpty() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return null;
         var owner = Sightline.entity(viewer, Player.class, 5);
         if (owner == null) return null;
@@ -128,7 +134,7 @@ final class ItemPresentations {
             stop(owner);
             return null;
         }
-        return show.sample().getType();
+        return new Request(show.sample().getType(), show.requested());
     }
 
     Presentation offer(Player owner, Player viewer) {
