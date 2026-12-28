@@ -403,7 +403,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         } else if (group.apply(player, action, label)) {
             // A player can show the group again before its next scheduled refresh.
             if ((group == HologramGroup.GLOBAL || group == HologramGroup.HOVER) && hoverLabels != null) {
-                hoverLabels.presentations.stop(player);
+                hoverLabels.presentations.forget(player);
             }
             if (group == HologramGroup.GLOBAL || group == HologramGroup.ACTIVITY) {
                 if (spyglassPins != null) spyglassPins.clear(player);
@@ -424,7 +424,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         else if (args.length == 2 && ACTIONS.contains(args[0].toLowerCase(Locale.ROOT))) {
             options = switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "help" -> PlayerGuide.TOPICS;
-                case "present" -> List.of("status", "stop", "16", "64", "list", "fill", "shell", "border");
+                case "present" -> List.of("status", "stop", "private", "16", "64", "list", "fill", "shell", "border");
                 case "pin" -> SpyglassPins.OPTIONS;
                 case "locate" -> List.of("missing", "find", "request", "packed");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
@@ -433,6 +433,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             };
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("list")) {
             options = List.of("packed");
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("private")) {
+            options = List.of("16", "64", "fill", "shell", "border");
         } else if (args.length >= 3 && args[0].equalsIgnoreCase("present")) {
             return ItemPresentations.itemOptions(args);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {

@@ -550,6 +550,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(empty.contains("farmland"));
         assertFalse(empty.contains("/lv present to show"));
         assertTrue(empty.contains("/lv present 64 oak_log"));
+        assertTrue(empty.contains("/lv present private 64 oak_log"));
         config.set("item-presentations", false);
         assertFalse(page("held").contains("/lv present 64 oak_log"));
         config.set("item-presentations", true);
@@ -776,6 +777,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         config.set("redstone-labels", false);
         assertFalse(page("workshop").contains("redstone torch"));
         assertTrue(page("inspect").contains("/lv present"));
+        assertTrue(page("inspect").contains("/lv present private"));
         config.set("item-presentations", false);
         assertFalse(page("inspect").contains("present"));
         assertFalse(page("place").contains("tool"));

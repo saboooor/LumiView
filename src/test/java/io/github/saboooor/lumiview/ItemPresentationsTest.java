@@ -120,6 +120,138 @@ class ItemPresentationsTest extends ItemComponentFixture {
         doCallRealMethod().when(plugin).requestedSupply(viewer);
     }
 
+    private void faceEachOther() {
+        aimAtOwner();
+        when(owner.getEyeLocation()).thenAnswer(call -> new Location(world, 4, 65, 6, 180, 0));
+        when(owner.isChunkSent(0L)).thenReturn(true);
+        when(owner.canSee((Entity) viewer)).thenReturn(true);
+        when(viewer.canSee(owner)).thenReturn(true);
+        when(viewer.isTrackedBy(owner)).thenReturn(true);
+        when(viewer.getWorld()).thenReturn(world);
+        when(owner.getWorld()).thenReturn(world);
+        when(world.rayTrace(any(), any(), eq(5d), any(), eq(false), eq(0d), any())).thenAnswer(call -> {
+            Location eye = call.getArgument(0);
+            Predicate<Entity> filter = call.getArgument(6);
+            boolean fromOwner = eye.getZ() == 6;
+            Player target = fromOwner ? viewer : owner;
+            return filter.test(target) ? new RayTraceResult(new Vector(4, 65, fromOwner ? 3 : 6), target) : null;
+        });
+        UUID helper = viewer.getUniqueId();
+        bukkit.when(() -> Bukkit.getPlayer(helper)).thenReturn(viewer);
+    }
+
+    @Test
+    void privateTooltipGoesOnlyToTheChosenViewerAndOnlyWhenTheyInspectIt() {
+        faceEachOther();
+        var bystander = mock(Player.class);
+        when(bystander.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(owner.canSee(bystander)).thenReturn(true);
+        present();
+        assertNotNull(labels.presentations.offer(owner, bystander));
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "PRIVATE"}));
+        assertNull(labels.presentations.offer(owner, bystander));
+        when(viewer.isSneaking()).thenReturn(false, true);
+        labels.refresh();
+        verifyNoInteractions(sender);
+        labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(55), any(), any(),
+                eq(Component.empty().append(Component.text("Gift"))), anyInt(), anyFloat(), anyFloat(), any());
+        verify(viewer, never()).sendMessage(any(Component.class));
+        verify(viewer, never()).getInventory();
+        verify(copy, never()).computeTooltipLines(any(), same(bystander));
+        present();
+        assertNotNull(labels.presentations.offer(owner, bystander));
+    }
+
+    @Test
+    void privateRequestCannotBeUsedByOtherPlayersToSearchForSupplies() {
+        faceEachOther();
+        var bystander = mock(Player.class);
+        when(bystander.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(bystander.getEyeLocation()).thenAnswer(call -> new Location(world, 4, 65, 3));
+        when(bystander.isChunkSent(0L)).thenReturn(true);
+        when(bystander.canSee((Entity) owner)).thenReturn(true);
+        when(owner.isTrackedBy(bystander)).thenReturn(true);
+        when(owner.canSee(bystander)).thenReturn(true);
+        var wood = mock(Material.class);
+        when(wood.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(wood.isItem()).thenReturn(true);
+        when(held.isEmpty()).thenReturn(true);
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+            plugin.onCommand(owner, command, "lv", new String[]{"present", "private", "64", "oak", "log"});
+        }
+        assertEquals(new ItemPresentations.Request(wood, 64), labels.presentations.request(viewer));
+        assertNull(labels.presentations.request(bystander));
+        assertNull(labels.presentations.offer(owner, bystander));
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "status"});
+        verify(owner).sendMessage(argThat((Component text) -> PlainTextComponentSerializer.plainText()
+                .serialize(text).startsWith("Private · 20s left")));
+        verify(bystander, never()).getInventory();
+        verify(viewer, never()).getInventory();
+        verify(held, never()).clone();
+        when(viewer.isInvisible()).thenReturn(true);
+        assertNull(labels.presentations.request(viewer));
+        when(viewer.isInvisible()).thenReturn(false);
+        assertNull(labels.presentations.request(viewer));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"wall", "hidden", "untracked", "invisible", "spectator", "dead", "hover", "syntax"})
+    void aFailedPrivatePresentationNeverLeavesAPublicOfferRunning(String reason) {
+        faceEachOther();
+        present();
+        switch (reason) {
+            case "wall" -> when(world.rayTrace(any(), any(), eq(5d), any(), eq(false), eq(0d), any()))
+                    .thenReturn(new RayTraceResult(new Vector(4, 65, 4)));
+            case "hidden" -> when(viewer.canSee(owner)).thenReturn(false);
+            case "untracked" -> when(owner.isTrackedBy(viewer)).thenReturn(false);
+            case "invisible" -> when(viewer.isInvisible()).thenReturn(true);
+            case "spectator" -> when(viewer.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            case "dead" -> when(viewer.isDead()).thenReturn(true);
+            case "hover" -> HologramGroup.HOVER.setHidden(viewer, true);
+        }
+        String arg = reason.equals("syntax") ? "list" : "64";
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "private", arg}));
+        assertNull(labels.presentations.offer(owner, viewer));
+        verify(held).clone();
+        verify(viewer, never()).sendMessage(any(Component.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"hidden", "untracked", "invisible", "spectator", "world", "quit", "dead", "hover", "slot"})
+    void privateSharingEndsOnLossOfAccessButHelpersCanStillSwitchSlots(String reason) {
+        faceEachOther();
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "private", "13"}));
+        assertEquals(new ItemPresentations.Request(Material.OAK_LOG, 13), labels.presentations.request(viewer));
+        switch (reason) {
+            case "hidden" -> when(viewer.canSee(owner)).thenReturn(false);
+            case "untracked" -> when(viewer.isTrackedBy(owner)).thenReturn(false);
+            case "invisible" -> when(viewer.isInvisible()).thenReturn(true);
+            case "spectator" -> when(viewer.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            case "world" -> labels.changeWorld(new PlayerChangedWorldEvent(viewer, world));
+            case "quit" -> {
+                var event = mock(PlayerQuitEvent.class);
+                when(event.getPlayer()).thenReturn(viewer);
+                labels.quit(event);
+            }
+            case "dead" -> {
+                var event = mock(PlayerDeathEvent.class);
+                when(event.getEntity()).thenReturn(viewer);
+                labels.onDeath(event);
+            }
+            case "hover" -> {
+                when(viewer.getPersistentDataContainer()).thenReturn(mock(PersistentDataContainer.class));
+                plugin.onCommand(viewer, command, "lv", new String[]{"hide", "hover"});
+                plugin.onCommand(viewer, command, "lv", new String[]{"show", "hover"});
+            }
+            case "slot" -> labels.onSlotChange(new PlayerItemHeldEvent(viewer, 0, 1));
+        }
+        labels.presentations.refresh();
+        assertEquals(reason.equals("slot"), labels.presentations.offer(owner, viewer) != null);
+        verify(viewer, never()).getInventory();
+    }
+
     @Test
     void locateRequestRequiresBothModulesAndNeverSendsResultsToTheOwner() {
         when(shelves.finderEnabled()).thenReturn(true);

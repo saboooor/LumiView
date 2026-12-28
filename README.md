@@ -509,6 +509,12 @@ Only the angler sees these hints. Use `/lumiview hide activity` to hide them alo
 
 Hold the item in your main hand and run **`/lumiview present`**. For 20 seconds, people within five blocks can **sneak and aim at you** to see its normal LumiView tooltip. You keep the item. Other players never receive an inventory window or a copy. No one can inspect your hand without that command.
 
+**Show just one player.** Aim at a visible player within five blocks and run **`/lv present private`**. They can sneak and aim back to inspect the item. They receive no chat message. Only that player can read it, even if you turn to face someone else.
+
+You can also ask one person for supplies. Try `/lv present private 64` with a sample, `/lv present private 64 oak_log` with an empty hand or `/lv present private shell` after measuring a room. Only your chosen helper can use the request for shelf and packed supply searches. Check for **Private** in `/lv present status`.
+
+Starting a private presentation ends your previous one, even if you miss. Both players must stay visible to each other with hover labels on. Either player dying, leaving the world or losing sight of the other through server tracking ends the session. The helper can switch slots to look for supplies.
+
 **Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count includes renamed oak logs and skips stacks with hidden names or tooltips. It turns green when they have enough. The requester never sees anyone’s count. No items move.
 
 **Out of an item?** Empty your main hand and run **`/lv present 64 oak_log`**. Type the first letters of an item ID after the amount and press Tab. Try `/lv present 64 oak_l` for `oak_log`. Use the exact ID with or without `minecraft:`. Spaces work too, as in `/lv present 32 light blue wool`. Helpers see **Looking for**, the material, your requested quantity and their own count. The request lasts 20 seconds. Changing slots or filling your hand ends it. You can stop it yourself with `/lv present stop`.

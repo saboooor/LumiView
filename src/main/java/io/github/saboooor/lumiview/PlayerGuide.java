@@ -444,9 +444,12 @@ enum PlayerGuide {
                         tips.add(Material.WRITABLE_BOOK, "Write ?64x oak_log in a book and quill. Use /" + label
                                 + " present list to draft private supply requests for missing amounts. Choose which request to send.");
                         tips.add(ItemStack::isEmpty, "With your main hand empty, use /" + label
-                                + " present 64 oak_log to request supplies by item ID for 20 seconds. Keep your hand empty.");
+                                + " present 64 oak_log to request supplies for 20 seconds. Aim at one player for /" + label
+                                + " present private 64 oak_log. Keep your hand empty.");
                         tips.add(item -> !item.isEmpty() && !ItemComponents.hidesName(item),
-                                "Use /" + label + " present to show your held item for 20 seconds. Add a quantity to request supplies. Use /" + label + " present status to check the timer. Sneak and aim at a presenter to inspect it.");
+                                "Use /" + label + " present to show your item for 20 seconds or aim at one player for /" + label
+                                        + " present private. Add a quantity to request supplies. Check /" + label
+                                        + " present status for the timer. Sneak and aim at a presenter to inspect it.");
                         if (displays && config.getBoolean("carried-storage", true)) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label
                                     + " present list packed to subtract loose supplies and the contents of bundles and boxes before drafting requests.");

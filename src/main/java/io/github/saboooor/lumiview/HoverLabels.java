@@ -311,11 +311,11 @@ final class HoverLabels implements Listener {
     public void onSlotChange(PlayerItemHeldEvent event) { presentations.stop(event.getPlayer()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDeath(PlayerDeathEvent event) { presentations.stop(event.getEntity()); }
+    public void onDeath(PlayerDeathEvent event) { presentations.forget(event.getEntity()); }
 
     private void forget(Player player) {
         labels.remove(player.getUniqueId());
-        presentations.stop(player);
+        presentations.forget(player);
     }
 
     private void remove(Player player) {

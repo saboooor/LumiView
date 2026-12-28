@@ -22,7 +22,7 @@ final class ItemPresentations {
     private static final Pattern AMOUNT = Pattern.compile("[1-9][0-9]{0,8}");
 
     // A named request has no sample. It remains active only while the selected slot stays empty.
-    record Presentation(int slot, ItemStack sample, int requested, long until, Material wanted) {
+    record Presentation(int slot, ItemStack sample, int requested, long until, Material wanted, UUID recipient) {
         Material type() { return wanted != null ? wanted : sample.getType(); }
     }
     record Request(Material type, int amount) {}
@@ -38,6 +38,10 @@ final class ItemPresentations {
     private final Map<UUID, Presentation> active = new HashMap<>();
     private long tick;
 
+    private static int amountIndex(String[] args) {
+        return args.length > 1 && args[1].equalsIgnoreCase("private") ? 2 : 1;
+    }
+
     void command(Player owner, String label, String[] args, ActivityLabels measurements) {
         if (args.length == 2 && args[1].equalsIgnoreCase("status")) {
             owner.sendMessage(status(owner, label));
@@ -48,30 +52,48 @@ final class ItemPresentations {
             owner.sendMessage(Component.text("Item presentation off.", NamedTextColor.GRAY));
             return;
         }
+        int start = amountIndex(args);
+        boolean direct = start == 2;
+        // A failed switch to private sharing must not leave an earlier public offer running.
+        if (direct) stop(owner);
         int requested = 0;
         Material wanted = null;
         BigInteger required = null;
-        if (args.length >= 2 && AMOUNT.matcher(args[1]).matches()) {
-            requested = Integer.parseInt(args[1]);
-            if (args.length > 2) {
-                wanted = material(String.join("_", List.of(args).subList(2, args.length)));
+        if (args.length > start && AMOUNT.matcher(args[start]).matches()) {
+            requested = Integer.parseInt(args[start]);
+            if (args.length > start + 1) {
+                wanted = material(String.join("_", List.of(args).subList(start + 1, args.length)));
                 if (wanted == null) {
-                    owner.sendMessage(Component.text("Use an exact item ID, such as /" + label + " present 64 oak_log.",
+                    owner.sendMessage(Component.text("Use an exact item ID, such as /" + label + " present "
+                            + (direct ? "private " : "") + "64 oak_log.",
                             NamedTextColor.GRAY));
                     return;
                 }
             }
-        } else if (args.length == 2 && List.of("fill", "shell", "border").contains(args[1].toLowerCase(Locale.ROOT))) {
-            required = buildingCost(owner, label, args[1], measurements);
+        } else if (args.length == start + 1 && List.of("fill", "shell", "border").contains(args[start].toLowerCase(Locale.ROOT))) {
+            required = buildingCost(owner, label, args[start], measurements);
             if (required == null) return;
-        } else if (args.length != 1) {
-            owner.sendMessage(Component.text("Use /" + label + " present [status|stop|amount [item]|list [packed]|fill|shell|border]. Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
+        } else if (args.length != start) {
+            String options = direct ? "private [amount [item]|fill|shell|border]"
+                    : "[status|stop|private|amount [item]|list [packed]|fill|shell|border]";
+            owner.sendMessage(Component.text("Use /" + label + " present " + options
+                    + ". Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
             return;
         }
-        stop(owner);
+        if (!direct) stop(owner);
         if (!eligible(owner)) {
             owner.sendMessage(Component.text("You must be visible with hover labels enabled to present an item.", NamedTextColor.GRAY));
             return;
+        }
+        UUID recipient = null;
+        if (direct) {
+            var partner = Sightline.sharingPartner(owner);
+            if (!HologramGroup.HOVER.visibleTo(partner)) {
+                owner.sendMessage(Component.text("Nothing shared. Aim at a player within five blocks with hover labels enabled.",
+                        NamedTextColor.GRAY));
+                return;
+            }
+            recipient = partner.getUniqueId();
         }
         var inventory = owner.getInventory();
         var held = inventory.getItemInMainHand();
@@ -80,8 +102,8 @@ final class ItemPresentations {
                 owner.sendMessage(Component.text("Empty your main hand to request an item by name.", NamedTextColor.GRAY));
                 return;
             }
-            active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), null, requested, tick + 400, wanted));
-            var message = Component.text("Requesting " + requested + " × ", NamedTextColor.GREEN)
+            active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), null, requested, tick + 400, wanted, recipient));
+            var message = Component.text((direct ? "Private · " : "") + "Requesting " + requested + " × ", NamedTextColor.GREEN)
                     .append(Component.translatable(wanted, NamedTextColor.WHITE))
                     .append(Component.text(" for 20 seconds. Keep your main hand empty. "));
             owner.sendMessage(controls(message, label, "Status"));
@@ -107,9 +129,10 @@ final class ItemPresentations {
             owner.sendMessage(Component.text("Hold an item with a visible tooltip.", NamedTextColor.GRAY));
             return;
         }
-        active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), requested, tick + 400, null));
-        String message = requested == 0 ? "For 20 seconds, nearby players can sneak and aim at you to see this tooltip. "
-                : "Requesting " + requested + " of this type for 20 seconds. Nearby players can sneak and aim at you. ";
+        active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), requested, tick + 400, null, recipient));
+        String audience = direct ? "Only the player you aimed at" : "Nearby players";
+        String message = (requested == 0 ? "Showing this tooltip" : "Requesting " + requested + " of this type")
+                + " for 20 seconds. " + audience + " can sneak and aim at you. ";
         owner.sendMessage(controls(Component.text(message, NamedTextColor.GREEN), label, "Status"));
     }
 
@@ -132,13 +155,14 @@ final class ItemPresentations {
     }
 
     static List<String> itemOptions(String[] args) {
-        if (!AMOUNT.matcher(args[1]).matches()) return List.of();
-        if (args.length == 3 && args[2].isEmpty()) return List.of("oak_log", "stone", "iron_ingot", "torch", "bread");
+        int start = amountIndex(args);
+        if (args.length <= start + 1 || !AMOUNT.matcher(args[start]).matches()) return List.of();
+        if (args.length == start + 2 && args[start + 1].isEmpty()) return List.of("oak_log", "stone", "iron_ingot", "torch", "bread");
         return complete(Items.IDS, args);
     }
 
     static List<String> complete(NavigableSet<String> names, String[] args) {
-        String input = String.join("_", List.of(args).subList(2, args.length)).toLowerCase(Locale.ROOT);
+        String input = String.join("_", List.of(args).subList(amountIndex(args) + 1, args.length)).toLowerCase(Locale.ROOT);
         String namespace = input.startsWith("minecraft:") ? "minecraft:" : "";
         String prefix = input.substring(namespace.length());
         // The client only replaces the final word, including when earlier words use spaces.
@@ -161,7 +185,8 @@ final class ItemPresentations {
             return Component.text("No active item presentation.", NamedTextColor.GRAY);
         }
         // Only report the offered material. No name, lore or nested item data enters chat.
-        var heading = Component.text("Presenting · " + ActivityLabels.duration(show.until() - tick) + " left ", NamedTextColor.AQUA);
+        var heading = Component.text((show.recipient() == null ? "Presenting · " : "Private · ")
+                + ActivityLabels.duration(show.until() - tick) + " left ", NamedTextColor.AQUA);
         var text = controls(heading, label, "Refresh").appendNewline()
                 .append(Component.text("Hotbar " + (show.slot() + 1) + " · ", NamedTextColor.GRAY))
                 .append(Component.translatable(show.type(), NamedTextColor.WHITE));
@@ -184,7 +209,7 @@ final class ItemPresentations {
         if (shape.equalsIgnoreCase("fill")) return size.fill();
         if (shape.equalsIgnoreCase(size.outline())) return size.outside(size.fill());
         owner.sendMessage(Component.text("This selection has no " + shape.toLowerCase(Locale.ROOT) + ". Check /" + label
-                + " measure or use /" + label + " present fill.", NamedTextColor.GRAY));
+                + " measure or try the fill option.", NamedTextColor.GRAY));
         return null;
     }
 
@@ -203,6 +228,12 @@ final class ItemPresentations {
 
     private static boolean current(Player owner, Presentation show) {
         if (!eligible(owner)) return false;
+        if (show.recipient() != null) {
+            var viewer = Bukkit.getPlayer(show.recipient());
+            if (!eligible(viewer) || owner.getWorld() != viewer.getWorld()
+                    || !owner.isTrackedBy(viewer) || !viewer.isTrackedBy(owner)
+                    || !owner.canSee(viewer) || !viewer.canSee(owner)) return false;
+        }
         var inventory = owner.getInventory();
         if (show.slot() != inventory.getHeldItemSlot()) return false;
         var held = inventory.getItemInMainHand();
@@ -231,7 +262,8 @@ final class ItemPresentations {
     Presentation offer(Player owner, Player viewer) {
         if (active.isEmpty() || owner == viewer) return null;
         var show = active.get(owner.getUniqueId());
-        return show != null && owner.canSee(viewer) ? show : null;
+        if (show == null || show.recipient() != null && !show.recipient().equals(viewer.getUniqueId())) return null;
+        return owner.canSee(viewer) ? show : null;
     }
 
     // Only the viewer sees their own count. Compare the material, never a presenter's private metadata.
@@ -249,6 +281,14 @@ final class ItemPresentations {
     }
 
     void stop(Player owner) { active.remove(owner.getUniqueId()); }
+
+    void forget(Player player) {
+        stop(player);
+        if (!active.isEmpty()) {
+            UUID id = player.getUniqueId();
+            active.values().removeIf(show -> id.equals(show.recipient()));
+        }
+    }
 
     void clear() { active.clear(); }
 }
