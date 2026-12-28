@@ -13,7 +13,8 @@ import org.bukkit.entity.Player;
 /** A short chat guide. Navigation only runs help commands and respects the alias used. */
 enum PlayerGuide {
     SHELVES("Shelves"), PLACE("Place items"), EDIT("Edit displays"),
-    INSPECT("Inspect"), EXPLORE("Explore"), SETTINGS("Settings");
+    INSPECT("Inspect"), FARM("Farm"), WORKSHOP("Workshop"),
+    EXPLORE("Explore"), SETTINGS("Settings");
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
     private final String title;
@@ -117,13 +118,21 @@ enum PlayerGuide {
                         lines.add("Use /" + label + " present to show your held item for 20 seconds. Sneak and aim at a presenter to inspect it.");
                     }
                 }
+                if (displays && config.getBoolean("trader-inspection", true)) {
+                    lines.add("Aim at a villager or wandering trader with an emerald and press sneak.");
+                }
+            }
+            case FARM -> {
                 if (!displays) break;
                 if (config.getBoolean("farm-inspection", true)) {
                     lines.add("Sneak-right-click crops, farmland or eggs with both hands empty.");
                     lines.add("Or aim with bone meal and press sneak. This also checks berry plants without picking them.");
                 }
                 if (config.getBoolean("animal-inspection", true)) lines.add("Aim at an animal with a clock and press sneak.");
-                if (config.getBoolean("trader-inspection", true)) lines.add("Aim at a villager or wandering trader with an emerald and press sneak.");
+                if (config.getBoolean("harvest-hints", true)) lines.add("Harvest berries or shear sheep to see a private tally.");
+            }
+            case WORKSHOP -> {
+                if (!displays) break;
                 List<String> timers = new ArrayList<>();
                 timers.add("lit campfires");
                 if (config.getBoolean("furnaces", true)) timers.add("burning furnaces");
@@ -145,7 +154,6 @@ enum PlayerGuide {
                 }
                 if (config.getBoolean("fishing-hints", true)) lines.add("Watch your bobber for a bite cue and your catch.");
                 if (config.getBoolean("anchor-charge-hints", true)) lines.add("Charge a respawn anchor with glowstone to see its charges.");
-                if (config.getBoolean("harvest-hints", true)) lines.add("Harvest berries or shear sheep to see a private tally.");
             }
         }
         return lines;
