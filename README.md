@@ -863,6 +863,10 @@ Unbreakable gear and items with hidden durability or enchantments give no readin
 
 ## Cooking and brewing timers
 
+**Try a mix before brewing.** Hold a water bottle or potion in your main hand and a brewing ingredient in your offhand. Aim at a brewing stand within six blocks and press sneak. Try water and nether wart for Awkward Potion. Combine Swiftness with redstone for a longer effect, glowstone dust for a stronger one or gunpowder for a splash potion. The five-second preview uses only the items in your hands and leaves both untouched.
+
+**No standard mix** means the server has no standard recipe ID for that pair. The preview checks all three bottle types and skips hidden details and potions with custom effects. Plugins or data packs with different recipe IDs or changed requirements can give different results. Requires `world-displays` and `brewing-stands`.
+
 **Compare fuel before loading a furnace.** Hold a clock and put fuel in your offhand. Aim at a furnace, smoker or blast furnace within six blocks and press sneak without clicking. The private reading shows burn time for the whole stack and how many standard recipes it could finish, plus any spare ticks. Two coal give 16 standard cooks in either a furnace (160 seconds) or a smoker (80 seconds). One bamboo gives 50 of the 200 ticks needed in a regular furnace. This uses vanilla speeds and visible, unmodified fuel components. Custom recipes, plugins and data packs can change the outcome.
 
 If a recipe is already progressing, **Batch** shows how many pieces of your sample fuel the remaining inputs need **after the current burn**. It uses the actual recipe time and subtracts progress so far. For ten raw iron just started with one coal, try two bamboo in your offhand. You need eight bamboo to finish, so you're six short. Fuel waiting in the slot is excluded.

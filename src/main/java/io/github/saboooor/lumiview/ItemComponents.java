@@ -519,6 +519,21 @@ final class ItemComponents {
         return hidesName(display) || hides(display, DataComponentTypes.POTION_CONTENTS, DataComponentTypes.POTION_DURATION_SCALE);
     }
 
+    static String brewBase(ItemStack item) {
+        if (hidesBrew(item)) return null;
+        var contents = item.getData(DataComponentTypes.POTION_CONTENTS);
+        if (contents == null || !contents.customEffects().isEmpty()) return null;
+        try {
+            var potion = contents.potion();
+            if (potion == null) return null;
+            var key = potion.getKey();
+            return key.getNamespace().equals(NamespacedKey.MINECRAFT) ? key.getKey() : null;
+        } catch (IllegalArgumentException | NoSuchElementException unavailable) {
+            // An inline potion may have no Bukkit registry entry.
+            return null;
+        }
+    }
+
     static Brew brew(ItemStack item) {
         return brew(item, item);
     }

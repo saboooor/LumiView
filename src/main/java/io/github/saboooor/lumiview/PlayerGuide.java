@@ -795,7 +795,11 @@ enum PlayerGuide {
                             "Hold a clock with fuel in your offhand. Aim at a furnace, smoker or blast furnace and press sneak to see standard recipes and fuel needed after the current burn.");
                     tips.pair(Material.PAPER, Material.CLOCK, "Sneak-right-click a cooking furnace, smoker or blast furnace with a clock and offhand paper for batch time and current fuel coverage.");
                 }
-                if (tips.includes(GuideTarget.BREWING) && config.getBoolean("brewing-stands", true)) timers.add("active brewing stands");
+                if (tips.includes(GuideTarget.BREWING) && config.getBoolean("brewing-stands", true)) {
+                    timers.add("active brewing stands");
+                    tips.combination(BrewingPlan::bottle, BrewingPlan::ingredient,
+                            "Hold a potion with a brewing ingredient in your offhand. Aim at a brewing stand and press sneak to preview the standard mix.");
+                }
                 if (!timers.isEmpty()) {
                     tips.add(Material.CLOCK, "Sneak-right-click with a clock for timers on " + String.join(" or ", timers) + ".");
                 }

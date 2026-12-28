@@ -450,6 +450,18 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void brewingTipsRequireAnEnabledStandAndMatchingHands() {
+        when(block.getType()).thenReturn(Material.BREWING_STAND);
+        var hands = holding(Material.LINGERING_POTION, Material.REDSTONE);
+        assertTrue(match().contains("standard mix"));
+        when(hands.getItemInOffHand().getType()).thenReturn(Material.COBBLESTONE);
+        assertFalse(match().contains("standard mix"));
+        config.set("brewing-stands", false);
+        assertFalse(here().contains("standard mix"));
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @Test
     void refreshUsesTheCurrentTargetAndPreservesIndependentReadingPermissions() {
         when(block.getType()).thenReturn(Material.FURNACE, Material.BREWING_STAND, Material.SWEET_BERRY_BUSH,
                 Material.CHISELED_BOOKSHELF);
