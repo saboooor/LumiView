@@ -95,7 +95,9 @@ Books keep their colored covers, pages and spine, with less ornamentation. Bottl
 
 **Pull a display one block** with a lead in your main hand and an empty offhand. Face the display straight on and sneak-right-click it. The group slides one block opposite the direction you face. Its contents, order and orientation stay together. The lead stays in your hand.
 
-The new spot needs a solid top at the same height and room for the entire display. It cannot already hold another display. Both the removal and the placement must pass protection checks, and the category must allow placement. A denied move leaves the display in place.
+**Push a display one block** by using a regular or sticky piston in place of the lead. Sneak-right-click with your offhand empty to move the group in the direction you face. The piston stays in your hand.
+
+Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the entire display. It cannot already hold another display. Both the removal and the placement must pass protection checks, and the category must allow placement. A denied move leaves the display in place.
 
 **Sneak-right-click a bottle, food item, disc, miniature plant, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
 

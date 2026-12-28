@@ -286,7 +286,7 @@ final class PlacedItems implements Listener {
                 addItem(player, position, EquipmentSlot.OFF_HAND, offhand);
             } else if (player.isSneaking() && held != null
                     && (held.getType() == Material.STICK || held.getType() == Material.FEATHER
-                    || held.getType() == Material.BRUSH || held.getType() == Material.LEAD)) {
+                    || held.getType() == Material.BRUSH || moveTool(held.getType()))) {
                 rearrange(player, hit, held);
             } else {
                 retrieve(player, position, hit.index());
@@ -338,11 +338,11 @@ final class PlacedItems implements Listener {
         if (stack == null || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
                 || !player.isOnline() || player.isDead()) return;
         Material type = tool.getType();
-        if (type == Material.LEAD ? !canMove(stack) : !stack.canEdit(type)) return;
+        if (moveTool(type) ? !canMove(stack) : !stack.canEdit(type)) return;
         Block target = editTarget(player, position, stack, type);
         if (target == null) return;
-        if (type == Material.LEAD) {
-            pull(player, mode, position, stack, target, tool);
+        if (moveTool(type)) {
+            move(player, mode, position, stack, target, tool);
             return;
         }
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
@@ -368,9 +368,19 @@ final class PlacedItems implements Listener {
         return stack.items().stream().allMatch(categories::allows);
     }
 
-    private void pull(Player player, GameMode mode, Position from, PlacedStack stack, Block source, ItemStack lead) {
+    static boolean piston(Material type) {
+        return type == Material.PISTON || type == Material.STICKY_PISTON;
+    }
+
+    private static boolean moveTool(Material type) {
+        return type == Material.LEAD || piston(type);
+    }
+
+    private void move(Player player, GameMode mode, Position from, PlacedStack stack, Block source, ItemStack tool) {
+        Material type = tool.getType();
         BlockFace facing = player.getFacing();
-        Position to = new Position(from.world(), from.x() - facing.getModX(), from.y(), from.z() - facing.getModZ());
+        BlockFace step = type == Material.LEAD ? facing.getOppositeFace() : facing;
+        Position to = new Position(from.world(), from.x() + step.getModX(), from.y(), from.z() + step.getModZ());
         if (reserved.contains(to) || destination(player, to, stack) == null) return;
         reserved.add(from);
         reserved.add(to);
@@ -378,13 +388,13 @@ final class PlacedItems implements Listener {
             var breaking = new BlockBreakEvent(source, player);
             breaking.setDropItems(false);
             if (!authorized(breaking, player, mode, source.getLocation()) || player.getFacing() != facing
-                    || editTarget(player, from, stack, Material.LEAD) == null) return;
+                    || editTarget(player, from, stack, type) == null) return;
             Block target = destination(player, to, stack);
             if (target == null) return;
             var placing = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
-                    lead.clone(), player, true, EquipmentSlot.HAND);
+                    tool.clone(), player, true, EquipmentSlot.HAND);
             if (!authorized(placing, player, mode, target.getLocation()) || !placing.canBuild()
-                    || player.getFacing() != facing || editTarget(player, from, stack, Material.LEAD) == null
+                    || player.getFacing() != facing || editTarget(player, from, stack, type) == null
                     || destination(player, to, stack) == null) return;
 
             // Write both changes in one replacement file. Do not touch either model until it succeeds.
@@ -403,9 +413,14 @@ final class PlacedItems implements Listener {
         }
     }
 
+    private static boolean inMoveRange(Player player, Location location) {
+        return player.isChunkSent(Chunk.getChunkKey(location))
+                && player.getEyeLocation().distanceSquared(location.clone().add(.5, .5, .5)) <= 6 * 6;
+    }
+
     private Block destination(Player player, Position to, PlacedStack stack) {
         Location location = to.location();
-        if (placements.get(to) != null || location == null || !player.isChunkSent(Chunk.getChunkKey(location))
+        if (placements.get(to) != null || location == null || !inMoveRange(player, location)
                 || !location.getWorld().getWorldBorder().isInside(location)) return null;
         return supportedSpace(location, stack);
     }
@@ -418,8 +433,7 @@ final class PlacedItems implements Listener {
         Location location = position.location();
         if (location == null || !player.getWorld().equals(location.getWorld())
                 || !location.getWorld().getWorldBorder().isInside(location)) return null;
-        if (tool == Material.LEAD && (!player.isChunkSent(Chunk.getChunkKey(location))
-                || player.getEyeLocation().distanceSquared(location.clone().add(.5, .5, .5)) > 6 * 6)) return null;
+        if (moveTool(tool) && !inMoveRange(player, location)) return null;
         return supportedSpace(location, stack);
     }
 

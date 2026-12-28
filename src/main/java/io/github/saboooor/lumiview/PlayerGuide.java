@@ -201,6 +201,8 @@ enum PlayerGuide {
                 tips.add(ItemStack::isEmpty, "Right-click with empty hands or punch to pick up one item.");
                 if (tips.includes(GuideTarget.MOVE)) {
                     tips.add(Material.LEAD, "Empty your offhand and sneak-right-click with a lead to pull a display one block toward you.");
+                    tips.add(item -> PlacedItems.piston(item.getType()),
+                            "Empty your offhand and sneak-right-click with a piston to push a display one block away.");
                 }
                 if (tips.includes(GuideTarget.CYCLE) || tips.includes(GuideTarget.SWAP)) {
                     tips.add(ItemStack::isEmpty, "In Survival, sneak-punch with an empty main hand to collect a whole group.");

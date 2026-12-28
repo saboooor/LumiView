@@ -140,13 +140,17 @@ class DisplayRotationTest {
     }
 
     private Block preparePull(BlockFace facing) {
+        return prepareMove(facing, Material.LEAD, -facing.getModX(), -facing.getModZ());
+    }
+
+    private Block prepareMove(BlockFace facing, Material type, int x, int z) {
         when(player.getFacing()).thenReturn(facing);
         when(player.isChunkSent(anyLong())).thenReturn(true);
         when(player.getEyeLocation()).thenReturn(new Location(world, .5, 71, .5)
                 .subtract(facing.getDirection().multiply(3)));
-        var lead = item(Material.LEAD);
-        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(lead);
-        var destination = new Location(world, -facing.getModX(), 70, -facing.getModZ());
+        var tool = item(type);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(tool);
+        var destination = new Location(world, x, 70, z);
         when(world.isChunkLoaded(destination.getBlockX() >> 4, destination.getBlockZ() >> 4)).thenReturn(true);
         var block = mock(Block.class);
         when(block.getWorld()).thenReturn(world);
@@ -161,22 +165,24 @@ class DisplayRotationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"NORTH,0,1", "SOUTH,0,-1", "WEST,1,0", "EAST,-1,0"})
-    void pullsTheWholeGroupTowardTheBuilderInOneSave(BlockFace face, int x, int z) throws IOException {
+    @CsvSource({"LEAD,NORTH,0,1", "LEAD,SOUTH,0,-1", "LEAD,WEST,1,0", "LEAD,EAST,-1,0",
+            "PISTON,NORTH,0,-1", "PISTON,SOUTH,0,1", "PISTON,WEST,-1,0", "PISTON,EAST,1,0",
+            "STICKY_PISTON,NORTH,0,-1", "STICKY_PISTON,SOUTH,0,1", "STICKY_PISTON,WEST,-1,0", "STICKY_PISTON,EAST,1,0"})
+    void movesTheWholeGroupAlongTheFacingAxisInOneSave(Material type, BlockFace face, int x, int z) throws IOException {
         place(Material.EMERALD);
         place(Material.IRON_INGOT);
         turn();
         var old = hitbox;
         var stack = items.displayAt(old);
-        var destination = preparePull(face);
-        var lead = inventory.getItem(EquipmentSlot.HAND);
+        var destination = prepareMove(face, type, x, z);
+        var tool = inventory.getItem(EquipmentSlot.HAND);
         clearInvocations(manager, player);
         turn();
         var events = inOrder(manager);
         events.verify(manager).callEvent(argThat(event -> event instanceof BlockBreakEvent check
                 && check.getBlock() == target && !check.isDropItems()));
         events.verify(manager).callEvent(argThat(event -> event instanceof BlockPlaceEvent check
-                && check.getBlockPlaced() == destination && check.getItemInHand() == lead));
+                && check.getBlockPlaced() == destination && check.getItemInHand() == tool));
         assertFalse(items.isHitbox(old));
         assertSame(stack, items.displayAt(hitbox));
         assertEquals(90, items.displayAt(hitbox).rotation());
@@ -184,9 +190,43 @@ class DisplayRotationTest {
         assertEquals(1, saved.lines().filter(line -> line.contains("world:")).count());
         assertTrue(saved.contains("x: " + x + "\n") && saved.contains("z: " + z + "\n"), saved);
         verify(player).swingHand(EquipmentSlot.HAND);
-        verify(lead, never()).setAmount(anyInt());
+        verify(tool, never()).setAmount(anyInt());
         verify(inventory, never()).addItem(any(ItemStack.class));
         verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    @Test
+    void aPushRequiresBothEndsInReachAndTheSamePistonAfterEachProtectionCheck() throws IOException {
+        place(Material.BOOK);
+        var original = hitbox;
+        var destination = prepareMove(BlockFace.EAST, Material.PISTON, 1, 0);
+        var piston = inventory.getItem(EquipmentSlot.HAND);
+        String saved = Files.readString(folder.resolve("potions.yml"));
+        when(player.getEyeLocation()).thenReturn(new Location(world, -5, 70.5, .5));
+        turn();
+        verify(manager, never()).callEvent(any());
+        verify(world, never()).getBlockAt(destination.getLocation());
+        when(player.getEyeLocation()).thenReturn(new Location(world, -3, 70.5, .5));
+        var lead = item(Material.LEAD);
+        doAnswer(call -> {
+            when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(lead);
+            return null;
+        }).doNothing().when(manager).callEvent(any(BlockBreakEvent.class));
+        turn();
+        verify(manager, never()).callEvent(any(BlockPlaceEvent.class));
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(piston);
+        doAnswer(call -> {
+            when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(lead);
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        assertSame(original, hitbox);
+        assertTrue(items.isHitbox(original));
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(player, never()).swingHand(any());
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        verify(piston, never()).setAmount(anyInt());
     }
 
     enum PullFailure { DENIED_BREAK, DENIED_PLACE, NO_BUILD, UNLOADED, UNSENT, DISTANT, OCCUPIED, OBSTRUCTED, BORDER,

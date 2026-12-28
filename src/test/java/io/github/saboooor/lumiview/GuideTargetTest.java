@@ -227,11 +227,13 @@ class GuideTargetTest {
         String before = here();
         assertFalse(before.contains("read a signed book"));
         assertFalse(before.contains("pull a display"));
+        assertFalse(before.contains("push a display"));
         when(placed.canMove(stack)).thenReturn(true);
         config.set("read-placed-books", true);
         String page = here();
         assertTrue(page.contains("pick up one item"));
         assertTrue(page.contains("pull a display"));
+        assertTrue(page.contains("push a display"));
         assertEquals(count > 1, page.contains("sneak-punch"));
         assertEquals(turn, page.contains("stick"));
         assertEquals(cycle, page.contains("feather"));
