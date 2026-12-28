@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,15 +67,18 @@ record RequestPlan(boolean packed, boolean drafts) {
         return needs;
     }
 
+    record Shared(Component text, Map<Material, Long> goals) {}
+
     // Only explicit quantities survive. Neither player's inventory counts belong in a shared list.
-    static Component share(Player owner, ItemStack book) {
+    static Shared share(Player owner, ItemStack book) {
         if (book.getType() != Material.WRITABLE_BOOK) return null;
         // Continuation pages are private even when the owner shares their first page.
         var selected = goals(ShelfSearch.from(owner, book, 1));
         var copy = copyList(selected);
         if (copy == null) return null;
         String title = selected.size() == 1 ? "1 material" : selected.size() + " materials";
-        return Component.text("Shared goals · " + title + " ", NamedTextColor.GOLD).append(copy);
+        var text = Component.text("Shared goals · " + title + " ", NamedTextColor.GOLD).append(copy);
+        return new Shared(text, Collections.unmodifiableMap(selected));
     }
 
     static Component read(Player owner, String label, boolean packed) {

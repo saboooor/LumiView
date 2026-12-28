@@ -484,6 +484,81 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aHelperChecksTheSharedSnapshotWithoutABookOrSendingBackTheirStock() {
+        faceEachOther();
+        var wood = mock(Material.class);
+        when(wood.isItem()).thenReturn(true);
+        when(wood.name()).thenReturn("OAK_LOG");
+        when(wood.translationKey()).thenReturn("block.minecraft.oak_log");
+        var book = mock(WritableBookContent.class);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(copy.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.draft(held)).thenReturn(book);
+        when(book.pages()).thenReturn(List.of(Filtered.of("?64x oak_log\n+page", null), Filtered.of("?1x diamond", null)));
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+            plugin.onCommand(owner, command, "lv", new String[]{"present", "private", "list"});
+        }
+        var bag = mock(PlayerInventory.class);
+        var box = stack(Material.SHULKER_BOX, 1);
+        var logs = stack(wood, 32);
+        components.when(() -> ItemComponents.packedContents(box)).thenReturn(List.of(logs));
+        when(viewer.getInventory()).thenReturn(bag);
+        when(bag.getStorageContents()).thenReturn(new ItemStack[]{box, logs});
+        String[] check = {"present", "ChEcK"};
+        plugin.onCommand(viewer, command, "lv", check);
+        plugin.onCommand(viewer, command, "lv", new String[]{"present", "check", "PACKED"});
+        plugin.onCommand(viewer, command, "lv", check);
+        var messages = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(viewer, times(3)).sendMessage(messages.capture());
+        var results = messages.getAllValues();
+        assertEquals(results.getFirst(), results.getLast());
+        assertEquals(List.of(ClickEvent.copyToClipboard("?32x =oak_log")), results.getFirst().children().stream()
+                .map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(results.get(1)).endsWith("oak_log · Ready"));
+        verify(owner).sendMessage(any(Component.class));
+        components.verify(() -> ItemComponents.draft(held));
+        verify(inventory, never()).getStorageContents();
+        when(inventory.getHeldItemSlot()).thenReturn(1);
+        plugin.onCommand(viewer, command, "lv", check);
+        verify(bag, times(3)).getStorageContents();
+        assertNull(labels.presentations.offer(owner, viewer));
+    }
+
+    @Test
+    void requestChecksRespectVisibilityAndStorageSwitchesAndLeavePersonalOffersAlone() {
+        faceEachOther();
+        var bag = mock(PlayerInventory.class);
+        when(viewer.getInventory()).thenReturn(bag);
+        var wood = mock(Material.class);
+        when(wood.name()).thenReturn("OAK_LOG");
+        when(wood.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(copy.getType()).thenReturn(wood);
+        when(bag.getStorageContents()).thenReturn(new ItemStack[0]);
+        when(bag.getItemInMainHand()).thenReturn(held);
+        plugin.onCommand(viewer, command, "lv", new String[]{"present"});
+        var own = labels.presentations.offer(viewer, owner);
+        assertNotNull(own);
+        String[] check = {"present", "check"};
+        present();
+        plugin.onCommand(viewer, command, "lv", check);
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "42"});
+        HologramGroup.ACTIVITY.setHidden(viewer, true);
+        plugin.onCommand(viewer, command, "lv", check);
+        HologramGroup.ACTIVITY.setHidden(viewer, false);
+        config.set("carried-storage", false);
+        plugin.onCommand(viewer, command, "lv", new String[]{"present", "check", "packed"});
+        when(viewer.isInvisible()).thenReturn(true, false);
+        plugin.onCommand(viewer, command, "lv", check);
+        verify(bag, never()).getStorageContents();
+        plugin.onCommand(viewer, command, "lv", check);
+        verify(bag).getStorageContents();
+        verify(viewer).sendMessage(argThat((Component message) ->
+                PlainTextComponentSerializer.plainText().serialize(message).contains("Need 42")));
+        assertSame(own, labels.presentations.offer(viewer, owner));
+    }
+
+    @Test
     void aSharedListShowsOnlyFilteredExactGoalsAndNeverBecomesAnItemOrSingleSupplyRequest() {
         faceEachOther();
         var material = mock(Material.class);
@@ -770,7 +845,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
                     .filter(java.util.Objects::nonNull).toList();
             assertEquals(ClickEvent.copyToClipboard("?999999999x =stone\n?13x =apple"), targets.getLast());
             assertEquals(ClickEvent.copyToClipboard("?999999999x =stone\n?1x =dirt\n?25x =apple"),
-                    RequestPlan.share(owner, held).children().getLast().clickEvent());
+                    RequestPlan.share(owner, held).text().children().getLast().clickEvent());
         }
         verify(inventory).getStorageContents();
     }
@@ -820,7 +895,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
             var shared = RequestPlan.share(owner, held);
-            assertEquals(ClickEvent.copyToClipboard("?3x =oak_log"), shared.children().getLast().clickEvent());
+            assertEquals(ClickEvent.copyToClipboard("?3x =oak_log"), shared.text().children().getLast().clickEvent());
         }
     }
 

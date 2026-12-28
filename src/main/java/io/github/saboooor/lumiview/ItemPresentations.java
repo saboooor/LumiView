@@ -21,7 +21,8 @@ final class ItemPresentations implements SneakInspections.Tool {
 
     // A named request has no sample. It remains active only while the selected slot stays empty.
     record Presentation(int slot, ItemStack sample, int requested, long until, Material wanted, UUID recipient,
-                        Presentation replyTo, Component list) {
+                        Presentation replyTo, RequestPlan.Shared shared) {
+        Component list() { return shared == null ? null : shared.text(); }
         Material type() { return wanted != null ? wanted : sample.getType(); }
         int replyGoal() { return replyTo == null ? 0 : replyTo.requested(); }
 
@@ -90,7 +91,7 @@ final class ItemPresentations implements SneakInspections.Tool {
             if (required == null) return;
         } else if (!shareList && args.length != start) {
             String options = direct ? "private [amount [item]|list|fill|shell|border|frame]"
-                    : "[status|stop|private|offer|amount [item]|list [packed]|fill|shell|border|frame]";
+                    : "[status|stop|private|offer|amount [item]|list [packed]|check [packed]|fill|shell|border|frame]";
             owner.sendMessage(Component.text("Use /" + label + " present " + options
                     + ". Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
             return;
@@ -122,7 +123,7 @@ final class ItemPresentations implements SneakInspections.Tool {
             active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), 0,
                     tick + 400, null, recipient, null, list));
             var text = Component.text("Private list for 20 seconds. Keep holding the book. ", NamedTextColor.GREEN);
-            owner.sendMessage(controls(text, label, "Status").appendNewline().append(list));
+            owner.sendMessage(controls(text, label, "Status").appendNewline().append(list.text()));
             return;
         }
         if (wanted != null) {
@@ -308,6 +309,21 @@ final class ItemPresentations implements SneakInspections.Tool {
             if (rest != null) text = text.appendSpace().append(rest);
         }
         viewer.sendMessage(text);
+    }
+
+    Component check(Player viewer, String label, boolean packed) {
+        if (!eligible(viewer) || !HologramGroup.ACTIVITY.visibleTo(viewer)) {
+            return Component.text("You must be visible with hover and activity labels enabled to check a request.",
+                    NamedTextColor.GRAY);
+        }
+        var show = active.isEmpty() ? null : requestFrom(Sightline.sharingPartner(viewer), viewer, true);
+        if (show == null) {
+            return Component.text("Aim within five blocks at someone requesting supplies or sharing a list with you.",
+                    NamedTextColor.GRAY);
+        }
+        // Share only the original goals. A helper's shortages never become a request or a public draft.
+        var goals = show.shared() == null ? Map.of(show.type(), (long) show.requested()) : show.shared().goals();
+        return new RequestPlan(packed, false).supplies(viewer.getInventory(), label, goals);
     }
 
     // A helper can search only for the explicitly requested material. Never pass along the offered stack.

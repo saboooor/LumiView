@@ -415,12 +415,18 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (action.equals("present")) {
             if (!presentationsEnabled()) {
                 player.sendMessage(Component.text("Item presentations are disabled on this server.", NamedTextColor.GRAY));
-            } else if (args.length >= 2 && args[1].equalsIgnoreCase("list")
+            } else if (args.length >= 2 && (args[1].equalsIgnoreCase("list") || args[1].equalsIgnoreCase("check"))
                     && (args.length == 2 || args.length == 3 && args[2].equalsIgnoreCase("packed"))) {
                 boolean packed = args.length == 3;
-                player.sendMessage(packed && !storageEnabled()
-                        ? Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY)
-                        : RequestPlan.read(player, label, packed));
+                if (packed && !storageEnabled()) {
+                    player.sendMessage(Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY));
+                } else if (args[1].equalsIgnoreCase("list")) {
+                    player.sendMessage(RequestPlan.read(player, label, packed));
+                } else if (activityLabels == null) {
+                    player.sendMessage(Component.text("Supply notes are disabled on this server.", NamedTextColor.GRAY));
+                } else {
+                    player.sendMessage(hoverLabels.presentations.check(player, label, packed));
+                }
             } else {
                 hoverLabels.presentations.command(player, label, args,
                         getConfig().getBoolean("block-measurements", true) ? activityLabels : null, activityLabels != null);
@@ -466,7 +472,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         else if (args.length == 2 && ACTIONS.contains(args[0].toLowerCase(Locale.ROOT))) {
             options = switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "help" -> PlayerGuide.TOPICS;
-                case "present" -> List.of("status", "stop", "private", "offer", "16", "64", "list", "fill", "shell", "border", "frame");
+                case "present" -> List.of("status", "stop", "private", "offer", "16", "64", "list", "check", "fill", "shell", "border", "frame");
                 case "pin" -> SpyglassPins.OPTIONS;
                 case "locate" -> List.of("missing", "find", "request", "packed");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
@@ -477,7 +483,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             options = MEASURE_VIEW_OPTIONS;
         } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("time")) {
             options = List.of("stop");
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("list")) {
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("present")
+                && (args[1].equalsIgnoreCase("list") || args[1].equalsIgnoreCase("check"))) {
             options = List.of("packed");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("private")) {
             options = List.of("16", "64", "list", "fill", "shell", "border", "frame");
