@@ -27,6 +27,7 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.ZombieVillager;
@@ -89,6 +90,20 @@ class GuideTargetTest {
         when(inventory.getItemInOffHand()).thenReturn(offhand);
         when(viewer.getInventory()).thenReturn(inventory);
         return inventory;
+    }
+
+    @Test
+    void aTadpoleTeachesFeedingWithoutReadingItsAge() {
+        var tadpole = lookAt(Tadpole.class);
+        assertTrue(here().contains("slimeballs"));
+        var inventory = holding(Material.SLIME_BALL, Material.AIR);
+        assertTrue(match().contains("tadpole"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.CLOCK);
+        assertFalse(match().contains("tadpole"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("slimeballs"));
+        verify(tadpole, never()).getAge();
+        verify(tadpole, never()).getAgeLock();
     }
 
     @Test

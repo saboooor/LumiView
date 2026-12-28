@@ -888,6 +888,10 @@ For a hands-off check, **hold the clock, aim at a nearby animal and press sneak*
 
 **Watch a lead while walking.** Hold a spare lead, aim at a mob or boat leashed directly to you within 16 blocks and press sneak without clicking. Keep the lead in your main hand. For ten seconds the action bar updates twice a second, even after you turn to walk away. It measures between hitbox centers, including height. Yellow means within three blocks of the standard breaking distance and red means within one block or closer. The default limit is 12 blocks, or 16 for ghasts including Happy Ghasts. Server settings can change it. Switch items or press sneak while aiming away to stop.
 
+**Check a tadpole before feeding it.** Hold slimeballs in your main hand, aim at a tadpole within six blocks and press sneak without clicking. Read the time until it becomes a frog, followed by estimates for one slimeball and the useful portion of your stack. A newly hatched tadpole starts at 20 minutes. One feed cuts that to 18 minutes. Eight would bring it to 8 minutes 39 seconds.
+
+Each feed saves 10% of the remaining time, rounded down to whole seconds. **Save your slime** means another feeding would save no time. Age-locked tadpoles show **Age locked**. These estimates assume normal ticking and immediate feeding. The preview spends nothing.
+
 **Check an allay before spending an amethyst shard.** Hold the shard in your main hand, aim at an allay within six blocks and press sneak without clicking. Play a disc in a nearby jukebox and check again. The action bar turns green when the allay is dancing and ready to duplicate. After a duplication, check either allay for its remaining cooldown. This uses the same animal settings and leaves your stack untouched.
 
 **Test an allay’s item filter.** Hold a note block with a sample in your offhand, aim at the allay and press sneak. Try a renamed version of the item it holds, then two tipped arrows with different effects. Names and durability don’t affect a match. Potion contents do. Hidden samples give no comparison. A green result means the filter matches. Pickup still depends on space, game rules and the allay reaching the drop.

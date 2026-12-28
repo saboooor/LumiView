@@ -36,6 +36,7 @@ import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
@@ -249,6 +250,51 @@ class MobLabelsTest {
         when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.CLOCK);
         when(clock.getType()).thenReturn(held);
         return target;
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "0,1,Frog in 20m 0s · 1 → 18m 0s",
+        "0,8,Frog in 20m 0s · 1 → 18m 0s · 8 → 8m 39s",
+        "0,64,Frog in 20m 0s · 1 → 18m 0s · 51 → 9s",
+        "1,2147483647,Frog in 20m 0s · 1 → 18m 1s · 51 → 10s",
+        "23800,64,Frog in 10s · 1 → 9s",
+        "23801,64,Frog in 10s · Save your slime",
+        "23999,1,Frog in 1s · Save your slime",
+        "24000,1,Tadpole · Growth due",
+        "-2147483648,1,Tadpole · Custom age"
+    })
+    void slimeballsPreviewTheFirstFeedAndStopAtTheLastUsefulPortion(int age, int amount, String text) {
+        var tadpole = aimedAnimal(mock(Tadpole.class), Material.SLIME_BALL);
+        when(tadpole.getAge()).thenReturn(age);
+        when(clock.getAmount()).thenReturn(amount);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.frogFood(clock)).thenReturn(true);
+            tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+        }
+        verify(viewer).sendActionBar(Component.text(text, text.contains("→") ? NamedTextColor.AQUA : NamedTextColor.GRAY));
+        verify(tadpole, never()).setAge(anyInt());
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void lockedAndHiddenTadpolesAndUnrecognizedSlimeCannotGiveFeedingAdvice() {
+        var tadpole = aimedAnimal(mock(Tadpole.class), Material.SLIME_BALL);
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        when(tadpole.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        verify(tadpole, never()).getAgeLock();
+        when(tadpole.getAgeLock()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        verify(tadpole, never()).getAge();
+        try (var components = mockStatic(ItemComponents.class)) {
+            labels.inspect(viewer, clock);
+            components.verify(() -> ItemComponents.frogFood(clock));
+        }
+        verify(viewer).sendActionBar(Component.text("Tadpole · Age locked", NamedTextColor.GRAY));
+        verify(viewer).sendActionBar(Component.text("Frog in 20m 0s", NamedTextColor.GRAY));
+        verify(viewer, times(2)).sendActionBar(any(Component.class));
+        verify(tadpole, never()).setAgeLock(anyBoolean());
     }
 
     @ParameterizedTest

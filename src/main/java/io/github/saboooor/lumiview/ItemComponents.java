@@ -193,6 +193,10 @@ final class ItemComponents {
         return visibleMaterial(item, Tag.CONDUIT_EFFECT_BLOCK);
     }
 
+    static boolean frogFood(ItemStack item) {
+        return visibleMaterial(item, Tag.ITEMS_FROG_FOOD);
+    }
+
     private static boolean visibleMaterial(ItemStack item, Tag<Material> tag) {
         // Bukkit.getTag can return null when the server doesn't publish the tag.
         return tag != null && !item.isEmpty() && tag.isTagged(item.getType()) && !hidesName(item);

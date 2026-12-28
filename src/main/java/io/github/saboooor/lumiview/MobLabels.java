@@ -29,6 +29,7 @@ import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sittable;
+import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.ZombieVillager;
@@ -121,6 +122,13 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             var gauge = LeashGauge.start(player, tick);
             if (gauge == null) leads.remove(player.getUniqueId());
             else leads.put(player.getUniqueId(), gauge);
+            return;
+        }
+        if (animals && held == Material.SLIME_BALL) {
+            var tadpole = Sightline.entity(player, Tadpole.class, 6);
+            if (tadpole != null && visiblePoint(player, tadpole) != null) {
+                player.sendActionBar(AnimalGrowth.tadpole(tadpole, item));
+            }
             return;
         }
         if (animals && (held == Material.AMETHYST_SHARD || held == Material.NOTE_BLOCK)) {
