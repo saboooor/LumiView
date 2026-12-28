@@ -40,10 +40,14 @@ enum HologramGroup {
         return null;
     }
 
+    String option() { return option; }
+
+    boolean enabledFor(UUID id) { return !hidden.contains(id); }
+
     boolean visibleTo(Player player) {
         if (player == null) return false;
         UUID id = player.getUniqueId();
-        return !GLOBAL.hidden.contains(id) && (this == GLOBAL || !hidden.contains(id));
+        return GLOBAL.enabledFor(id) && (this == GLOBAL || enabledFor(id));
     }
 
     void setHidden(Player player, boolean value) {

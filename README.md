@@ -101,6 +101,8 @@ Adjust a repeater, comparator, lever or daylight detector to briefly show its ne
 
 ## Personal visibility
 
+Open **`/lumiview help settings`** to see your saved choices in chat. Click **Show** or **Hide** on one row, then **Refresh** to see the updated list. You can edit individual groups while the global switch is off.
+
 Use `/lumiview hide` or `/lumiview show` to set your preference for holograms and item animations. Repeating either command keeps the same setting. Use `/lumiview status` to check it or `/lumiview toggle` to switch it.
 
 Add a group name to any of the four commands to adjust just that group. For example, `/lumiview hide drops` keeps your other labels, and `/lumiview status drops` checks the saved setting. Use Tab to complete a group name.

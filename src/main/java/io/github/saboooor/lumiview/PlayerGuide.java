@@ -8,6 +8,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
 
 /** A short chat guide. Navigation only runs help commands and respects the alias used. */
 enum PlayerGuide {
@@ -37,12 +38,13 @@ enum PlayerGuide {
                 "Type /" + label + " help and press Tab for topics.", NamedTextColor.GRAY));
     }
 
-    static Component page(String label, String topic, ConfigurationSection config) {
+    static Component page(String label, String topic, ConfigurationSection config, Player player) {
         for (PlayerGuide page : values()) {
             if (!page.topic().equalsIgnoreCase(topic)) continue;
             Component text = Component.text("LumiView · " + page.title + "  ", NamedTextColor.GOLD)
                     .append(button("All topics", "/" + label + " help"));
-            List<String> lines = page.lines(label, config);
+            if (page == SETTINGS) return settings(text, label, player);
+            List<String> lines = page.lines(config);
             if (lines.isEmpty()) lines.add("This feature is disabled on this server.");
             for (String line : lines) {
                 text = text.append(Component.newline()).append(Component.text("• ", NamedTextColor.AQUA))
@@ -53,7 +55,26 @@ enum PlayerGuide {
         return menu(label);
     }
 
-    private List<String> lines(String label, ConfigurationSection config) {
+    private static Component settings(Component title, String label, Player player) {
+        var id = player.getUniqueId();
+        Component text = title.append(Component.space()).append(button("Refresh", "/" + label + " help settings"));
+        if (!HologramGroup.GLOBAL.enabledFor(id)) {
+            text = text.append(Component.newline()).append(Component.text(
+                    "All holograms are hidden. Group choices stay saved.", NamedTextColor.GRAY));
+        }
+        for (var group : HologramGroup.values()) {
+            boolean global = group == HologramGroup.GLOBAL;
+            boolean on = group.enabledFor(id);
+            String command = "/" + label + (on ? " hide" : " show") + (global ? "" : " " + group.option());
+            text = text.append(Component.newline())
+                    .append(Component.text("• " + (global ? "All holograms" : group.option()) + "  ", NamedTextColor.WHITE))
+                    .append(Component.text(on ? "On " : "Off ", on ? NamedTextColor.GREEN : NamedTextColor.RED))
+                    .append(button(on ? "Hide" : "Show", command));
+        }
+        return text;
+    }
+
+    private List<String> lines(ConfigurationSection config) {
         List<String> lines = new ArrayList<>();
         boolean displays = config.getBoolean("world-displays", true);
         boolean placed = config.getBoolean("placed-items", true);
@@ -111,12 +132,6 @@ enum PlayerGuide {
                 if (config.getBoolean("fishing-hints", true)) lines.add("Watch your bobber for a bite cue and your catch.");
                 if (config.getBoolean("anchor-charge-hints", true)) lines.add("Charge a respawn anchor with glowstone to see its charges.");
                 if (config.getBoolean("harvest-hints", true)) lines.add("Harvest berries or shear sheep to see a private tally.");
-            }
-            case SETTINGS -> {
-                lines.add("/" + label + " status checks your settings.");
-                lines.add("Use /" + label + " show or /" + label + " hide for all holograms.");
-                lines.add("Add a group to change it alone. Try /" + label + " toggle drops.");
-                lines.add(String.join(" · ", HologramGroup.OPTIONS));
             }
         }
         return lines;
