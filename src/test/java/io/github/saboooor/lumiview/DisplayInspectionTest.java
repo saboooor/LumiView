@@ -47,6 +47,7 @@ class DisplayInspectionTest extends ItemComponentFixture {
         var result = DisplayInspection.counts(List.of(wool, hidden, glass, wool), inventory);
         assertEquals(Component.text("On hand", NamedTextColor.GOLD)
                 .append(Component.newline()).append(Component.text("Curtain wool")).append(Component.text(" × 79", NamedTextColor.GREEN))
+                .append(Component.text(" · 2 per set", NamedTextColor.GRAY))
                 .append(Component.newline()).append(Component.text("Glass")).append(Component.text(" × 0", NamedTextColor.RED)), result);
         verify(inventory).getStorageContents();
         verify(inventory).getItemInOffHand();
@@ -181,6 +182,30 @@ class DisplayInspectionTest extends ItemComponentFixture {
     }
 
     @Test
+    void fullSetsAccountForRepeatedPiecesAndTheScarcestMaterial() {
+        var red = mock(ItemStack.class);
+        var redStack = mock(ItemStack.class);
+        var woolStack = mock(ItemStack.class);
+        when(red.effectiveName()).thenReturn(Component.text("Poppy"));
+        when(wool.effectiveName()).thenReturn(Component.text("Named poppy"));
+        when(red.isSimilar(redStack)).thenReturn(true);
+        when(wool.isSimilar(woolStack)).thenReturn(true);
+        when(redStack.getAmount()).thenReturn(7, 7, 1);
+        when(woolStack.getAmount()).thenReturn(2, 6, 6);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{redStack, woolStack});
+        when(inventory.getItemInOffHand()).thenReturn(mock(ItemStack.class));
+        var arrangement = List.of(red, wool, red);
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        assertEquals("On hand · 2 sets\nPoppy × 7 · 2 per set\nNamed poppy × 2",
+                plain.serialize(DisplayInspection.counts(arrangement, inventory)));
+        assertTrue(plain.serialize(DisplayInspection.counts(arrangement, inventory)).startsWith("On hand · 3 sets\n"));
+        var shortfall = DisplayInspection.counts(arrangement, inventory);
+        assertTrue(plain.serialize(shortfall).startsWith("On hand · 0 sets\n"));
+        assertTrue(shortfall.children().contains(Component.text(" × 1", NamedTextColor.YELLOW)));
+        verify(inventory, times(3)).getStorageContents();
+    }
+
+    @Test
     void onlyPaperAndASentVisiblePaletteReadTheViewersInventory() {
         var placed = mock(PlacedItems.class);
         var labels = mock(ActivityLabels.class);
@@ -204,7 +229,7 @@ class DisplayInspectionTest extends ItemComponentFixture {
                     return filter.test(hit) ? new RayTraceResult(new Vector(1, 64, 4), hit) : null;
                 });
         when(placed.displayAt(hit)).thenReturn(null, group);
-        when(group.samples()).thenReturn(false, true);
+        when(group.showsSupplies()).thenReturn(false, true);
         when(group.items()).thenReturn(List.of(wool));
         when(wool.effectiveName()).thenReturn(Component.text("Wool"));
         for (int i = 0; i < 5; i++) tool.inspect(player, paper);

@@ -164,6 +164,8 @@ The flower pot is a reusable tool. Each miniature costs one plant in Survival. T
 
 Use a brush to swap neighbors. Right-click with empty hands to take a plant back with its original name, or sneak-punch in Survival with an empty main hand to collect the garden. Only the plants come back.
 
+Aim at the garden with paper and press sneak to [check your supplies](#miniature-building-samples). A garden with two poppies and one cactus needs two poppies per set. Seven poppies and two cacti in your inventory will make two more gardens.
+
 ## Miniature building samples
 
 Hold a **building block in your main hand and a stick in your offhand**. Sneak-right-click a solid top face to place a miniature of that material. Repeat on the support or on a miniature to compare up to four blocks side by side. Put away the stick to build normally.
@@ -174,7 +176,9 @@ For a stone wall, line up **stone, cobblestone, polished andesite and deepslate 
 
 Use the brush to swap positions or a main-hand stick with an empty offhand to turn the patterns. Right-click with empty hands to take one, or sneak-punch with an empty main hand in Survival to take the palette. Each sample costs one block in Survival. The stick stays with you. Named blocks keep their names across restarts.
 
-**Hold paper, aim at any miniature and press sneak without clicking** to compare the palette with your supplies. The private list shows each distinct sample once. Green counts include matching stacks in your inventory, hotbar and offhand. Red means you have none left. Names and other item details must match. Hidden tooltips are skipped. This requires `world-displays` and respects `/lumiview hide activity`.
+**Hold paper, aim at any miniature and press sneak without clicking** to compare a palette, garden or treasure group with your supplies. The private list shows each distinct item once and counts how many complete sets you can make. Repeated pieces show the number needed per set. Green means enough for one set, yellow means short and red means none left.
+
+Counts include matching stacks in your inventory, hotbar and offhand. Names and other item details must match. Hidden pieces are skipped and suppress the set total. Single pieces show their count alone. This requires `world-displays` and respects `/lumiview hide activity`.
 
 ## Placeable tools
 
@@ -185,6 +189,8 @@ Each tool gets a space of its own. To turn it, switch the stick to your main han
 **Make a desk clock** with the same gesture. Hold a clock in your main hand and a stick in your offhand, then sneak-right-click a tabletop. Aim at the clock to read world time and moon phase. Put away the stick when checking cooking or brewing timers.
 
 ## Placeable treasures
+
+To repeat a design, aim at the pieces with paper and press sneak for a [supply check](#miniature-building-samples).
 
 **Sneak-right-click the top of a solid block** with an iron, copper, gold or netherite ingot, diamond, emerald, lapis lazuli, amethyst shard or nether quartz. Mix up to four pieces on one block. Bars, cut gems and crystals have separate pickup targets. Aim at one to see its tooltip, then right-click with empty hands or punch to take just that piece.
 

@@ -1,6 +1,6 @@
 package io.github.saboooor.lumiview;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -34,7 +34,7 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, Configuratio
         var group = placed.displayAt(box);
         if (group == null) return;
         Component text;
-        if (group.samples()) {
+        if (group.showsSupplies()) {
             text = counts(group.items(), player.getInventory());
         } else if (group.discs() && config.getBoolean("redstone-labels", true)) {
             text = tracks(group.items());
@@ -79,19 +79,29 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, Configuratio
     }
 
     static Component counts(List<ItemStack> samples, PlayerInventory inventory) {
-        List<ItemStack> visible = new ArrayList<>(samples.size());
+        // Each placed piece is a detached, one-item stack. Preserve the order of first appearance.
+        var visible = new LinkedHashMap<ItemStack, Integer>();
+        boolean concealed = false;
         for (ItemStack sample : samples) {
-            if (!ItemComponents.hidesName(sample) && !visible.contains(sample)) visible.add(sample);
+            if (ItemComponents.hidesName(sample)) concealed = true;
+            else visible.merge(sample, 1, Integer::sum);
         }
         if (visible.isEmpty()) return null;
         ItemStack[] storage = inventory.getStorageContents();
         ItemStack offhand = inventory.getItemInOffHand();
-        Component result = Component.text("On hand", NamedTextColor.GOLD);
-        for (ItemStack sample : visible) {
+        var result = Component.text().color(NamedTextColor.GOLD);
+        long sets = Long.MAX_VALUE;
+        for (var requirement : visible.entrySet()) {
+            ItemStack sample = requirement.getKey();
+            int needed = requirement.getValue();
             long count = MatchingStacks.carried(storage, offhand, sample);
-            result = result.append(Component.newline()).append(BookReading.sharedCover(sample))
-                    .append(Component.text(" × " + count, count > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
+            sets = Math.min(sets, count / needed);
+            var color = count >= needed ? NamedTextColor.GREEN : count > 0 ? NamedTextColor.YELLOW : NamedTextColor.RED;
+            result.appendNewline().append(BookReading.sharedCover(sample)).append(Component.text(" × " + count, color));
+            if (needed > 1) result.append(Component.text(" · " + needed + " per set", NamedTextColor.GRAY));
         }
-        return result;
+        String heading = "On hand";
+        if (!concealed && samples.size() > 1) heading += " · " + sets + (sets == 1 ? " set" : " sets");
+        return result.content(heading).build();
     }
 }

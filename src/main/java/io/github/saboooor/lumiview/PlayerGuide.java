@@ -318,8 +318,8 @@ enum PlayerGuide {
                     tips.pair(Material.CHEST, Material.WRITABLE_BOOK,
                             "Hold your shopping list with a chest in your offhand. Aim at a surface and press sneak to count loose supplies plus packed boxes and bundles.");
                 }
-                if (displays && placed && tips.includes(GuideTarget.PALETTE)) {
-                    tips.add(Material.PAPER, "Aim at a miniature palette with paper and press sneak to count your matching supplies.");
+                if (displays && placed && tips.includes(GuideTarget.SUPPLIES)) {
+                    tips.add(Material.PAPER, "Aim at a miniature palette, tabletop plants or treasures with paper and press sneak to count your matching supplies and complete sets.");
                 }
                 if (displays && placed && tips.includes(GuideTarget.DISCS) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.PAPER, "Aim at a disc collection with paper and press sneak to compare track lengths and comparator outputs.");

@@ -74,6 +74,7 @@ final class PlacedStack {
     boolean discs() { return kind == Kind.DISCS; }
     boolean treasures() { return kind == Kind.TREASURES; }
     boolean samples() { return kind == Kind.SAMPLES; }
+    boolean showsSupplies() { return samples() || treasures() || kind == Kind.PLANTS; }
     boolean tool() { return kind == Kind.TOOL; }
     boolean rotatable() { return kind != Kind.BOTTLES; }
 
