@@ -167,6 +167,50 @@ class GuideNavigationTest extends ItemComponentFixture {
     }
 
     @Test
+    void findCompletionUsesOnlyWordsThatMatchTheWholeQueryAndCurrentSettings() {
+        assertTrue(complete("MI").contains("minecart"));
+        assertEquals(List.of("duplication"), complete("allay", "du"));
+        assertTrue(complete("water", "bu").contains("bucket"));
+        assertTrue(complete("WaTeR_bu").contains("water_bucket"));
+        assertTrue(complete("water-bu").contains("water-bucket"));
+        assertTrue(complete("glow_ink_sa").contains("glow_ink_sac"));
+        assertTrue(complete("inventory", "pr").contains("privacy"));
+        assertTrue(complete("allay", "bu").isEmpty());
+        config.set("animal-inspection", false);
+        assertTrue(complete("allay", "du").isEmpty());
+        config.set("block-measurements", false);
+        assertFalse(complete("mi").contains("minecart"));
+        config.set("animal-inspection", true);
+        assertEquals(List.of("duplication"), complete("allay", "du"));
+        verifyNoInteractions(player);
+    }
+
+    @Test
+    void findCompletionIsBoundedAndEverySuggestionOpensAnEnabledResult() {
+        for (var partial : List.of("", "b", "no-match-", "/lv", "/foo_bu", "§_ra", "item:br", "a__ra")) {
+            assertTrue(complete(partial).isEmpty(), partial);
+        }
+        for (var partial : List.of("br", "re", "wa", "glow_in", "mineca", "ra", "cl", "st", "ho")) {
+            var suggestions = complete(partial);
+            assertFalse(suggestions.isEmpty(), partial);
+            assertTrue(suggestions.size() <= 20);
+            assertEquals(suggestions.stream().sorted().distinct().toList(), suggestions);
+            for (var suggestion : suggestions) {
+                assertTrue(suggestion.startsWith(partial));
+                assertFalse(PlainTextComponentSerializer.plainText().serialize(PlayerGuide.find("lv", suggestion, config))
+                        .contains("No matching"), suggestion);
+            }
+        }
+        verifyNoInteractions(player);
+    }
+
+    private List<String> complete(String... words) {
+        var args = new ArrayList<>(List.of("HELP", "Find"));
+        args.addAll(List.of(words));
+        return plugin.onTabComplete(player, command, "lv", args.toArray(String[]::new));
+    }
+
+    @Test
     void aNewHeldItemCanReplaceALongTopicBeforeTheNextClick() {
         var inventory = mock(PlayerInventory.class);
         var item = mock(ItemStack.class);

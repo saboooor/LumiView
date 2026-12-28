@@ -6,7 +6,9 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -24,6 +26,8 @@ enum PlayerGuide {
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
     private static final int TIPS_PER_PAGE = 3;
+    private static final Pattern SEARCH_PREFIX = Pattern.compile("(?:[a-z]+[-_])*+[a-z]{2,}");
+    private static final Pattern SEARCH_WORD = Pattern.compile("\\b[a-z]{3,}\\b");
     // Settings uses live toggle buttons. Search should describe them without running a toggle.
     private static final List<String> SETTINGS_HINTS = List.of(
             "Use inventory privacy to keep your workstation previews and click and drag animations private.",
@@ -165,6 +169,27 @@ enum PlayerGuide {
         return current;
     }
 
+    static List<String> findOptions(String label, String[] args, ConfigurationSection config) {
+        String partial = args[args.length - 1].toLowerCase(Locale.ROOT);
+        if (!SEARCH_PREFIX.matcher(partial).matches()) return List.of();
+        int start = Math.max(partial.lastIndexOf('_'), partial.lastIndexOf('-')) + 1;
+        String stem = partial.substring(0, start), prefix = partial.substring(start);
+        String[] words = searchable(String.join(" ", List.of(args).subList(2, args.length))).strip().split("\\s+");
+        var options = new TreeSet<String>();
+        var word = SEARCH_WORD.matcher("");
+        for (var page : values()) {
+            if (page.contextual() || page == FIND) continue;
+            for (String line : page.searchText(label, config).normalized()) {
+                if (!matchesAll(line, words)) continue;
+                word.reset(line);
+                while (word.find()) {
+                    if (line.startsWith(prefix, word.start())) options.add(stem + word.group());
+                }
+            }
+        }
+        return options.stream().limit(20).toList();
+    }
+
     static Component find(String label, String query, ConfigurationSection config) {
         String help = "/" + label + " help";
         var result = Component.text().append(Component.text("LumiView · Find  ", NamedTextColor.GOLD))
@@ -173,7 +198,7 @@ enum PlayerGuide {
                         .clickEvent(ClickEvent.suggestCommand(help + " find ")));
         String normalized = searchable(query).strip();
         if (normalized.isEmpty()) {
-            return result.appendNewline().append(Component.text("• Select Search and type an item or action. Try ", NamedTextColor.WHITE))
+            return result.appendNewline().append(Component.text("• Select Search. Type two letters and press Tab. Try ", NamedTextColor.WHITE))
                     .append(button("brush", help + " find brush")).appendSpace()
                     .append(button("water bucket", help + " find water bucket")).build();
         }

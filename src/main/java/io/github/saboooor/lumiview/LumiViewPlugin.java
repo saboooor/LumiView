@@ -438,6 +438,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             options = List.of("16", "64", "fill", "shell", "border");
         } else if (args.length >= 3 && args[0].equalsIgnoreCase("present")) {
             return ItemPresentations.itemOptions(args);
+        } else if (args.length >= 3 && args[0].equalsIgnoreCase("help") && args[1].equalsIgnoreCase("find")) {
+            return PlayerGuide.findOptions(alias, args, getConfig());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {
             options = PlayerGuide.pageOptions(alias, args[1], getConfig());
         } else return List.of();
