@@ -31,7 +31,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
-| Check a workstation | [Cooking](#cooking-and-brewing-timers) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
+| Check a workstation | [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
 | Test a server | [Build and playtest checks](#verification) · [Inventory privacy](#inventory-activity-settings) · [Limits](#behavior-and-limits) |
 
 ## In-game guide
@@ -528,6 +528,14 @@ Plain pieces, concealed names and hidden tooltips are skipped. Trim and dye visi
 **Try a dye before crafting.** Put leather armor, leather horse armor or wolf armor in your offhand. Hold dye in your main hand, aim at a crafting table and press sneak. Switch hotbar slots to compare colors. Undyed pieces take the dye color directly.
 
 For already dyed gear the reading compares the current color with one dye and up to eight of the same dye, based on the amount in your hand. To reproduce the mix, place one dye in each of that many separate slots alongside the armor. A stack in a single slot contributes just one dye. The preview uses vanilla crafting rules and consumes nothing.
+
+## Copy a smithing template
+
+**Hold a trim or netherite upgrade template, aim at a crafting table within six blocks and press sneak.** The preview shows what goes in the center, how many diamonds you need and what you're missing. One craft takes a template in the top middle, the center ingredient and seven diamonds. It gives you two templates.
+
+**Use one paper in your offhand per extra copy.** Starting with one Bolt template, hold three paper to plan enough trims for a full set of armor. You'll need 21 diamonds and three copper blocks. Regular and waxed copper blocks both count. Reuse one template each time you craft.
+
+The preview checks the server's current recipe and counts visible materials in your hotbar, inventory and offhand. It consumes nothing. Missing recipes, incompatible grids and recipes you haven't learned when limited crafting is enabled are skipped. The reading requires `world-displays` and `template-copies` and respects `/lv hide activity`.
 
 ## Banner patterns
 

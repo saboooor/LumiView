@@ -245,6 +245,20 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void templatePricingWorksForTrimsAndUpgradesAndHasItsOwnSetting() {
+        when(held.getType()).thenReturn(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE);
+        when(secondary.getType()).thenReturn(Material.PAPER);
+        config.set("armor-designs", false);
+        assertTrue(page("held").contains("smithing template"));
+        assertTrue(page("hands").contains("per extra copy"));
+        when(held.getType()).thenReturn(Material.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE);
+        assertTrue(page("hands").contains("per extra copy"));
+        config.set("template-copies", false);
+        assertFalse(page("hands").contains("per extra copy"));
+        assertFalse(page("offhand").contains("smithing template"));
+    }
+
+    @Test
     void switchingTheInkAndStringChangesTheGuideFromMarkingToRetracing() {
         when(held.getType()).thenReturn(Material.STRING);
         when(secondary.getType()).thenReturn(Material.GLOW_INK_SAC);

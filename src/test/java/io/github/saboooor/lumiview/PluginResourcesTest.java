@@ -112,6 +112,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("pot-recipes"));
         assertTrue(config.getBoolean("banner-patterns"));
         assertTrue(config.getBoolean("armor-designs"));
+        assertTrue(config.getBoolean("template-copies"));
         assertTrue(config.getBoolean("wax-inspection"));
         assertTrue(config.getBoolean("anvil-estimates"));
         assertTrue(config.getBoolean("enchanting-rooms"));
@@ -168,6 +169,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(ConduitPlanning.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(LightReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(BrushInspection.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(TemplateCopies.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(WaxInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RepairEstimates.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(EnchantingRoom.class::isInstance));
@@ -190,6 +192,7 @@ class PluginResourcesTest {
             config.set("beacon-planning", false);
             config.set("conduit-planning", false);
             config.set("enchanting-rooms", false);
+            config.set("template-copies", false);
             plugin.onEnable();
             verify(manager).registerEvents(eq(new BookReading(false, true)), same(plugin));
             var listeners = ArgumentCaptor.forClass(SneakInspections.class);
@@ -198,6 +201,7 @@ class PluginResourcesTest {
             assertTrue(listeners.getValue().tools().stream().noneMatch(BeaconPlanning.class::isInstance));
             assertTrue(listeners.getValue().tools().stream().noneMatch(ConduitPlanning.class::isInstance));
             assertTrue(listeners.getValue().tools().stream().noneMatch(EnchantingRoom.class::isInstance));
+            assertTrue(listeners.getValue().tools().stream().noneMatch(TemplateCopies.class::isInstance));
             plugin.onDisable();
             verifyNoInteractions(logger);
         }

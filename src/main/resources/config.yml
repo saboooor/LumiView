@@ -126,6 +126,8 @@ banner-patterns: true
 # Inspect trim patterns, trim materials and dye colors on held armor and visible armor stands with a brush.
 # At a crafting table, preview dyes held in the main hand with dyeable armor in the offhand.
 armor-designs: true
+# Price extra smithing templates at a crafting table. Offhand paper sets the number of copies.
+template-copies: true
 # Hold honeycomb and press sneak to check wax on copper blocks, copper golems and signs.
 wax-inspection: true
 # Privately show remaining charges after adding glowstone or respawning at an anchor.

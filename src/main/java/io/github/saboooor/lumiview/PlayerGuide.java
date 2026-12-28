@@ -437,6 +437,10 @@ enum PlayerGuide {
                             item -> ArmorDye.dyeable(item.getType()),
                             "Aim at a crafting table with dye in your main hand and leather or wolf armor in your offhand. Press sneak to preview one dye and up to eight dye slots.");
                 }
+                if (displays && tips.includes(GuideTarget.CRAFTING) && config.getBoolean("template-copies", true)) {
+                    tips.pair(Material.PAPER, item -> TemplateCopies.supports(item.getType()),
+                            "Hold a smithing template and press sneak at a crafting table to price one extra copy. Use one offhand paper per extra copy to plan more.");
+                }
                 if (displays && tips.includes(GuideTarget.STAND) && config.getBoolean("armor-designs", true)) {
                     tips.add(Material.BRUSH, "Aim at an armor stand with a brush and press sneak for trim patterns, materials and dye colors.");
                     if (tips.targets() == null) {

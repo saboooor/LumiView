@@ -163,6 +163,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean banners = config.getBoolean("banner-patterns", true);
             boolean armor = config.getBoolean("armor-designs", true);
             if (armor) inspections.add(new ArmorDye(activityLabels));
+            if (config.getBoolean("template-copies", true)) inspections.add(new TemplateCopies(activityLabels));
             if (pots || banners || armor) {
                 inspections.add(new BrushInspection(activityLabels, pots, banners, armor));
             }
