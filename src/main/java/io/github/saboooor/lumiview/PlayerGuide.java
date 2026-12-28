@@ -1000,6 +1000,9 @@ enum PlayerGuide {
     }
 
     private static void animalTips(Tips tips) {
+        if (tips.includes(GuideTarget.IRON_GOLEM)) {
+            tips.add(Material.IRON_INGOT, "Aim iron ingots at an iron golem and press sneak to preview one repair and count ingots to full health.");
+        }
         if (tips.includes(GuideTarget.LEASH)) {
             tips.add(Material.LEAD, "Aim at a mob or boat leashed to you with a spare lead and press sneak. Keep holding it to watch lead distance for ten seconds.");
         }

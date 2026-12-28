@@ -36,6 +36,7 @@ import org.bukkit.entity.Donkey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
+import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Llama;
 import org.bukkit.entity.Mule;
@@ -265,6 +266,32 @@ class MobLabelsTest {
         when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.CLOCK);
         when(clock.getType()).thenReturn(held);
         return target;
+    }
+
+    @Test
+    void ironOnlyChecksVisibleGolemsAndNeverAppliesARepair() {
+        var golem = aimedAnimal(mock(IronGolem.class), Material.IRON_INGOT);
+        when(clock.getAmount()).thenReturn(2);
+        var repair = Component.text("One ingot · 20.0 → 32.5 ♥ · 3 to full", NamedTextColor.YELLOW);
+        assertEquals(repair, Healing.preview("One ingot", 40, 100, 25, 2));
+        try (var components = mockStatic(ItemComponents.class); var healing = mockStatic(Healing.class)) {
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            when(viewer.getGameMode()).thenReturn(GameMode.SPECTATOR, GameMode.SURVIVAL);
+            components.when(() -> ItemComponents.hidesName(clock)).thenReturn(true, false);
+            labels.inspect(viewer, clock);
+            labels.inspect(viewer, clock);
+            when(golem.isInvisible()).thenReturn(true, false);
+            labels.inspect(viewer, clock);
+            healing.verifyNoInteractions();
+            healing.when(() -> Healing.iron(golem, 2)).thenReturn(repair);
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(repair);
+            when(viewer.getGameMode()).thenReturn(GameMode.CREATIVE);
+            labels.inspect(viewer, clock);
+            healing.verify(() -> Healing.iron(golem, Integer.MAX_VALUE));
+        }
+        verify(golem, never()).setHealth(anyDouble());
+        verify(clock, never()).setAmount(anyInt());
     }
 
     @Test

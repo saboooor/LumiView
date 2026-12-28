@@ -988,6 +988,8 @@ This checks the piglin at that moment. It can still attack, move away or be inte
 
 ## Checking animals
 
+**Preview an iron golem repair.** Hold iron ingots, aim at an iron golem within six blocks and tap sneak without clicking. See how many hearts one ingot would restore and the total ingots needed. A golem with 20 of 50 hearts would reach 32.5 hearts and need three ingots in all. Yellow means the held stack is short. The estimate uses the golem’s maximum health and the normal 12.5 hearts per repair. It spends nothing and uses `animal-inspection`.
+
 **Sneak-right-click an animal with a clock in your main hand** to check growth, breeding cooldown or time in love mode. The private reading follows the animal for two seconds. This requires `world-displays` and `animal-inspection` (both enabled by default).
 
 For a hands-off check, **hold the clock, aim at a nearby animal and press sneak**. This works up to six blocks away and leaves tamed mounts’ inventories closed. Walls block the reading.

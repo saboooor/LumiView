@@ -47,30 +47,6 @@ final class PetCare {
     }
 
     static Component meal(double health, double maximum, long gain, int stack) {
-        float current = (float) health, limit = (float) maximum;
-        if (!Float.isFinite(current) || !Float.isFinite(limit) || current <= 0 || limit <= 0
-                || gain <= 0 || stack < 1) return null;
-        if (current >= limit) return Component.text("Already at full health", NamedTextColor.GREEN);
-        float after = Math.min(limit, current + gain);
-        if (after == current) return null;
-        long needed = portions(current, limit, gain);
-        return Component.text("One portion · " + hearts(current) + " → " + hearts(after) + " ♥ · " + needed + " to full",
-                stack >= needed ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
-    }
-
-    private static long portions(float current, float limit, long gain) {
-        // Fractional health rounds after each heal. Bound the replay at Paper's default health cap.
-        int steps = 0;
-        while (current < limit && current != (long) current && steps < 1024) {
-            current += gain;
-            steps++;
-        }
-        if (current >= limit) return steps;
-        return (long) (steps + Math.ceil(((double) limit - current) / gain));
-    }
-
-    static double hearts(double points) {
-        double tenths = (float) points * 5;
-        return Math.round(tenths) / 10.0;
+        return Healing.preview("One portion", health, maximum, gain, stack);
     }
 }

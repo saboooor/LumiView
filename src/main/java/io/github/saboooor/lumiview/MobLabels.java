@@ -9,6 +9,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.DyeColor;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
@@ -24,6 +25,7 @@ import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
+import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Llama;
 import org.bukkit.entity.MushroomCow;
@@ -134,6 +136,15 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             var gauge = LeashGauge.start(player, tick);
             if (gauge == null) leads.remove(player.getUniqueId());
             else leads.put(player.getUniqueId(), gauge);
+            return;
+        }
+        if (animals && held == Material.IRON_INGOT) {
+            var mode = player.getGameMode();
+            if (mode == GameMode.SPECTATOR || ItemComponents.hidesName(item)) return;
+            var golem = aimedMob(player, IronGolem.class);
+            if (golem == null) return;
+            var repair = Healing.iron(golem, mode == GameMode.CREATIVE ? Integer.MAX_VALUE : item.getAmount());
+            if (repair != null) player.sendActionBar(repair);
             return;
         }
         if (animals && held == Material.GOAT_HORN) {
@@ -385,8 +396,8 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     static Component petCondition(double health, double maximum, boolean sitting) {
-        double hearts = PetCare.hearts(health);
-        double total = PetCare.hearts(maximum);
+        double hearts = Healing.hearts(health);
+        double total = Healing.hearts(maximum);
         return Component.text(hearts + "/" + total + " ♥" + (sitting ? " · Sitting" : ""),
                 health <= (float) maximum / 4 ? NamedTextColor.RED : NamedTextColor.AQUA);
     }

@@ -29,6 +29,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
+import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Piglin;
@@ -103,6 +104,19 @@ class GuideTargetTest extends ItemComponentFixture {
         when(inventory.getItemInOffHand()).thenReturn(offhand);
         when(viewer.getInventory()).thenReturn(inventory);
         return inventory;
+    }
+
+    @Test
+    void ironRepairsAndCopperSortingHaveDifferentControls() {
+        var iron = lookAt(IronGolem.class);
+        holding(Material.IRON_INGOT, Material.AIR);
+        assertTrue(match().contains("ingots to full health"));
+        assertFalse(here().contains("job and load"));
+        verify(iron, never()).getHealth();
+        config.set("animal-inspection", false);
+        assertFalse(match().contains("ingots to full health"));
+        lookAt(CopperGolem.class);
+        assertTrue(here().contains("job and load"));
     }
 
     @Test
