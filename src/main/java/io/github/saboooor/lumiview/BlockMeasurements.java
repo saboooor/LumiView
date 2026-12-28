@@ -43,40 +43,26 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         BigInteger volume = volume(x, y, z);
         var inventory = player.getInventory();
         ItemStack sample = inventory.getItemInOffHand();
-        Material type = sample.getType();
-        boolean ink = type == Material.GLOW_INK_SAC;
-        boolean center = type == Material.GLOWSTONE_DUST;
-        boolean wire = type == Material.REDSTONE;
-        boolean ellipse = type == Material.LEAD;
-        boolean posts = type == Material.STICK;
-        boolean estimate = !ink && !center && !wire && !ellipse && !posts && ItemComponents.visibleBlock(sample);
+        Component guide = null;
+        boolean estimate = false;
+        switch (sample.getType()) {
+            case GLOW_INK_SAC -> BlockOutline.draw(player, minimum(first, last), x, y, z);
+            case GLOWSTONE_DUST -> {
+                BlockOutline.center(player, minimum(first, last), x, y, z);
+                guide = centerOffsets(first, last, x, y, z);
+            }
+            case LEAD -> guide = BlockEllipse.preview(player, minimum(first, last), x, y, z);
+            case STICK -> guide = PostSpacing.preview(player, minimum(first, last), x, y, z, sample.getAmount());
+            case REDSTONE -> guide = y == 1 && (x == 1 || z == 1)
+                    ? new RedstoneLine(Math.max(x, z)).preview(player, first, last)
+                    : Component.text("Wire · mark a straight, level row", NamedTextColor.GOLD);
+            case null, default -> estimate = ItemComponents.visibleBlock(sample);
+        }
         int size = estimate ? sample.getMaxStackSize() : 0;
         String units = volume.equals(BigInteger.ONE) ? " block" : " blocks";
         Component result = Component.text("X " + x + " · Y " + y + " · Z " + z, NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text(volume + units + stacks(volume, size), NamedTextColor.GREEN));
-        if (wire) {
-            if (y != 1 || (x != 1 && z != 1)) {
-                return result.appendNewline().append(Component.text("Wire · mark a straight, level row", NamedTextColor.GOLD));
-            }
-            return result.appendNewline().append(new RedstoneLine(Math.max(x, z)).preview(player, first, last));
-        }
-        if (ink || center || ellipse || posts) {
-            var min = new Location(last.getWorld(), Math.min(first.getBlockX(), last.getBlockX()),
-                    Math.min(first.getBlockY(), last.getBlockY()), Math.min(first.getBlockZ(), last.getBlockZ()));
-            if (ellipse) return result.appendNewline().append(BlockEllipse.preview(player, min, x, y, z));
-            if (posts) return result.appendNewline().append(PostSpacing.preview(player, min, x, y, z, sample.getAmount()));
-            if (ink) {
-                BlockOutline.draw(player, min, x, y, z);
-                return result;
-            }
-            BlockOutline.center(player, min, x, y, z);
-            var offsets = new StringJoiner(" · ").setEmptyValue("Here");
-            offset(offsets, x, first.getBlockX() > last.getBlockX() ? "east" : "west");
-            offset(offsets, y, first.getBlockY() > last.getBlockY() ? "up" : "down");
-            offset(offsets, z, first.getBlockZ() > last.getBlockZ() ? "south" : "north");
-            return result.appendNewline().append(Component.text("Center from second mark", NamedTextColor.GOLD))
-                    .appendNewline().append(Component.text(offsets.toString(), NamedTextColor.WHITE));
-        }
+        if (guide != null) return result.appendNewline().append(guide);
         if (!estimate) return result;
         BigInteger have = BigInteger.valueOf(MatchingStacks.carried(inventory.getStorageContents(), sample, sample));
         String supply = "Have " + have + " · Fill " + needs(volume, have);
@@ -90,6 +76,20 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
             if (have.compareTo(volume) < 0) supply += " · " + shape + needs(outer, have);
         }
         return result.append(Component.newline()).append(Component.text(supply, NamedTextColor.WHITE));
+    }
+
+    private static Location minimum(Location first, Location last) {
+        return new Location(last.getWorld(), Math.min(first.getBlockX(), last.getBlockX()),
+                Math.min(first.getBlockY(), last.getBlockY()), Math.min(first.getBlockZ(), last.getBlockZ()));
+    }
+
+    private static Component centerOffsets(Location first, Location last, long x, long y, long z) {
+        var offsets = new StringJoiner(" · ").setEmptyValue("Here");
+        offset(offsets, x, first.getBlockX() > last.getBlockX() ? "east" : "west");
+        offset(offsets, y, first.getBlockY() > last.getBlockY() ? "up" : "down");
+        offset(offsets, z, first.getBlockZ() > last.getBlockZ() ? "south" : "north");
+        return Component.text("Center from second mark", NamedTextColor.GOLD)
+                .appendNewline().append(Component.text(offsets.toString(), NamedTextColor.WHITE));
     }
 
     private static void offset(StringJoiner offsets, long length, String direction) {
