@@ -236,6 +236,7 @@ class PlacedItemsTest {
             setup.place(items);
             verify(setup.item).setAmount(0);
             assertTrue(items.isHitbox(hitbox));
+            assertTrue(items.displayAt(hitbox).foods());
             var file = folder.resolve("potions.yml");
             String saved = Files.readString(file);
             assertTrue(saved.contains(id.toString()));
@@ -261,6 +262,7 @@ class PlacedItemsTest {
             items.interact(new PlayerInteractEntityEvent(setup.player, hitbox));
             verify(setup.inventory).addItem(returned);
             assertFalse(items.isHitbox(hitbox));
+            assertNull(items.displayAt(hitbox));
             assertFalse(Files.readString(file).contains(id.toString()));
         }
     }

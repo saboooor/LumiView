@@ -19,7 +19,7 @@ import org.bukkit.entity.Wolf;
 
 /** Match the visible target to guide topics without inspecting inventories or block entities. */
 enum GuideTarget {
-    SHELF, BOOKSHELF, DISPLAY, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
+    SHELF, BOOKSHELF, DISPLAY, TURN, CYCLE, SWAP, SIGNED_BOOK, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, BERRIES, ANIMAL, WOLF, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, ANVIL, ANCHOR, PORTAL;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
@@ -32,7 +32,15 @@ enum GuideTarget {
             return targets;
         }
         switch (hit.getHitEntity()) {
-            case Interaction box when placed != null && placed.isHitbox(box) -> targets.add(DISPLAY);
+            case Interaction box when placed != null -> {
+                PlacedStack display = placed.displayAt(box);
+                if (display == null) break;
+                targets.add(DISPLAY);
+                if (display.canEdit(Material.STICK)) targets.add(TURN);
+                if (display.canEdit(Material.FEATHER)) targets.add(CYCLE);
+                if (display.canEdit(Material.BRUSH)) targets.add(SWAP);
+                if (display.books() && display.top().getType() == Material.WRITTEN_BOOK) targets.add(SIGNED_BOOK);
+            }
             case ItemFrame frame when frame.isVisible() -> targets.add(FRAME);
             case ArmorStand stand when stand.isVisible() && !stand.isMarker() -> targets.add(STAND);
             case Player other when other.canSee(viewer) -> targets.add(PLAYER);

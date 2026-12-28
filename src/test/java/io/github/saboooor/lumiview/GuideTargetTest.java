@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.Collections;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -20,6 +21,7 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
@@ -149,9 +151,42 @@ class GuideTargetTest {
         assertTrue(page.contains("/lv present"));
         verify(friend, never()).getInventory();
         var box = lookAt(Interaction.class);
-        when(placed.isHitbox(box)).thenReturn(false, true);
+        var stack = display(Material.DIAMOND, 2);
+        when(placed.displayAt(box)).thenReturn(null, stack);
         assertFalse(here().contains("sneak-punch"));
         assertTrue(here().contains("sneak-punch"));
         verify(placed, never()).hoverTarget(any());
+    }
+
+    private static PlacedStack display(Material type, int count) {
+        var item = mock(ItemStack.class);
+        when(item.getType()).thenReturn(type);
+        when(item.getAmount()).thenReturn(1);
+        when(item.clone()).thenReturn(item);
+        return new PlacedStack(Collections.nCopies(count, item));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"POTION,1,false,false,false,false", "GLASS_BOTTLE,2,false,false,true,false",
+            "DIAMOND,3,true,false,true,false", "APPLE,1,true,false,false,false",
+            "CLOCK,1,true,false,false,false", "BOOK,2,true,true,false,false",
+            "WRITTEN_BOOK,1,true,false,false,true", "WRITTEN_BOOK,2,true,true,false,true"})
+    void advertisesOnlyTheControlsForThisDisplay(Material type, int count, boolean turn, boolean cycle,
+                                                boolean swap, boolean read) {
+        var box = lookAt(Interaction.class);
+        var stack = display(type, count);
+        when(placed.displayAt(box)).thenReturn(stack);
+        assertFalse(here().contains("read a signed book"));
+        config.set("read-placed-books", true);
+        String page = here();
+        assertTrue(page.contains("pick up one item"));
+        assertEquals(count > 1, page.contains("sneak-punch"));
+        assertEquals(turn, page.contains("stick"));
+        assertEquals(cycle, page.contains("feather"));
+        assertEquals(swap, page.contains("brush"));
+        assertEquals(read, page.contains("read a signed book"));
+        verify(stack.top(), never()).getItemMeta();
+        verify(placed, never()).hoverTarget(any());
+        verify(viewer, never()).getInventory();
     }
 }

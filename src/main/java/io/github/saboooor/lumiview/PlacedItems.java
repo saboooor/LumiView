@@ -325,9 +325,7 @@ final class PlacedItems implements Listener {
         if (stack == null || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
                 || !player.isOnline() || player.isDead()) return;
         Material type = tool.getType();
-        if (type == Material.FEATHER && (!stack.books() || stack.items().size() < 2)) return;
-        if (type == Material.BRUSH && (stack.books() || stack.items().size() < 2)) return;
-        if (type == Material.STICK && !stack.rotatable()) return;
+        if (!stack.canEdit(type)) return;
         Block target = editTarget(player, position, stack, type);
         if (target == null) return;
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
@@ -367,6 +365,11 @@ final class PlacedItems implements Listener {
     }
 
     boolean isHitbox(Entity entity) { return hitboxes.containsKey(entity.getUniqueId()); }
+
+    PlacedStack displayAt(Interaction box) {
+        Hit hit = hitboxes.get(box.getUniqueId());
+        return hit == null ? null : placements.get(hit.position());
+    }
 
     HoverTarget hoverTarget(Entity entity) {
         Hit hit = hitboxes.get(entity.getUniqueId());

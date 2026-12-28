@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
 /** A group of items of one kind, with book piles ordered bottom first. */
@@ -65,6 +66,15 @@ final class PlacedStack {
     boolean treasures() { return kind == Kind.TREASURES; }
     boolean tool() { return kind == Kind.TOOL; }
     boolean rotatable() { return kind != Kind.BOTTLES; }
+
+    boolean canEdit(Material tool) {
+        return switch (tool) {
+            case STICK -> rotatable();
+            case FEATHER -> books() && items.size() > 1;
+            case BRUSH -> !books() && items.size() > 1;
+            default -> false;
+        };
+    }
 
     float targetHeight(int index) {
         return treasures() ? TreasureModel.targetHeight(items.get(index).getType()) : height();

@@ -149,11 +149,19 @@ enum PlayerGuide {
             case EDIT -> {
                 if (!placed || !tips.includes(GuideTarget.DISPLAY)) break;
                 tips.add(ItemStack::isEmpty, "Right-click with empty hands or punch to pick up one item.");
-                tips.add(ItemStack::isEmpty, "In Survival, sneak-punch with an empty main hand to collect a whole group.");
-                tips.add(Material.STICK, "Empty your offhand and sneak-right-click with a stick to turn a display, except bottles.");
-                tips.add(Material.FEATHER, "Sneak-right-click with a feather and empty offhand to cycle the top book.");
-                tips.add(Material.BRUSH, "Sneak-right-click with a brush and empty offhand to swap pieces clockwise.");
-                if (config.getBoolean("read-placed-books", false)) {
+                if (tips.includes(GuideTarget.CYCLE) || tips.includes(GuideTarget.SWAP)) {
+                    tips.add(ItemStack::isEmpty, "In Survival, sneak-punch with an empty main hand to collect a whole group.");
+                }
+                if (tips.includes(GuideTarget.TURN)) {
+                    tips.add(Material.STICK, "Empty your offhand and sneak-right-click with a stick to turn a display, except bottles.");
+                }
+                if (tips.includes(GuideTarget.CYCLE)) {
+                    tips.add(Material.FEATHER, "Sneak-right-click with a feather and empty offhand to cycle the top book.");
+                }
+                if (tips.includes(GuideTarget.SWAP)) {
+                    tips.add(Material.BRUSH, "Sneak-right-click with a brush and empty offhand to swap pieces clockwise.");
+                }
+                if (tips.includes(GuideTarget.SIGNED_BOOK) && config.getBoolean("read-placed-books", false)) {
                     tips.add(ItemStack::isEmpty, "Sneak-right-click with empty hands to read a signed book.");
                 }
             }
