@@ -275,6 +275,7 @@ class DroppedItemLabelsTest extends ItemComponentFixture {
         for (Player player : players) {
             int id = players.indexOf(player);
             when(player.getUniqueId()).thenAnswer(ignored -> new UUID(0, id));
+            when(player.getWorld()).thenReturn(world);
             when(player.getLocation()).thenReturn(point);
             when(player.canSee(any(Item.class))).thenReturn(player != hidden);
             when(player.isChunkSent(Chunk.getChunkKey(-1, -1))).thenReturn(player != unsent);
@@ -316,7 +317,10 @@ class DroppedItemLabelsTest extends ItemComponentFixture {
             verify(sender, times(48)).mount(any(), anyInt(), any(int[].class));
             verify(sender, never()).destroy(any(), any(int[].class));
 
-            when(edge.getLocation()).thenReturn(new Location(mock(World.class), -.5, 64, -1));
+            // Location holds a weak reference. Keep the destination loaded through the player, as on Paper.
+            var destination = mock(World.class);
+            when(edge.getWorld()).thenReturn(destination);
+            when(edge.getLocation()).thenReturn(new Location(destination, -.5, 64, -1));
             HologramGroup.DROPS.setHidden(optedOut, false);
             labels.refresh();
             verify(sender, times(32)).destroy(same(edge), anyInt());
