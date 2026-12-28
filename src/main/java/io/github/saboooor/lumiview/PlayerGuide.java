@@ -718,6 +718,10 @@ enum PlayerGuide {
                         tips.modifier(Material.COPPER_INGOT, item -> true,
                                 "Close a copper chest with a copper ingot in your offhand for the next pickup and total loads.");
                     }
+                    if (tips.includes(GuideTarget.DROP_CHEST)) {
+                        tips.modifier(Material.COPPER_INGOT, item -> !item.isEmpty(),
+                                "Close a regular or trapped chest with an offhand copper ingot and a main-hand sample to test a golem delivery.");
+                    }
                 }
                 if (displays && tips.includes(GuideTarget.WAX) && config.getBoolean("wax-inspection", true)) {
                     tips.add(Material.HONEYCOMB, "Hold honeycomb and press sneak to check wax on copper blocks, copper golems or signs.");

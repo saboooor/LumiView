@@ -111,10 +111,14 @@ class GuideTargetTest extends ItemComponentFixture {
         when(block.getType()).thenReturn(Material.TRAPPED_CHEST);
         assertTrue(match().contains("sorting role"));
         assertFalse(here().contains("total loads"));
+        holding(Material.STONE, Material.COPPER_INGOT);
+        assertTrue(match().contains("golem delivery"));
+        holding(Material.COPPER_INGOT, Material.AIR);
         when(block.getType()).thenReturn(Material.COPPER_CHEST);
         components.when(() -> ItemComponents.copperChest(Material.COPPER_CHEST)).thenReturn(true);
         assertTrue(match().contains("sorting role"));
         assertTrue(here().contains("total loads"));
+        assertFalse(here().contains("golem delivery"));
         assertFalse(match().contains("total loads"));
         holding(Material.STONE, Material.COPPER_INGOT);
         assertTrue(match().contains("total loads"));

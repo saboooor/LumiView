@@ -55,9 +55,11 @@ final class GolemSorting implements SneakInspections.Tool, Listener {
             first = pair.getLeftSide();
         }
         var site = first.getLocation();
-        if (site == null || !ActivityLabels.canInspect(player, site)
-                || !ItemComponents.copperChest(site.getBlock().getType()) || !InventoryVisibility.isPublicStorage(inventory)) return;
-        var text = pickup(inventory);
+        if (site == null || !ActivityLabels.canInspect(player, site)) return;
+        Material type = site.getBlock().getType();
+        boolean source = ItemComponents.copperChest(type);
+        if ((!source && !destination(type)) || !InventoryVisibility.isPublicStorage(inventory)) return;
+        var text = source ? pickup(inventory) : delivery(inventory, player.getInventory().getItemInMainHand());
         if (text != null) player.sendActionBar(text);
     }
 
@@ -78,6 +80,35 @@ final class GolemSorting implements SneakInspections.Tool, Listener {
         }
         if (next == null) return Component.text("Pickup chest · Empty", NamedTextColor.GRAY);
         return next.append(Component.text(" · " + trips + (trips == 1 ? " load total" : " loads total"), NamedTextColor.AQUA));
+    }
+
+    static Component delivery(Inventory chest, ItemStack sample) {
+        if (!NoteItems.visible(sample)) return null;
+        int load = Math.min(LOAD, sample.getAmount());
+        int remaining = load, first = 0;
+        boolean occupied = false, matches = false;
+        for (int i = 0, size = chest.getSize(); i < size; i++) {
+            var item = chest.getItem(i);
+            // The first gap takes the rest, even if a matching partial stack comes later.
+            int count = 0, moved = remaining;
+            if (item != null && !item.isEmpty()) {
+                if (ItemComponents.hidesName(item)) return null;
+                occupied = true;
+                if (item.getType() != sample.getType()) continue;
+                matches = true;
+                if (remaining == 0 || !item.isSimilar(sample)) continue;
+                count = item.getAmount();
+                moved = Math.min(remaining, item.getMaxStackSize() - count);
+            }
+            if (moved <= 0) continue;
+            if (count + moved > chest.getMaxStackSize()) return null;
+            if (first == 0) first = i + 1;
+            remaining -= moved;
+        }
+        if (occupied && !matches) return Component.text("Drop-off · Needs matching material", NamedTextColor.YELLOW);
+        if (remaining == load) return Component.text("Drop-off · Material matches but no room", NamedTextColor.YELLOW);
+        return Component.text("Drop-off · Room for " + (load - remaining) + "/" + load + " · First slot " + first,
+                remaining == 0 ? NamedTextColor.GREEN : NamedTextColor.GOLD);
     }
 
     static Component status(CopperGolem golem, ItemStack sample) {

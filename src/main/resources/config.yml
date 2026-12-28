@@ -209,6 +209,7 @@ template-copies: true
 wax-inspection: true
 # Check a copper golem's job and load or a chest's sorting role with a copper ingot.
 # Close a copper chest with an offhand ingot to preview the next pickup and count remaining loads.
+# Close a regular or trapped chest with the same ingot and a main-hand sample to check delivery space.
 golem-sorting: true
 # Privately show remaining charges after adding glowstone or respawning at an anchor.
 anchor-charge-hints: true

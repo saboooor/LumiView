@@ -59,6 +59,7 @@ class GolemChestTest extends ItemComponentFixture {
         when(view.getTopInventory()).thenReturn(top);
         when(top.getLocation()).thenReturn(new Location(world, 15, 64, 2));
         when(top.getSize()).thenReturn(27);
+        when(top.getMaxStackSize()).thenReturn(64);
         when(top.getHolder(false)).thenReturn(holder);
         when(holder.isPlaced()).thenReturn(true);
         when(holder.getBlockInventory()).thenReturn(top);
@@ -102,6 +103,70 @@ class GolemChestTest extends ItemComponentFixture {
         assertEquals("Pickup · Slot 5 · " + next + " × block.minecraft.stone · " + trips + " loads total", reading());
         verify(first, never()).setAmount(anyInt());
         verify(top, never()).setItem(anyInt(), any());
+    }
+
+    private static ItemStack cargo(Material type, int count) {
+        var item = mock(ItemStack.class);
+        when(item.getType()).thenReturn(type);
+        when(item.getAmount()).thenReturn(count);
+        when(item.getMaxStackSize()).thenReturn(64);
+        return item;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CHEST,3,3", "TRAPPED_CHEST,16,16", "CHEST,64,16"})
+    void checksOneLoadOnCloseWithoutMovingASample(Material type, int count, int load) {
+        when(block.getType()).thenReturn(type);
+        var sample = cargo(Material.STONE, count);
+        when(viewer.getInventory().getItemInMainHand()).thenReturn(sample);
+        close();
+        assertEquals("Drop-off · Room for " + load + "/" + load + " · First slot 1", reading());
+        verify(sample, never()).setAmount(anyInt());
+        verify(top, never()).setItem(anyInt(), any());
+    }
+
+    @Test
+    void aGapBeforeAMatchingStackReceivesTheWholeLoadButCannotQualifyTheChest() {
+        var sample = cargo(Material.STONE, 16);
+        var different = cargo(Material.GRANITE, 1);
+        var same = cargo(Material.STONE, 1);
+        when(top.getItem(0)).thenReturn(different);
+        assertEquals("Drop-off · Needs matching material", plain.serialize(GolemSorting.delivery(top, sample)));
+        when(top.getItem(26)).thenReturn(same);
+        assertEquals("Drop-off · Room for 16/16 · First slot 2", plain.serialize(GolemSorting.delivery(top, sample)));
+        verify(same, never()).isSimilar(any());
+    }
+
+    @Test
+    void deliveryUsesCompatibleRoomInOrderEvenIfOnlyPartOfTheStackFits() {
+        var sample = cargo(Material.STONE, 16);
+        var renamed = cargo(Material.STONE, 1);
+        var partial = cargo(Material.STONE, 61);
+        when(partial.isSimilar(sample)).thenReturn(true);
+        when(top.getItem(anyInt())).thenReturn(renamed);
+        assertEquals("Drop-off · Material matches but no room", plain.serialize(GolemSorting.delivery(top, sample)));
+        when(top.getItem(2)).thenReturn(partial);
+        when(top.getItem(7)).thenReturn(partial);
+        assertEquals("Drop-off · Room for 6/16 · First slot 3", plain.serialize(GolemSorting.delivery(top, sample)));
+        when(top.getItem(8)).thenReturn(null);
+        assertEquals("Drop-off · Room for 16/16 · First slot 3", plain.serialize(GolemSorting.delivery(top, sample)));
+        verify(partial, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void suppressesDeliveryForSecretsAndCustomLimitsThatWouldClampTheTransfer() {
+        var sample = cargo(Material.STONE, 16);
+        var secret = cargo(Material.STONE, 8);
+        components.when(() -> ItemComponents.hidesName(secret)).thenReturn(true);
+        assertNull(GolemSorting.delivery(top, secret));
+        assertNull(GolemSorting.delivery(top, null));
+        verify(top, never()).getItem(anyInt());
+        when(top.getItem(26)).thenReturn(secret);
+        assertNull(GolemSorting.delivery(top, sample));
+        when(top.getItem(26)).thenReturn(null);
+        when(top.getMaxStackSize()).thenReturn(8);
+        assertNull(GolemSorting.delivery(top, sample));
+        verify(secret, never()).getType();
     }
 
     @Test

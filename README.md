@@ -733,7 +733,9 @@ Point at a chest instead to check its role without opening it. Golems normally p
 
 **Check the pickup queue.** Put a copper ingot in your offhand and close a copper chest you opened nearby. Your action bar shows the first occupied slot, the next load and the number of loads remaining including that one. Golems take from one slot per trip, so two stacks of eight take two trips. Slot numbers start at one and follow the order in the open menu.
 
-This is a snapshot. Other golems, hoppers and players can change the queue. Locked, remote and virtual inventories are skipped. A concealed stack hides the total and, if first in line, the whole preview.
+**Test a delivery.** Keep the ingot in your offhand and put a sample stack in your main hand. Close a regular or trapped chest to test one load of up to 16 from that stack. Check how much would fit and which slot would receive items first. A golem combines compatible stacks as it goes and puts the remainder in the first empty slot. Try a chest full of renamed stone with a sample of ordinary stone. The material matches, but the stacks need separate slots.
+
+These checks are snapshots. Other golems, hoppers and players can change the contents. Locked, remote and virtual inventories are skipped. A concealed stack hides the pickup total and, if first in line, the next pickup. Delivery previews skip concealed stacks and samples, and transfers that would exceed a custom chest stack limit.
 
 ## Armor designs
 
