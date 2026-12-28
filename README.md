@@ -768,9 +768,13 @@ Bees may still stay inside because of time, weather or their own timers. The exi
 
 ## Checking villagers and wandering traders
 
-With an **emerald in your main hand**, aim at a villager within six blocks and press sneak without clicking. Only you see their profession, level, progress toward the next level and restocks used today. Babies show growth time. Unemployed villagers and nitwits have no trade progress. No trade menu opens and LumiView never requests offers or prices.
+With an **emerald in your main hand**, aim at a villager within six blocks and press sneak without clicking. Only you see their profession, level, progress toward the next level and restocks used today. Babies show growth time. Unemployed villagers and nitwits have no trade progress. The emerald check never opens a trade menu or requests offers.
 
 Aim at a visible wandering trader the same way to check its departure timer. The timer pauses while the trader is trading. Set `trader-inspection: false` to turn off these readings independently of `animal-inspection`. Both use `world-displays` and respect `/lumiview hide activity`.
+
+**Take price notes.** Keep a book and quill in your offhand. Open a villager or wandering trader’s trading window, select some rows in the sidebar and close the window yourself. Only you see the last five distinct selections in chat. Select the same row again to refresh it. You can check prices without buying anything.
+
+Each quote gives the row number, the price you saw including discounts, any second ingredient, the result and the trades left **when you selected it**. Prices and stock can change afterward. Quotes use item types and quantities, skip hidden items and leave the book untouched. Forced closes and custom shop windows give no notes. The same trader and activity settings apply.
 
 ## Checking animals
 

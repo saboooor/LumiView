@@ -101,6 +101,17 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void bookAndQuillInEitherHandTeachesHowToTakePriceNotes() {
+        when(secondary.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        assertTrue(page("held").contains("price quotes"));
+        assertTrue(page("offhand").contains("price quotes"));
+        config.set("trader-inspection", false);
+        assertFalse(page("offhand").contains("price quotes"));
+        verify(secondary, never()).getItemMeta();
+    }
+
+    @Test
     void guidePairsTheClockWithVisiblePetFood() {
         when(held.getType()).thenReturn(Material.CLOCK);
         when(secondary.getType()).thenReturn(Material.COD);

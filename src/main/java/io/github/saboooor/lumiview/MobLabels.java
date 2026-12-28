@@ -34,11 +34,14 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.TradeSelectEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.view.MerchantView;
 
 /** Follow one inspected animal or trader per viewer for two seconds. */
 final class MobLabels implements Listener, SneakInspections.Tool {
@@ -50,6 +53,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     private final boolean animals;
     private final boolean traders;
     private final Map<UUID, Reading> readings = new HashMap<>();
+    private final Map<UUID, TradeNotes> notes = new HashMap<>();
     private final LinkedHashMap<UUID, Reference<HorseTraits>> horseMarks = new LinkedHashMap<>();
     private final LinkedHashMap<UUID, Reference<DyeColor>> sheepMarks = new LinkedHashMap<>();
     private long tick;
@@ -66,6 +70,35 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         Player player = event.getPlayer();
         if (!player.isSneaking() || player.getInventory().getItemInMainHand().getType() != Material.CLOCK) return;
         inspect(player, animal);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTradeSelect(TradeSelectEvent event) {
+        if (!traders || !(event.getWhoClicked() instanceof Player buyer)
+                || !(event.getMerchant() instanceof AbstractVillager merchant)) return;
+        UUID id = buyer.getUniqueId();
+        if (!TradeNotes.recording(buyer, merchant)) {
+            notes.remove(id);
+            return;
+        }
+        // Paper fires this event before validating the client-supplied index.
+        int index = event.getIndex();
+        if (index < 0 || index >= merchant.getRecipeCount()) return;
+        var list = notes.get(id);
+        if (list == null || !list.matches(merchant)) {
+            list = new TradeNotes(merchant);
+            notes.put(id, list);
+        }
+        list.select(index, merchant.getRecipe(index));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onTradeClose(InventoryCloseEvent event) {
+        if (notes.isEmpty() || !(event.getPlayer() instanceof Player buyer)) return;
+        var list = notes.remove(buyer.getUniqueId());
+        if (list != null && event.getReason() == InventoryCloseEvent.Reason.PLAYER
+                && event.getView() instanceof MerchantView view && view.getMerchant() instanceof AbstractVillager merchant
+                && list.matches(merchant) && TradeNotes.recording(buyer, merchant)) list.show(buyer);
     }
 
     // Sneak-clicking a tamed mount opens its inventory. Allow a reading without clicking it.
@@ -303,6 +336,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     private void clearMarks(Player player) {
+        notes.remove(player.getUniqueId());
         horseMarks.remove(player.getUniqueId());
         sheepMarks.remove(player.getUniqueId());
     }
@@ -332,6 +366,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             if (player != null) sender.destroy(player, reading.id());
         });
         readings.clear();
+        notes.clear();
         horseMarks.clear();
         sheepMarks.clear();
     }

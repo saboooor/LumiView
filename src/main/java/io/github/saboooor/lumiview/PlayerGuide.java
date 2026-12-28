@@ -474,6 +474,8 @@ enum PlayerGuide {
                 }
                 if (displays && tips.includes(GuideTarget.TRADER) && config.getBoolean("trader-inspection", true)) {
                     tips.add(Material.EMERALD, "Aim at a villager or wandering trader with an emerald and press sneak.");
+                    tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
+                            "Keep a book and quill in your offhand while trading. Click rows and close the window to get up to five private price quotes.");
                 }
                 if (displays && tips.includes(GuideTarget.ARCHAEOLOGY) && config.getBoolean("archaeology-hints", true)) {
                     tips.add(Material.BRUSH, "Aim at suspicious sand or gravel with a brush. Press sneak before brushing "

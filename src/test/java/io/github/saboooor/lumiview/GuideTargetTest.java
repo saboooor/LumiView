@@ -307,8 +307,10 @@ class GuideTargetTest {
         verify(wolf, never()).getEquipment();
         Villager villager = lookAt(Villager.class);
         assertTrue(here().contains("emerald"));
+        assertTrue(here().contains("price quotes"));
         assertFalse(here().contains("animal"));
         verify(villager, never()).getRecipes();
+        verify(villager, never()).getRecipeCount();
         verify(villager, never()).getInventory();
     }
 

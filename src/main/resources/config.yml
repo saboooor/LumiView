@@ -128,6 +128,7 @@ grindstone-estimates: true
 # With dye in your offhand, compare your pet's collar to the new color.
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.
+# Keep a book and quill in your offhand to take private price notes from selected trading rows.
 trader-inspection: true
 # Check crops and eggs, inspect berries and composters with bone meal or plan irrigation with buckets.
 # Aim at a hive with shears or a glass bottle and press sneak to check smoke and the exit.
