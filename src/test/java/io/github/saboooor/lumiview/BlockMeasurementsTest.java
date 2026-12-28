@@ -40,6 +40,7 @@ class BlockMeasurementsTest {
     private final BlockMeasurements measurements = new BlockMeasurements(labels);
     private final SneakInspections tool = new SneakInspections(List.of(measurements));
     private final World world = mock(World.class);
+    private final World otherWorld = mock(World.class);
     private final Player player = mock(Player.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final UUID id = UUID.randomUUID();
@@ -367,7 +368,7 @@ class BlockMeasurementsTest {
                 HologramGroup.ACTIVITY.setHidden(player, false);
             }
             case "reconnect" -> labels.forgetViewer(id);
-            case "world" -> when(target.getLocation()).thenReturn(new Location(mock(World.class), 2, 66, 7));
+            case "world" -> when(target.getLocation()).thenReturn(new Location(otherWorld, 2, 66, 7));
         }
         tool.onSneak(sneak);
         verifyCorner(13);

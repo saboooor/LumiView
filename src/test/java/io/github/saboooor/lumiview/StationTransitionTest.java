@@ -17,6 +17,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class StationTransitionTest {
+    private final World otherWorld = mock(World.class);
+
     enum VisibilityLoss { TOO_FAR, DIFFERENT_WORLD, UNSENT_CHUNK, HIDDEN }
 
     @ParameterizedTest
@@ -56,7 +58,7 @@ class StationTransitionTest {
             clearInvocations(inventory);
             switch (reason) {
                 case TOO_FAR -> when(opener.getEyeLocation()).thenReturn(base.clone().add(30, 0, 0));
-                case DIFFERENT_WORLD -> when(opener.getEyeLocation()).thenReturn(new Location(mock(World.class), 4, 64, 6));
+                case DIFFERENT_WORLD -> when(opener.getEyeLocation()).thenReturn(new Location(otherWorld, 4, 64, 6));
                 case UNSENT_CHUNK -> when(opener.isChunkSent(anyLong())).thenReturn(false);
                 case HIDDEN -> when(nearby.canSee(opener)).thenReturn(false);
             }

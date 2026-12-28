@@ -24,6 +24,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class PlayerGuideTest {
+    // Location only holds a weak reference. Keep the eye's world alive throughout the guide traversal.
+    private final World world = mock(World.class);
     private final YamlConfiguration config = new YamlConfiguration();
     private final Player player = mock(Player.class);
     private final ItemStack held = mock(ItemStack.class);
@@ -31,7 +33,7 @@ class PlayerGuideTest {
     @BeforeEach
     void setup() {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
-        when(player.getEyeLocation()).thenReturn(new Location(mock(World.class), 0, 64, 0));
+        when(player.getEyeLocation()).thenReturn(new Location(world, 0, 64, 0));
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInMainHand()).thenReturn(held);
