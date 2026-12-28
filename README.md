@@ -711,7 +711,9 @@ Keep a **book and quill in your offhand**. Fill a crafting table until the outpu
 
 Try two rows of oak planks, sticks and oak planks. The note shows three oak fences, four planks and two sticks, even if you filled each slot with a whole stack. The list records material IDs. It leaves out custom names and other details such as potion effects. Reusable ingredients count as one per occupied slot.
 
-The note leaves the book, grid and crafting behavior unchanged. Empty results, hidden items, remote tables, forced closes and the personal 2×2 grid give no note. This uses `world-displays` and `crafting-notes` and respects `/lv hide activity`.
+**Plan a stonecutter batch.** With the book and quill still in your offhand, put 12 stone into a stonecutter, select stone slabs and close the menu without taking the result. Your private cut list shows **12 stone → 24 stone slabs**. Click **Copy list** to copy the 12 stone for a repeat batch. This assumes one input per cut and uses the output count shown in the menu.
+
+The notes leave the book, inputs and crafting behavior unchanged. Empty results, hidden items, remote tables, forced closes and the personal 2×2 grid give no note. This uses `world-displays` and `crafting-notes` and respects `/lv hide activity`.
 
 ## Check an enchanting room
 

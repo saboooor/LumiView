@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import java.util.LinkedHashMap;
+import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
@@ -12,27 +13,55 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.StonecutterInventory;
+import org.bukkit.inventory.view.StonecutterView;
 
 /** Snapshot the player's own table before the server returns the inputs. No recipes or grids are retained. */
 final class CraftingNotes implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onClose(InventoryCloseEvent event) {
-        // Both grids implement CraftingInventory. Only the table has nine inputs plus the result.
-        if (event.getReason() != InventoryCloseEvent.Reason.PLAYER
-                || !(event.getInventory() instanceof CraftingInventory table) || table.getSize() != 10
+        if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;
+        var inventory = event.getInventory();
+        if (!(inventory instanceof CraftingInventory || inventory instanceof StonecutterInventory)
                 || !(event.getPlayer() instanceof Player player) || player.getGameMode() == GameMode.SPECTATOR) return;
+        // Both grids implement CraftingInventory. Only the table has nine inputs plus the result.
+        if (inventory instanceof CraftingInventory && inventory.getSize() != 10) return;
         var book = player.getInventory().getItemInOffHand();
         if (book.getType() != Material.WRITABLE_BOOK || ItemComponents.hidesName(book)) return;
-        var site = table.getLocation();
-        if (site == null || !ActivityLabels.canInspect(player, site)
-                || site.getBlock().getType() != Material.CRAFTING_TABLE) return;
-        var result = table.getResult();
-        if (result == null || result.isEmpty() || ItemComponents.hidesName(result)) return;
-        var text = note(result, table.getMatrix());
+        var site = inventory.getLocation();
+        if (site == null || !ActivityLabels.canInspect(player, site)) return;
+        var type = site.getBlock().getType();
+        var text = switch (inventory) {
+            case CraftingInventory table when type == Material.CRAFTING_TABLE -> recipe(table);
+            case StonecutterInventory cutter when type == Material.STONECUTTER
+                    && event.getView() instanceof StonecutterView view && view.getSelectedRecipeIndex() >= 0 -> cut(cutter);
+            default -> null;
+        };
         if (text != null) player.sendMessage(text);
     }
 
-    private static Component note(ItemStack result, ItemStack[] matrix) {
+    private static boolean visible(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && !ItemComponents.hidesName(stack);
+    }
+
+    private static Component cut(StonecutterInventory cutter) {
+        var result = cutter.getResult();
+        if (!visible(result)) return null;
+        var input = cutter.getInputItem();
+        if (!visible(input)) return null;
+        long count = input.getAmount();
+        var copy = RequestPlan.copyList(Map.of(input.getType(), count));
+        if (copy == null) return null;
+        return Component.text("Private cut · " + count + " × ", NamedTextColor.GOLD)
+                .append(Component.translatable(input.getType()))
+                .append(Component.text(" → " + count * result.getAmount() + " × "))
+                .append(Component.translatable(result.getType())).appendSpace().append(copy);
+    }
+
+    private static Component recipe(CraftingInventory table) {
+        var result = table.getResult();
+        if (!visible(result)) return null;
+        var matrix = table.getMatrix();
         if (matrix.length != 9) return null;
         var amounts = new LinkedHashMap<Material, Long>();
         var numbers = new LinkedHashMap<Material, Integer>();

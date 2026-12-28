@@ -660,6 +660,10 @@ enum PlayerGuide {
                     tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
                             "Keep a book and quill in your offhand. Close a crafting table with a result still showing for private recipe notes. Hover Grid or click Copy list.");
                 }
+                if (tips.includes(GuideTarget.STONECUTTER) && config.getBoolean("crafting-notes", true)) {
+                    tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
+                            "Keep a book and quill in your offhand, select a stonecutter recipe and close it with a result showing for a private cut list and stack yield.");
+                }
                 List<String> timers = new ArrayList<>();
                 if (tips.includes(GuideTarget.CAMPFIRE)) timers.add("lit campfires");
                 if (tips.includes(GuideTarget.FURNACE) && config.getBoolean("furnaces", true)) {

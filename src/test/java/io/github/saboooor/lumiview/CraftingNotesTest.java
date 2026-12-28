@@ -19,6 +19,8 @@ import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.StonecutterInventory;
+import org.bukkit.inventory.view.StonecutterView;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -132,6 +134,57 @@ class CraftingNotesTest extends ItemComponentFixture {
         verify(player, never()).sendMessage(any(Component.class));
         verify(inventory, never()).getMatrix();
         if (reason.equals("unloaded") || reason.equals("unsent")) verify(world, never()).getBlockAt(any(Location.class));
+    }
+
+    @Test
+    void theSelectedCutScalesToTheStackAndCopiesOnlyItsSourceMaterial() {
+        var menu = mock(StonecutterView.class);
+        var cutter = mock(StonecutterInventory.class);
+        var source = item("stone");
+        var slabs = item("stone_slab");
+        when(menu.getPlayer()).thenReturn(player);
+        when(menu.getTopInventory()).thenReturn(cutter);
+        when(menu.getSelectedRecipeIndex()).thenReturn(0);
+        when(cutter.getLocation()).thenReturn(new Location(world, 2, 70, 4));
+        when(table.getType()).thenReturn(Material.STONECUTTER);
+        when(source.getAmount()).thenReturn(12);
+        when(slabs.getAmount()).thenReturn(2);
+        when(cutter.getInputItem()).thenReturn(source);
+        when(cutter.getResult()).thenReturn(slabs);
+        new CraftingNotes().onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        var text = capture.getValue();
+        assertEquals("Private cut · 12 × item.minecraft.stone → 24 × item.minecraft.stone_slab [Copy list]",
+                PlainTextComponentSerializer.plainText().serialize(text));
+        assertEquals(ClickEvent.copyToClipboard("?12x stone"), text.children().getLast().clickEvent());
+        verify(menu, never()).getRecipes();
+        verify(cutter, never()).setInputItem(any());
+        verify(source, never()).setAmount(anyInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"empty", "unselected", "wrong-block", "hidden-input", "hidden-result", "no-input", "no-book"})
+    void onlyVisibleSelectedCutsAtARealStonecutterAreNoted(String reason) {
+        var menu = mock(StonecutterView.class);
+        var cutter = mock(StonecutterInventory.class);
+        when(menu.getPlayer()).thenReturn(player);
+        when(menu.getTopInventory()).thenReturn(cutter);
+        when(cutter.getLocation()).thenReturn(new Location(world, 2, 70, 4));
+        when(table.getType()).thenReturn(Material.STONECUTTER);
+        when(cutter.getInputItem()).thenReturn(planks);
+        when(cutter.getResult()).thenReturn(result);
+        switch (reason) {
+            case "empty" -> when(cutter.getResult()).thenReturn(null);
+            case "unselected" -> when(menu.getSelectedRecipeIndex()).thenReturn(-1);
+            case "wrong-block" -> when(table.getType()).thenReturn(Material.CRAFTING_TABLE);
+            case "hidden-input" -> components.when(() -> ItemComponents.hidesName(planks)).thenReturn(true);
+            case "hidden-result" -> components.when(() -> ItemComponents.hidesName(result)).thenReturn(true);
+            case "no-input" -> when(cutter.getInputItem()).thenReturn(null);
+            case "no-book" -> when(book.getType()).thenReturn(Material.BOOK);
+        }
+        new CraftingNotes().onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        verify(player, never()).sendMessage(any(Component.class));
     }
 
     @Test
