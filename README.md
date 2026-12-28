@@ -417,7 +417,9 @@ The gesture creates no maps and consumes no paper. It requires `world-displays`,
 
 **Put 1–4 sheets of paper in your offhand** to choose the tier yourself. Larger stacks select tier 4. A tier 2 pyramid needs 34 blocks in all, with a 5 × 5 base and a 3 × 3 layer above it. A full tier 4 pyramid needs 164.
 
-Mix any materials allowed by the server’s `beacon_base_blocks` tag. The count skips hidden names, worn gear and packed storage. This preview checks the build height limit and leaves both hands untouched. Check the space and beam path yourself. Requires `world-displays` and `beacon-planning`.
+**Aim at an existing beacon with a base block such as an iron block and press sneak.** The preview outlines the next layer below the pyramid. A tier 2 beacon shows a 7 × 7 layer costing 49 blocks. This uses the tier last reported by the server and prices the entire new layer. It skips locked beacons and never searches underground for missing blocks. Allow the beacon to update after a change and keep its beam path clear.
+
+Mix any materials allowed by the server’s `beacon_base_blocks` tag. The count skips hidden names, worn gear and packed storage. Both previews check build height limits and leave your hands untouched. Requires `world-displays` and `beacon-planning`.
 
 ## Plan a Nether portal
 

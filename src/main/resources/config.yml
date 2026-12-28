@@ -76,6 +76,7 @@ firework-readings: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.
 map-planning: true
 # Outline a beacon base from carried mineral blocks. Offhand paper selects a tier.
+# Aim at a placed beacon with a base block to plan its next complete layer.
 beacon-planning: true
 # Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.
 portal-estimates: true

@@ -601,9 +601,13 @@ enum PlayerGuide {
                         tips.add(Material.COMPASS, "Aim at a surface and press sneak with an ordinary compass to find your active spyglass marker.");
                     }
                 }
-                if (tips.targets() == null && config.getBoolean("beacon-planning", true)) {
-                    tips.pair(Material.PAPER, Material.BEACON,
-                            "Hold a beacon and press sneak at the floor for a pyramid outline and block count. Use 1–4 sheets of paper in your offhand to choose a tier.");
+                if (tips.includes(GuideTarget.BEACON) && config.getBoolean("beacon-planning", true)) {
+                    tips.add(ItemComponents::beaconBase,
+                            "Aim at a beacon with a mineral block such as an iron block. Press sneak to outline the next full layer.");
+                    if (tips.targets() == null) {
+                        tips.pair(Material.PAPER, Material.BEACON,
+                                "Hold a beacon and press sneak at the floor for a pyramid outline and block count. Use 1–4 sheets of paper in your offhand to choose a tier.");
+                    }
                 }
                 if (tips.includes(GuideTarget.PORTAL) && config.getBoolean("portal-estimates", true)) {
                     tips.add(Material.FLINT_AND_STEEL, "Aim at obsidian or a Nether portal with flint and steel. Press sneak to estimate coordinates.");

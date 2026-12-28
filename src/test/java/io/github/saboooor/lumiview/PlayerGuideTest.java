@@ -219,7 +219,12 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("hands").contains("choose a tier"));
         assertTrue(page("held").contains("pyramid"));
         assertTrue(page("offhand").contains("pyramid"));
+        when(held.getType()).thenReturn(Material.IRON_BLOCK);
+        components.when(() -> ItemComponents.beaconBase(held)).thenReturn(true);
+        assertTrue(page("held").contains("next full layer"));
         config.set("beacon-planning", false);
+        assertFalse(page("held").contains("next full layer"));
+        when(held.getType()).thenReturn(Material.BEACON);
         assertFalse(page("hands").contains("pyramid"));
         assertFalse(page("explore").contains("pyramid"));
     }

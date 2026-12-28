@@ -104,6 +104,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("compass-readings"));
         assertTrue(config.getBoolean("moon-calendar"));
         assertTrue(config.getBoolean("map-planning"));
+        assertTrue(config.getBoolean("beacon-planning"));
         assertTrue(config.getBoolean("portal-estimates"));
         assertTrue(config.getBoolean("light-readings"));
         assertTrue(config.getBoolean("pot-recipes"));
@@ -154,6 +155,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(SpyglassPins.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(MoonCalendar.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(PortalEstimates.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(BeaconPlanning.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(LightReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(BrushInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(WaxInspection.class::isInstance));
@@ -174,11 +176,13 @@ class PluginResourcesTest {
             config.set("read-chiseled-books", false);
             config.set("read-framed-books", true);
             config.set("bookshelf-index", true);
+            config.set("beacon-planning", false);
             plugin.onEnable();
             verify(manager).registerEvents(eq(new BookReading(false, true)), same(plugin));
             var listeners = ArgumentCaptor.forClass(SneakInspections.class);
             verify(manager, times(3)).registerEvents(listeners.capture(), same(plugin));
             assertTrue(listeners.getValue().tools().stream().anyMatch(DisplayInspection.class::isInstance));
+            assertTrue(listeners.getValue().tools().stream().noneMatch(BeaconPlanning.class::isInstance));
             plugin.onDisable();
             verifyNoInteractions(logger);
         }

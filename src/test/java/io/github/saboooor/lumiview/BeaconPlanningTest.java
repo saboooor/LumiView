@@ -10,6 +10,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
+import org.bukkit.block.Beacon;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
@@ -47,6 +48,7 @@ class BeaconPlanningTest extends ItemComponentFixture {
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         when(world.getMaxHeight()).thenReturn(320);
         when(player.isChunkSent(0L)).thenReturn(true);
+        when(floor.getWorld()).thenReturn(world);
         when(floor.getLocation()).thenAnswer(call -> new Location(world, 8, 64, 8));
         when(floor.getY()).thenReturn(64);
         when(world.rayTraceBlocks(any(), any(), eq(6d), eq(FluidCollisionMode.NEVER), eq(false)))
@@ -100,6 +102,64 @@ class BeaconPlanningTest extends ItemComponentFixture {
         assertEquals("Tier 4 · 9 × 9 base\n164 blocks · Have 0\nNeed 164 more", reading());
         verify(other, never()).setAmount(anyInt());
         verify(held, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void upgradesFromTheReportedTierWithoutInspectingThePyramid() {
+        var beacon = targetBeacon(2);
+        when(held.getAmount()).thenReturn(47);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held});
+        assertEquals("Tier 3 · 7 × 7 full layer\n49 blocks · Have 47\nNeed 2 more", reading());
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(28)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        for (var point : points.getAllValues()) {
+            assertEquals(62.05, point.getY(), .0001);
+            assertEquals(3.5, Math.max(Math.abs(point.getX() - 8.5), Math.abs(point.getZ() - 8.5)));
+        }
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(floor, never()).getRelative(any(BlockFace.class));
+        verify(beacon, never()).update();
+    }
+
+    private Beacon targetBeacon(int tier) {
+        aim(BlockFace.NORTH);
+        when(held.getType()).thenReturn(Material.IRON_BLOCK);
+        components.when(() -> ItemComponents.beaconBase(held)).thenReturn(true);
+        when(floor.getType()).thenReturn(Material.BEACON);
+        var beacon = mock(Beacon.class);
+        when(floor.getState(false)).thenReturn(beacon);
+        when(beacon.getTier()).thenReturn(tier);
+        return beacon;
+    }
+
+    @Test
+    void fullLockedOrOutOfBoundsBeaconsDoNotReadStorageOrEmitOutlines() {
+        var beacon = targetBeacon(4);
+        when(beacon.isLocked()).thenReturn(true, false);
+        tool.inspect(player, held);
+        verify(beacon, never()).getTier();
+        verifyNoInteractions(labels);
+        assertEquals("Tier 4 · Maximum tier", reading());
+        clearInvocations(labels);
+        when(beacon.getTier()).thenReturn(0);
+        when(world.getMinHeight()).thenReturn(64);
+        assertEquals("Tier 1 · Raise the beacon by 1", reading());
+        verifyNoInteractions(inventory);
+        verify(floor, never()).getLocation();
+    }
+
+    @Test
+    void ordinaryTargetsAndUnsupportedMaterialsNeverReadBlockState() {
+        aim(BlockFace.UP);
+        when(held.getType()).thenReturn(Material.STONE);
+        tool.inspect(player, held);
+        verify(player, never()).getEyeLocation();
+        components.when(() -> ItemComponents.beaconBase(held)).thenReturn(true);
+        when(floor.getType()).thenReturn(Material.GLASS);
+        tool.inspect(player, held);
+        verify(floor, never()).getState(anyBoolean());
+        verifyNoInteractions(inventory, labels);
     }
 
     @Test

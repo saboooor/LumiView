@@ -119,7 +119,9 @@ final class ItemComponents {
     }
 
     static boolean beaconBase(ItemStack item) {
-        return visibleBlock(item) && Tag.BEACON_BASE_BLOCKS.isTagged(item.getType());
+        // Bukkit.getTag can return null when the server doesn't publish the tag.
+        var tag = Tag.BEACON_BASE_BLOCKS;
+        return tag != null && !item.isEmpty() && tag.isTagged(item.getType()) && !hidesName(item);
     }
 
     // Paper exposes chances by material. Only use them if this stack still has the default component.
