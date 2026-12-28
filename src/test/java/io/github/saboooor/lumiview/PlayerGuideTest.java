@@ -369,7 +369,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("explore").contains("next full moon"));
         assertTrue(page("explore").contains("active spyglass marker"));
         assertTrue(page("explore").contains("corner up to 64 blocks"));
+        assertTrue(page("explore").contains("from a marker"));
         config.set("spyglass-pins", false);
+        assertFalse(page("explore").contains("from a marker"));
         assertFalse(page("explore").contains("active spyglass marker"));
         assertFalse(page("explore").contains("corner up to 64 blocks"));
         assertTrue(page("explore").contains("saved respawn"));

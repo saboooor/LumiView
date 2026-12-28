@@ -13,18 +13,26 @@ import org.bukkit.inventory.ItemStack;
 record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (held.getType() == Material.STRING) mark(player, 12);
+        if (held.getType() == Material.STRING) mark(player, 12, null);
     }
 
-    void mark(Player player, int range) {
+    void mark(Player player, int range, Location marker) {
         Location eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, range);
         if (hit == null) {
-            labels.clearMeasurement(player);
+            if (marker == null) labels.clearMeasurement(player);
             return;
         }
         var point = Sightline.label(eye, hit);
-        labels.measure(player, point, hit.getHitBlock().getLocation());
+        var block = hit.getHitBlock().getLocation();
+        if (marker == null) {
+            labels.measure(player, point, block);
+        } else {
+            // Keep the two-corner survey independent of a reusable personal or copied marker.
+            Component text = Component.text("From marker", NamedTextColor.GOLD).appendNewline()
+                    .append(measure(marker, block, player));
+            labels.showPrivateText(player, point, text, 100);
+        }
     }
 
     static Component measure(Location first, Location last, Player player) {

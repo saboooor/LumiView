@@ -465,6 +465,8 @@ enum PlayerGuide {
                     if (config.getBoolean("spyglass-pins", true)) {
                         tips.pair(Material.STRING, Material.SPYGLASS,
                                 "Zoom with a spyglass and string in your offhand. Press sneak to measure a corner up to 64 blocks away.");
+                        tips.pair(Material.STRING, Material.SPYGLASS,
+                                "Measure repeatedly from a marker. Keep the spyglass down, put string in your offhand and press sneak at each new endpoint.");
                     }
                 }
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("spyglass-pins", true)) {

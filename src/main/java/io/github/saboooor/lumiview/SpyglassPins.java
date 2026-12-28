@@ -53,7 +53,7 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         if (!event.isSneaking() || !player.hasActiveItem() || player.getActiveItem().getType() != Material.SPYGLASS
                 || !HologramGroup.ACTIVITY.visibleTo(player) || player.isDead()) return;
         if (measurements != null && player.getInventory().getItemInOffHand().getType() == Material.STRING) {
-            measurements.mark(player, RANGE);
+            measurements.mark(player, RANGE, null);
             return;
         }
         clear(player);
@@ -74,13 +74,18 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         clear(event.getEntity());
     }
 
-    // A lowered spyglass and paper request an existing offer. Zooming still creates a personal marker.
+    // A lowered spyglass uses an existing marker. Zooming still places a new one.
     @Override
     public void inspect(Player viewer, ItemStack held) {
-        if (!sharing || pins.isEmpty() || held.getType() != Material.SPYGLASS
-                || viewer.getInventory().getItemInOffHand().getType() != Material.PAPER
-                || !visible(viewer) || !viewer.hasPermission("lumiview.toggle")) return;
-        if (copy(viewer)) viewer.sendActionBar(Component.text("Marker copied", NamedTextColor.GREEN));
+        if (pins.isEmpty() || held.getType() != Material.SPYGLASS) return;
+        Material other = viewer.getInventory().getItemInOffHand().getType();
+        if (measurements != null && other == Material.STRING) {
+            Location marker = destination(viewer);
+            if (marker != null) measurements.mark(viewer, RANGE, marker);
+        } else if (sharing && other == Material.PAPER && visible(viewer)
+                && viewer.hasPermission("lumiview.toggle") && copy(viewer)) {
+            viewer.sendActionBar(Component.text("Marker copied", NamedTextColor.GREEN));
+        }
     }
 
     void clear(Player player) {

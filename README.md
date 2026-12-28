@@ -280,6 +280,8 @@ Hold **string in your main hand**, aim at a block within 12 blocks and press sne
 
 **For distant corners, zoom with a spyglass in your main hand and string in your offhand.** Press sneak to measure a visible block up to 64 blocks away. You can mix both gestures. Mark the roof through the spyglass, then switch to string in your main hand and a building block in your offhand to price the wall from the ground. Aiming at open sky with the string resets the measurement and leaves any existing distance marker alone. Long-range measurements also require `spyglass-pins`.
 
+**To compare several spans from one point**, make a [spyglass marker](#spyglass-markers) or copy a friend's. Hold the spyglass in your main hand and string in your offhand. **Keep the spyglass down** and press sneak at each endpoint within 64 blocks. Each reading starts at the marked block. Your marker keeps its original timer and any separate two-corner measurement stays in progress.
+
 **Hold a sample block in your offhand when marking the second corner** to see the number of full stacks and spare blocks. An 8 × 5 × 4 box takes 160 blocks, or **2×64 + 32** with stone. Its hollow shell takes 124 blocks, including the floor and roof. The estimate assumes one item per block and uses the sample's stack limit.
 
 The last line counts matching blocks in your inventory, hotbar and offhand. With 128 stone in this example, you'll see **Have 128 · Fill needs 32 · Shell ready**. Named blocks and other custom items count only when they match the sample. Blocks inside bundles, shulker boxes or nearby storage stay out of the count.

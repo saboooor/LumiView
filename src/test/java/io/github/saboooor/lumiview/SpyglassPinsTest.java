@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
@@ -33,7 +34,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
-class SpyglassPinsTest {
+class SpyglassPinsTest extends ItemComponentFixture {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final SpyglassPins pins = new SpyglassPins(sender, true, null);
     private final World world = mock(World.class);
@@ -292,6 +293,47 @@ class SpyglassPinsTest {
         when(friend.hasPermission("lumiview.toggle")).thenReturn(true);
         pins.onSneak(sneak);
         return paper;
+    }
+
+    @Test
+    void useACopiedMarkerAsARepeatableCornerWithoutResettingAnExistingSurveyOrTimer() {
+        var labels = mock(ActivityLabels.class);
+        var survey = new SpyglassPins(sender, true, new BlockMeasurements(labels));
+        nearby();
+        var inventory = mock(PlayerInventory.class);
+        var string = mock(ItemStack.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(friend.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(string);
+        when(inventory.getItemInMainHand()).thenReturn(glass);
+        when(string.getType()).thenReturn(Material.AIR, Material.STRING);
+        survey.onSneak(sneak);
+        survey.command(player, "lv", new String[]{"pin", "share"});
+        survey.command(friend, "lv", new String[]{"pin", "copy"});
+        assertEquals(new Location(world, 4, 65, 48), survey.destination(friend));
+        for (int i = 0; i < 595; i += SpyglassPins.PERIOD) survey.refresh();
+        var tools = new SneakInspections(List.of(survey));
+        var press = new PlayerToggleSneakEvent(friend, true);
+        var corner = mock(Block.class);
+        when(corner.getLocation()).thenReturn(new Location(world, 1, 63, 44), new Location(world, 4, 65, 42));
+        var hit = new RayTraceResult(new Vector(1, 64, 44), corner, BlockFace.UP);
+        when(world.rayTraceBlocks(any(), any(), eq(64.0), any(), eq(false))).thenReturn(null, hit);
+        when(friend.isChunkSent(Chunk.getChunkKey(0, 3))).thenReturn(false, true);
+        tools.onSneak(press); // No marker chunk.
+        tools.onSneak(press); // Open sky.
+        verifyNoInteractions(labels);
+        tools.onSneak(press);
+        tools.onSneak(press);
+        survey.refresh();
+        tools.onSneak(press);
+        assertNull(survey.destination(friend));
+        var readings = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(labels, times(2)).showPrivateText(same(friend), any(), readings.capture(), eq(100));
+        assertEquals(List.of("From marker\nX 4 · Y 3 · Z 5\n60 blocks", "From marker\nX 1 · Y 1 · Z 7\n7 blocks"),
+                readings.getAllValues().stream().map(PlainTextComponentSerializer.plainText()::serialize).toList());
+        verifyNoMoreInteractions(labels);
+        verify(sender, times(2)).nextEntityId();
+        verify(inventory, never()).getStorageContents();
     }
 
     @Test
