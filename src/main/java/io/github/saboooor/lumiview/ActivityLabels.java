@@ -578,6 +578,11 @@ final class ActivityLabels implements Listener {
                 sender.spawnText(player, id, uuid, location, text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER));
     }
 
+    static String duration(int ticks) {
+        long seconds = Math.ceilDiv(Math.abs((long) ticks), 20);
+        return seconds < 60 ? seconds + "s" : seconds / 60 + "m " + seconds % 60 + "s";
+    }
+
     static boolean canInspect(Player player, Location block) {
         return player.isOnline() && !player.isDead() && HologramGroup.ACTIVITY.visibleTo(player)
                 && player.getWorld() == block.getWorld() && block.isChunkLoaded()

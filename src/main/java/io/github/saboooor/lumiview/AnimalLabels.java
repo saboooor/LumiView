@@ -72,7 +72,7 @@ final class AnimalLabels implements Listener {
         String detail = switch (animal) {
             case Chicken chicken when !chicken.isChickenJockey() -> {
                 int ticks = chicken.getEggLayTime();
-                yield ticks <= 0 ? "Egg due" : "Next egg · " + time(ticks);
+                yield ticks <= 0 ? "Egg due" : "Next egg · " + ActivityLabels.duration(ticks);
             }
             case Sheep sheep -> sheep.readyToBeSheared() ? "Ready to shear" : "Sheared";
             case MushroomCow cow when cow.hasEffectsForNextStew() -> "Suspicious stew ready";
@@ -87,17 +87,12 @@ final class AnimalLabels implements Listener {
 
     private static Component ageStatus(Animals animal, int age) {
         int love = animal.getLoveModeTicks();
-        if (love > 0) return Component.text("In love · " + time(love), NamedTextColor.LIGHT_PURPLE);
+        if (love > 0) return Component.text("In love · " + ActivityLabels.duration(love), NamedTextColor.LIGHT_PURPLE);
         if (animal.getAgeLock()) {
             return Component.text(age < 0 ? "Baby · Age locked" : "Adult · Age locked", NamedTextColor.GRAY);
         }
         if (age == 0) return Component.text("Adult", NamedTextColor.GREEN);
-        return Component.text((age < 0 ? "Growing · " : "Cooldown · ") + time(age), NamedTextColor.GOLD);
-    }
-
-    private static String time(int ticks) {
-        long seconds = Math.ceilDiv(Math.abs((long) ticks), 20);
-        return seconds < 60 ? seconds + "s" : seconds / 60 + "m " + seconds % 60 + "s";
+        return Component.text((age < 0 ? "Growing · " : "Cooldown · ") + ActivityLabels.duration(age), NamedTextColor.GOLD);
     }
 
     void refresh() {

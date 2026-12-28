@@ -136,6 +136,12 @@ Dragging items across slots in a nearby public container plays one placement ani
 
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
 
+## Cooking and brewing timers
+
+**Sneak-right-click with a clock in your main hand** to check a burning furnace, smoker or blast furnace. The private reading shows the time left on the current recipe and how long the current fuel will burn. After cooking finishes, you can still check the remaining burn time. An active brewing stand shows time left on the batch and remaining fuel charges.
+
+Each reading lasts two seconds and shows the estimate at the time you clicked. Check again for a fresh estimate. This requires `world-displays` and the corresponding `furnaces` or `brewing-stands` setting. Locked blocks stay private.
+
 ## Campfire cooking
 
 With `world-displays` enabled, lit campfires and soul campfires show how many items are cooking and the time until the next one finishes. The countdown uses each slot’s recipe time at 20 ticks per second. It ignores empty and disabled slots and disappears when the fire goes out.
