@@ -240,7 +240,7 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.CIRCUIT) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
-                    tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to check circuits or read a note block silently.");
+                    tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power or read a note block silently.");
                 }
                 if (tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true)) {
                     tips.add(item -> item.hasItemMeta() && RepairEstimates.repairTarget(item) != null,

@@ -1,11 +1,13 @@
 package io.github.saboooor.lumiview;
 
+import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
@@ -13,8 +15,12 @@ import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.Powerable;
 import org.bukkit.block.data.type.Comparator;
 import org.bukkit.block.data.type.CopperBulb;
+import org.bukkit.block.data.type.Crafter;
 import org.bukkit.block.data.type.DaylightDetector;
+import org.bukkit.block.data.type.Dispenser;
+import org.bukkit.block.data.type.Hopper;
 import org.bukkit.block.data.type.NoteBlock;
+import org.bukkit.block.data.type.Observer;
 import org.bukkit.block.data.type.Piston;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.Switch;
@@ -91,15 +97,40 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         return text;
     }
 
-    static boolean isLight(Material type) {
+    static boolean supports(Material type, BlockData data) {
+        return data instanceof Powerable || data instanceof AnaloguePowerable || data instanceof Piston
+                || data instanceof Hopper || data instanceof Dispenser || data instanceof Crafter || isLight(type);
+    }
+
+    private static boolean isLight(Material type) {
         return switch (type) {
             case REDSTONE_LAMP, REDSTONE_TORCH, REDSTONE_WALL_TORCH -> true;
             default -> false;
         };
     }
 
+    private static String output(BlockFace face, String state) {
+        return "Output · " + face.name().toLowerCase(Locale.ROOT) + "\n" + state;
+    }
+
     // Block#getBlockPower reports power from neighbours. Read the component itself.
     private static String signal(Block block, BlockData data) {
+        if (data instanceof Hopper hopper) return output(hopper.getFacing(), hopper.isEnabled() ? "Enabled" : "Locked");
+        if (data instanceof Dispenser dispenser) {
+            return output(dispenser.getFacing(), dispenser.isTriggered() ? "Triggered" : "Untriggered");
+        }
+        if (data instanceof Crafter crafter) {
+            BlockFace front = switch (crafter.getOrientation()) {
+                case UP_EAST, UP_NORTH, UP_SOUTH, UP_WEST -> BlockFace.UP;
+                case DOWN_EAST, DOWN_NORTH, DOWN_SOUTH, DOWN_WEST -> BlockFace.DOWN;
+                case WEST_UP -> BlockFace.WEST;
+                case EAST_UP -> BlockFace.EAST;
+                case NORTH_UP -> BlockFace.NORTH;
+                case SOUTH_UP -> BlockFace.SOUTH;
+            };
+            String trigger = crafter.isTriggered() ? "Triggered" : "Untriggered";
+            return output(front, trigger + (crafter.isCrafting() ? " · Crafting" : ""));
+        }
         if (data instanceof Piston piston) return piston.isExtended() ? "Extended" : "Retracted";
         if (data instanceof Lightable light && isLight(block.getType())) return light.isLit() ? "Lit" : "Unlit";
         if (data instanceof AnaloguePowerable analogue) {
@@ -114,6 +145,10 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         }
         if (!(data instanceof Powerable powerable)) return null;
         String state = powerable.isPowered() ? "Powered" : "Unpowered";
+        if (data instanceof Observer observer) {
+            BlockFace face = observer.getFacing();
+            return "Watches · " + face.name().toLowerCase(Locale.ROOT) + "\n" + output(face.getOppositeFace(), state);
+        }
         if (data instanceof CopperBulb bulb) return (bulb.isLit() ? "Lit" : "Unlit") + " · " + state;
         if (data instanceof Repeater repeater) {
             return setting(data) + "\n" + state + (repeater.isLocked() ? " · Locked" : " · Unlocked");

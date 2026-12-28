@@ -14,13 +14,18 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.Orientation;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.type.Comparator;
 import org.bukkit.block.data.type.CopperBulb;
+import org.bukkit.block.data.type.Crafter;
 import org.bukkit.block.data.type.DaylightDetector;
+import org.bukkit.block.data.type.Dispenser;
+import org.bukkit.block.data.type.Hopper;
+import org.bukkit.block.data.type.Observer;
 import org.bukkit.block.data.type.Piston;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.Switch;
@@ -36,6 +41,7 @@ import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
@@ -198,6 +204,49 @@ class RedstoneLabelsTest {
         verify(repeater, never()).setDelay(anyInt());
         verify(repeater, never()).setPowered(anyBoolean());
         verifyNoInteractions(plugin, scheduler);
+    }
+
+    @Test
+    void followsHopperAndDispenserOutputsWithoutInspectingOrTriggeringTheInventory() {
+        var hopper = mock(Hopper.class);
+        when(hopper.getFacing()).thenReturn(BlockFace.DOWN, BlockFace.EAST);
+        when(hopper.isEnabled()).thenReturn(true, false);
+        var dispenser = mock(Dispenser.class);
+        when(dispenser.getFacing()).thenReturn(BlockFace.WEST, BlockFace.UP);
+        when(dispenser.isTriggered()).thenReturn(true, false);
+        when(block.getBlockData()).thenReturn(hopper, hopper, dispenser, dispenser);
+        for (String expected : new String[]{"down\nEnabled", "east\nLocked", "west\nTriggered", "up\nUntriggered"}) {
+            assertEquals(Component.text("Output · " + expected, NamedTextColor.RED), RedstoneLabels.reading(block));
+        }
+        verify(block, never()).getState(anyBoolean());
+        verify(block, never()).getState();
+        verify(block, never()).getBlockPower();
+        verify(block, never()).setBlockData(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"DOWN_WEST,down,true,false,Triggered", "UP_SOUTH,up,false,true,Untriggered · Crafting",
+            "NORTH_UP,north,true,true,Triggered · Crafting", "SOUTH_UP,south,false,false,Untriggered"})
+    void crafterUsesTheFrontAndKeepsCraftingIndependentOfTheTrigger(
+            Orientation orientation, String direction, boolean triggered, boolean crafting, String state) {
+        var crafter = mock(Crafter.class);
+        when(block.getBlockData()).thenReturn(crafter);
+        when(crafter.getOrientation()).thenReturn(orientation);
+        when(crafter.isTriggered()).thenReturn(triggered);
+        when(crafter.isCrafting()).thenReturn(crafting);
+        assertEquals(Component.text("Output · " + direction + "\n" + state, NamedTextColor.RED), RedstoneLabels.reading(block));
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @Test
+    void observersWatchTheFaceOppositeTheirSignalOutput() {
+        var observer = mock(Observer.class);
+        when(block.getBlockData()).thenReturn(observer);
+        when(observer.getFacing()).thenReturn(BlockFace.NORTH, BlockFace.UP);
+        when(observer.isPowered()).thenReturn(true, false);
+        for (String expected : new String[]{"Watches · north\nOutput · south\nPowered", "Watches · up\nOutput · down\nUnpowered"}) {
+            assertEquals(Component.text(expected, NamedTextColor.RED), RedstoneLabels.reading(block));
+        }
     }
 
     @Test

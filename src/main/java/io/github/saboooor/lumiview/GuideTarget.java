@@ -3,9 +3,6 @@ package io.github.saboooor.lumiview;
 import java.util.EnumSet;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.AnaloguePowerable;
-import org.bukkit.block.data.Powerable;
-import org.bukkit.block.data.type.Piston;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.ArmorStand;
@@ -63,8 +60,7 @@ enum GuideTarget {
         if (type.name().endsWith("_BANNER")) targets.add(BANNER);
         if (type.name().endsWith("_SIGN") || WaxInspection.isCopper(type)) targets.add(WAX);
         var data = block.getBlockData();
-        if (data instanceof Powerable || data instanceof AnaloguePowerable || data instanceof Piston
-                || RedstoneLabels.isLight(type)) targets.add(CIRCUIT);
+        if (RedstoneLabels.supports(type, data)) targets.add(CIRCUIT);
         switch (type) {
             case CHISELED_BOOKSHELF -> targets.add(BOOKSHELF);
             case DECORATED_POT -> targets.add(POT);

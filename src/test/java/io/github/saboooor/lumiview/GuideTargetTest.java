@@ -78,6 +78,16 @@ class GuideTargetTest {
     }
 
     @Test
+    void automationBlocksOfferReadingsWithoutOpeningTheirInventories() {
+        when(block.getType()).thenReturn(Material.HOPPER, Material.DROPPER, Material.CRAFTER);
+        when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Hopper.class),
+                mock(org.bukkit.block.data.type.Dispenser.class), mock(org.bukkit.block.data.type.Crafter.class));
+        for (int i = 0; i < 3; i++) assertTrue(here().contains("redstone torch"));
+        verify(block, never()).getState(anyBoolean());
+        verify(block, never()).getState();
+    }
+
+    @Test
     void overlappingActionsAreFilteredIndividuallyAndDoNotReportPrivateReadings() {
         var bulb = mock(CopperBulb.class);
         when(block.getBlockData()).thenReturn(bulb);

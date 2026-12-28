@@ -140,6 +140,8 @@ Adjust a repeater, comparator, lever or daylight detector to briefly show its ne
 
 To check a circuit without clicking, **hold a redstone torch, aim at a component within six blocks and press sneak**. Try a note block to read its instrument, tuning and power without playing or retuning it. A mob head shows the head type instead of a pitch. Copper bulbs show light and power separately, so you can tell when a pulse has left the bulb lit. Lamps and redstone torches show whether they're lit. Pistons show whether they're extended.
 
+Use the same tools to trace an item sorter. Hoppers show their output direction and whether they're locked. Droppers, dispensers and crafters show their output direction and trigger state. Crafters also indicate when they're crafting. Observers show which side they watch and which side sends a pulse. These readings use visible block states and never inspect inventory contents.
+
 ## Personal visibility
 
 Open **`/lumiview help settings`** to see your saved choices in chat. Click **Show** or **Hide** on one row, then **Refresh** to see the updated list. You can edit individual groups while the global switch is off.
