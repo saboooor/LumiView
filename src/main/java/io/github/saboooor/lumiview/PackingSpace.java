@@ -1,0 +1,44 @@
+package io.github.saboooor.lumiview;
+
+import java.util.List;
+import org.apache.commons.lang3.math.Fraction;
+import org.bukkit.inventory.ItemStack;
+
+/** Estimate space for one exact stack type in a single carried container. */
+final class PackingSpace {
+    private PackingSpace() {}
+
+    static int remaining(ItemStack sample, ItemStack box, List<ItemStack> contents) {
+        return CarriedStorage.bundle(box.getType()) ? bundle(sample, contents) : shulker(sample, contents);
+    }
+
+    private static int shulker(ItemStack sample, List<ItemStack> contents) {
+        // Paper can omit trailing empty slots from the container component.
+        if (contents.size() > 27) return 0;
+        int limit = sample.getMaxStackSize(), free = 27, partial = 0;
+        for (var stack : contents) {
+            if (stack.isEmpty()) continue;
+            if (ItemComponents.hidesName(stack)) return 0;
+            free--;
+            if (sample.isSimilar(stack)) partial += Math.max(0, limit - stack.getAmount());
+        }
+        return free * limit + partial;
+    }
+
+    private static int bundle(ItemStack sample, List<ItemStack> contents) {
+        if (ItemComponents.specialBundleWeight(sample)) return 0;
+        // One item uses 1 / its stack limit. Match the server's exact fractions for custom limits.
+        try {
+            var used = Fraction.ZERO;
+            for (var stack : contents) {
+                if (stack.isEmpty() || ItemComponents.hidesName(stack) || ItemComponents.specialBundleWeight(stack)) return 0;
+                used = used.add(Fraction.getReducedFraction(stack.getAmount(), stack.getMaxStackSize()));
+                if (used.compareTo(Fraction.ONE) >= 0) return 0;
+            }
+            return Fraction.ONE.subtract(used).multiplyBy(Fraction.getFraction(sample.getMaxStackSize(), 1)).intValue();
+        } catch (ArithmeticException unsupportedWeight) {
+            // Malformed or overflowing custom fractions cannot be added to a vanilla bundle.
+            return 0;
+        }
+    }
+}

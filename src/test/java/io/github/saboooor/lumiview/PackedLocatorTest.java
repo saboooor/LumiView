@@ -114,12 +114,103 @@ class PackedLocatorTest extends ItemComponentFixture {
         verify(inventory).getStorageContents();
     }
 
+    private static ItemStack limited(Material type, int count, int limit) {
+        var stack = item(type, count);
+        when(stack.getMaxStackSize()).thenReturn(limit);
+        return stack;
+    }
+
+    @Test
+    void roomPrefersTheClosestWholeFitThenLargestPartialAndCountsAllSlots() {
+        var sample = limited(Material.STONE, 32, 64);
+        var pearls = limited(Material.ENDER_PEARL, 8, 16);
+        var exact = box(Material.BUNDLE, "Half\nempty", pearls);
+        storage[0] = sample;
+        storage[1] = box(Material.SHULKER_BOX, "Spare");
+        storage[2] = exact;
+        storage[3] = exact;
+        storage[5] = box(Material.RED_BUNDLE, "Small", limited(Material.SNOWBALL, 15, 16));
+        storage[12] = box(Material.BUNDLE, "Medium", limited(Material.STONE, 40, 64));
+        prepare(box(Material.BUNDLE, "Empty"));
+        when(inventory.getItemInMainHand()).thenReturn(sample);
+        var result = PackedLocator.room(viewer);
+        assertEquals("Room for 1884 · Holding 32\nHotbar 3 · Half empty · Room 32\nHotbar 4 · Half empty · Room 32"
+                + "\nOffhand · Empty · Room 64\nHotbar 2 · Spare · Room 1728\nRow 1 · Slot 4 · Medium · Room 24"
+                + "\n+ 1 more slot", plain.serialize(result));
+        assertPlain(result);
+        components.verify(() -> ItemComponents.packedContents(exact));
+        verify(sample, never()).setAmount(anyInt());
+        verify(inventory, never()).getArmorContents();
+        verify(viewer, never()).getEnderChest();
+    }
+
+    @Test
+    void anOccupiedShulkerMergesOnlyExactStacksAndAccountsForInteriorGaps() {
+        var sample = limited(Material.STONE, 40, 64);
+        var matching = limited(Material.STONE, 57, 64);
+        var other = limited(Material.STONE, 1, 64);
+        when(sample.isSimilar(matching)).thenReturn(true);
+        var contents = new ItemStack[27];
+        java.util.Arrays.fill(contents, other);
+        contents[13] = matching;
+        var full = box(Material.BLACK_SHULKER_BOX, "Full", contents);
+        prepare(full);
+        when(inventory.getItemInMainHand()).thenReturn(sample);
+        assertEquals("Room for 7 · Holding 40 · Left over 33\nOffhand · Full · Room 7",
+                plain.serialize(PackedLocator.room(viewer)));
+        var empty = item(Material.AIR, 0);
+        when(empty.isEmpty()).thenReturn(true);
+        contents[18] = empty;
+        assertEquals(71, PackingSpace.remaining(sample, full, List.of(contents)));
+        assertEquals(0, PackingSpace.remaining(sample, full, java.util.Collections.nCopies(28, other)));
+        verify(matching, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void malformedConcealedAndNestedContentsCannotLeakIntoARoomEstimate() {
+        var sample = limited(Material.STONE, 10, 64);
+        var hidden = limited(Material.TORCH, 1, 64);
+        var bees = limited(Material.BEE_NEST, 1, 64);
+        var nested = box(Material.BUNDLE, "Nested");
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        components.when(() -> ItemComponents.specialBundleWeight(bees)).thenReturn(true);
+        components.when(() -> ItemComponents.specialBundleWeight(nested)).thenReturn(true);
+        storage[1] = box(Material.BUNDLE, "Secret", hidden);
+        storage[2] = box(Material.BUNDLE, "Bees", bees);
+        storage[3] = box(Material.BUNDLE, "Double", nested);
+        storage[4] = box(Material.BUNDLE, "Bad", limited(Material.STONE, 1, 0));
+        storage[5] = item(Material.BLUE_SHULKER_BOX, 1);
+        components.when(() -> ItemComponents.packedContents(storage[5])).thenReturn(null);
+        prepare(box(Material.SHULKER_BOX, "Hidden", hidden));
+        when(inventory.getItemInMainHand()).thenReturn(sample);
+        assertEquals("No known room in carried boxes or bundles.", plain.serialize(PackedLocator.room(viewer)));
+        components.verify(() -> ItemComponents.customName(any()), never());
+        components.verify(() -> ItemComponents.packedContents(nested), never());
+        components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
+        assertTrue(plain.serialize(PackedLocator.room(viewer)).startsWith("Hold a visible"));
+        when(inventory.getItemInMainHand()).thenReturn(nested);
+        assertTrue(plain.serialize(PackedLocator.room(viewer)).startsWith("Hold a visible"));
+        verify(inventory).getStorageContents();
+    }
+
+    @Test
+    void partialBundleSpaceUsesExactFractionsForCustomStackLimits() {
+        var sample = limited(Material.BRICK, 10, 30);
+        var pouch = box(Material.BUNDLE, "Pouch");
+        var pieces = List.of(limited(Material.DIRT, 2, 5), limited(Material.COBBLESTONE, 1, 3));
+        assertEquals(8, PackingSpace.remaining(sample, pouch, pieces));
+        assertEquals(0, PackingSpace.remaining(sample, pouch, List.of(limited(Material.SNOWBALL, 16, 16))));
+        components.when(() -> ItemComponents.specialBundleWeight(sample)).thenReturn(true);
+        assertEquals(0, PackingSpace.remaining(sample, pouch, List.of()));
+    }
+
     @Test
     void hiddenActivityDoesNotInspectAnyInventory() {
         when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
         HologramGroup.ACTIVITY.setHidden(viewer, true);
         try {
             assertTrue(plain.serialize(PackedLocator.locate(viewer, "lv", "stone", null)).contains("Show holograms"));
+            assertTrue(plain.serialize(PackedLocator.room(viewer)).contains("Show holograms"));
             verify(viewer, never()).getInventory();
         } finally {
             HologramGroup.clear();

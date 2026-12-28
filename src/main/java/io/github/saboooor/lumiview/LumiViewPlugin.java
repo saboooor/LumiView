@@ -388,9 +388,12 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             return true;
         }
         if (action.equals("locate")) {
-            if (args.length >= 2 && args[1].equalsIgnoreCase("packed")) {
+            boolean room = args.length == 2 && args[1].equalsIgnoreCase("room");
+            if (room || args.length >= 2 && args[1].equalsIgnoreCase("packed")) {
                 if (!storageEnabled()) {
                     player.sendMessage(Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY));
+                } else if (room) {
+                    player.sendMessage(PackedLocator.room(player));
                 } else {
                     String words = args.length == 2 ? null : String.join(" ", List.of(args).subList(2, args.length));
                     player.sendMessage(PackedLocator.locate(player, label, words,
@@ -402,7 +405,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean missing = args.length == 2 && args[1].equalsIgnoreCase("missing");
             boolean request = args.length == 2 && args[1].equalsIgnoreCase("request");
             if (args.length != 1 && !missing && !find && !request) {
-                player.sendMessage(Component.text("/" + label + " locate [missing|request]", NamedTextColor.GRAY)
+                player.sendMessage(Component.text("/" + label + " locate [missing|request|room]", NamedTextColor.GRAY)
                         .appendNewline().append(Component.text("/" + label + " locate find <words...>"))
                         .appendNewline().append(Component.text("/" + label + " locate packed [words...]")));
             } else if (shelves == null || !shelves.finderEnabled()) {
@@ -480,7 +483,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "help" -> PlayerGuide.TOPICS;
                 case "present" -> List.of("status", "stop", "private", "offer", "16", "64", "list", "check", "fill", "shell", "border", "frame");
                 case "pin" -> SpyglassPins.OPTIONS;
-                case "locate" -> List.of("missing", "find", "request", "packed");
+                case "locate" -> List.of("missing", "find", "request", "packed", "room");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
                 case "measure" -> MEASURE_OPTIONS;
                 default -> HologramGroup.OPTIONS;

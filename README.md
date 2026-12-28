@@ -143,6 +143,10 @@ Hover labels follow the preview sent to you. When a hopper rearranges storage, t
 
 ## Check a packed box or bundle
 
+**Find room for a stack.** Hold an item and run `/lv locate room`. The private list shows space for that exact item in your carried shulker boxes and bundles. The closest whole-stack fit comes first in green. Yellow entries can take part of the stack. The total includes containers beyond the five shown. Named or modified stacks only merge when their details match.
+
+Empty shulker slots count too. Bundles use each item's stack limit, so a bundle with eight ender pearls can still take 32 ordinary blocks. Concealed items, locked containers and unresolved loot are skipped. Use a sample other than a box or bundle. The estimate skips bundles with nested bundles or special bee contents. No items move.
+
 **Find which container to open** with `/lv locate packed oak log`. This searches the visible contents of carried shulker boxes and bundles for a material or custom name. For an exact match, hold a sample and run `/lv locate packed` without words. Hold a shopping list instead to find items matching any line. Overlapping phrases count the same stack once.
 
 The private chat result shows the total packed and the five slots holding the most matches. It checks the hotbar, the three rows above it and your offhand. Count rows from the top and slots from the left. Loose items stay out of the total. You can use this with shelf previews disabled.

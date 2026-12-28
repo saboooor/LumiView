@@ -79,6 +79,10 @@ final class ItemComponents {
         return contents == null ? null : contents.contents();
     }
 
+    static boolean specialBundleWeight(ItemStack item) {
+        return item.hasData(DataComponentTypes.BUNDLE_CONTENTS) || item.isDataOverridden(Model.BEES);
+    }
+
     static ItemStack fillBundle(ItemStack bundle, List<ItemStack> pieces) {
         var contents = packedContents(bundle);
         if (contents == null || !contents.isEmpty() || !canBundle(bundle, pieces)) return null;

@@ -549,6 +549,7 @@ enum PlayerGuide {
             }
             case INSPECT -> {
                 if (displays && tips.targets() == null && config.getBoolean("carried-storage", true)) {
+                    tips.add("Hold a stack and run /" + label + " locate room for boxes or bundles with space. Green fits the stack, yellow fits some.");
                     tips.add("Hold a sample or shopping list and run /" + label + " locate packed to find matching boxes and bundles by slot. Try /"
                             + label + " locate packed oak log to search by name.");
                     tips.pair(Material.PAPER, item -> CarriedStorage.supports(item.getType()),

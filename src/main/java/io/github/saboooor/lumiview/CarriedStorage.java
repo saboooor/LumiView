@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -84,18 +85,22 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
 
     // Paper copies each contained stack. Reuse only the last visible box's result within one scan.
     static final class PackedReader<T> {
-        private final Function<List<ItemStack>, T> count;
+        private final BiFunction<ItemStack, List<ItemStack>, T> count;
         private ItemStack previous;
         private T value;
 
-        PackedReader(Function<List<ItemStack>, T> count) { this.count = count; }
+        PackedReader(Function<List<ItemStack>, T> count) {
+            this((box, contents) -> contents.isEmpty() ? null : count.apply(contents));
+        }
+
+        PackedReader(BiFunction<ItemStack, List<ItemStack>, T> count) { this.count = count; }
 
         T read(ItemStack box) {
             if (box == null || box.isEmpty() || !supports(box.getType())) return null;
             if (previous != null && box.equals(previous)) return value;
             var contents = ItemComponents.packedContents(box);
-            if (contents == null || contents.isEmpty()) return null;
-            value = count.apply(contents);
+            if (contents == null) return null;
+            value = count.apply(box, contents);
             previous = box;
             return value;
         }

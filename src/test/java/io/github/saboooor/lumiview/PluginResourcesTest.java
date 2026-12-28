@@ -85,7 +85,7 @@ class PluginResourcesTest {
         assertEquals(List.of("list"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "li"}));
         assertEquals(List.of("packed"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "check", "p"}));
         assertEquals("/lumiview measure [" + String.join("|", measure)
-                + "]\n/lumiview measure view [list|packed|time|group]\n/lumiview measure time [stop]\n/lumiview locate [missing|request]"
+                + "]\n/lumiview measure view [list|packed|time|group]\n/lumiview measure time [stop]\n/lumiview locate [missing|request|room]"
                 + "\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
                 + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
@@ -255,6 +255,9 @@ class PluginResourcesTest {
             verify(packs, never()).getItemInMainHand();
             verify(packs).getStorageContents();
             config.set("carried-storage", true);
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"LOCATE", "Room"}));
+            verify(viewer).sendMessage(net.kyori.adventure.text.Component.text(
+                    "Hold a visible stack other than a shulker box or bundle.", net.kyori.adventure.text.format.NamedTextColor.GRAY));
             plugin.onDisable();
             config.set("read-chiseled-books", false);
             config.set("read-framed-books", true);

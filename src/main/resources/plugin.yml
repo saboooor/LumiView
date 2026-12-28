@@ -13,7 +13,7 @@ commands:
       /lumiview measure [share|view|stop|clear|list|packed|time|group]
       /lumiview measure view [list|packed|time|group]
       /lumiview measure time [stop]
-      /lumiview locate [missing|request]
+      /lumiview locate [missing|request|room]
       /lumiview locate find <words...>
       /lumiview locate packed [words...]
       /lumiview privacy [on|off|status]

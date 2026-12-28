@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -12,13 +13,12 @@ import org.bukkit.inventory.PlayerInventory;
 /** Locate matching items in the viewer's carried containers, without opening them. */
 final class PackedLocator {
     private static final int LIMIT = 5;
+    private static final Component HIDDEN = Component.text("Show holograms and activity to search carried containers.", NamedTextColor.GRAY);
 
     private PackedLocator() {}
 
     static Component locate(Player viewer, String label, String words, ItemPresentations offers) {
-        if (viewer.isDead() || !HologramGroup.ACTIVITY.visibleTo(viewer)) {
-            return Component.text("Show holograms and activity to search carried containers.", NamedTextColor.GRAY);
-        }
+        if (viewer.isDead() || !HologramGroup.ACTIVITY.visibleTo(viewer)) return HIDDEN;
         var inventory = viewer.getInventory();
         ShelfSearch search;
         if (words == null) {
@@ -37,32 +37,63 @@ final class PackedLocator {
         return results(inventory, search, 0);
     }
 
+    static Component room(Player viewer) {
+        if (viewer.isDead() || !HologramGroup.ACTIVITY.visibleTo(viewer)) return HIDDEN;
+        var inventory = viewer.getInventory();
+        var sample = inventory.getItemInMainHand();
+        if (!NoteItems.visible(sample) || CarriedStorage.supports(sample.getType())) {
+            return Component.text("Hold a visible stack other than a shulker box or bundle.", NamedTextColor.GRAY);
+        }
+        var reader = new CarriedStorage.PackedReader<Long>((box, items) -> (long) PackingSpace.remaining(sample, box, items));
+        var result = scan(inventory, reader, null);
+        var matches = result.slots();
+        long total = result.total();
+        if (matches.isEmpty()) return Component.text("No known room in carried boxes or bundles.", NamedTextColor.GRAY);
+        int needed = sample.getAmount();
+        // Fill the tightest whole-stack fit first, then show larger partial fits before smaller ones.
+        matches.sort(Comparator.comparing((Match match) -> match.amount < needed)
+                .thenComparingLong(match -> match.amount >= needed ? match.amount : -match.amount));
+        var text = Component.text().append(Component.text("Room for " + total + " · Holding " + needed, NamedTextColor.GOLD));
+        if (total < needed) text.append(Component.text(" · Left over " + (needed - total), NamedTextColor.YELLOW));
+        return list(text, matches, needed);
+    }
+
     private record Match(int slot, ItemStack box, long amount) {
-        Component line() {
+        Component line(int needed) {
             // Chat must not inherit click events, hover text or extra lines from an item name.
             var name = ActivityLabels.caption(ItemComponents.customName(box));
             return Component.text(MatchingStacks.position(slot) + " · ", NamedTextColor.AQUA)
                     .append(name == null ? Component.translatable(box.getType(), NamedTextColor.WHITE)
                             : Component.text(name, NamedTextColor.WHITE))
-                    .append(Component.text(" × " + amount, NamedTextColor.GREEN));
+                    .append(Component.text((needed == 0 ? " × " : " · Room ") + amount,
+                            amount >= needed ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
         }
     }
 
-    static Component results(PlayerInventory inventory, ShelfSearch search, int requested) {
-        var reader = new CarriedStorage.PackedReader<>(items -> count(items, search));
+    private record Scan(List<Match> slots, long total, long loose) {}
+
+    private static Scan scan(PlayerInventory inventory, CarriedStorage.PackedReader<Long> reader, ShelfSearch looseItems) {
         var matches = new ArrayList<Match>();
         var storage = inventory.getStorageContents();
         long total = 0, loose = 0;
         for (int i = 0; i <= storage.length; i++) {
             boolean offhand = i == storage.length;
             var box = offhand ? inventory.getItemInOffHand() : storage[i];
-            if (requested > 0 && box != null && search.matches(box)) loose += box.getAmount();
+            if (looseItems != null && box != null && looseItems.matches(box)) loose += box.getAmount();
             Long perBox = reader.read(box);
             if (perBox == null || perBox == 0) continue;
             long amount = perBox * box.getAmount();
             matches.add(new Match(offhand ? -1 : i, box, amount));
             total += amount;
         }
+        return new Scan(matches, total, loose);
+    }
+
+    static Component results(PlayerInventory inventory, ShelfSearch search, int requested) {
+        var reader = new CarriedStorage.PackedReader<>(items -> count(items, search));
+        var result = scan(inventory, reader, requested > 0 ? search : null);
+        var matches = result.slots();
+        long total = result.total(), loose = result.loose();
         var text = Component.text();
         if (requested > 0) {
             long missing = requested - loose - total;
@@ -76,7 +107,11 @@ final class PackedLocator {
             text.append(Component.text("Packed matches × " + total, NamedTextColor.GOLD));
         }
         matches.sort(Comparator.comparingLong(Match::amount).reversed());
-        for (int i = 0; i < Math.min(matches.size(), LIMIT); i++) text.appendNewline().append(matches.get(i).line());
+        return list(text, matches, 0);
+    }
+
+    private static Component list(TextComponent.Builder text, List<Match> matches, int needed) {
+        for (int i = 0; i < Math.min(matches.size(), LIMIT); i++) text.appendNewline().append(matches.get(i).line(needed));
         int more = matches.size() - LIMIT;
         if (more > 0) text.appendNewline().append(Component.text("+ " + more + (more == 1 ? " more slot" : " more slots"),
                 NamedTextColor.GRAY));
