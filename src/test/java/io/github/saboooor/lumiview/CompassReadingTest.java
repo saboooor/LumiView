@@ -32,6 +32,7 @@ class CompassReadingTest {
     private final World world = mock(World.class);
     private final Player player = mock(Player.class);
     private final ItemStack held = mock(ItemStack.class);
+    private final ItemStack offhand = mock(ItemStack.class);
     private final ActivityLabels labels = mock(ActivityLabels.class);
     private final SpyglassPins pins = mock(SpyglassPins.class);
     private final SneakInspections compass = new SneakInspections(List.of(new CompassReading(labels, pins)));
@@ -44,6 +45,8 @@ class CompassReadingTest {
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInMainHand()).thenReturn(held);
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        when(offhand.getType()).thenReturn(Material.AIR);
         when(held.getType()).thenReturn(Material.RECOVERY_COMPASS);
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.getLocation()).thenReturn(new Location(world, 2.75, 64, 1.25));
@@ -107,6 +110,64 @@ class CompassReadingTest {
         verify(labels, times(3)).showInspection(player, point, Component.text("Last death", NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text("No signal here", NamedTextColor.GRAY)));
         verify(player, never()).getLocation();
+    }
+
+    @Test
+    void paperSelectsTheSavedRespawnWithoutCheckingTheBlockOrChangingAnActivePin() {
+        when(held.getType()).thenReturn(Material.COMPASS);
+        when(offhand.getType()).thenReturn(Material.PAPER);
+        var location = new Location(world, -298, 71, 401);
+        when(player.getRespawnLocation(false)).thenReturn(location);
+        compass.onSneak(sneak);
+        new CompassReading(labels, null).inspect(player, held);
+        verify(labels, times(2)).showInspection(player, point, Component.text("Saved respawn", NamedTextColor.AQUA)
+                .append(Component.newline()).append(Component.text("SW · 500 blocks · 7 above", NamedTextColor.GREEN)));
+        verify(player, times(2)).getRespawnLocation(false);
+        verify(player, never()).getRespawnLocation(true);
+        verify(player, never()).setCompassTarget(any());
+        verify(world, never()).isChunkLoaded(-19, 25);
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+        verify(offhand, never()).setAmount(anyInt());
+        verifyNoInteractions(pins);
+    }
+
+    @Test
+    void missingAndOtherWorldRespawnsGiveNoBearingOrMarkerFallback() {
+        when(held.getType()).thenReturn(Material.COMPASS);
+        when(offhand.getType()).thenReturn(Material.PAPER);
+        var other = mock(World.class);
+        var otherId = UUID.randomUUID();
+        when(other.getUID()).thenReturn(otherId);
+        bukkit.when(() -> Bukkit.getWorld(otherId)).thenReturn(other);
+        when(player.getRespawnLocation(false)).thenReturn(null, new Location(other, 250, 16, -71));
+        compass.onSneak(sneak);
+        compass.onSneak(sneak);
+        verify(labels, times(2)).showInspection(player, point, Component.text("Saved respawn", NamedTextColor.AQUA)
+                .append(Component.newline()).append(Component.text("No signal here", NamedTextColor.GRAY)));
+        verify(player, never()).getLocation();
+        verifyNoInteractions(pins);
+    }
+
+    @Test
+    void onlyAVisiblePlainCompassAndASentSurfaceReadTheRespawn() {
+        when(offhand.getType()).thenReturn(Material.PAPER);
+        compass.onSneak(sneak);
+        when(held.getType()).thenReturn(Material.COMPASS);
+        var bound = mock(CompassMeta.class);
+        when(held.hasItemMeta()).thenReturn(true);
+        when(held.getItemMeta()).thenReturn(bound);
+        when(bound.isLodestoneCompass()).thenReturn(true, false);
+        when(bound.hasLodestone()).thenReturn(true);
+        when(bound.isLodestoneTracked()).thenReturn(true);
+        when(bound.isHideTooltip()).thenReturn(false, true, false);
+        compass.onSneak(sneak);
+        compass.onSneak(sneak);
+        when(player.isChunkSent(0L)).thenReturn(false);
+        compass.onSneak(sneak);
+        verify(bound).getLodestone();
+        verify(player).getLastDeathLocation();
+        verify(player, never()).getRespawnLocation(anyBoolean());
     }
 
     @Test

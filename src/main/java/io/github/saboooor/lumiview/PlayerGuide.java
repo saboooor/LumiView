@@ -365,6 +365,8 @@ enum PlayerGuide {
                 if (tips.targets() == null && config.getBoolean("compass-readings", true)) {
                     tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,
                             "Aim at a surface and press sneak with a recovery or lodestone compass for a bearing.");
+                    tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.PAPER,
+                            "Hold an ordinary compass with paper in your offhand. Aim at a surface and press sneak to find your saved respawn point.");
                     if (config.getBoolean("spyglass-pins", true)) {
                         tips.add(Material.COMPASS, "Aim at a surface and press sneak with an ordinary compass to find your active spyglass marker.");
                     }

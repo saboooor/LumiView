@@ -235,11 +235,14 @@ class PlayerGuideTest {
         assertFalse(page("explore").contains("pin share"));
         assertTrue(page("explore").contains("pin clear"));
         assertTrue(page("explore").contains("ordinary compass"));
+        assertTrue(page("explore").contains("active spyglass marker"));
         config.set("spyglass-pins", false);
-        assertFalse(page("explore").contains("ordinary compass"));
+        assertFalse(page("explore").contains("active spyglass marker"));
+        assertTrue(page("explore").contains("saved respawn"));
         assertFalse(page("explore").contains("pin clear"));
         assertTrue(page("explore").contains("bearing"));
         config.set("compass-readings", false);
+        assertFalse(page("explore").contains("saved respawn"));
         assertFalse(page("explore").contains("bearing"));
         assertTrue(page("explore").contains("portal"));
         config.set("portal-estimates", false);

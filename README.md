@@ -266,6 +266,8 @@ Click **Stop** or run `/lumiview pin stop` to prevent new copies. Existing copie
 
 With an **ordinary compass**, the same gesture points to the block you marked with your spyglass or copied from another player. This works only while your marker is active and leaves the compass needle alone.
 
+**Put paper in your offhand with an ordinary compass** to find your saved respawn point. This works without a spyglass. It shows the position you set, even if the bed or anchor has since been destroyed or blocked. It does not check whether you can still respawn there. If you have no personal spawn in this world, you get **No signal here**. Remove the paper to resume checking an active marker.
+
 For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. Untracked custom targets and hidden tooltips give no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
 
 ## Plan a Nether portal

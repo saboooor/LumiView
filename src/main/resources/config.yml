@@ -49,7 +49,7 @@ pin-sharing: true
 # With string in hand, press sneak at two corners to measure their inclusive dimensions and volume.
 # An offhand block estimates supplies. An offhand glow ink sac outlines the box for the builder.
 block-measurements: true
-# Press sneak at a surface for a bearing to your last death, lodestone or active spyglass marker.
+# Check your last death, lodestone or active marker. Use a compass with offhand paper for a saved respawn.
 compass-readings: true
 # Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.
 portal-estimates: true

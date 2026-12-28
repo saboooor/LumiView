@@ -22,8 +22,9 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
         CompassMeta compass = meta instanceof CompassMeta bound ? bound : null;
         boolean lodestone = compass != null && compass.isLodestoneCompass();
         if (lodestone && (!compass.hasLodestone() || !compass.isLodestoneTracked())) return;
+        boolean respawn = !recovery && !lodestone && player.getInventory().getItemInOffHand().getType() == Material.PAPER;
         Location marker = null;
-        if (!recovery && !lodestone) {
+        if (!recovery && !lodestone && !respawn) {
             marker = pins == null ? null : pins.destination(player);
             if (marker == null) return;
         }
@@ -31,8 +32,22 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
         Location eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
-        Location target = recovery ? player.getLastDeathLocation() : lodestone ? compass.getLodestone() : marker;
-        String name = recovery ? "Last death" : lodestone ? "Lodestone" : "Spyglass marker";
+        Location target;
+        String name;
+        if (recovery) {
+            target = player.getLastDeathLocation();
+            name = "Last death";
+        } else if (lodestone) {
+            target = compass.getLodestone();
+            name = "Lodestone";
+        } else if (respawn) {
+            // Read the saved position without loading a chunk or validating the bed or anchor.
+            target = player.getRespawnLocation(false);
+            name = "Saved respawn";
+        } else {
+            target = marker;
+            name = "Spyglass marker";
+        }
         Component title = Component.text(name, NamedTextColor.AQUA);
         Component reading = target != null && target.isWorldLoaded() && target.getWorld() == eye.getWorld()
                 ? Component.text(bearing(player.getLocation(), target), NamedTextColor.GREEN)
