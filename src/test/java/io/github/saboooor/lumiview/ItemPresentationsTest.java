@@ -268,6 +268,22 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @Test
+    void helperTotalsExcludeConcealedStorageAndOffhandStacksJustLikeShelfSearch() {
+        var bag = mock(PlayerInventory.class);
+        var hidden = stack(Material.OAK_LOG, 32);
+        var renamed = stack(Material.OAK_LOG, 5);
+        var other = stack(Material.SPRUCE_LOG, 64);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(bag.getStorageContents()).thenReturn(new ItemStack[]{hidden, other, null, renamed});
+        when(bag.getItemInOffHand()).thenReturn(hidden);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        var counts = labels.presentations.supplies(viewer, Material.OAK_LOG, 16, null);
+        assertEquals(new ItemPresentations.Supplies(16, 5), counts);
+        verify(hidden, never()).getAmount();
+        components.verify(() -> ItemComponents.hidesName(other), never());
+    }
+
+    @Test
     void countsArePrivateToEachViewerAndOnlyRefreshOnDemandAndEveryHalfSecond() {
         var guest = mock(Player.class);
         var bag = mock(PlayerInventory.class);

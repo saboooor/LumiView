@@ -1,10 +1,15 @@
 package io.github.saboooor.lumiview;
 
+import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 /** Count matching storage items without assuming which slots a click will use. */
 record MatchingStacks(ItemStack first, long total) {
+    static boolean visibleType(ItemStack item, Material type) {
+        return item != null && item.getType() == type && !ItemComponents.hidesName(item);
+    }
+
     static MatchingStacks in(Inventory inventory, ItemStack target) {
         return in(inventory.getStorageContents(), target);
     }

@@ -144,10 +144,10 @@ final class ItemPresentations {
         var inventory = viewer.getInventory();
         long carried = 0;
         for (var item : inventory.getStorageContents()) {
-            if (item != null && item.getType() == type) carried += item.getAmount();
+            if (MatchingStacks.visibleType(item, type)) carried += item.getAmount();
         }
         var offhand = inventory.getItemInOffHand();
-        if (offhand.getType() == type) carried += offhand.getAmount();
+        if (MatchingStacks.visibleType(offhand, type)) carried += offhand.getAmount();
         return new Supplies(requested, carried);
     }
 

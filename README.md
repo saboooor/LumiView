@@ -471,7 +471,7 @@ Only the angler sees these hints. Use `/lumiview hide activity` to hide them alo
 
 Hold the item in your main hand and run **`/lumiview present`**. For 20 seconds, people within five blocks can **sneak and aim at you** to see its normal LumiView tooltip. You keep the item. Other players never receive an inventory window or a copy. No one can inspect your hand without that command.
 
-**Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count matches material, so renamed oak logs count too. It turns green when they have enough. The requester never sees anyone’s count. No items move.
+**Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count includes renamed oak logs and skips stacks with hidden names or tooltips. It turns green when they have enough. The requester never sees anyone’s count. No items move.
 
 **Request the blocks missing from a build.** Within one minute of [measuring two corners](#measure-a-build), hold a sample block in your **main hand**. Use **`/lumiview present fill`** for the whole selection, **`/lumiview present shell`** for a hollow box or **`/lumiview present border`** for the rim of a flat wall or floor. Shell and border work where the measurement shows a separate cost.
 

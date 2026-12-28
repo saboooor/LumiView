@@ -84,7 +84,7 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
     }
 
     boolean matches(ItemStack preview) {
-        if (requestedType != null) return preview.getType() == requestedType && !ItemComponents.hidesName(preview);
+        if (requestedType != null) return MatchingStacks.visibleType(preview, requestedType);
         if (!terms.isEmpty()) return matchesText(target(preview));
         for (int i = 0; i < samples.size(); i++) {
             if (samples.get(i).isSimilar(preview)) return true;
