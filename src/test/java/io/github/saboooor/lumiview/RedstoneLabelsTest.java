@@ -435,7 +435,6 @@ class RedstoneLabelsTest {
                 .thenReturn(null, new RayTraceResult(new Vector(16.5, 65, -.5), block, BlockFace.UP));
         Component reading = Component.text("Disc length · 1m 5s\nComparator output · 2/15", NamedTextColor.RED);
         try (var reader = mockStatic(RedstoneLabels.class)) {
-            reader.when(() -> RedstoneLabels.isDisc(Material.MUSIC_DISC_5)).thenCallRealMethod();
             reader.when(() -> RedstoneLabels.discSignal(disc)).thenReturn(null, reading);
             listener.inspect(player, disc);
             reader.verify(() -> RedstoneLabels.discSignal(disc), never());

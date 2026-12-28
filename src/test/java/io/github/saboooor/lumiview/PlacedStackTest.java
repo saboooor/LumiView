@@ -25,7 +25,8 @@ class PlacedStackTest {
 
     @Test
     void eachPickupTargetStaysOnTheTableAndClearOfEveryOtherTarget() {
-        for (Material type : List.of(Material.APPLE, Material.GLASS_BOTTLE, Material.DIAMOND, Material.RED_WOOL, Material.POPPY)) {
+        for (Material type : List.of(Material.APPLE, Material.GLASS_BOTTLE, Material.DIAMOND, Material.RED_WOOL, Material.POPPY,
+                Material.MUSIC_DISC_13)) {
             for (int size = 1; size <= PlacedStack.MAX_ITEMS; size++) {
                 var group = new PlacedStack(java.util.Collections.nCopies(size, item(type, null, 1)));
                 for (int i = 0; i < size; i++) {
@@ -41,6 +42,29 @@ class PlacedStackTest {
                 }
             }
         }
+    }
+
+    @Test
+    void discCollectionPreservesOrderNamesAndRotationWithoutMixingInFoodOrFragments() {
+        var meta = mock(ItemMeta.class);
+        var first = item(Material.MUSIC_DISC_CAT, meta, 6);
+        var next = item(Material.MUSIC_DISC_MELLOHI, null, 1);
+        var snack = item(Material.COOKIE, null, 1);
+        var one = new PlacedStack(List.of(first), 0);
+        assertTrue(one.discs());
+        assertFalse(one.foods());
+        assertEquals(6, first.getAmount());
+        assertEquals(1, one.top().getAmount());
+        assertFalse(one.canAdd(item(Material.DISC_FRAGMENT_5, null, 1)));
+        assertFalse(one.canAdd(snack));
+        assertFalse(new PlacedStack(List.of(snack)).canAdd(first));
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(first, snack)));
+        var four = one.add(next).add(next).add(next).brush(0).quarterTurn();
+        assertFalse(four.canAdd(next));
+        assertEquals(90, four.rotation());
+        assertSame(meta, four.items().get(1).getItemMeta());
+        assertEquals(3, four.without(1).items().size());
+        assertTrue(four.without(1).items().stream().allMatch(it -> it.getType() == Material.MUSIC_DISC_MELLOHI));
     }
 
     @Test
@@ -229,8 +253,8 @@ class PlacedStackTest {
         assertNull(placed.withoutTop());
         assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(tool, tool)));
         assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(tool, item(Material.EMERALD, meta, 1))));
-        try (var food = mockStatic(FoodModel.class)) {
-            food.when(() -> FoodModel.isFood(tool)).thenReturn(true);
+        try (var food = mockStatic(FlatItemModel.class)) {
+            food.when(() -> FlatItemModel.isFood(tool)).thenReturn(true);
             assertTrue(new PlacedStack(List.of(tool)).foods());
         }
     }
@@ -249,8 +273,8 @@ class PlacedStackTest {
         assertFalse(display.canAdd(bar));
         assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(bar, gem, bar, gem, bar)));
         assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(gem, item(Material.CARROT, name, 1))));
-        try (var food = mockStatic(FoodModel.class)) {
-            food.when(() -> FoodModel.isFood(gem)).thenReturn(true);
+        try (var food = mockStatic(FlatItemModel.class)) {
+            food.when(() -> FlatItemModel.isFood(gem)).thenReturn(true);
             assertTrue(new PlacedStack(List.of(gem)).foods());
             assertFalse(new PlacedStack(List.of(bar)).canAdd(gem));
             assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(bar, gem)));
@@ -274,8 +298,8 @@ class PlacedStackTest {
         assertFalse(display.canAdd(item(Material.OAK_LOG, null, 1)));
         assertFalse(display.add(cactus).add(poppy).canAdd(poppy));
         assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(poppy, item(Material.BOOK, null, 1))));
-        try (var food = mockStatic(FoodModel.class)) {
-            food.when(() -> FoodModel.isFood(poppy)).thenReturn(true);
+        try (var food = mockStatic(FlatItemModel.class)) {
+            food.when(() -> FlatItemModel.isFood(poppy)).thenReturn(true);
             assertTrue(new PlacedStack(List.of(poppy)).foods());
             assertFalse(display.canAdd(poppy));
         }
@@ -301,8 +325,8 @@ class PlacedStackTest {
         assertSame(name, moved.items().getFirst().getItemMeta());
         assertFalse(moved.canAdd(item(Material.DIAMOND, null, 1)));
         assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(plank, item(Material.POTION, null, 1))));
-        try (var food = mockStatic(FoodModel.class)) {
-            food.when(() -> FoodModel.isFood(glass)).thenReturn(true);
+        try (var food = mockStatic(FlatItemModel.class)) {
+            food.when(() -> FlatItemModel.isFood(glass)).thenReturn(true);
             assertTrue(new PlacedStack(List.of(glass)).foods());
             assertFalse(moved.canAdd(glass));
         }
@@ -312,9 +336,9 @@ class PlacedStackTest {
     void customEdibleBooksKeepBookGeometryAndCannotJoinNewFoodGroups() {
         ItemStack book = item(Material.WRITTEN_BOOK, mock(ItemMeta.class), 1);
         ItemStack apple = item(Material.APPLE, mock(ItemMeta.class), 1);
-        try (var food = mockStatic(FoodModel.class)) {
+        try (var food = mockStatic(FlatItemModel.class)) {
             // Simulate a custom FOOD component without loading Paper's component registry.
-            food.when(() -> FoodModel.isFood(any())).thenReturn(true);
+            food.when(() -> FlatItemModel.isFood(any())).thenReturn(true);
             PlacedStack pile = new PlacedStack(List.of(book, book));
             assertTrue(pile.books());
             assertFalse(pile.foods());
@@ -344,8 +368,8 @@ class PlacedStackTest {
         PlacedStack foods = new PlacedStack(List.of(apple), 180);
         assertTrue(foods.foods());
         assertFalse(foods.books());
-        assertEquals(FoodModel.HEIGHT, foods.height());
-        assertEquals(FoodModel.WIDTH, foods.width());
+        assertEquals(FlatItemModel.HEIGHT, foods.height());
+        assertEquals(FlatItemModel.WIDTH, foods.width());
         assertFalse(foods.canAdd(bottle));
         assertFalse(foods.canAdd(book));
         assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(apple, bottle)));

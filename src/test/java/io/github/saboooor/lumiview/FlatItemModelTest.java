@@ -9,7 +9,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-class FoodModelTest {
+class FlatItemModelTest {
     private ItemStack item(Material type, int amount) {
         ItemStack stack = mock(ItemStack.class);
         when(stack.getType()).thenReturn(type);
@@ -19,19 +19,19 @@ class FoodModelTest {
 
     @Test
     void identifiesEdibleFoodsAndExcludesBottlesAndNonFoods() {
-        assertTrue(FoodModel.isFood(item(Material.APPLE, 1)));
-        assertTrue(FoodModel.isFood(item(Material.COOKED_BEEF, 16)));
-        assertTrue(FoodModel.isFood(item(Material.MUSHROOM_STEW, 1)));
-        assertFalse(FoodModel.isFood(item(Material.HONEY_BOTTLE, 1)));
-        assertFalse(FoodModel.isFood(item(Material.POTION, 1)));
-        assertFalse(FoodModel.isFood(item(Material.STONE, 1)));
-        assertFalse(FoodModel.isFood(item(Material.APPLE, 0)));
-        assertFalse(FoodModel.isFood(null));
+        assertTrue(FlatItemModel.isFood(item(Material.APPLE, 1)));
+        assertTrue(FlatItemModel.isFood(item(Material.COOKED_BEEF, 16)));
+        assertTrue(FlatItemModel.isFood(item(Material.MUSHROOM_STEW, 1)));
+        assertFalse(FlatItemModel.isFood(item(Material.HONEY_BOTTLE, 1)));
+        assertFalse(FlatItemModel.isFood(item(Material.POTION, 1)));
+        assertFalse(FlatItemModel.isFood(item(Material.STONE, 1)));
+        assertFalse(FlatItemModel.isFood(item(Material.APPLE, 0)));
+        assertFalse(FlatItemModel.isFood(null));
     }
 
     @Test
-    void laysFoodModelFlatAboveSupportingBlockAtClusterOffset() {
-        Matrix4f matrix = FoodModel.transform(.125f, -.25f, 90f, 0);
+    void laysFlatItemModelFlatAboveSupportingBlockAtClusterOffset() {
+        Matrix4f matrix = FlatItemModel.transform(.125f, -.25f, 90f, 0);
         Vector3f translation = matrix.getTranslation(new Vector3f());
         assertEquals(.125f, translation.x, 1e-5f);
         assertEquals(.025f, translation.y, 1e-5f);

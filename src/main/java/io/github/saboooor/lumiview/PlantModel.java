@@ -26,7 +26,7 @@ final class PlantModel {
     private PlantModel() {}
 
     static boolean isPlant(ItemStack item) {
-        return item != null && item.getAmount() > 0 && MODELS.containsKey(item.getType()) && !FoodModel.isFood(item);
+        return item != null && item.getAmount() > 0 && MODELS.containsKey(item.getType()) && !FlatItemModel.isFood(item);
     }
 
     static List<PotionModel.Part> parts(Material type) { return MODELS.get(type); }

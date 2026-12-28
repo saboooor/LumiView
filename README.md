@@ -79,7 +79,7 @@ Locked boxes, unresolved loot tables, concealed contents and items with hidden t
 
 ## Placement settings
 
-With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples`, `place-plants` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
+With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples`, `place-plants`, `place-discs` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
 
 For books, food, treasures and bottles, right-click an existing display with the item in either hand to add to it. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
 
@@ -97,9 +97,15 @@ Books keep their colored covers, pages and spine, with less ornamentation. Bottl
 
 The new spot needs a solid top at the same height and room for the entire display. It cannot already hold another display. Both the removal and the placement must pass protection checks, and the category must allow placement. A denied move leaves the display in place.
 
-**Sneak-right-click a bottle, food item, miniature plant, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
+**Sneak-right-click a bottle, food item, disc, miniature plant, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
 
 The brush takes no damage. Names, effects, facing and the new order survive restarts. A soft brushing sound confirms the swap. Use a feather on a book pile instead.
+
+## Tabletop disc collections
+
+**Hold a music disc in your main hand and a stick in your offhand**, then sneak-right-click the top of a solid block. Add up to four discs to the same spot. The discs lie flat and stay silent. Jukeboxes keep their normal controls.
+
+Use a brush to swap neighbors or a stick in your main hand to turn the discs. Right-click with empty hands to pick up one. In Survival, sneak-punch with an empty main hand to retrieve the whole collection. Each placed disc costs one in Survival. Names, order and facing survive restarts.
 
 ## Tabletop plants
 

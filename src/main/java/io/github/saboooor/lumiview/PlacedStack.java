@@ -13,7 +13,7 @@ final class PlacedStack {
     // Groups of four are stored row by row. Walk the outside clockwise from above.
     private static final int[] CLOCKWISE = {1, 3, 0, 2};
 
-    private enum Kind { BOOKS, FOODS, BOTTLES, TREASURES, SAMPLES, PLANTS, TOOL }
+    private enum Kind { BOOKS, FOODS, DISCS, BOTTLES, TREASURES, SAMPLES, PLANTS, TOOL }
 
     private final List<ItemStack> items;
     private final float rotation;
@@ -27,7 +27,8 @@ final class PlacedStack {
         this.rotation = rotation;
         // Classify once per edit. Validation and hover checks run repeatedly on the same snapshot.
         if (allBooks(items)) kind = Kind.BOOKS;
-        else if (FoodModel.isFood(items.getFirst())) kind = Kind.FOODS;
+        else if (FlatItemModel.isFood(items.getFirst())) kind = Kind.FOODS;
+        else if (FlatItemModel.isDisc(items.getFirst())) kind = Kind.DISCS;
         else if (PlacedItems.isBottle(items.getFirst())) kind = Kind.BOTTLES;
         else if (ToolModel.isTool(items.getFirst())) kind = Kind.TOOL;
         else if (SampleModel.isSample(items.getFirst())) kind = Kind.SAMPLES;
@@ -38,7 +39,8 @@ final class PlacedStack {
         for (ItemStack item : items) {
             boolean valid = switch (kind) {
                 case BOOKS -> true;
-                case FOODS -> FoodModel.isFood(item);
+                case FOODS -> FlatItemModel.isFood(item);
+                case DISCS -> FlatItemModel.isDisc(item);
                 case BOTTLES -> PlacedItems.isBottle(item);
                 case TREASURES -> TreasureModel.isTreasure(item);
                 case SAMPLES -> SampleModel.isSample(item);
@@ -65,6 +67,7 @@ final class PlacedStack {
     ItemStack top() { return items.getLast(); }
     boolean books() { return kind == Kind.BOOKS; }
     boolean foods() { return kind == Kind.FOODS; }
+    boolean discs() { return kind == Kind.DISCS; }
     boolean treasures() { return kind == Kind.TREASURES; }
     boolean samples() { return kind == Kind.SAMPLES; }
     boolean tool() { return kind == Kind.TOOL; }
@@ -91,14 +94,14 @@ final class PlacedStack {
             case TREASURES -> TreasureModel.parts(item.getType());
             case SAMPLES -> SampleModel.parts(item.getType());
             case PLANTS -> PlantModel.parts(item.getType());
-            case FOODS, TOOL -> throw new IllegalStateException("This group uses item displays");
+            case FOODS, DISCS, TOOL -> throw new IllegalStateException("This group uses item displays");
         };
     }
 
     float height() {
         return switch (kind) {
             case BOOKS -> items.size() * BookModel.THICKNESS;
-            case FOODS -> FoodModel.HEIGHT;
+            case FOODS, DISCS -> FlatItemModel.HEIGHT;
             case BOTTLES -> PotionModel.HEIGHT;
             case TREASURES -> TreasureModel.HEIGHT;
             case SAMPLES -> SampleModel.SIZE;
@@ -110,7 +113,7 @@ final class PlacedStack {
     float width() {
         return switch (kind) {
             case BOOKS -> BookModel.WIDTH;
-            case FOODS -> FoodModel.WIDTH;
+            case FOODS, DISCS -> FlatItemModel.WIDTH;
             case BOTTLES -> PotionModel.WIDTH;
             case TREASURES -> TreasureModel.WIDTH;
             case SAMPLES -> SampleModel.WIDTH;
@@ -123,8 +126,8 @@ final class PlacedStack {
         return switch (kind) {
             case BOOKS, TOOL -> new PotionModel.Offset(0, 0);
             case TREASURES, SAMPLES, PLANTS -> TreasureModel.offset(items.size(), index);
-            // Food has wider pickup targets than bottles and needs a gap between adjacent pieces.
-            case FOODS -> PotionModel.Offset.grid(items.size(), index, .24f);
+            // Flat items need a gap between their wider pickup targets.
+            case FOODS, DISCS -> PotionModel.Offset.grid(items.size(), index, .24f);
             case BOTTLES -> PotionModel.offset(items.size(), index);
         };
     }
@@ -133,7 +136,8 @@ final class PlacedStack {
         if (items.size() >= MAX_ITEMS) return false;
         return switch (kind) {
             case BOOKS -> BookModel.isBook(item);
-            case FOODS -> !BookModel.isBook(item) && FoodModel.isFood(item);
+            case FOODS -> !BookModel.isBook(item) && FlatItemModel.isFood(item);
+            case DISCS -> FlatItemModel.isDisc(item);
             case BOTTLES -> PlacedItems.isBottle(item);
             case TREASURES -> TreasureModel.isTreasure(item);
             case SAMPLES -> SampleModel.isSample(item);

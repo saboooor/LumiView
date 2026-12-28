@@ -6,14 +6,22 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.joml.Matrix4f;
 
-/** Flat item-display models for placeable foods. */
-final class FoodModel {
+/** Foods and music discs share one flat layout but stay in their own groups. */
+final class FlatItemModel {
     static final float WIDTH = .45f;
     static final float HEIGHT = .15f;
     private static final float SCALE = .45f;
     private static final float BASE_Y = .025f;
 
-    private FoodModel() {}
+    private FlatItemModel() {}
+
+    static boolean isDisc(Material type) {
+        return type.name().startsWith("MUSIC_DISC_");
+    }
+
+    static boolean isDisc(ItemStack item) {
+        return item != null && item.getAmount() > 0 && isDisc(item.getType()) && !isFood(item);
+    }
 
     static boolean isFood(ItemStack item) {
         if (item == null || item.getAmount() <= 0 || PlacedItems.isBottle(item)) return false;

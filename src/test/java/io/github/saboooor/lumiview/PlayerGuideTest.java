@@ -90,6 +90,7 @@ class PlayerGuideTest {
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
             "MUSIC_DISC_WAIT,disc length", "MUSIC_DISC_CREATOR_MUSIC_BOX,disc length",
+            "MUSIC_DISC_STAL,display up to four discs",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
             "TORCH,read light", "SOUL_TORCH,read light", "COPPER_TORCH,read light", "CHERRY_PLANKS,building samples",
             "PAPER,matching supplies", "FLOWER_POT,tabletop plants", "OAK_SAPLING,flower pot", "ALLIUM,flower pot",
@@ -181,6 +182,10 @@ class PlayerGuideTest {
         assertTrue(page("place").contains("tabletop plants"));
         config.set("place-plants", false);
         assertFalse(page("place").contains("tabletop plants"));
+        assertTrue(page("place").contains("four discs"));
+        config.set("place-discs", false);
+        assertFalse(page("place").contains("four discs"));
+        assertTrue(page("workshop").contains("disc length"));
         config.set("light-readings", false);
         assertFalse(page("inspect").contains("read light"));
         assertFalse(page("edit").contains("signed book"));

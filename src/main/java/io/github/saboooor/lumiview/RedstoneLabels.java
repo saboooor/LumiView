@@ -60,7 +60,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
     public void inspect(Player player, ItemStack held) {
         Material type = held.getType();
         if (type != Material.REDSTONE_TORCH) {
-            if (!isDisc(type) || player.getInventory().getItemInOffHand().getType() != Material.REDSTONE_TORCH) return;
+            if (!FlatItemModel.isDisc(type) || player.getInventory().getItemInOffHand().getType() != Material.REDSTONE_TORCH) return;
             var eye = player.getEyeLocation();
             var hit = Sightline.block(player, eye, 6);
             if (hit == null) return;
@@ -137,10 +137,6 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
             return ActivityLabels.noteText(note.getInstrument(), note.getNote()).append(Component.newline()).append(text);
         }
         return text;
-    }
-
-    static boolean isDisc(Material type) {
-        return type.name().startsWith("MUSIC_DISC_");
     }
 
     static Component discSignal(ItemStack disc) {

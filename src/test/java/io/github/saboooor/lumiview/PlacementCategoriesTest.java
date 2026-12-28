@@ -35,7 +35,8 @@ class PlacementCategoriesTest {
 
     @ParameterizedTest
     @CsvSource({"place-books,WRITTEN_BOOK", "place-bottles,GLASS_BOTTLE", "place-foods,APPLE",
-            "place-treasures,DIAMOND", "place-tools,IRON_PICKAXE", "place-samples,OAK_PLANKS", "place-plants,POPPY"})
+            "place-treasures,DIAMOND", "place-tools,IRON_PICKAXE", "place-samples,OAK_PLANKS", "place-plants,POPPY",
+            "place-discs,MUSIC_DISC_11"})
     void pullingCannotBypassADisabledPlacementCategory(String setting, Material material) {
         var config = new YamlConfiguration();
         var item = mock(ItemStack.class);
@@ -108,6 +109,7 @@ class PlacementCategoriesTest {
 
     @ParameterizedTest
     @CsvSource({"COPPER_HOE,place-tools,STICK", "CLOCK,place-tools,STICK", "OAK_PLANKS,place-samples,STICK",
+            "MUSIC_DISC_BLOCKS,place-discs,STICK", "MUSIC_DISC_OTHERSIDE,place-discs,STICK",
             "BLUE_WOOL,place-samples,STICK", "POPPY,place-plants,FLOWER_POT", "OAK_SAPLING,place-plants,FLOWER_POT"})
     void twoHandGesturesLeaveNormalUseAloneWithoutTheMatchingTool(Material type, String option, Material required) {
         var config = new YamlConfiguration();
@@ -135,6 +137,11 @@ class PlacementCategoriesTest {
                 tool, support, BlockFace.EAST, EquipmentSlot.HAND)));
         assertFalse(items.handlesPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
                 tool, support, BlockFace.UP, EquipmentSlot.OFF_HAND)));
+        if (type.name().startsWith("MUSIC_DISC_")) {
+            when(support.getType()).thenReturn(Material.JUKEBOX, Material.STONE);
+            assertFalse(items.handlesPlacement(click));
+            assertTrue(items.handlesPlacement(click));
+        }
         config.set(option, false);
         assertFalse(placements(config).handlesPlacement(click));
         verify(tool, never()).setAmount(anyInt());
@@ -142,7 +149,7 @@ class PlacementCategoriesTest {
 
     @Test
     void missingSettingsKeepEveryCategoryEnabled() {
-        assertEquals(new PlacedItems.Categories(true, true, true, true, true, true, true),
+        assertEquals(new PlacedItems.Categories(true, true, true, true, true, true, true, true),
                 new PlacedItems.Categories(new YamlConfiguration()));
     }
 }

@@ -26,7 +26,7 @@ final class TreasureModel {
 
     static boolean isTreasure(ItemStack item) {
         // Preserve existing displays of custom items with a food component.
-        return item != null && item.getAmount() > 0 && MODELS.containsKey(item.getType()) && !FoodModel.isFood(item);
+        return item != null && item.getAmount() > 0 && MODELS.containsKey(item.getType()) && !FlatItemModel.isFood(item);
     }
 
     static List<Part> parts(Material material) { return MODELS.get(material); }

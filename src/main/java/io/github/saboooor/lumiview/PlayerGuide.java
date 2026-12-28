@@ -170,7 +170,7 @@ enum PlayerGuide {
                     tips.add(BookModel::isBook, "Right-click a solid top with a book. Stack up to four.");
                 }
                 if (categories.foods()) {
-                    tips.add(item -> !BookModel.isBook(item) && FoodModel.isFood(item),
+                    tips.add(item -> !BookModel.isBook(item) && FlatItemModel.isFood(item),
                             "Sneak-right-click a solid top with food to set it down.");
                 }
                 if (categories.bottles()) {
@@ -182,6 +182,10 @@ enum PlayerGuide {
                 if (categories.tools()) {
                     tips.add(item -> item.getType() == Material.STICK || ToolModel.isTool(item),
                             "Put a stick in your offhand. Sneak-right-click a solid top with a tool or clock.");
+                }
+                if (categories.discs()) {
+                    tips.add(item -> item.getType() == Material.STICK || FlatItemModel.isDisc(item),
+                            "Hold a music disc with a stick in your offhand. Sneak-right-click a solid top to display up to four discs.");
                 }
                 if (categories.samples()) {
                     tips.add(item -> item.getType() == Material.STICK || SampleModel.isSample(item),
@@ -319,7 +323,7 @@ enum PlayerGuide {
                         tips.add(Material.REDSTONE_TORCH, "Aim at a jukebox and press sneak with a redstone torch to check disc length and signal.");
                     }
                     if (tips.targets() == null) {
-                        tips.add(item -> item.getType() == Material.REDSTONE_TORCH || RedstoneLabels.isDisc(item.getType()),
+                        tips.add(item -> item.getType() == Material.REDSTONE_TORCH || FlatItemModel.isDisc(item.getType()),
                                 "Hold a music disc with a redstone torch in your offhand. Aim at a surface and press sneak for disc length and signal.");
                     }
                 }

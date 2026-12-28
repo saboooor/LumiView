@@ -73,12 +73,12 @@ final class PlacedItems implements Listener {
     }
 
     record Categories(boolean books, boolean bottles, boolean foods, boolean treasures, boolean tools, boolean samples,
-                      boolean plants) {
+                      boolean plants, boolean discs) {
         Categories(ConfigurationSection config) {
             this(config.getBoolean("place-books", true), config.getBoolean("place-bottles", true),
                     config.getBoolean("place-foods", true), config.getBoolean("place-treasures", true),
                     config.getBoolean("place-tools", true), config.getBoolean("place-samples", true),
-                    config.getBoolean("place-plants", true));
+                    config.getBoolean("place-plants", true), config.getBoolean("place-discs", true));
         }
 
         // Only called for a recognized placement gesture or an existing display.
@@ -88,6 +88,7 @@ final class PlacedItems implements Listener {
             if (ToolModel.isTool(item)) return tools;
             if (SampleModel.isSample(item)) return samples;
             if (PlantModel.isPlant(item)) return plants;
+            if (FlatItemModel.isDisc(item)) return discs;
             return isBottle(item) ? bottles : foods;
         }
     }
@@ -152,16 +153,17 @@ final class PlacedItems implements Listener {
         ItemStack item = event.getItem();
         if (!BookModel.isBook(item)) {
             if (!event.getPlayer().isSneaking()) return false;
-            if (isBottle(item) || FoodModel.isFood(item)) return true;
+            if (isBottle(item) || FlatItemModel.isFood(item)) return true;
             if (!TreasureModel.isTreasure(item)
                     && !hasPlacementTool(event.getPlayer(), event.getHand(), placementTool(item))) return false;
         }
         Block clicked = event.getClickedBlock();
+        if (clicked != null && clicked.getType() == Material.JUKEBOX && FlatItemModel.isDisc(item)) return false;
         return event.getBlockFace() == BlockFace.UP && clicked != null && supportsModel(clicked);
     }
 
     private static Material placementTool(ItemStack item) {
-        if (ToolModel.isTool(item) || SampleModel.isSample(item)) return Material.STICK;
+        if (ToolModel.isTool(item) || SampleModel.isSample(item) || FlatItemModel.isDisc(item)) return Material.STICK;
         return PlantModel.isPlant(item) ? Material.FLOWER_POT : null;
     }
 
@@ -270,7 +272,7 @@ final class PlacedItems implements Listener {
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
         if (tryRead(event, held)) return;
-        // Miniatures can share a support. A tool needs its own space. Neither gesture should pick up a display.
+        // Two-hand placement gestures must never fall through to pickup. Tools need their own space.
         if (player.isSneaking() && hasPlacementTool(player, event.getHand(), placementTool(held))) {
             if (!ToolModel.isTool(held)) addItem(player, position, EquipmentSlot.HAND, held);
             return;
@@ -294,7 +296,7 @@ final class PlacedItems implements Listener {
 
     static boolean addingGesture(Player player, ItemStack item) {
         return BookModel.isBook(item) || player.isSneaking()
-                && (isBottle(item) || TreasureModel.isTreasure(item) || FoodModel.isFood(item));
+                && (isBottle(item) || TreasureModel.isTreasure(item) || FlatItemModel.isFood(item));
     }
 
     private void addItem(Player player, Position position, EquipmentSlot hand, ItemStack held) {
@@ -741,9 +743,9 @@ final class PlacedItems implements Listener {
             for (int layer = 0; layer < effective.items().size(); layer++) {
                 ItemStack item = effective.items().get(layer);
                 PotionModel.Offset offset = effective.offset(layer);
-                if (effective.foods() || effective.tool()) {
+                if (effective.foods() || effective.discs() || effective.tool()) {
                     Matrix4f transform = effective.tool() ? ToolModel.transform(effective.rotation())
-                            : FoodModel.transform(offset.x(), offset.z(), effective.rotation(), layer);
+                            : FlatItemModel.transform(offset.x(), offset.z(), effective.rotation(), layer);
                     ItemDisplay display = base.getWorld().spawn(base, ItemDisplay.class, entity -> {
                         tag(entity);
                         entity.setInvulnerable(true);
