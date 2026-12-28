@@ -902,6 +902,10 @@ Each feed saves 10% of the remaining time, rounded down to whole seconds. **Save
 
 **Put a bowl in your offhand while holding the clock** to check what you can feed the animal. Try carrying wheat, carrots and seeds, then inspect a cow, a pig and a chicken. Your private list shows up to three food types and counts from your hotbar and inventory. It skips hidden items and packed supplies. Check again after restocking. The list follows what the animal recognizes as food. Age, taming and cooldowns can still affect feeding or breeding.
 
+**Plan a feeding for a young farm animal.** Keep the clock and bowl in hand and check a calf, baby mooshroom, piglet, lamb, chick, kid or rabbit. When you carry suitable food, the action bar estimates time to adulthood after one feed and after as many useful portions as you have. The second estimate includes food types beyond the three shown in the list.
+
+For a newborn calf and eight wheat, expect **Adult in 20m 0s · 1 → 18m 0s · 8 → 8m 39s**. Actual times change as the animal grows. **Save your food** means a feed would no longer shorten the wait. No food is consumed.
+
 Check your own **wolf, cat or parrot** the same way to see current and maximum hearts and whether it is sitting. Hearts turn red at a quarter health or below. Only the owner sees these details. Pressing sneak leaves the pet's pose unchanged.
 
 **Plan a feeding.** Hold a clock with food in your offhand, aim at your injured wolf or cat and press sneak without clicking. Try steak for your wolf or raw cod for your cat. The action bar previews hearts after one portion and the total portions needed for full health. Green means the offhand stack is enough. Yellow means you need more.

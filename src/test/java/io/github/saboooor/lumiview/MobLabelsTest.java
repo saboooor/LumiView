@@ -25,6 +25,7 @@ import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Chicken;
+import org.bukkit.entity.Cow;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Donkey;
 import org.bukkit.entity.Entity;
@@ -35,7 +36,9 @@ import org.bukkit.entity.Llama;
 import org.bukkit.entity.Mule;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Parrot;
+import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Tadpole;
@@ -848,6 +851,60 @@ class MobLabelsTest {
     }
 
     @Test
+    void bowlForecastReusesOneScanAndExcludesConcealedAndUnsuitableFood() {
+        var calf = aimedAnimal(mock(Cow.class), Material.CLOCK);
+        when(calf.getAge()).thenReturn(-24000);
+        var storage = viewer.getInventory();
+        when(storage.getItemInOffHand().getType()).thenReturn(Material.BOWL);
+        var food = mock(ItemStack.class);
+        var hidden = mock(ItemStack.class);
+        var grain = mock(Material.class);
+        when(grain.translationKey()).thenReturn("item.minecraft.wheat");
+        when(food.getType()).thenReturn(grain);
+        when(food.getAmount()).thenReturn(4);
+        when(calf.isBreedItem(food)).thenReturn(true);
+        when(calf.isBreedItem(hidden)).thenReturn(true);
+        when(storage.getStorageContents()).thenReturn(new ItemStack[]{food, clock, hidden, food});
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+            tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+        }
+        verify(viewer).sendActionBar(Component.text("Adult in 20m 0s · 1 → 18m 0s · 8 → 8m 39s", NamedTextColor.AQUA));
+        verify(storage).getStorageContents();
+        verify(calf, times(2)).isBreedItem(food);
+        verify(calf, never()).isBreedItem(hidden);
+        verify(calf, never()).setAge(anyInt());
+        verify(food, never()).setAmount(anyInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(classes = {Cow.class, MushroomCow.class, Chicken.class, Goat.class, Pig.class, Rabbit.class, Sheep.class})
+    void standardFarmGrowthStopsAtTheLastUsefulFeeding(Class<? extends Animals> type) {
+        var baby = mock(type);
+        when(baby.getAge()).thenReturn(-24000, -200, -199, -1);
+        assertNull(AnimalGrowth.farm(baby, 0));
+        assertEquals(Component.text("Adult in 20m 0s · 1 → 18m 0s · 51 → 9s", NamedTextColor.AQUA),
+                AnimalGrowth.farm(baby, Long.MAX_VALUE));
+        assertEquals(Component.text("Adult in 10s · 1 → 9s", NamedTextColor.AQUA), AnimalGrowth.farm(baby, 2));
+        assertEquals(Component.text("Adult in 10s · Save your food", NamedTextColor.GRAY), AnimalGrowth.farm(baby, 1));
+        when(baby.getAgeLock()).thenReturn(true);
+        assertNull(AnimalGrowth.farm(baby, 1), "locked baby");
+        when(baby.getAgeLock()).thenReturn(false);
+        for (int age : List.of(0, 100, Integer.MIN_VALUE)) {
+            when(baby.getAge()).thenReturn(age);
+            assertNull(AnimalGrowth.farm(baby, 1), "age " + age);
+        }
+    }
+
+    @Test
+    void mountsAndPetsKeepTheirOwnFeedingRules() {
+        for (var pet : List.of(mock(Horse.class), mock(Wolf.class), mock(Cat.class))) {
+            assertNull(AnimalGrowth.farm(pet, 4));
+            verify(pet, never()).getAge();
+        }
+    }
+
+    @Test
     void anOffhandBowlCountsOnlyVisibleSpeciesFoodOnceAndKeepsTheAnimalTimerLive() {
         var inventory = viewer.getInventory();
         when(inventory.getItemInOffHand().getType()).thenReturn(Material.BOWL);
@@ -901,12 +958,15 @@ class MobLabelsTest {
             when(items[i].getAmount()).thenReturn(i + 1);
         }
         try (var components = mockStatic(ItemComponents.class)) {
-            assertEquals(Component.text("No matching food on hand", NamedTextColor.GRAY), MobLabels.foodOnHand(animal, items));
+            var empty = MobLabels.foodOnHand(animal, items);
+            assertEquals(Component.text("No matching food on hand", NamedTextColor.GRAY), empty.list());
+            assertEquals(0, empty.portions());
             components.verify(() -> ItemComponents.hidesName(items[0]));
             when(animal.isBreedItem(any(ItemStack.class))).thenReturn(true);
-            var text = MobLabels.foodOnHand(animal, items);
+            var supplies = MobLabels.foodOnHand(animal, items);
+            assertEquals(15, supplies.portions());
             var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-            assertEquals("Food on hand\ncrop.0 × 1\ncrop.1 × 2\ncrop.2 × 3\n+2 more", plain.serialize(text));
+            assertEquals("Food on hand\ncrop.0 × 1\ncrop.1 × 2\ncrop.2 × 3\n+2 more", plain.serialize(supplies.list()));
         }
     }
 

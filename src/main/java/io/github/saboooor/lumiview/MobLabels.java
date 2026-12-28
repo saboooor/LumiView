@@ -251,8 +251,13 @@ final class MobLabels implements Listener, SneakInspections.Tool {
                 compareHorse(player, horse, other == Material.GOLDEN_CARROT);
             }
         }
-        Component food = target instanceof Animals animal && other == Material.BOWL
-                ? foodOnHand(animal, player.getInventory().getStorageContents()) : null;
+        Component food = null;
+        if (target instanceof Animals animal && other == Material.BOWL) {
+            var supplies = foodOnHand(animal, player.getInventory().getStorageContents());
+            food = supplies.list();
+            var growth = AnimalGrowth.farm(animal, supplies.portions());
+            if (growth != null) player.sendActionBar(growth);
+        }
         Component text = describe(target, player.getUniqueId(), food);
         sender.spawnText(player, id, UUID.randomUUID(), point, text, ActivityLabels.BACKGROUND_ARGB,
                 0f, .32f, Display.Billboard.CENTER);
@@ -264,23 +269,31 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         return food == null ? status : status.appendNewline().append(food);
     }
 
+    record Supplies(Component list, long portions) {}
+
     // Check actual stacks once per gesture. Data packs and components can change an animal's diet.
-    static Component foodOnHand(Animals animal, ItemStack[] storage) {
+    static Supplies foodOnHand(Animals animal, ItemStack[] storage) {
         var counts = new LinkedHashMap<Material, Long>();
+        long portions = 0;
         for (var item : storage) {
             if (item == null || item.isEmpty() || ItemComponents.hidesName(item) || !animal.isBreedItem(item)) continue;
-            counts.merge(item.getType(), (long) item.getAmount(), Long::sum);
+            long amount = item.getAmount();
+            counts.merge(item.getType(), amount, Long::sum);
+            portions += amount;
         }
-        if (counts.isEmpty()) return Component.text("No matching food on hand", NamedTextColor.GRAY);
+        if (counts.isEmpty()) return new Supplies(Component.text("No matching food on hand", NamedTextColor.GRAY), 0);
         Component result = Component.text("Food on hand", NamedTextColor.GOLD);
         int rows = 0;
         for (var entry : counts.entrySet()) {
-            if (rows == 3) return result.appendNewline().append(Component.text("+" + (counts.size() - rows) + " more", NamedTextColor.GRAY));
+            if (rows == 3) {
+                result = result.appendNewline().append(Component.text("+" + (counts.size() - rows) + " more", NamedTextColor.GRAY));
+                break;
+            }
             result = result.appendNewline().append(Component.translatable(entry.getKey(), NamedTextColor.WHITE))
                     .append(Component.text(" × " + entry.getValue(), NamedTextColor.GREEN));
             rows++;
         }
-        return result;
+        return new Supplies(result, portions);
     }
 
     static Location visiblePoint(Player player, LivingEntity target) {
