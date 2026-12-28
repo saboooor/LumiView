@@ -1067,6 +1067,8 @@ enum PlayerGuide {
         }
         if (tips.includes(GuideTarget.HAPPY_GHAST)) {
             tips.add(Material.SNOWBALL, "Aim snowballs at a ghastling and press sneak to preview growth after one feed or several.");
+            tips.add(item -> GhastCare.harness(item.getType()),
+                    "Aim a harness at a happy ghast and press sneak to compare harnesses and count visible riders.");
         }
         if (tips.includes(GuideTarget.GROWTH)) {
             tips.add(Material.GOLDEN_DANDELION, "Aim a golden dandelion at a baby and press sneak. Check the growth reset before locking or unlocking its age.");

@@ -337,6 +337,11 @@ final class ItemComponents {
         return !item.isEmpty() && defaultSample(item, Samples.FUEL);
     }
 
+    static boolean harness(ItemStack item) {
+        var tag = Tag.ITEMS_HARNESSES;
+        return tag != null && tag.isTagged(item.getType()) && defaultSample(item, DataComponentTypes.EQUIPPABLE);
+    }
+
     private static boolean defaultSample(ItemStack item, DataComponentType type) {
         if (!item.hasData(type) || item.isDataOverridden(type)) return false;
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);

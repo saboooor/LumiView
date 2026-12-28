@@ -765,6 +765,68 @@ class MobLabelsTest {
     }
 
     @Test
+    void harnessInspectionDistinguishesYoungBareAndConcealedWithoutEquippingAnything() {
+        var ghast = aimedAnimal(mock(HappyGhast.class), Material.RED_HARNESS);
+        var gear = mock(EntityEquipment.class);
+        var worn = mock(ItemStack.class);
+        when(ghast.isAdult()).thenReturn(false, true);
+        when(ghast.getEquipment()).thenReturn(gear);
+        when(gear.getItem(EquipmentSlot.BODY)).thenReturn(worn);
+        when(worn.isEmpty()).thenReturn(true, false);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.harness(clock)).thenReturn(false, true);
+            labels.inspect(viewer, clock);
+            verify(ghast, never()).isAdult();
+            tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+            verify(ghast, never()).getEquipment();
+            labels.inspect(viewer, clock);
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Ghastling · Wait until grown", NamedTextColor.YELLOW));
+            verify(viewer).sendActionBar(Component.text("Happy ghast · No harness", NamedTextColor.YELLOW));
+            verify(viewer, times(2)).sendActionBar(any(Component.class));
+            verify(ghast, never()).getPassengers();
+            verify(gear, never()).setItem(any(), any());
+            verify(clock, never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
+    void harnessCountsOnlyVisiblePassengersAndNeverDisclosesTheirNames() {
+        var ghast = mock(HappyGhast.class);
+        var gear = mock(EntityEquipment.class);
+        var worn = mock(ItemStack.class);
+        var red = mock(Material.class);
+        when(red.translationKey()).thenReturn("item.minecraft.red_harness");
+        when(worn.getType()).thenReturn(red);
+        when(ghast.isAdult()).thenReturn(true);
+        when(ghast.getEquipment()).thenReturn(gear);
+        when(gear.getItem(EquipmentSlot.BODY)).thenReturn(worn);
+        var rider = mock(Player.class);
+        when(rider.isValid()).thenReturn(true);
+        when(rider.isTrackedBy(viewer)).thenReturn(true);
+        when(viewer.canSee((Entity) rider)).thenReturn(true);
+        when(ghast.getPassengers()).thenReturn(List.of(rider, animal));
+        var plain = PlainTextComponentSerializer.plainText();
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.harness(worn)).thenReturn(true);
+            assertEquals("item.minecraft.red_harness · Match · Visible riders 2/4",
+                    plain.serialize(GhastCare.flight(viewer, ghast, red)));
+            when(rider.getGameMode()).thenReturn(GameMode.SPECTATOR, GameMode.SURVIVAL);
+            when(animal.isInvisible()).thenReturn(true);
+            String hidden = "item.minecraft.red_harness · Different · Visible riders 0/4";
+            assertEquals(hidden, plain.serialize(GhastCare.flight(viewer, ghast, Material.BLUE_HARNESS)));
+            when(rider.isInvisible()).thenReturn(true, false);
+            assertEquals(hidden, plain.serialize(GhastCare.flight(viewer, ghast, Material.BLUE_HARNESS)));
+            when(rider.isTrackedBy(viewer)).thenReturn(false);
+            assertEquals(hidden, plain.serialize(GhastCare.flight(viewer, ghast, Material.BLUE_HARNESS)));
+            when(ghast.getPassengers()).thenReturn(List.of());
+            assertEquals(hidden, plain.serialize(GhastCare.flight(viewer, ghast, Material.BLUE_HARNESS)));
+            verify(rider, never()).getName();
+            verify(ghast, never()).eject();
+        }
+    }
+
+    @Test
     void snowballsCheckOnlySentDriedGhastsAndCountTheFinalSpawnStep() {
         when(clock.getType()).thenReturn(Material.SNOWBALL);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);

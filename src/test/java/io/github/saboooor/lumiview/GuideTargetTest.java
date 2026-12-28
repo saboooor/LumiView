@@ -341,6 +341,19 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void harnessGuideNeverReadsEquipmentOrPassengers() {
+        holding(Material.LIGHT_BLUE_HARNESS, Material.AIR);
+        when(block.getType()).thenReturn(Material.DRIED_GHAST);
+        assertFalse(match().contains("visible riders"));
+        var ghast = lookAt(HappyGhast.class);
+        assertTrue(match().contains("visible riders"));
+        verify(ghast, never()).getEquipment();
+        verify(ghast, never()).getPassengers();
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("visible riders"));
+    }
+
+    @Test
     void snowballsExplainTheCurrentStageWithoutReadingIt() {
         holding(Material.SNOWBALL, Material.AIR);
         when(block.getType()).thenReturn(Material.DRIED_GHAST);
