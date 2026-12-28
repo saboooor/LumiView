@@ -654,6 +654,97 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aWalkwayUsesBothEndsAndPricesSharedTowerTopsOnlyOnce() {
+        loadWorld();
+        when(world.getMaxHeight()).thenReturn(320);
+        when(sample.getType()).thenReturn(Material.SCAFFOLDING);
+        when(sample.getAmount()).thenReturn(5);
+        when(sample.isEmpty()).thenReturn(false);
+        components.when(() -> ItemComponents.visibleBlock(sample)).thenReturn(true);
+        var end = first.clone().add(14, 0, 0);
+        var text = BlockMeasurements.measure(end, first, player);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("X 15 · Y 1 · Z 1\n15 blocks\n3 towers · 5 high · 27 scaffolding\nFrom west · 1, 8, 15", plain.serialize(text));
+        assertEquals(text, BlockMeasurements.measure(first, end, player));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(12)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        var marked = points.getAllValues();
+        assertEquals(marked.subList(0, 6), marked.subList(6, 12));
+        assertEquals(List.of(2, 2, 9, 9, 16, 16), marked.stream().limit(6).map(Location::getBlockX).toList());
+        assertEquals(List.of(67, 71, 67, 71, 67, 71), marked.stream().limit(6).map(Location::getBlockY).toList());
+        labels.measure(player, first, first);
+        labels.measure(player, end, end);
+        var report = labels.recallMeasurement(player, "lv");
+        assertEquals(ClickEvent.copyToClipboard("?27x =scaffolding"), report.children().get(2).clickEvent());
+        when(sample.getAmount()).thenReturn(2);
+        assertEquals(ClickEvent.copyToClipboard("?18x =scaffolding"),
+                labels.recallMeasurement(player, "lv").children().get(2).clickEvent());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void scaffoldMarkersRespectTheBuildCeilingAndHiddenTools() {
+        when(world.getMaxHeight()).thenReturn(70);
+        when(sample.getType()).thenReturn(Material.SCAFFOLDING);
+        when(sample.getAmount()).thenReturn(4);
+        when(sample.isEmpty()).thenReturn(false);
+        components.when(() -> ItemComponents.visibleBlock(sample)).thenReturn(true);
+        var plain = PlainTextComponentSerializer.plainText();
+        var parts = new java.util.LinkedHashMap<Material, Long>();
+        var end = first.clone().add(0, 0, 13);
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, end, player, parts)).contains("height limit"));
+        components.when(() -> ItemComponents.visibleBlock(sample)).thenReturn(false);
+        assertEquals("X 1 · Y 1 · Z 14\n14 blocks", plain.serialize(BlockMeasurements.measure(first, end, player, parts)));
+        assertTrue(parts.isEmpty());
+        verify(player, never()).spawnParticle(eq(Particle.DUST), any(Location.class), anyInt(), anyDouble(),
+                anyDouble(), anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
+    @Test
+    void longScaffoldWalksFollowTheViewerAndPriceTowersOutsideSentChunks() {
+        when(world.getMaxHeight()).thenReturn(320);
+        when(sample.getType()).thenReturn(Material.SCAFFOLDING);
+        when(sample.getAmount()).thenReturn(2);
+        components.when(() -> ItemComponents.visibleBlock(sample)).thenReturn(true);
+        var end = first.clone().add(0, 0, 1300);
+        var parts = new java.util.LinkedHashMap<Material, Long>();
+        var text = BlockMeasurements.measure(first, end, player, parts);
+        assertEquals(1402L, parts.get(Material.SCAFFOLDING));
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text).contains("Refresh near each section"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(64)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertEquals(first.getBlockZ(), points.getAllValues().getFirst().getBlockZ());
+        clearInvocations(player);
+        when(player.getEyeLocation()).thenReturn(end);
+        when(player.isChunkSent(anyLong())).thenReturn(false);
+        parts.clear();
+        assertEquals(text, BlockMeasurements.measure(end, first, player, parts));
+        assertEquals(1402L, parts.get(Material.SCAFFOLDING));
+        when(player.isChunkSent(anyLong())).thenReturn(true);
+        BlockMeasurements.measure(end, first, player);
+        verify(player, times(64)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertEquals(end.getBlockZ(), points.getValue().getBlockZ());
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+    }
+
+    @Test
+    void scaffoldSamplesStillPriceWallsAndBoxes() {
+        when(sample.getType()).thenReturn(Material.SCAFFOLDING);
+        when(sample.getAmount()).thenReturn(5);
+        when(sample.getMaxStackSize()).thenReturn(64);
+        components.when(() -> ItemComponents.visibleBlock(sample)).thenReturn(true);
+        var plain = PlainTextComponentSerializer.plainText();
+        String wall = plain.serialize(BlockMeasurements.measure(first, first.clone().add(4, 2, 0), player));
+        assertTrue(wall.contains("Border 12"), wall);
+        String box = plain.serialize(BlockMeasurements.measure(first, second, player));
+        assertTrue(box.contains("Shell 54"), box);
+    }
+
+    @Test
     void sticksSpaceTheSamePostsFromEitherEndWithoutRoundingDrift() {
         when(sample.getType()).thenReturn(Material.STICK);
         when(sample.getAmount()).thenReturn(5);

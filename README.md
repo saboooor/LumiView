@@ -401,6 +401,14 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 Both lines can rise, cross a floor or span all three axes at once. Long lines initially show the last 64 positions. **Walk along the line and refresh `/lv measure`** to mark the stretch near you. The chat message counts the marked positions from your first block. Follow the same plan with `/lv measure view` while a nearby builder shares it. Check for obstacles and headroom yourself.
 
+### Plan a scaffold walkway
+
+Hold **string** in your main hand and **one scaffolding per block of height** in your offhand. Mark two ground blocks on a straight, level row. Orange dots show tower bases. Aqua dots show where the tops meet the walkway. Use sturdy ground under each tower and leave room above it. The plan checks the build height limit and assumes the space is clear.
+
+Build all the towers first, including both ends. Then work inward from each tower, extending at most six blocks per side. For a 15-block row and five scaffolding in hand, build five high at positions **1, 8 and 15**. You need **27 scaffolding** in total because the three tower tops are part of the walkway.
+
+Swap the offhand stack and run `/lv measure` to change height. **Copy list** covers the whole route. For longer walks, refresh near each section to see up to 32 towers at a time. On a wall or box, scaffolding still works as a regular sample block.
+
 ### Plan stairs
 
 With leather boots in your offhand, use string to mark the floor blocks at the bottom and top. The plan leaves those blocks in place. Orange dots mark upright stairs, aqua dots mark full blocks and a larger lime dot marks a level turn. Each dot sits just above the planned surface. Face uphill when placing stairs.
@@ -431,7 +439,7 @@ The plan assumes power 15 at the first dust, default repeater delays and no side
 
 Press sneak while aiming at open sky with the string or run `/lumiview measure clear` to reset both the first corner and the saved result. They also clear on death, changing worlds, disconnecting or hiding activity. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
 
-**Copy a route’s shopping list.** Run `/lv measure` or `/lv measure view` with a minecart, furnace minecart or redstone dust in your offhand. Hover over **Copy list** to preview the materials, then click to copy them for a book and quill. The list covers the entire run. It includes one redstone block per direct input for powered track and assumes a wire already has a power source. Bring your own support blocks.
+**Copy a route’s shopping list.** Run `/lv measure` or `/lv measure view` with a minecart, furnace minecart, scaffolding or redstone dust in your offhand. Hover over **Copy list** to preview the materials, then click to copy them for a book and quill. The list covers the entire run. It includes one redstone block per direct input for powered track and assumes a wire already has a power source. Bring your own support blocks.
 
 ### Share a measurement
 

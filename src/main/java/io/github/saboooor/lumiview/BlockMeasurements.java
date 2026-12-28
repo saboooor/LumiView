@@ -81,6 +81,7 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
 
     static boolean planningTool(ItemStack item) {
         if (lightingTool(item)) return true;
+        if (item.getType() == Material.SCAFFOLDING) return sampleBlock(item);
         return switch (item.getType()) {
             case GLOW_INK_SAC, GLOWSTONE_DUST, LEAD, WATER_BUCKET, LEATHER_BOOTS, MINECART, FURNACE_MINECART, STICK,
                     ARROW, SPECTRAL_ARROW, REDSTONE -> true;
@@ -121,7 +122,12 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
             case null, default -> {
                 if (lightingTool(sample)) {
                     guide = FloorGrid.lighting(player, minimum(first, last), span, sample.getType(), chatParts);
-                } else estimate = sampleBlock(sample);
+                } else if (sampleBlock(sample)) {
+                    if (sample.getType() == Material.SCAFFOLDING && y == 1 && (x == 1 || z == 1)) {
+                        guide = new ScaffoldWalk(Math.max(x, z), sample.getAmount())
+                                .preview(player, minimum(first, last), x > 1, chatParts);
+                    } else estimate = true;
+                }
             }
         }
         int size = estimate ? sample.getMaxStackSize() : 0;
