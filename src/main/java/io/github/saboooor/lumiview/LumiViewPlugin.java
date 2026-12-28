@@ -109,7 +109,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         }
         if (config.getBoolean("world-displays", true)) {
             activityLabels = new ActivityLabels(this);
-            var measurements = config.getBoolean("block-measurements", true) ? new BlockMeasurements(activityLabels) : null;
+            var measurements = config.getBoolean("block-measurements", true)
+                    ? new BlockMeasurements(activityLabels, config.getBoolean("measurement-sharing", true)) : null;
             if (config.getBoolean("spyglass-pins", true)) {
                 spyglassPins = new SpyglassPins(PacketHolograms.INSTANCE, config.getBoolean("pin-sharing", true), measurements);
                 Bukkit.getPluginManager().registerEvents(spyglassPins, this);

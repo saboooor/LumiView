@@ -66,6 +66,7 @@ pin-sharing: true
 # An offhand arrow marks a diagonal. A spectral arrow connects the blocks along their faces.
 # Offhand redstone dust plans repeaters along a straight, level row of supports.
 # With spyglass-pins enabled, zoom with string in your offhand for corners up to 64 blocks away.
+# To redraw, press sneak with a glow ink sac and offhand string. Offhand paper checks a sharing player.
 block-measurements: true
 # Let players offer one measurement to nearby builders. New measurements remain private until shared.
 measurement-sharing: true

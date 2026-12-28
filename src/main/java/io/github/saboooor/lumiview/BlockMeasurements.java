@@ -10,10 +10,17 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /** Measure the box between two visible blocks. Never scan or retain the blocks inside it. */
-record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool {
+record BlockMeasurements(ActivityLabels labels, boolean sharing) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (held.getType() == Material.STRING) mark(player, 12, null);
+        Material type = held.getType();
+        if (type == Material.STRING) mark(player, 12, null);
+        if (type != Material.GLOW_INK_SAC) return;
+        Material other = player.getInventory().getItemInOffHand().getType();
+        boolean guest = sharing && other == Material.PAPER;
+        if ((other == Material.STRING || guest) && player.hasPermission("lumiview.toggle")) {
+            labels.redrawMeasurement(player, guest);
+        }
     }
 
     void mark(Player player, int range, Location marker) {
@@ -45,6 +52,12 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         // Teleports between world borders in tall custom dimensions can exceed a long.
         BigInteger fill() { return volume(x, y, z); }
 
+        String dimensions() { return "X " + x + " · Y " + y + " · Z " + z; }
+
+        void draw(Player player, Location first, Location last) {
+            BlockOutline.draw(player, minimum(first, last), x, y, z);
+        }
+
         String outline() {
             if (x > 2 && y > 2 && z > 2) return "Shell";
             if (x == 1 && y > 2 && z > 2 || y == 1 && x > 2 && z > 2 || z == 1 && x > 2 && y > 2) return "Border";
@@ -66,7 +79,7 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         Component guide = null;
         boolean estimate = false;
         switch (sample.getType()) {
-            case GLOW_INK_SAC -> BlockOutline.draw(player, minimum(first, last), x, y, z);
+            case GLOW_INK_SAC -> span.draw(player, first, last);
             case GLOWSTONE_DUST -> {
                 BlockOutline.center(player, minimum(first, last), x, y, z);
                 guide = centerOffsets(first, last, x, y, z);
@@ -81,7 +94,7 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         }
         int size = estimate ? sample.getMaxStackSize() : 0;
         String units = volume.equals(BigInteger.ONE) ? " block" : " blocks";
-        Component result = Component.text("X " + x + " · Y " + y + " · Z " + z, NamedTextColor.AQUA)
+        Component result = Component.text(span.dimensions(), NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text(volume + units + stacks(volume, size), NamedTextColor.GREEN));
         if (guide != null) return result.appendNewline().append(guide);
         if (!estimate) return result;

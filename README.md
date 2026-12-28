@@ -325,6 +325,8 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 **Put a glow ink sac in your offhand for the second mark** to see a brief dotted outline of the box. Larger aqua dots mark its eight corners. Long edges use wider spacing. Only you see the particles, and your client particle settings can limit them.
 
+**Swap hands to redraw the box.** With the glow ink sac in your main hand and string in your offhand, press sneak from a different angle. The edges flash again and the dimensions appear above your hotbar. You can do this for one minute after measuring, even while marking the next box.
+
 **Use glowstone dust in your offhand to find the center.** An orange outline marks the middle blocks. The text gives directions from your second mark. For an 8 × 5 floor marked from northwest to southeast, look **3–4 west · 2 north** from the second corner. An even span has two middle blocks. The directions still work if the center is too far away to see.
 
 **Use a lead in your offhand to trace a circle or oval.** Mark opposite corners of a flat wall, floor or ceiling, 3–31 blocks per side. A dot marks each block of the rim. A 9 × 9 square gives a circle with a **24-block rim** or **69 blocks filled**. On a wall, lime dots mark the upper arch, including the middle row for odd heights. Follow just those 13 dots for a rounded doorway.
@@ -350,6 +352,8 @@ Press sneak while aiming at open sky with the string or run `/lumiview measure c
 After marking both corners, use **`/lv measure share`**. Other players within five blocks can aim at you and run **`/lv measure view`**. You must both be visible to each other with activity hints enabled.
 
 Try a glow ink sac in your offhand to see the outline, then switch to stone and click **Refresh** while aiming at the builder. You'll see how much stone **you** would need. The builder's inventory stays private. Viewing leaves your own results and first corner intact.
+
+**To see a shared outline without opening chat**, hold a glow ink sac in your main hand and paper in your offhand. Aim at the builder and press sneak. Look for **Shared** above your hotbar.
 
 Click **Stop** or run **`/lv measure stop`** to keep your result and end access. Each new measurement starts private. Sharing ends when the result clears or its original minute runs out. A server can disable these commands with `measurement-sharing: false`.
 

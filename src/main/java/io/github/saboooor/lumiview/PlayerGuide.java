@@ -555,6 +555,7 @@ enum PlayerGuide {
                     tips.combination(item -> item.getType() == Material.STRING, ItemComponents::visibleBlock,
                             "Measure with string and a block in your offhand to check fill and shell costs. Flat walls and floors show the border cost.");
                     tips.pair(Material.GLOW_INK_SAC, Material.STRING, "Measure with string and mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
+                    tips.pair(Material.STRING, Material.GLOW_INK_SAC, "Press sneak with a glow ink sac and offhand string to redraw your last box for up to a minute.");
                     tips.pair(Material.GLOWSTONE_DUST, Material.STRING, "Measure with string and glowstone dust in your offhand for an orange outline and directions to the center from your second mark.");
                     tips.pair(Material.LEAD, Material.STRING, "Measure a flat wall or floor with string and a lead in your offhand. Trace a circle or oval 3–31 blocks per side. Lime dots mark the arch on a wall.");
                     tips.pair(Material.STICK, Material.STRING, "Measure a straight row or column with string. Hold 2–64 sticks in your offhand, one per post. Yellow dots space the posts including both ends.");
@@ -572,6 +573,7 @@ enum PlayerGuide {
                         && config.getBoolean("measurement-sharing", true)) {
                     tips.add(Material.STRING, "Offer your last measurement with /" + label + " measure share. Aim at a nearby builder and use /"
                             + label + " measure view with your own offhand item. End sharing with /" + label + " measure stop.");
+                    tips.pair(Material.PAPER, Material.GLOW_INK_SAC, "Aim at a builder sharing a measurement within five blocks. Press sneak with a glow ink sac and offhand paper to see their outline.");
                 }
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("spyglass-pins", true)) {
                     if (tips.targets() == null) {

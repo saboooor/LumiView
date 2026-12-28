@@ -245,6 +245,26 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void switchingTheInkAndStringChangesTheGuideFromMarkingToRetracing() {
+        when(held.getType()).thenReturn(Material.STRING);
+        when(secondary.getType()).thenReturn(Material.GLOW_INK_SAC);
+        assertTrue(page("hands").contains("brief outline"));
+        when(held.getType()).thenReturn(Material.GLOW_INK_SAC);
+        when(secondary.getType()).thenReturn(Material.STRING);
+        String redraw = page("hands");
+        assertTrue(redraw.contains("redraw your last box"));
+        assertFalse(redraw.contains("brief outline"));
+        when(secondary.getType()).thenReturn(Material.PAPER);
+        assertTrue(page("hands").contains("see their outline"));
+        config.set("measurement-sharing", false);
+        assertFalse(page("hands").contains("see their outline"));
+        when(secondary.getType()).thenReturn(Material.STRING);
+        assertTrue(page("hands").contains("redraw your last box"));
+        config.set("block-measurements", false);
+        assertFalse(page("hands").contains("redraw your last box"));
+    }
+
+    @Test
     void handsPrioritizeTheCurrentOrderAndRecognizeAnExplicitlyEmptySlot() {
         when(held.getType()).thenReturn(Material.PAPER);
         when(secondary.getType()).thenReturn(Material.COMPASS);

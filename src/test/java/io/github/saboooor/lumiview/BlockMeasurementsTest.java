@@ -41,7 +41,7 @@ import org.mockito.MockedStatic;
 class BlockMeasurementsTest extends ItemComponentFixture {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final ActivityLabels labels = new ActivityLabels(null, sender);
-    private final BlockMeasurements measurements = new BlockMeasurements(labels);
+    private final BlockMeasurements measurements = new BlockMeasurements(labels, true);
     private final SneakInspections tool = new SneakInspections(List.of(measurements));
     private final World world = mock(World.class);
     private final World otherWorld = mock(World.class);
@@ -231,6 +231,63 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         }
         assertNull(labels.viewMeasurement(friend, "lv"));
         verify(friend, never()).getInventory();
+    }
+
+    @Test
+    void swappingStringAndInkRedrawsWithoutTracingOrMovingTheNextCorner() {
+        loadWorld();
+        labels.measure(player, first, first);
+        labels.measure(player, second, second);
+        labels.measure(player, first, first);
+        when(player.hasPermission("lumiview.toggle")).thenReturn(true);
+        when(inventory.getItemInMainHand()).thenReturn(sample);
+        when(inventory.getItemInOffHand()).thenReturn(string);
+        when(sample.isEmpty()).thenReturn(false);
+        when(sample.getType()).thenReturn(Material.GLOW_INK_SAC);
+        tool.onSneak(sneak);
+        verify(player).sendActionBar(Component.text("X 5 · Y 3 · Z 4", NamedTextColor.AQUA));
+        verify(player, times(44)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
+        verify(world, never()).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
+        verify(sender, never()).destroy(player, 14);
+        verify(sample, never()).setAmount(anyInt());
+        verify(string, never()).setAmount(anyInt());
+        labels.measure(player, first, first);
+        assertEquals(new BlockMeasurements.Size(1, 1, 1), labels.lastSize(player));
+        labels.clearMeasurement(player);
+        tool.onSneak(sneak);
+        verify(player).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void offhandPaperChecksPermissionAndConsentEveryTimeBeforeDrawingForTheGuestAlone() {
+        Player friend = nearbyBuilder();
+        var bag = mock(PlayerInventory.class);
+        var ink = mock(ItemStack.class);
+        var paper = mock(ItemStack.class);
+        when(friend.getInventory()).thenReturn(bag);
+        when(bag.getItemInMainHand()).thenReturn(ink);
+        when(bag.getItemInOffHand()).thenReturn(paper);
+        when(ink.getType()).thenReturn(Material.GLOW_INK_SAC);
+        when(paper.getType()).thenReturn(Material.PAPER);
+        var press = new PlayerToggleSneakEvent(friend, true);
+        labels.shareMeasurement(player, "lv", true);
+        tool.onSneak(press);
+        when(friend.hasPermission("lumiview.toggle")).thenReturn(true);
+        new BlockMeasurements(labels, false).inspect(friend, ink);
+        verify(friend, never()).getEyeLocation();
+        tool.onSneak(press);
+        verify(friend).sendActionBar(Component.text("Shared · X 5 · Y 3 · Z 4", NamedTextColor.AQUA));
+        labels.shareMeasurement(player, "lv", false);
+        tool.onSneak(press);
+        verify(friend).sendActionBar(any(Component.class));
+        verify(friend, times(44)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        verify(player, never()).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        verify(bag, never()).getStorageContents();
+        assertNull(labels.lastSize(friend));
     }
 
     @Test

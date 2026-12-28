@@ -685,12 +685,25 @@ final class ActivityLabels implements Listener {
     }
 
     Component viewMeasurement(Player viewer, String label) {
+        var survey = sharedSurvey(viewer);
+        return survey == null ? null : measurementText(viewer, label, survey, true);
+    }
+
+    void redrawMeasurement(Player viewer, boolean guest) {
+        var survey = guest ? sharedSurvey(viewer) : currentSurvey(viewer);
+        if (survey == null) return;
+        var span = BlockMeasurements.Size.between(survey.first, survey.last);
+        span.draw(viewer, survey.first, survey.last);
+        viewer.sendActionBar(Component.text((guest ? "Shared · " : "") + span.dimensions(), NamedTextColor.AQUA));
+    }
+
+    private Survey sharedSurvey(Player viewer) {
         if (surveys.isEmpty() || !HologramGroup.ACTIVITY.visibleTo(viewer) || !Sightline.visiblePlayer(viewer)) return null;
         var owner = Sightline.sharingPartner(viewer);
         if (owner == null || owner.getWorld() != viewer.getWorld() || !HologramGroup.ACTIVITY.visibleTo(owner)) return null;
         var survey = currentSurvey(owner);
         // Never copy the survey or use the builder's inventory. Refresh must check consent again.
-        return survey != null && survey.shared ? measurementText(viewer, label, survey, true) : null;
+        return survey != null && survey.shared ? survey : null;
     }
 
     private Component measurementText(Player viewer, String label, Survey survey, boolean guest) {

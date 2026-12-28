@@ -83,7 +83,7 @@ class SpyglassPinsTest extends ItemComponentFixture {
     @Test
     void aSurveyAndItsSkyResetKeepTheExistingMarkerAndNeverMarkAnUnsentChunk() {
         var labels = mock(ActivityLabels.class);
-        var survey = new SpyglassPins(sender, true, new BlockMeasurements(labels));
+        var survey = new SpyglassPins(sender, true, new BlockMeasurements(labels, false));
         var inventory = mock(PlayerInventory.class);
         var offhand = mock(ItemStack.class);
         when(player.getInventory()).thenReturn(inventory);
@@ -303,7 +303,7 @@ class SpyglassPinsTest extends ItemComponentFixture {
     @Test
     void useACopiedMarkerAsARepeatableCornerWithoutResettingAnExistingSurveyOrTimer() {
         var labels = mock(ActivityLabels.class);
-        var survey = new SpyglassPins(sender, true, new BlockMeasurements(labels));
+        var survey = new SpyglassPins(sender, true, new BlockMeasurements(labels, true));
         nearby();
         var inventory = mock(PlayerInventory.class);
         var string = mock(ItemStack.class);
