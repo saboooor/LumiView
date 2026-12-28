@@ -26,7 +26,7 @@ class PlacedStackTest {
     @Test
     void eachPickupTargetStaysOnTheTableAndClearOfEveryOtherTarget() {
         for (Material type : List.of(Material.APPLE, Material.GLASS_BOTTLE, Material.DIAMOND, Material.RED_WOOL, Material.POPPY,
-                Material.MUSIC_DISC_13, Material.LANTERN, Material.PRIZE_POTTERY_SHERD, Material.CYAN_DYE)) {
+                Material.MUSIC_DISC_13, Material.LANTERN, Material.PRIZE_POTTERY_SHERD, Material.CYAN_DYE, Material.TIPPED_ARROW)) {
             for (int size = 1; size <= PlacedStack.MAX_ITEMS; size++) {
                 var group = new PlacedStack(java.util.Collections.nCopies(size, item(type, null, 1)));
                 for (int i = 0; i < size; i++) {
@@ -90,6 +90,29 @@ class PlacedStackTest {
         assertSame(meta, four.items().get(1).getItemMeta());
         assertEquals(3, four.without(1).items().size());
         assertTrue(four.without(1).items().stream().allMatch(it -> it.getType() == Material.MUSIC_DISC_MELLOHI));
+    }
+
+    @Test
+    void arrowDisplaysKeepIndividualEffectsAndRejectRocketsAndOtherFlatItems() {
+        var effects = mock(ItemMeta.class);
+        var tipped = item(Material.TIPPED_ARROW, effects, 17);
+        var plain = item(Material.ARROW, null, 3);
+        var spectral = item(Material.SPECTRAL_ARROW, null, 1);
+        var one = new PlacedStack(List.of(tipped));
+        assertTrue(one.usesItemDisplay());
+        assertTrue(one.showsSupplies());
+        assertFalse(one.canAdd(item(Material.FIREWORK_ROCKET, null, 1)));
+        assertFalse(one.canAdd(item(Material.RED_DYE, null, 1)));
+        assertFalse(one.canAdd(item(Material.TIPPED_ARROW, null, 0)));
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(tipped, item(Material.STICK, null, 1))));
+        var four = one.add(plain).add(spectral).add(plain).brush(0, false);
+        assertEquals(17, tipped.getAmount());
+        assertEquals(3, plain.getAmount());
+        assertFalse(four.canAdd(tipped));
+        assertSame(effects, four.items().get(1).getItemMeta());
+        assertEquals(1, four.items().get(1).getAmount());
+        assertEquals(List.of(Material.ARROW, Material.SPECTRAL_ARROW, Material.ARROW),
+                four.without(1).items().stream().map(ItemStack::getType).toList());
     }
 
     @Test

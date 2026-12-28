@@ -60,6 +60,8 @@ class PlayerGuideTest extends ItemComponentFixture {
         config.set("place-artifacts", false);
         assertTrue(page("offhand").contains("repeat a display"));
         config.set("place-dyes", false);
+        assertTrue(page("offhand").contains("repeat a display"));
+        config.set("place-arrows", false);
         assertFalse(page("offhand").contains("repeat a display"));
         config.set("place-plants", true);
         assertTrue(page("offhand").contains("repeat a display"));
@@ -677,7 +679,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "LEATHER_HORSE_ARMOR,tabletop dye palette", "WOLF_ARMOR,tabletop dye palette",
             "RED_DYE,four dyes", "RED_DYE,dye slots", "LIGHT_BLUE_DYE,dye slots",
             "CLOCK,next full moon", "BOOK,next full moon",
-            "BOW,next arrow", "CROSSBOW,loaded crossbow", "TRIDENT,Riptide", "FIREWORK_ROCKET,elytra", "FIREWORK_STAR,firework", "ELYTRA,glide time",
+            "BOW,next arrow", "CROSSBOW,loaded crossbow", "TIPPED_ARROW,four arrows", "TRIDENT,Riptide", "FIREWORK_ROCKET,elytra", "FIREWORK_STAR,firework", "ELYTRA,glide time",
             "MUSIC_DISC_WAIT,disc length", "MUSIC_DISC_CREATOR_MUSIC_BOX,disc length",
             "MUSIC_DISC_STAL,display up to four discs",
             "LANTERN,decorative lanterns", "WAXED_OXIDIZED_COPPER_LANTERN,decorative lanterns",
@@ -810,6 +812,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("place").contains("four dyes"));
         config.set("place-dyes", false);
         assertFalse(page("place").contains("four dyes"));
+        assertTrue(page("place").contains("four arrows"));
+        config.set("place-arrows", false);
+        assertFalse(page("place").contains("four arrows"));
         assertTrue(page("workshop").contains("disc length"));
         config.set("light-readings", false);
         assertFalse(page("inspect").contains("read light"));

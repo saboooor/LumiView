@@ -37,7 +37,7 @@ class PlacementCategoriesTest {
     @CsvSource({"place-books,WRITTEN_BOOK", "place-bottles,GLASS_BOTTLE", "place-foods,APPLE",
             "place-treasures,DIAMOND", "place-tools,IRON_PICKAXE", "place-samples,OAK_PLANKS", "place-plants,POPPY",
             "place-discs,MUSIC_DISC_11", "place-lanterns,SOUL_LANTERN", "place-artifacts,HEART_POTTERY_SHERD",
-            "place-dyes,LIGHT_BLUE_DYE"})
+            "place-dyes,LIGHT_BLUE_DYE", "place-arrows,TIPPED_ARROW"})
     void pullingCannotBypassADisabledPlacementCategory(String setting, Material material) {
         var config = new YamlConfiguration();
         var item = mock(ItemStack.class);
@@ -111,6 +111,7 @@ class PlacementCategoriesTest {
     @ParameterizedTest
     @CsvSource({"COPPER_HOE,place-tools,STICK", "CLOCK,place-tools,STICK", "OAK_PLANKS,place-samples,STICK",
             "MUSIC_DISC_BLOCKS,place-discs,STICK", "MUSIC_DISC_OTHERSIDE,place-discs,STICK",
+            "ARROW,place-arrows,STICK", "SPECTRAL_ARROW,place-arrows,STICK", "TIPPED_ARROW,place-arrows,STICK",
             "RED_DYE,place-dyes,STICK", "LIGHT_GRAY_DYE,place-dyes,STICK",
             "ANGLER_POTTERY_SHERD,place-artifacts,STICK", "FLOW_BANNER_PATTERN,place-artifacts,STICK",
             "BOLT_ARMOR_TRIM_SMITHING_TEMPLATE,place-artifacts,STICK", "NETHERITE_UPGRADE_SMITHING_TEMPLATE,place-artifacts,STICK",
@@ -155,7 +156,7 @@ class PlacementCategoriesTest {
 
     @Test
     void missingSettingsKeepEveryCategoryEnabled() {
-        assertEquals(new PlacedItems.Categories(true, true, true, true, true, true, true, true, true, true, true),
+        assertEquals(new PlacedItems.Categories(true, true, true, true, true, true, true, true, true, true, true, true),
                 new PlacedItems.Categories(new YamlConfiguration()));
     }
 }

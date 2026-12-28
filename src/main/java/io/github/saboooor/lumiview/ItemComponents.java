@@ -494,12 +494,14 @@ final class ItemComponents {
 
     record Brew(List<PotionEffect> effects, float scale) {}
 
+    static boolean hidesBrew(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        return hidesName(display) || hides(display, DataComponentTypes.POTION_CONTENTS, DataComponentTypes.POTION_DURATION_SCALE);
+    }
+
     static Brew brew(ItemStack item) {
         var contents = item.getData(DataComponentTypes.POTION_CONTENTS);
-        if (contents == null) return null;
-        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        if (hidesName(display) || hides(display, DataComponentTypes.POTION_CONTENTS,
-                DataComponentTypes.POTION_DURATION_SCALE)) return null;
+        if (contents == null || hidesBrew(item)) return null;
         float scale = item.getDataOrDefault(DataComponentTypes.POTION_DURATION_SCALE, 1f);
         return Float.isFinite(scale) && scale >= 0 ? new Brew(contents.allEffects(), scale) : null;
     }

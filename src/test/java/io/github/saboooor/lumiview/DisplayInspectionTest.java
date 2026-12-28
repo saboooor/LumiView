@@ -28,6 +28,20 @@ class DisplayInspectionTest extends ItemComponentFixture {
     private final ItemStack hidden = mock(ItemStack.class);
 
     @Test
+    void hiddenTippedArrowEffectsAreExcludedFromSupplyCountsAndRestocking() {
+        when(hidden.getType()).thenReturn(Material.TIPPED_ARROW);
+        when(hidden.getAmount()).thenReturn(1);
+        when(hidden.clone()).thenReturn(hidden);
+        var display = new PlacedStack(List.of(hidden));
+        components.when(() -> ItemComponents.hidesBrew(hidden)).thenReturn(true);
+        assertFalse(DisplaySupplies.visible(display));
+        assertNull(DisplayInspection.counts(display.items(), inventory));
+        assertNull(ShelfSearch.missingPieces(display, inventory));
+        verifyNoInteractions(inventory);
+        verify(hidden, never()).effectiveName();
+    }
+
+    @Test
     void countsExactMatchesOncePerVisibleSampleIncludingTheOffhand() {
         var extra = mock(ItemStack.class);
         var other = mock(ItemStack.class);

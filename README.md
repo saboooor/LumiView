@@ -26,7 +26,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | --- | --- |
 | Find a control or hide an effect | [Guide](#in-game-guide) · [Personal visibility](#personal-visibility) · [Placement settings](#placement-settings) |
 | Organize storage | [Shelves](#shelves) · [Shopping lists](#search-with-a-shopping-list) · [Packed boxes](#check-a-packed-box-or-bundle) |
-| Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Artifacts](#tabletop-artifacts) · [Dyes](#tabletop-dye-palettes) · [Lanterns](#tabletop-lanterns) |
+| Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Artifacts](#tabletop-artifacts) · [Arrows](#tabletop-arrows) · [Dyes](#tabletop-dye-palettes) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Lay out a route | [Stairs](#plan-stairs) · [Tracks](#plan-a-minecart-track) · [Wiring](#plan-a-redstone-wire) · [Recall a plan](#recall-a-measurement) |
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Bows and crossbows](#check-a-crossbow) · [Targets](#target-practice) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
@@ -81,7 +81,7 @@ Put a **compass in your offhand**, hold the item you’re looking for in your ma
 
 For **directions in private chat**, hold a sample or shopping list and run `/lumiview locate`. You’ll get the material, left/middle/right slot, direction, distance and height of the closest visible match. Use `/lumiview locate missing` to skip shopping list entries you already have. Both commands work without a compass or sneaking.
 
-**Restock a tabletop arrangement.** Empty your main hand, aim at a group of building samples, plants, lanterns, artifacts, dyes or treasures within six blocks and run `/lumiview locate missing`. You’ll see how many of each piece you still need for one set and the nearest visible shelf slot for each exact match. The count includes your offhand. A renamed piece needs the same name and item details. Groups with hidden names or tooltips stay private.
+**Restock a tabletop arrangement.** Empty your main hand, aim at a group of building samples, plants, lanterns, artifacts, arrows, dyes or treasures within six blocks and run `/lumiview locate missing`. You’ll see how many of each piece you still need for one set and the nearest visible shelf slot for each exact match. The count includes your offhand. A renamed piece needs the same name and item details. Groups with hidden names or tooltips stay private.
 
 Click **Copy set** to copy the base materials for the whole arrangement. If you have part of the set, **Copy missing** copies just the shortfall. Paste into a book and quill for a shopping list. Directions still distinguish renamed or decorated pieces. The clipboard combines them by material and leaves out names and other details.
 
@@ -157,7 +157,7 @@ Locked boxes, unresolved loot tables, concealed contents and items with hidden n
 
 ## Placement settings
 
-With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples`, `place-plants`, `place-lanterns`, `place-discs`, `place-artifacts`, `place-dyes` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
+With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples`, `place-plants`, `place-lanterns`, `place-discs`, `place-artifacts`, `place-arrows`, `place-dyes` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
 
 For books, food, treasures and bottles, right-click an existing display with the item in either hand to add to it. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
 
@@ -171,7 +171,7 @@ Books keep their colored covers, pages and spine, with less ornamentation. Bottl
 
 ## Rearrange a group
 
-**Pack a display for travel.** In Survival, hold an empty bundle with leather in your offhand. Sneak-punch a group of building samples, plants, lanterns, artifacts, dyes or treasures. Every piece moves into the bundle in display order, even with a full inventory. Keep the leather. Colored and renamed bundles work too.
+**Pack a display for travel.** In Survival, hold an empty bundle with leather in your offhand. Sneak-punch a group of building samples, plants, lanterns, artifacts, arrows, dyes or treasures. Every piece moves into the bundle in display order, even with a full inventory. Keep the leather. Colored and renamed bundles work too.
 
 The entire set must fit. For example, one banner pattern needs a bundle to itself. An occupied bundle, a hidden piece, a disabled category or a denied removal leaves the display in place. Set `bundle-displays: false` to disable the gesture.
 
@@ -201,11 +201,11 @@ In Survival only one replacement is used. The old piece joins a matching stack o
 
 Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the items. When your offhand is empty, the destination must also be empty. Each removal and placement must pass protection checks, and both categories must allow placement. A denied move leaves both spots unchanged.
 
-**Repeat an arrangement with a crafting table in your offhand.** Sneak-right-click a group of building samples, plants, lanterns, artifacts, dyes or treasures with a lead to build a second group one block toward you. Use a piston to build one block away. The original stays put, and the second group keeps its order and facing.
+**Repeat an arrangement with a crafting table in your offhand.** Sneak-right-click a group of building samples, plants, lanterns, artifacts, arrows, dyes or treasures with a lead to build a second group one block toward you. Use a piston to build one block away. The original stays put, and the second group keeps its order and facing.
 
 Carry one complete set in your hotbar or inventory, including matching names and other item details. Aim at the original and press sneak with paper in your main hand to count sets first. Survival spends one set only after every piece passes placement checks and the new group saves. Creative requires the set and keeps it. Both tools stay in your hands. Set `repeat-displays: false` to turn this off.
 
-**Sneak-right-click a bottle, food item, disc, artifact, dye, miniature plant, lantern, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
+**Sneak-right-click a bottle, food item, disc, artifact, arrow, dye, miniature plant, lantern, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
 
 The brush takes no damage. Names, effects, facing and the new order survive restarts. A soft brushing sound confirms the swap. Use a feather on a book pile instead.
 
@@ -224,6 +224,12 @@ Use a brush to swap neighbors or a stick in your main hand to turn the discs. Ri
 Use a brush to swap neighbors, turn the collection with a stick or pick up a single piece with empty hands. Survival placement costs one item. Names, order and facing survive restarts. Aim at a collection with paper and press sneak to count matching sets. Use `/lv locate missing` with an empty main hand to find missing pieces on nearby shelves.
 
 To [price template copies](#copy-a-smithing-template), hold a crafting table and press sneak at the template. Set `place-artifacts: false` to disable new artifact displays and additions.
+
+## Tabletop arrows
+
+**Put a stick in your offhand and sneak-right-click a solid top with an arrow.** Lay out up to four ordinary, spectral or tipped arrows at a practice range. Each placement uses one arrow in Survival. A brush swaps neighbors and a stick in your main hand turns the group. Right-click one with empty hands to pick it up with its effects intact.
+
+Aim at the display with paper and press sneak to count matching arrows. Try two different tipped varieties. Repeating a display uses the matching effects in your inventory. You can also [pack it in a bundle](#rearrange-a-group). Set `place-arrows: false` to disable new arrow displays and additions.
 
 ## Tabletop dye palettes
 
@@ -261,7 +267,7 @@ For a stone wall, line up **stone, cobblestone, polished andesite and deepslate 
 
 Use the brush to swap positions or a main-hand stick with an empty offhand to turn the patterns. Right-click with empty hands to take one, or sneak-punch with an empty main hand in Survival to take the palette. Each sample costs one block in Survival. The stick stays with you. Named blocks keep their names across restarts.
 
-**Hold paper, aim at a display and press sneak without clicking** to compare building samples, plants, lanterns, artifacts, dyes or treasures with your supplies. The private list shows each distinct item once and counts how many complete sets you can make. Repeated pieces show the number needed per set. Green means enough for one set, yellow means short and red means none left.
+**Hold paper, aim at a display and press sneak without clicking** to compare building samples, plants, lanterns, artifacts, arrows, dyes or treasures with your supplies. The private list shows each distinct item once and counts how many complete sets you can make. Repeated pieces show the number needed per set. Green means enough for one set, yellow means short and red means none left.
 
 Counts include matching stacks in your inventory, hotbar and offhand. Names and other item details must match. Hidden pieces are skipped and suppress the set total. Single pieces show their count alone. This requires `world-displays` and respects `/lumiview hide activity`.
 

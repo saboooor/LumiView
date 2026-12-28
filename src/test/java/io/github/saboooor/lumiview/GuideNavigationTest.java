@@ -72,7 +72,7 @@ class GuideNavigationTest extends ItemComponentFixture {
             complete.addAll(tips(part));
         }
         assertEquals(tips(help("place ALL")), complete);
-        assertEquals(11, complete.size());
+        assertEquals(12, complete.size());
         verify(player, never()).getInventory();
         verify(player, never()).getPersistentDataContainer();
     }
@@ -149,6 +149,8 @@ class GuideNavigationTest extends ItemComponentFixture {
         config.set("place-artifacts", false);
         assertTrue(links(help("find four dyes")).contains("/lv help place 3"));
         config.set("place-dyes", false);
+        assertTrue(links(help("find four arrows")).contains("/lv help place 3"));
+        config.set("place-arrows", false);
         assertEquals(help("place 3"), help("place 2"));
         assertEquals(List.of("1", "2", "all"),
                 plugin.onTabComplete(player, command, "lv", new String[]{"help", "place", ""}));

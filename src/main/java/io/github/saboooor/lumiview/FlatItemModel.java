@@ -6,7 +6,7 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.joml.Matrix4f;
 
-/** Foods, music discs, dyes and artifacts share a flat layout but stay in their own groups. */
+/** Foods, music discs, dyes, arrows and artifacts share a flat layout but stay in their own groups. */
 final class FlatItemModel {
     static final float WIDTH = .45f;
     static final float HEIGHT = .15f;
@@ -21,6 +21,13 @@ final class FlatItemModel {
 
     static boolean isDisc(ItemStack item) {
         return item != null && item.getAmount() > 0 && isDisc(item.getType()) && !isFood(item);
+    }
+
+    // Saved displays must remain readable even if a data pack changes the ammunition tag.
+    static boolean isArrow(ItemStack item) {
+        if (item == null || item.getAmount() <= 0) return false;
+        var type = item.getType();
+        return (type == Material.ARROW || type == Material.SPECTRAL_ARROW || type == Material.TIPPED_ARROW) && !isFood(item);
     }
 
     static boolean isDye(ItemStack item) {

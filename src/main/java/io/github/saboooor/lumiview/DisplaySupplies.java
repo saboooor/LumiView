@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
@@ -12,8 +13,13 @@ record DisplaySupplies(PlacedStack display, List<Slot> slots) {
 
     record Supply(ItemStack sample, int needed, long carried) {}
 
+    private static boolean hidden(ItemStack item) {
+        return ItemComponents.hidesName(item)
+                || item.getType() == Material.TIPPED_ARROW && ItemComponents.hidesBrew(item);
+    }
+
     static boolean visible(PlacedStack group) {
-        return group.showsSupplies() && group.items().stream().noneMatch(ItemComponents::hidesName);
+        return group.showsSupplies() && group.items().stream().noneMatch(DisplaySupplies::hidden);
     }
 
     static boolean fitsBundle(List<ItemStack> pieces) {
@@ -45,7 +51,7 @@ record DisplaySupplies(PlacedStack display, List<Slot> slots) {
         // Placed pieces are detached single items. Keep the order of first appearance.
         var visible = new LinkedHashMap<ItemStack, Integer>();
         for (var sample : samples) {
-            if (!ItemComponents.hidesName(sample)) visible.merge(sample, 1, Integer::sum);
+            if (!hidden(sample)) visible.merge(sample, 1, Integer::sum);
         }
         if (visible.isEmpty()) return List.of();
         var storage = inventory.getStorageContents();

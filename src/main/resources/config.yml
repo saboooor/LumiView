@@ -14,7 +14,7 @@ shelf-page-seconds: 0
 # With a brush and offhand string, sneak-right-click two pieces on a display to swap them.
 # An offhand iron chain lets the brush trade two pieces across displays of the same enabled kind.
 placed-items: true
-# With an offhand crafting table, repeat a sample, plant, treasure, artifact, dye or lantern group from carried supplies.
+# With an offhand crafting table, repeat a sample, plant, treasure, artifact, arrow, dye or lantern group from carried supplies.
 repeat-displays: true
 # In Survival, pack a display into an empty bundle or unpack it with leather in the offhand.
 bundle-displays: true
@@ -32,6 +32,8 @@ place-discs: true
 place-artifacts: true
 # Sneak with a stick in the offhand to make a palette of up to four dyes.
 place-dyes: true
+# Sneak with a stick in the offhand to lay out up to four ordinary, spectral or tipped arrows.
+place-arrows: true
 # Sneak with a stick in the offhand to place up to four miniature building samples together.
 place-samples: true
 # A flower pot in the offhand lets you place up to four miniature plants on a solid top.
