@@ -217,18 +217,34 @@ final class PlacedItems implements Listener {
     }
 
     boolean handlesPlacement(PlayerInteractEvent event) {
+        return unpackGesture(event) || singlePlacement(event);
+    }
+
+    private boolean singlePlacement(PlayerInteractEvent event) {
         return isPlacement(event) && categories.allows(event.getItem());
+    }
+
+    private boolean unpackGesture(PlayerInteractEvent event) {
+        return bundleDisplays && event.getHand() == EquipmentSlot.HAND
+                && (event.getAction() == Action.RIGHT_CLICK_BLOCK || event.getAction() == Action.RIGHT_CLICK_AIR)
+                && event.getPlayer().isSneaking() && bundleGesture(event.getPlayer(), event.getItem());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void place(PlayerInteractEvent event) {
-        if (!handlesPlacement(event) || event.getClickedBlock() == null || plugin.isContainerCheck(event)) return;
+        boolean unpacking = unpackGesture(event);
+        if (!unpacking && !singlePlacement(event)) return;
+        if (plugin.isContainerCheck(event)) return;
         boolean denied = event.useInteractedBlock() == Event.Result.DENY || event.useItemInHand() == Event.Result.DENY;
         // Always suppress ordinary item use for a placement gesture, including failed placement.
         event.setUseInteractedBlock(Event.Result.DENY);
         event.setUseItemInHand(Event.Result.DENY);
-        if (denied) return;
+        if (denied || event.getClickedBlock() == null) return;
         Block clicked = event.getClickedBlock();
+        if (unpacking) {
+            if (event.getBlockFace() == BlockFace.UP) unpack(event.getPlayer(), event.getItem(), clicked.getRelative(BlockFace.UP));
+            return;
+        }
         Block target = clicked.getRelative(event.getBlockFace());
         placeItem(event.getPlayer(), event.getHand(), event.getItem(), target, clicked);
     }
@@ -283,6 +299,7 @@ final class PlacedItems implements Listener {
         if (reserved.contains(position)) return;
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
+        if (bundleDisplays && event.getHand() == EquipmentSlot.HAND && player.isSneaking() && bundleGesture(player, held)) return;
         if (tryRead(event, held)) return;
         if (player.isSneaking() && held != null && !held.isEmpty()
                 && hasPlacementTool(player, event.getHand(), Material.BRUSH)) {
@@ -381,6 +398,35 @@ final class PlacedItems implements Listener {
             player.sendActionBar(Component.text("Display packed · " + stack.items().size(), NamedTextColor.GREEN));
         } finally {
             reserved.remove(position);
+        }
+    }
+
+    private void unpack(Player player, ItemStack held, Block target) {
+        if (player.getGameMode() != GameMode.SURVIVAL || !player.isOnline() || player.isDead()
+                || !player.getWorld().equals(target.getWorld())) return;
+        Position to = Position.at(target);
+        if (reserved.contains(to) || placements.get(to) != null) return;
+        int slot = player.getInventory().getHeldItemSlot();
+        var before = held.clone();
+        if (!holdingBundle(player, slot, before)) return;
+        var facing = player.getFacing();
+        var display = DisplaySupplies.unpack(before, BookModel.rotationFor(facing));
+        if (display == null || !canMove(display)) {
+            player.sendActionBar(Component.text("Use 1–4 pieces of one enabled display kind.", NamedTextColor.YELLOW));
+            return;
+        }
+        var empty = ItemComponents.emptyBundle(before, display.items());
+        if (empty == null || destination(player, to, null, display) == null) return;
+        reserved.add(to);
+        try {
+            if (!authorizeGroup(player, GameMode.SURVIVAL, target, display, () -> player.getFacing() == facing
+                    && holdingBundle(player, slot, before) && destination(player, to, null, display) != null)) return;
+            if (!store(to, display)) return;
+            player.getInventory().setItemInMainHand(empty);
+            rebuild(to, display);
+            player.swingHand(EquipmentSlot.HAND);
+        } finally {
+            reserved.remove(to);
         }
     }
 
@@ -613,18 +659,23 @@ final class PlacedItems implements Listener {
             player.sendActionBar(Component.text("Carry a matching set to repeat this display.", NamedTextColor.YELLOW));
             return;
         }
-        // Nothing leaves the original. Test each proposed placement before saving or spending anything.
-        for (var item : supplies.display().items()) {
-            var placing = new BlockPlaceEvent(site, site.getState(), site.getRelative(BlockFace.DOWN),
-                    item.clone(), player, true, EquipmentSlot.HAND);
-            if (!authorized(placing, player, mode, site.getLocation()) || !placing.canBuild()
-                    || player.getFacing() != facing || editTarget(player, from, pattern, tool, Material.CRAFTING_TABLE) == null
-                    || destination(player, to, null, supplies.display()) == null || !supplies.available(player.getInventory())) return;
-        }
+        if (!authorizeGroup(player, mode, site, supplies.display(), () -> player.getFacing() == facing
+                && editTarget(player, from, pattern, tool, Material.CRAFTING_TABLE) != null
+                && destination(player, to, null, supplies.display()) != null && supplies.available(player.getInventory()))) return;
         if (!store(to, supplies.display())) return;
         if (mode == GameMode.SURVIVAL) supplies.spend(player.getInventory());
         rebuild(to, supplies.display());
         player.swingHand(EquipmentSlot.HAND);
+    }
+
+    // Every piece needs its own placement check. Revalidate the entire plan after each callback.
+    private static boolean authorizeGroup(Player player, GameMode mode, Block site, PlacedStack display, BooleanSupplier ready) {
+        for (var item : display.items()) {
+            var placing = new BlockPlaceEvent(site, site.getState(), site.getRelative(BlockFace.DOWN),
+                    item.clone(), player, true, EquipmentSlot.HAND);
+            if (!authorized(placing, player, mode, site.getLocation()) || !placing.canBuild() || !ready.getAsBoolean()) return false;
+        }
+        return true;
     }
 
     private static boolean inMoveRange(Player player, Location location) {

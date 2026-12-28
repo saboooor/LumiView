@@ -32,6 +32,7 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -497,6 +498,129 @@ class DisplayRotationTest {
         verify(inventory, never()).setItemInMainHand(any());
         verify(inventory, never()).addItem(any(ItemStack[].class));
         verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    @Test
+    void theBundleGestureSuppressesAnAccidentalAirUseOnlyWhileEnabledWithLeather() {
+        var bundle = offer(Material.BLUE_BUNDLE);
+        var leather = item(Material.LEATHER);
+        var ordinary = new PlayerInteractEvent(player, Action.RIGHT_CLICK_AIR, bundle, null, BlockFace.SELF, EquipmentSlot.HAND);
+        var vanilla = ordinary.useItemInHand();
+        items.place(ordinary);
+        assertEquals(vanilla, ordinary.useItemInHand());
+        when(inventory.getItemInOffHand()).thenReturn(leather);
+        var disabled = new YamlConfiguration();
+        disabled.set("bundle-displays", false);
+        new PlacedItems(plugin, disabled).place(ordinary);
+        assertEquals(vanilla, ordinary.useItemInHand());
+        when(player.isSneaking()).thenReturn(false);
+        items.place(ordinary);
+        assertEquals(vanilla, ordinary.useItemInHand());
+        when(player.isSneaking()).thenReturn(true);
+        items.place(ordinary);
+        assertEquals(Event.Result.DENY, ordinary.useItemInHand());
+        assertNotEquals(vanilla, ordinary.useItemInHand());
+        verifyNoInteractions(manager);
+        verify(inventory, never()).setItemInMainHand(any());
+    }
+
+    @Test
+    void aPackedDisplayUsesOneProtectionCheckPerPieceAndKeepsTheEmptyBundle() {
+        var bundle = offer(Material.RED_BUNDLE);
+        var leather = item(Material.LEATHER);
+        var empty = item(Material.RED_BUNDLE);
+        when(inventory.getItemInMainHand()).thenReturn(bundle);
+        when(inventory.getItemInOffHand()).thenReturn(leather);
+        var gems = item(Material.DIAMOND);
+        var ingot = item(Material.GOLD_INGOT);
+        var piece = item(Material.DIAMOND);
+        when(gems.getAmount()).thenReturn(2);
+        when(gems.clone()).thenReturn(piece);
+        var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, bundle, support, BlockFace.UP, EquipmentSlot.HAND);
+        var checks = new ArrayList<Material>();
+        doAnswer(call -> {
+            var event = call.<BlockPlaceEvent>getArgument(0);
+            assertSame(support, event.getBlockAgainst());
+            assertEquals(1, event.getItemInHand().getAmount());
+            checks.add(event.getItemInHand().getType());
+            items.place(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, bundle, support, BlockFace.UP, EquipmentSlot.HAND));
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.packedContents(bundle)).thenReturn(List.of(gems, ingot));
+            components.when(() -> ItemComponents.emptyBundle(eq(bundle), anyList())).thenReturn(empty);
+            assertTrue(items.handlesPlacement(click));
+            items.place(click);
+            assertEquals(Event.Result.DENY, click.useItemInHand());
+            assertEquals(Event.Result.DENY, click.useInteractedBlock());
+            var stack = items.displayAt(hitbox);
+            assertNotNull(stack);
+            assertEquals(List.of(Material.DIAMOND, Material.DIAMOND, Material.GOLD_INGOT), checks);
+            assertEquals(checks, stack.items().stream().map(ItemStack::getType).toList());
+            assertEquals(BookModel.rotationFor(BlockFace.NORTH), stack.rotation());
+            items.place(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, bundle, support, BlockFace.UP, EquipmentSlot.HAND));
+            turn(); // A second click on the new display must not pick it up.
+            assertSame(stack, items.displayAt(hitbox));
+        }
+        verify(inventory).setItemInMainHand(empty);
+        verify(inventory, never()).addItem(any(ItemStack[].class));
+        verify(leather, never()).setAmount(anyInt());
+        verify(gems, never()).setAmount(anyInt());
+        verify(bundle, never()).setAmount(anyInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"blocked", "side", "denied", "mixed", "large", "hidden", "empty", "category", "invalid",
+            "occupied", "slot", "item", "modifier", "death", "sneak", "facing", "unloaded", "reach", "save", "creative"})
+    void unpackingRequiresTheWholeArrangementToRemainValid(String reason) throws IOException {
+        var bundle = offer(Material.BUNDLE);
+        var leather = item(Material.LEATHER);
+        var empty = item(Material.BUNDLE);
+        when(inventory.getItemInMainHand()).thenReturn(bundle);
+        when(inventory.getItemInOffHand()).thenReturn(leather);
+        var first = item(Material.EMERALD);
+        var last = item(reason.equals("mixed") ? Material.POPPY : Material.DIAMOND);
+        if (reason.equals("category")) {
+            var disabled = new YamlConfiguration();
+            disabled.set("place-treasures", false);
+            items = new PlacedItems(plugin, disabled);
+        }
+        if (reason.equals("large")) when(first.getAmount()).thenReturn(4);
+        if (reason.equals("occupied")) when(target.isEmpty()).thenReturn(false);
+        if (reason.equals("creative")) when(player.getGameMode()).thenReturn(GameMode.CREATIVE);
+        if (reason.equals("reach")) when(player.getEyeLocation()).thenReturn(new Location(world, 0, 70, 9));
+        if (reason.equals("save")) Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        doNothing().doAnswer(call -> {
+            switch (reason) {
+                case "denied" -> call.<BlockPlaceEvent>getArgument(0).setBuild(false);
+                case "slot" -> when(inventory.getHeldItemSlot()).thenReturn(3);
+                case "item" -> when(inventory.getItemInMainHand()).thenReturn(empty);
+                case "modifier" -> when(inventory.getItemInOffHand()).thenReturn(stick);
+                case "death" -> when(player.isDead()).thenReturn(true);
+                case "sneak" -> when(player.isSneaking()).thenReturn(false);
+                case "facing" -> when(player.getFacing()).thenReturn(BlockFace.SOUTH);
+                case "unloaded" -> when(world.isChunkLoaded(0, 0)).thenReturn(false);
+                default -> { }
+            }
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        var face = reason.equals("side") ? BlockFace.EAST : BlockFace.UP;
+        var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, bundle, support, face, EquipmentSlot.HAND);
+        if (reason.equals("blocked")) click.setUseInteractedBlock(Event.Result.DENY);
+        try (var components = mockStatic(ItemComponents.class)) {
+            var contents = reason.equals("empty") ? List.<ItemStack>of() : List.of(first, last);
+            components.when(() -> ItemComponents.packedContents(bundle)).thenReturn(contents);
+            if (reason.equals("hidden")) components.when(() -> ItemComponents.hidesName(first)).thenReturn(true);
+            if (!reason.equals("invalid")) components.when(() -> ItemComponents.emptyBundle(eq(bundle), anyList())).thenReturn(empty);
+            items.place(click);
+            assertEquals(Event.Result.DENY, click.useItemInHand());
+        }
+        assertNull(hitbox);
+        assertFalse(Files.exists(folder.resolve("potions.yml")));
+        verify(inventory, never()).setItemInMainHand(any());
+        verify(bundle, never()).setAmount(anyInt());
+        verify(world, never()).dropItemNaturally(any(), any());
+        if (reason.equals("denied")) verify(manager, times(2)).callEvent(any(BlockPlaceEvent.class));
     }
 
     @Test

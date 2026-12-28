@@ -30,6 +30,24 @@ record DisplaySupplies(PlacedStack display, List<Slot> slots) {
         return true;
     }
 
+    static PlacedStack unpack(ItemStack bundle, float rotation) {
+        var entries = ItemComponents.packedContents(bundle);
+        if (entries == null || entries.isEmpty() || entries.size() > PlacedStack.MAX_ITEMS) return null;
+        var pieces = new ArrayList<ItemStack>();
+        for (var entry : entries) {
+            if (entry == null || entry.isEmpty() || entry.getAmount() < 1
+                    || entry.getAmount() > PlacedStack.MAX_ITEMS - pieces.size()) return null;
+            // PlacedStack detaches one piece per position, including adjacent identical entries.
+            for (int i = 0; i < entry.getAmount(); i++) pieces.add(entry);
+        }
+        try {
+            var display = new PlacedStack(pieces, rotation);
+            return visible(display) ? display : null;
+        } catch (IllegalArgumentException unsupportedOrMixed) {
+            return null;
+        }
+    }
+
     static List<Supply> count(List<ItemStack> samples, PlayerInventory inventory) {
         // Placed pieces are detached single items. Keep the order of first appearance.
         var visible = new LinkedHashMap<ItemStack, Integer>();

@@ -150,6 +150,10 @@ Books keep their colored covers, pages and spine, with less ornamentation. Bottl
 
 The entire set must fit. For example, one banner pattern needs a bundle to itself. An occupied bundle, a hidden piece, a disabled category or a denied removal leaves the display in place. Set `bundle-displays: false` to disable the gesture.
 
+**Unpack at the new spot.** Keep the filled bundle in your main hand and leather in your offhand. Sneak-right-click a solid top with space above it. The display uses the bundle's current order and your new facing. You keep the empty bundle and leather.
+
+You can also fill a bundle yourself with one to four pieces of a single supported kind. Two emeralds in one stack take two places. The whole group must pass the placement checks. While using this combination, sneak-right-clicks on blocks or air reserve the bundle for unpacking. Put the leather away to empty the bundle normally.
+
 **Put paper in your offhand to reverse an edit.** Sneak-right-click with a stick to turn the other way, a feather to bring the bottom book to the top, or a brush to swap counterclockwise. To undo a brush swap, aim at the piece you moved in its new spot. The paper stays in your hand. Empty your offhand to go forward again.
 
 **Replace one piece** by holding an item of the same category in your main hand and a brush in your offhand. Sneak-right-click the piece to exchange it. Try changing one flower in a full garden, swapping a bottle for a potion or replacing the top book. The other pieces and the display’s orientation stay put.

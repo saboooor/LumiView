@@ -363,7 +363,7 @@ enum PlayerGuide {
                         }
                         if (config.getBoolean("bundle-displays", true)) {
                             tips.pair(Material.LEATHER, item -> CarriedStorage.bundle(item.getType()),
-                                    "In Survival, sneak-punch with an empty bundle and offhand leather to pack a display of samples, plants, lanterns, artifacts or treasures.");
+                                    "In Survival, sneak-punch with an empty bundle and offhand leather to pack a display of samples, plants, lanterns, artifacts or treasures. Sneak-right-click a solid top to unpack.");
                         }
                     }
                 }

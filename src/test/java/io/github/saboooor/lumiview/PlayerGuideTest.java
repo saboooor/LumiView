@@ -65,8 +65,10 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("offhand").contains("repeat a display"));
         when(secondary.getType()).thenReturn(Material.LEATHER);
         assertTrue(page("offhand").contains("pack a display"));
+        assertTrue(page("offhand").contains("unpack"));
         config.set("bundle-displays", false);
         assertFalse(page("offhand").contains("pack a display"));
+        assertFalse(page("offhand").contains("unpack"));
     }
 
     @Test

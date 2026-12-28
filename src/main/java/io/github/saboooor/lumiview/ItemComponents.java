@@ -57,15 +57,28 @@ final class ItemComponents {
     }
 
     static ItemStack fillBundle(ItemStack bundle, List<ItemStack> pieces) {
-        if (!CarriedStorage.bundle(bundle.getType()) || bundle.getAmount() != 1 || bundle.getMaxStackSize() != 1) return null;
         var contents = packedContents(bundle);
-        if (contents == null || !contents.isEmpty() || !DisplaySupplies.fitsBundle(pieces)) return null;
+        if (contents == null || !contents.isEmpty() || !canBundle(bundle, pieces)) return null;
         // One slot per piece keeps the arrangement in order, even with repeated samples.
+        return withContents(bundle, pieces);
+    }
+
+    static ItemStack emptyBundle(ItemStack bundle, List<ItemStack> pieces) {
+        return canBundle(bundle, pieces) ? withContents(bundle, List.of()) : null;
+    }
+
+    private static boolean canBundle(ItemStack bundle, List<ItemStack> pieces) {
+        if (!CarriedStorage.bundle(bundle.getType()) || bundle.getAmount() != 1 || bundle.getMaxStackSize() != 1
+                || !DisplaySupplies.fitsBundle(pieces)) return false;
         for (var piece : pieces) {
             if (piece.hasData(Model.BEES)
                     || piece.hasData(DataComponentTypes.BUNDLE_CONTENTS) || piece.hasData(DataComponentTypes.CONTAINER)
-                    || piece.hasData(DataComponentTypes.CONTAINER_LOOT) || piece.hasData(Model.LOCK)) return null;
+                    || piece.hasData(DataComponentTypes.CONTAINER_LOOT) || piece.hasData(Model.LOCK)) return false;
         }
+        return true;
+    }
+
+    private static ItemStack withContents(ItemStack bundle, List<ItemStack> pieces) {
         var packed = bundle.clone();
         packed.setData(DataComponentTypes.BUNDLE_CONTENTS, BundleContents.bundleContents(pieces));
         return packed;
