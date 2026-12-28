@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -14,6 +15,12 @@ final class NoteItems {
     private static final Pattern ENCHANTMENT_KEY = Pattern.compile("enchantment\\.[a-z0-9._/-]{1,120}");
 
     private NoteItems() {}
+
+    static Component copy(String title, String text) {
+        return Component.text("[" + title + "]", NamedTextColor.AQUA)
+                .hoverEvent(Component.text("Paste into a book and quill\n" + text))
+                .clickEvent(ClickEvent.copyToClipboard(text));
+    }
 
     static boolean recording(Player player) {
         if (player.getGameMode() == GameMode.SPECTATOR) return false;

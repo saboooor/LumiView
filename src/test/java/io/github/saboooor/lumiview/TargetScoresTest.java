@@ -4,25 +4,32 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import io.papermc.paper.event.block.TargetHitEvent;
+import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
-class TargetScoresTest {
-    private final TargetScores scores = new TargetScores();
+class TargetScoresTest extends ItemComponentFixture {
+    private final ActivityLabels labels = new ActivityLabels(null, mock(PacketHolograms.Sender.class));
+    private final TargetScores scores = labels.targetScores;
+    private final ItemStack book = mock(ItemStack.class);
     private final World world = mock(World.class);
     private final Player shooter = mock(Player.class);
     private final Arrow arrow = mock(Arrow.class);
@@ -32,11 +39,15 @@ class TargetScoresTest {
     @BeforeEach
     void setup() {
         when(shooter.getUniqueId()).thenReturn(UUID.randomUUID());
+        var inventory = mock(PlayerInventory.class);
+        when(shooter.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(book);
+        when(book.getType()).thenReturn(Material.AIR);
         when(shooter.getWorld()).thenReturn(world);
         when(shooter.isOnline()).thenReturn(true);
         when(shooter.isChunkSent(Chunk.getChunkKey(-1, 2))).thenReturn(true);
         when(arrow.getShooter()).thenReturn(shooter);
-        when(target.getLocation()).thenReturn(new Location(world, -1, 64, 32));
+        when(target.getLocation()).thenAnswer(call -> new Location(world, -1, 64, 32));
         when(hit.getHitBlock()).thenReturn(target);
         when(hit.getEntity()).thenReturn(arrow);
         when(hit.getSignalStrength()).thenReturn(15);
@@ -106,6 +117,67 @@ class TargetScoresTest {
         scores.onHit(hit);
         verify(arrow, never()).getOrigin();
         verify(shooter, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void fiveHitsFinishOnePrivateCopyableScorecardAndStartFresh() {
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(hit.getSignalStrength()).thenReturn(15, 1, 14, 0, 7, 15);
+        for (int i = 0; i < 4; i++) scores.onHit(hit);
+        verify(shooter, never()).sendMessage(any(Component.class));
+        scores.onHit(hit);
+        scores.onHit(hit);
+        var message = ArgumentCaptor.forClass(Component.class);
+        verify(shooter).sendMessage(message.capture());
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Target practice · 37/75 · 15 1 14 0 7 [Copy score]", plain.serialize(message.getValue()));
+        assertEquals(ClickEvent.copyToClipboard("Target practice\n15 1 14 0 7\nTotal 37/75"),
+                message.getValue().children().getLast().clickEvent());
+        var bars = ArgumentCaptor.forClass(Component.class);
+        verify(shooter, times(6)).sendActionBar(bars.capture());
+        for (int n = 0; n < 6; n++) {
+            assertTrue(plain.serialize(bars.getAllValues().get(n)).endsWith("Hit " + (1 + n % 5) + "/5"));
+        }
+        verify(book, never()).getItemMeta();
+        verify(book, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void cardExpiresOneMinuteAfterTheFirstHitEvenWithLaterHits() {
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
+        scores.onHit(hit);
+        for (int i = 0; i < 599; i++) labels.refresh();
+        scores.onHit(hit);
+        labels.refresh();
+        scores.onHit(hit);
+        var bars = ArgumentCaptor.forClass(Component.class);
+        verify(shooter, times(3)).sendActionBar(bars.capture());
+        assertEquals(List.of("1/5", "2/5", "1/5"), bars.getAllValues().stream()
+                .map(PlainTextComponentSerializer.plainText()::serialize).map(s -> s.substring(s.length() - 3)).toList());
+    }
+
+    @Test
+    void clearOnHideDepartureDisableOrHitWithoutAVisibleBook() {
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
+        scores.onHit(hit);
+        labels.clear(shooter);
+        scores.onHit(hit);
+        labels.forgetViewer(shooter.getUniqueId());
+        scores.onHit(hit);
+        labels.disable();
+        scores.onHit(hit);
+        components.when(() -> ItemComponents.hidesName(book)).thenReturn(true, false);
+        scores.onHit(hit);
+        scores.onHit(hit);
+        when(book.getType()).thenReturn(Material.PAPER, Material.WRITABLE_BOOK);
+        scores.onHit(hit);
+        scores.onHit(hit);
+        var bars = ArgumentCaptor.forClass(Component.class);
+        verify(shooter, times(8)).sendActionBar(bars.capture());
+        var first = "Bullseye · 15/15 · Hit 1/5";
+        assertEquals(List.of(first, first, first, first, "Bullseye · 15/15", first, "Bullseye · 15/15", first),
+                bars.getAllValues().stream().map(PlainTextComponentSerializer.plainText()::serialize).toList());
+        verify(shooter, never()).sendMessage(any(Component.class));
     }
 
     @Test

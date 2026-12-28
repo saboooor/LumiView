@@ -158,7 +158,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (config.getBoolean("firework-readings", true)) inspections.add(new FireworkReading(activityLabels));
             if (config.getBoolean("projectile-readings", true)) {
                 inspections.add(new ProjectileReading());
-                Bukkit.getPluginManager().registerEvents(new TargetScores(), this);
+                Bukkit.getPluginManager().registerEvents(activityLabels.targetScores, this);
             }
             if (config.getBoolean("map-planning", true)) inspections.add(new MapPlanning(activityLabels));
             if (config.getBoolean("beacon-planning", true)) inspections.add(new BeaconPlanning(activityLabels));

@@ -31,23 +31,17 @@ final class RequestPlan {
             if (count < 1 || count > MAX_QUANTITY) return null;
             lines.add("?" + count + "x =" + ItemIds.id(entry.getKey()));
         }
-        var button = copy(title, String.join("\n", lines));
+        var button = NoteItems.copy(title, String.join("\n", lines));
         int first = 0, page = 1;
         while (first < lines.size()) {
             int end = pageEnd(lines, first);
             if (first == 0 && end == lines.size()) break;
             String slice = String.join("\n", lines.subList(first, end));
             if (end < lines.size()) slice += "\n+page";
-            button = button.appendSpace().append(copy("P" + page++, slice));
+            button = button.appendSpace().append(NoteItems.copy("P" + page++, slice));
             first = end;
         }
         return button;
-    }
-
-    private static Component copy(String title, String list) {
-        return Component.text("[" + title + "]", NamedTextColor.AQUA)
-                .hoverEvent(Component.text("Paste into a book and quill\n" + list))
-                .clickEvent(ClickEvent.copyToClipboard(list));
     }
 
     // The book editor rejects pastes over 14 rows. Budget 18 ASCII characters across 114 pixels

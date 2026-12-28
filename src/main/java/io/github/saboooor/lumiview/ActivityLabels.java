@@ -66,6 +66,7 @@ final class ActivityLabels implements Listener {
     private final boolean fishingHintsDisabled;
     private final LumiViewPlugin plugin;
     private final PacketHolograms.Sender sender;
+    final TargetScores targetScores = new TargetScores();
     private final Map<UUID, Transient> privateLabels = new HashMap<>();
     private final Map<Location, Transient> active = new HashMap<>();
     private final Map<UUID, Transient> bites = new HashMap<>();
@@ -834,6 +835,7 @@ final class ActivityLabels implements Listener {
 
     void refresh() {
         tick += 2;
+        targetScores.refresh(tick);
         // Fixed durations keep expiry in insertion order. Suppressed transfers never extend it.
         while (!transferCooldowns.isEmpty() && transferCooldowns.firstEntry().getValue() <= tick) {
             transferCooldowns.pollFirstEntry();
@@ -889,6 +891,7 @@ final class ActivityLabels implements Listener {
 
     // Quitting or changing worlds already cleared the client. Hiding and instant respawns need explicit removal.
     private void removeViewer(UUID id, Player viewer) {
+        targetScores.forget(id);
         surveys.remove(id);
         for (var personal : List.of(privateLabels, inspections, measurements)) {
             Transient entry = personal.remove(id);
@@ -921,6 +924,7 @@ final class ActivityLabels implements Listener {
         inspections.clear();
         measurements.values().forEach(entry -> entry.destroy(sender));
         measurements.clear();
+        targetScores.clear();
         surveys.clear();
         transferCooldowns.clear();
     }

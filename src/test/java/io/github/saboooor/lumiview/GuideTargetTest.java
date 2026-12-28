@@ -340,6 +340,9 @@ class GuideTargetTest extends ItemComponentFixture {
         when(block.getType()).thenReturn(Material.TARGET);
         assertTrue(here().contains("bullseye"));
         assertTrue(match().contains("bullseye"));
+        assertFalse(match().contains("scorecard"));
+        when(inventory.getItemInOffHand().getType()).thenReturn(Material.WRITABLE_BOOK);
+        assertTrue(match().contains("scorecard"));
         when(inventory.getItemInMainHand().getType()).thenReturn(Material.STICK);
         assertFalse(match().contains("bullseye"));
         when(block.getType()).thenReturn(Material.STONE);

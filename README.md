@@ -509,6 +509,10 @@ The check leaves both items in hand, skips hidden firework details and never lau
 
 Shoot a target block or throw a snowball at it. Only the shooter sees the score in the action bar. Try hitting a corner, then the center for a **Bullseye · 15/15**. Back up and try to repeat it at a longer range.
 
+Keep a **Book and Quill in your offhand** for five hits in one minute. The action bar counts hits across targets. Misses don’t count. On the fifth hit your private chat shows the scores in order and a total out of 75. Use **[Copy score]** to paste a card into your book. LumiView leaves the book unchanged.
+
+The next hit starts a new card. A hit without a visible offhand Book and Quill, hiding activity, dying, changing worlds or leaving clears any unfinished card.
+
 The score comes from each accepted hit, even when the previous hit is still powering the block. Range is the straight line from the projectile’s recorded origin to the block center, when both are available in the same world. The target chunk must still be visible to you. Disable the readout with `/lv hide activity` or `projectile-readings: false`. It requires `world-displays`.
 
 ## Check a crossbow

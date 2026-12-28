@@ -902,11 +902,10 @@ enum PlayerGuide {
                     }
                 }
                 if (tips.includes(GuideTarget.TARGET) && config.getBoolean("projectile-readings", true)) {
-                    tips.either(item -> switch (item.getType()) {
-                        case BOW, CROSSBOW, TRIDENT, ARROW, TIPPED_ARROW, SPECTRAL_ARROW, SNOWBALL, EGG,
-                                BLUE_EGG, BROWN_EGG, WIND_CHARGE, TARGET -> true;
-                        default -> false;
-                    }, "Hit a target block with a projectile to check your score and range. Aim for a 15/15 bullseye.");
+                    tips.either(item -> item.getType() == Material.TARGET || TargetScores.practiceTool(item),
+                            "Hit a target block with a projectile to check your score and range. Aim for a 15/15 bullseye.");
+                    tips.pair(Material.WRITABLE_BOOK, TargetScores::practiceTool,
+                            "Keep a book and quill in your offhand for five target hits in one minute. Click Copy score for your private scorecard.");
                 }
                 if (tips.targets() == null && config.getBoolean("projectile-readings", true)) {
                     tips.pair(Material.PAPER, Material.BOW,
