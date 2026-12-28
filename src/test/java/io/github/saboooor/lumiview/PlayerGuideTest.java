@@ -52,6 +52,20 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void farmGuideReadsTheAnimalSwitchOncePerRequestAndKeepsHarvestHintsIndependent() {
+        var settings = spy(new YamlConfiguration());
+        var plain = PlainTextComponentSerializer.plainText();
+        String enabled = plain.serialize(PlayerGuide.page("lv", "farm", "all", settings, player, null));
+        assertTrue(enabled.contains("pitcher pod"));
+        verify(settings).getBoolean("animal-inspection", true);
+        settings.set("animal-inspection", false);
+        String disabled = plain.serialize(PlayerGuide.page("lv", "farm", "all", settings, player, null));
+        assertFalse(disabled.contains("pitcher pod"));
+        assertTrue(disabled.contains("private tally"));
+        verify(settings, times(2)).getBoolean("animal-inspection", true);
+    }
+
+    @Test
     void theGuideOnlySuggestsRepeatingWhenSomeRepeatableCategoryIsEnabled() {
         when(secondary.getType()).thenReturn(Material.CRAFTING_TABLE);
         assertTrue(page("offhand").contains("repeat a display"));

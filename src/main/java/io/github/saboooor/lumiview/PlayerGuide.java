@@ -735,79 +735,7 @@ enum PlayerGuide {
                                 "Aim at a hive or bee nest with shears or a glass bottle and press sneak. Check smoke and honey. A lime arrow marks a clear exit, orange a blocked one.");
                     }
                 }
-                if (tips.includes(GuideTarget.LEASH) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.LEAD, "Aim at a mob or boat leashed to you with a spare lead and press sneak. Keep holding it to watch lead distance for ten seconds.");
-                }
-                if ((tips.includes(GuideTarget.TROPICAL_FISH) || tips.includes(GuideTarget.SALMON)
-                        || tips.includes(GuideTarget.AXOLOTL)) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.NAME_TAG, "Aim at a tropical fish, salmon or axolotl with a name tag and press sneak to identify its colors, size or variant.");
-                    if (tips.includes(GuideTarget.TROPICAL_FISH)) {
-                        tips.add(Material.TROPICAL_FISH_BUCKET, "Aim at a tropical fish with a bucket of tropical fish and press sneak to compare pattern, body and marking colors.");
-                    }
-                    if (tips.includes(GuideTarget.SALMON)) {
-                        tips.add(Material.SALMON_BUCKET, "Aim at a salmon with a bucket of salmon and press sneak to compare sizes without releasing it.");
-                    }
-                    if (tips.includes(GuideTarget.AXOLOTL)) {
-                        tips.add(Material.AXOLOTL_BUCKET, "Aim at an axolotl with a bucket of axolotl and press sneak to compare variants without releasing it.");
-                    }
-                }
-                if (tips.includes(GuideTarget.ARMADILLO) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.BRUSH, "Aim a brush at an armadillo and press sneak to check growth or remaining brush uses at base cost.");
-                }
-                if (tips.includes(GuideTarget.TURTLE) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.SEAGRASS, "Aim at a turtle with seagrass and press sneak. If it has eggs, check the direction home and when it is near its nesting beach.");
-                }
-                if (tips.includes(GuideTarget.MOOSHROOM) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.BOWL, "Aim at a mooshroom with a bowl and press sneak to check stew readiness before using a flower.");
-                }
-                if (tips.includes(GuideTarget.GOAT) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.GOAT_HORN, "Aim at a goat with a goat horn and press sneak to compare its horn group and check how many horns remain.");
-                }
-                if (tips.includes(GuideTarget.RAM_BLOCK) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.GOAT_HORN, "Aim a goat horn at a wall and press sneak to see if that block can break a horn. Test both heights.");
-                }
-                if (tips.includes(GuideTarget.DIG_SOIL) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.PITCHER_POD, "Aim a pitcher pod at the ground and press sneak to check for diggable material for sniffers.");
-                }
-                if (tips.includes(GuideTarget.SNIFFER) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.PITCHER_POD, "Aim at a sniffer with a pitcher pod and press sneak to check its activity and mark visible dig sites within 12 blocks.");
-                }
-                if (tips.includes(GuideTarget.TADPOLE) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.SLIME_BALL, "Aim at a tadpole with slimeballs and press sneak. Preview time to a frog after one feed and the useful part of your stack.");
-                }
-                if (tips.includes(GuideTarget.ALLAY) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.AMETHYST_SHARD, "Aim at an allay with an amethyst shard and press sneak to check dancing and duplication cooldown.");
-                    tips.combination(item -> item.getType() == Material.NOTE_BLOCK, ItemComponents::allaySample,
-                            "Hold a note block and an offhand sample. Aim at an allay and press sneak to test its item filter.");
-                }
-                if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");
-                    tips.pair(Material.BOWL, Material.CLOCK, "With a clock in your main hand and a bowl in your offhand, aim at an animal and press sneak to see which foods you carry for it. Young farm animals show growth after feeding.");
-                    if (tips.includes(GuideTarget.SHEEP)) {
-                        tips.pair(Material.CLOCK, Material.WHEAT, "Hold wheat with an offhand clock. Press sneak at an adult sheep to mark its wool color for 30 seconds.");
-                        tips.pair(Material.WHEAT, Material.CLOCK, "Swap to a clock with offhand wheat and press sneak at a different adult sheep to preview their lamb's wool.");
-                        tips.combination(item -> item.getType() == Material.CLOCK, item -> LambColor.sample(item.getType()) != null,
-                                "Hold a clock with wool in your offhand and press sneak at an adult sheep. Preview the lamb color if the other parent matched your wool.");
-                    }
-                    if (tips.includes(GuideTarget.HORSE)) {
-                        tips.pair(Material.CLOCK, Material.SADDLE, "Hold a saddle and an offhand clock. Aim at an adult horse and press sneak to mark its traits for 30 seconds.");
-                        tips.pair(Material.SADDLE, Material.CLOCK, "Swap to a clock with an offhand saddle. Aim at another adult horse and press sneak to compare hearts, speed and jump.");
-                        tips.pair(Material.GOLDEN_CARROT, Material.CLOCK, "After marking a horse, hold a clock with an offhand golden carrot and press sneak at another adult horse for possible foal traits.");
-                        tips.pair(Material.FEATHER, Material.CLOCK, "Hold a clock with an offhand feather and press sneak at an adult horse to preview full jump height in blocks. Orange marks the peak.");
-                    }
-                    boolean wolf = tips.includes(GuideTarget.WOLF);
-                    if (wolf || tips.includes(GuideTarget.CAT)) {
-                        tips.combination(item -> item.getType() == Material.CLOCK,
-                                tips.targets() == null ? ItemComponents::petFood : item -> ItemComponents.petFood(item, wolf),
-                                "Aim at your wolf or cat with a clock and suitable food in your offhand. Press sneak to preview healing and portions needed.");
-                        tips.combination(item -> item.getType() == Material.CLOCK,
-                                tips.targets() == null ? ItemComponents::collarSample : item -> ItemComponents.collarSample(item, wolf),
-                                "Aim at your wolf or cat with a clock and dye in your offhand. Press sneak to compare collar colors without using the dye.");
-                    }
-                    if (wolf) {
-                        tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");
-                    }
-                }
+                if (config.getBoolean("animal-inspection", true)) animalTips(tips);
                 if (tips.includes(GuideTarget.HARVEST) && config.getBoolean("harvest-hints", true)) {
                     tips.add(Material.SHEARS, "Pick berries or use shears on sheep, hives or pumpkins to see a private tally.");
                 }
@@ -1051,6 +979,82 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.ANCHOR) && config.getBoolean("anchor-charge-hints", true)) {
                     tips.add(Material.GLOWSTONE, "Charge a respawn anchor with glowstone to see its charges.");
                 }
+            }
+        }
+    }
+
+    private static void animalTips(Tips tips) {
+        if (tips.includes(GuideTarget.LEASH)) {
+            tips.add(Material.LEAD, "Aim at a mob or boat leashed to you with a spare lead and press sneak. Keep holding it to watch lead distance for ten seconds.");
+        }
+        if (tips.includes(GuideTarget.TROPICAL_FISH) || tips.includes(GuideTarget.SALMON)
+                || tips.includes(GuideTarget.AXOLOTL)) {
+            tips.add(Material.NAME_TAG, "Aim at a tropical fish, salmon or axolotl with a name tag and press sneak to identify its colors, size or variant.");
+            if (tips.includes(GuideTarget.TROPICAL_FISH)) {
+                tips.add(Material.TROPICAL_FISH_BUCKET, "Aim at a tropical fish with a bucket of tropical fish and press sneak to compare pattern, body and marking colors.");
+            }
+            if (tips.includes(GuideTarget.SALMON)) {
+                tips.add(Material.SALMON_BUCKET, "Aim at a salmon with a bucket of salmon and press sneak to compare sizes without releasing it.");
+            }
+            if (tips.includes(GuideTarget.AXOLOTL)) {
+                tips.add(Material.AXOLOTL_BUCKET, "Aim at an axolotl with a bucket of axolotl and press sneak to compare variants without releasing it.");
+            }
+        }
+        if (tips.includes(GuideTarget.ARMADILLO)) {
+            tips.add(Material.BRUSH, "Aim a brush at an armadillo and press sneak to check growth or remaining brush uses at base cost.");
+        }
+        if (tips.includes(GuideTarget.TURTLE)) {
+            tips.add(Material.SEAGRASS, "Aim at a turtle with seagrass and press sneak. If it has eggs, check the direction home and when it is near its nesting beach.");
+        }
+        if (tips.includes(GuideTarget.MOOSHROOM)) {
+            tips.add(Material.BOWL, "Aim at a mooshroom with a bowl and press sneak to check stew readiness before using a flower.");
+        }
+        if (tips.includes(GuideTarget.GOAT)) {
+            tips.add(Material.GOAT_HORN, "Aim at a goat with a goat horn and press sneak to compare its horn group and check how many horns remain.");
+        }
+        if (tips.includes(GuideTarget.RAM_BLOCK)) {
+            tips.add(Material.GOAT_HORN, "Aim a goat horn at a wall and press sneak to see if that block can break a horn. Test both heights.");
+        }
+        if (tips.includes(GuideTarget.DIG_SOIL)) {
+            tips.add(Material.PITCHER_POD, "Aim a pitcher pod at the ground and press sneak to check for diggable material for sniffers.");
+        }
+        if (tips.includes(GuideTarget.SNIFFER)) {
+            tips.add(Material.PITCHER_POD, "Aim at a sniffer with a pitcher pod and press sneak to check its activity and mark visible dig sites within 12 blocks.");
+        }
+        if (tips.includes(GuideTarget.TADPOLE)) {
+            tips.add(Material.SLIME_BALL, "Aim at a tadpole with slimeballs and press sneak. Preview time to a frog after one feed and the useful part of your stack.");
+        }
+        if (tips.includes(GuideTarget.ALLAY)) {
+            tips.add(Material.AMETHYST_SHARD, "Aim at an allay with an amethyst shard and press sneak to check dancing and duplication cooldown.");
+            tips.combination(item -> item.getType() == Material.NOTE_BLOCK, ItemComponents::allaySample,
+                    "Hold a note block and an offhand sample. Aim at an allay and press sneak to test its item filter.");
+        }
+        if (tips.includes(GuideTarget.ANIMAL)) {
+            tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");
+            tips.pair(Material.BOWL, Material.CLOCK, "With a clock in your main hand and a bowl in your offhand, aim at an animal and press sneak to see which foods you carry for it. Young farm animals show growth after feeding.");
+            if (tips.includes(GuideTarget.SHEEP)) {
+                tips.pair(Material.CLOCK, Material.WHEAT, "Hold wheat with an offhand clock. Press sneak at an adult sheep to mark its wool color for 30 seconds.");
+                tips.pair(Material.WHEAT, Material.CLOCK, "Swap to a clock with offhand wheat and press sneak at a different adult sheep to preview their lamb's wool.");
+                tips.combination(item -> item.getType() == Material.CLOCK, item -> LambColor.sample(item.getType()) != null,
+                        "Hold a clock with wool in your offhand and press sneak at an adult sheep. Preview the lamb color if the other parent matched your wool.");
+            }
+            if (tips.includes(GuideTarget.HORSE)) {
+                tips.pair(Material.CLOCK, Material.SADDLE, "Hold a saddle and an offhand clock. Aim at an adult horse and press sneak to mark its traits for 30 seconds.");
+                tips.pair(Material.SADDLE, Material.CLOCK, "Swap to a clock with an offhand saddle. Aim at another adult horse and press sneak to compare hearts, speed and jump.");
+                tips.pair(Material.GOLDEN_CARROT, Material.CLOCK, "After marking a horse, hold a clock with an offhand golden carrot and press sneak at another adult horse for possible foal traits.");
+                tips.pair(Material.FEATHER, Material.CLOCK, "Hold a clock with an offhand feather and press sneak at an adult horse to preview full jump height in blocks. Orange marks the peak.");
+            }
+            boolean wolf = tips.includes(GuideTarget.WOLF);
+            if (wolf || tips.includes(GuideTarget.CAT)) {
+                tips.combination(item -> item.getType() == Material.CLOCK,
+                        tips.targets() == null ? ItemComponents::petFood : item -> ItemComponents.petFood(item, wolf),
+                        "Aim at your wolf or cat with a clock and suitable food in your offhand. Press sneak to preview healing and portions needed.");
+                tips.combination(item -> item.getType() == Material.CLOCK,
+                        tips.targets() == null ? ItemComponents::collarSample : item -> ItemComponents.collarSample(item, wolf),
+                        "Aim at your wolf or cat with a clock and dye in your offhand. Press sneak to compare collar colors without using the dye.");
+            }
+            if (wolf) {
+                tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");
             }
         }
     }
