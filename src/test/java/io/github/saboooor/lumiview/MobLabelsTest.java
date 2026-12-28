@@ -19,6 +19,7 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
@@ -33,6 +34,7 @@ import org.bukkit.entity.Camel;
 import org.bukkit.entity.CamelHusk;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Chicken;
+import org.bukkit.entity.Cod;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Donkey;
@@ -357,6 +359,66 @@ class MobLabelsTest {
         labels.inspect(viewer, clock);
         verify(viewer, times(3)).getEyeLocation();
         verify(viewer, times(3)).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void aShellDistinguishesAFreeFishFromTheLeaderWithoutScanningNeighbors() {
+        var fish = aimedAnimal(mock(Cod.class), Material.NAUTILUS_SHELL);
+        when(fish.getSchoolSize()).thenReturn(1, 4, 0);
+        when(fish.getMaxSchoolSize()).thenReturn(8);
+        tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+        labels.inspect(viewer, clock);
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Swimming alone · 1/8", NamedTextColor.AQUA));
+        verify(viewer).sendActionBar(Component.text("School leader · 4/8", NamedTextColor.AQUA));
+        verify(viewer, times(2)).sendActionBar(any(Component.class));
+        verify(fish, never()).getNearbyEntities(anyDouble(), anyDouble(), anyDouble());
+        verify(fish, never()).customName();
+        verify(fish, never()).stopFollowing();
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void aFollowerReadsItsVisibleLeadersCountAndOnlyMarksThatFishForTheViewer() {
+        var leader = aimedAnimal(mock(Salmon.class), Material.NAUTILUS_SHELL);
+        var fish = aimedAnimal(mock(Salmon.class), Material.NAUTILUS_SHELL);
+        when(fish.getSchoolLeader()).thenReturn(leader);
+        when(leader.getLocation()).thenReturn(new Location(world, 5, 64, 5));
+        when(leader.getHeight()).thenReturn(.5);
+        when(leader.getSchoolSize()).thenReturn(4);
+        when(leader.getMaxSchoolSize()).thenReturn(5);
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Following · School 4/5", NamedTextColor.AQUA));
+        verify(viewer).spawnParticle(eq(Particle.DUST), eq(new Location(world, 5, 64.25, 5)),
+                eq(1), eq(0d), eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+        verify(fish, never()).getSchoolSize();
+        verify(fish, never()).startFollowing(any());
+        verify(leader, never()).getVariant();
+    }
+
+    @Test
+    void aShellNeverDisclosesTheCountOrPositionOfAnUnavailableLeader() {
+        var leader = aimedAnimal(mock(TropicalFish.class), Material.NAUTILUS_SHELL);
+        var fish = aimedAnimal(mock(TropicalFish.class), Material.NAUTILUS_SHELL);
+        when(fish.getSchoolLeader()).thenReturn(leader);
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        when(fish.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        verify(fish, never()).getSchoolLeader();
+        when(leader.isValid()).thenReturn(false, true);
+        when(leader.isDead()).thenReturn(true, false);
+        when(leader.isInvisible()).thenReturn(true, false);
+        when(viewer.canSee(leader)).thenReturn(false, true);
+        when(leader.isTrackedBy(viewer)).thenReturn(false, true);
+        when(leader.getLocation()).thenReturn(new Location(world, 4, 64, 12), new Location(world, 4, 64, 7));
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(mock(RayTraceResult.class));
+        for (int i = 0; i < 7; i++) labels.inspect(viewer, clock);
+        verify(world).rayTraceBlocks(any(), any(), anyDouble(), eq(FluidCollisionMode.NEVER), eq(false));
+        verify(viewer, times(7)).sendActionBar(Component.text("Following · Leader out of sight", NamedTextColor.GRAY));
+        verify(leader, never()).getSchoolSize();
+        verify(viewer, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import io.papermc.paper.entity.Leashable;
+import io.papermc.paper.entity.SchoolableFish;
 import io.papermc.paper.entity.Shearable;
 import java.util.EnumSet;
 import org.bukkit.Material;
@@ -47,7 +48,7 @@ enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
-    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
+    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL, SCHOOL,
     SCAFFOLDING, TARGET, LIGHTNING_ROD, ARROWS, SNIFFER, DIG_SOIL, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE, ARMADILLO, BEE,
     IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE, SULFUR_CUBE, GROWTH,
     DRIED_GHAST, HAPPY_GHAST, PIG, STRIDER, BOAT_TRIP, CAMEL, NAUTILUS, PARROT, HORSE_ARMOR;
@@ -63,6 +64,7 @@ enum GuideTarget {
         }
         if (BoatTrip.target(hit.getHitEntity()) && !(hit.getHitEntity() instanceof Player)) targets.add(BOAT_TRIP);
         if (hit.getHitEntity() instanceof Leashable) targets.add(LEASH);
+        if (hit.getHitEntity() instanceof SchoolableFish) targets.add(SCHOOL);
         if (hit.getHitEntity() instanceof Shearable) targets.add(SHEARABLE);
         if (AnimalGrowth.ageTarget(hit.getHitEntity())) targets.add(GROWTH);
         switch (hit.getHitEntity()) {

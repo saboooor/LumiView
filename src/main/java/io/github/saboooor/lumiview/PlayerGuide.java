@@ -1062,6 +1062,9 @@ enum PlayerGuide {
         if (tips.includes(GuideTarget.LEASH)) {
             tips.add(Material.LEAD, "Aim at a mob or boat leashed to you with a spare lead and press sneak. Keep holding it to watch lead distance for ten seconds.");
         }
+        if (tips.includes(GuideTarget.SCHOOL)) {
+            tips.add(Material.NAUTILUS_SHELL, "Aim a nautilus shell at a cod, salmon or tropical fish and press sneak to count its school and mark a visible leader.");
+        }
         if (tips.includes(GuideTarget.TROPICAL_FISH) || tips.includes(GuideTarget.SALMON)
                 || tips.includes(GuideTarget.AXOLOTL)) {
             tips.add(Material.NAME_TAG, "Aim at a tropical fish, salmon or axolotl with a name tag and press sneak to identify its colors, size or variant.");

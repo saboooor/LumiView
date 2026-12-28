@@ -1,11 +1,15 @@
 package io.github.saboooor.lumiview;
 
+import io.papermc.paper.entity.SchoolableFish;
 import java.util.Locale;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Color;
 import org.bukkit.DyeColor;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -15,15 +19,22 @@ import org.bukkit.inventory.ItemStack;
 
 /** Identify visible aquarium inhabitants without reading their names or catching them. */
 final class Aquarium {
+    private static final Particle.DustOptions LEADER = new Particle.DustOptions(Color.AQUA, 1.8f);
+
     private Aquarium() {}
 
     static boolean tool(Material type) {
-        return type == Material.NAME_TAG || type == Material.TROPICAL_FISH_BUCKET
-                || type == Material.AXOLOTL_BUCKET || type == Material.SALMON_BUCKET;
+        return type == Material.NAME_TAG || type == Material.NAUTILUS_SHELL
+                || type == Material.TROPICAL_FISH_BUCKET || type == Material.AXOLOTL_BUCKET || type == Material.SALMON_BUCKET;
     }
 
     static void inspect(Player viewer, ItemStack held) {
         var eye = viewer.getEyeLocation();
+        if (held.getType() == Material.NAUTILUS_SHELL) {
+            var fish = Sightline.entity(viewer, eye, SchoolableFish.class, 6);
+            if (fish != null && !fish.isDead() && MobLabels.visibleMob(viewer, fish)) school(viewer, eye, fish);
+            return;
+        }
         var hit = Sightline.matchingEntity(viewer, eye, 6, entity -> entity instanceof TropicalFish
                 || entity instanceof Axolotl || entity instanceof Salmon);
         if (!(hit instanceof LivingEntity animal) || !MobLabels.visibleMob(viewer, animal)) return;
@@ -38,6 +49,31 @@ final class Aquarium {
             default -> null;
         };
         if (reading != null) viewer.sendActionBar(reading);
+    }
+
+    private static void school(Player viewer, Location eye, SchoolableFish fish) {
+        // Paper keeps the group count on the leader, including the leader itself.
+        var leader = fish.getSchoolLeader();
+        if (leader == fish) return;
+        var marker = leader == null ? null : leaderPoint(viewer, eye, leader);
+        if (leader != null && marker == null) {
+            viewer.sendActionBar(Component.text("Following · Leader out of sight", NamedTextColor.GRAY));
+            return;
+        }
+        var source = leader == null ? fish : leader;
+        int size = source.getSchoolSize(), max = source.getMaxSchoolSize();
+        if (size < 1 || max < 1 || leader != null && size == 1) return;
+        String role = leader != null ? "Following · School " : size == 1 ? "Swimming alone · " : "School leader · ";
+        viewer.sendActionBar(Component.text(role + size + "/" + max, NamedTextColor.AQUA));
+        if (marker != null) BlockOutline.dot(viewer, marker, LEADER);
+    }
+
+    private static Location leaderPoint(Player viewer, Location eye, SchoolableFish leader) {
+        if (leader.isDead() || !MobLabels.visibleMob(viewer, leader)) return null;
+        var point = leader.getLocation().add(0, leader.getHeight() / 2, 0);
+        if (point.getWorld() != eye.getWorld()) return null;
+        double distance = eye.distance(point);
+        return distance <= 8 && Sightline.clear(viewer, eye, point, distance, false) ? point : null;
     }
 
     private static Component variant(String species, Enum<?> variant, ItemStack bucket) {

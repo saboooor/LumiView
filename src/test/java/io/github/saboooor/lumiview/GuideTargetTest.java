@@ -25,6 +25,7 @@ import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Camel;
 import org.bukkit.entity.Cat;
+import org.bukkit.entity.Cod;
 import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
@@ -156,6 +157,23 @@ class GuideTargetTest extends ItemComponentFixture {
         assertFalse(match().contains("job and load"));
         assertTrue(here().contains("honeycomb"));
         verify(golem, never()).getEquipment();
+    }
+
+    @Test
+    void schoolTipsOnlyMatchSchoolingSpeciesAndNeverQueryTheGroup() {
+        holding(Material.NAUTILUS_SHELL, Material.AIR);
+        var cod = lookAt(Cod.class);
+        assertTrue(match().contains("school"));
+        lookAt(Salmon.class);
+        assertTrue(match().contains("school"));
+        lookAt(Axolotl.class);
+        assertFalse(match().contains("school"));
+        lookAt(TropicalFish.class);
+        assertTrue(match().contains("school"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("school"));
+        verify(cod, never()).getSchoolLeader();
+        verify(cod, never()).getSchoolSize();
     }
 
     @Test
