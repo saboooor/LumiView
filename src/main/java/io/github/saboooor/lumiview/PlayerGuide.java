@@ -491,6 +491,8 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("spyglass-pins", true)) {
                     if (tips.targets() == null) {
                         tips.add(Material.SPYGLASS, "Press sneak while zoomed with a spyglass. Follow your distance marker for 30 seconds.");
+                        tips.pair(Material.NAME_TAG, Material.SPYGLASS,
+                                "Zoom with a spyglass and a renamed name tag in your offhand. Press sneak to label your marker. Shared copies include the label.");
                         tips.add(Material.SPYGLASS, "Use /" + label + " pin status to check direction, time remaining and sharing.");
                         tips.add(Material.SPYGLASS, "Mark empty sky or use /" + label + " pin clear to clear it early.");
                     }

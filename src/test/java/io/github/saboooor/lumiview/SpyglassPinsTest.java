@@ -43,6 +43,7 @@ class SpyglassPinsTest extends ItemComponentFixture {
     private final Location eye = new Location(world, 4, 65, 2);
     private final PlayerToggleSneakEvent sneak = new PlayerToggleSneakEvent(player, true);
     private final ItemStack glass = mock(ItemStack.class);
+    private final ItemStack tag = mock(ItemStack.class);
     private final Block target = mock(Block.class);
     private final UUID id = UUID.randomUUID();
     private MockedStatic<Bukkit> bukkit;
@@ -56,6 +57,10 @@ class SpyglassPinsTest extends ItemComponentFixture {
         when(player.getEyeLocation()).thenAnswer(call -> eye.clone());
         when(player.hasActiveItem()).thenReturn(true);
         when(player.getActiveItem()).thenReturn(glass);
+        var inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(tag);
+        when(tag.getType()).thenReturn(Material.AIR);
         when(glass.getType()).thenReturn(Material.SPYGLASS);
         when(player.isChunkSent(anyLong())).thenReturn(true);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
@@ -88,7 +93,7 @@ class SpyglassPinsTest extends ItemComponentFixture {
         var original = survey.destination(player);
         assertNotNull(original);
         survey.onSneak(sneak);
-        verify(labels).measure(same(player), any(), eq(original));
+        verify(labels).measure(same(player), any(), eq(original.block()));
         when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false))).thenReturn(null);
         survey.onSneak(sneak);
         verify(labels).clearMeasurement(player);
@@ -111,8 +116,8 @@ class SpyglassPinsTest extends ItemComponentFixture {
         when(world.rayTraceBlocks(any(), any(), eq(64.0), eq(FluidCollisionMode.NEVER), eq(false)))
                 .thenReturn(new RayTraceResult(new Vector(4, 65, 48), target, BlockFace.UP));
         pins.onSneak(sneak);
-        pins.destination(player).add(0, 20, 0);
-        assertEquals(new Location(world, 4, 64, 48), pins.destination(player));
+        pins.destination(player).block().add(0, 20, 0);
+        assertEquals(new Location(world, 4, 64, 48), pins.destination(player).block());
         eye.setY(65);
         eye.setZ(47);
         assertNull(pins.destination(player));
@@ -310,7 +315,7 @@ class SpyglassPinsTest extends ItemComponentFixture {
         survey.onSneak(sneak);
         survey.command(player, "lv", new String[]{"pin", "share"});
         survey.command(friend, "lv", new String[]{"pin", "copy"});
-        assertEquals(new Location(world, 4, 65, 48), survey.destination(friend));
+        assertEquals(new Location(world, 4, 65, 48), survey.destination(friend).block());
         for (int i = 0; i < 595; i += SpyglassPins.PERIOD) survey.refresh();
         var tools = new SneakInspections(List.of(survey));
         var press = new PlayerToggleSneakEvent(friend, true);
@@ -354,7 +359,7 @@ class SpyglassPinsTest extends ItemComponentFixture {
         verify(sender, never()).destroy(any(), anyInt());
         verify(paper, never()).setAmount(anyInt());
         verify(glass, never()).setAmount(anyInt());
-        verify(player, never()).getInventory();
+        verify(player).getInventory(); // Only the original marker reads the owner's offhand.
         command(friend, "share");
         verify(friend).sendMessage(Component.text("Mark a spot yourself with a spyglass first.", NamedTextColor.GRAY));
         pins.refresh();
@@ -391,6 +396,56 @@ class SpyglassPinsTest extends ItemComponentFixture {
         verifyNoInteractions(sender);
         verify(friend, never()).sendActionBar(any(Component.class));
         assertNull(handler.destination(friend));
+    }
+
+    @Test
+    void sharesOnlyAPlainSnapshotOfTheRenamedTagAndKeepsItWhileWalking() {
+        nearby();
+        when(friend.getLocation()).thenReturn(new Location(world, 4, 65, 0));
+        when(tag.getType()).thenReturn(Material.NAME_TAG);
+        var custom = Component.text("  North\n\t", NamedTextColor.RED).append(Component.text("gate  "))
+                .hoverEvent(Component.text("private note")).clickEvent(ClickEvent.runCommand("/test"));
+        components.when(() -> ItemComponents.customName(tag)).thenReturn(custom);
+        var title = Component.text("North gate", NamedTextColor.GOLD).appendNewline();
+        pins.onSneak(sneak);
+        verify(sender).spawnText(same(player), eq(91), any(), any(),
+                eq(title.append(Component.text("◆ 46 blocks", NamedTextColor.AQUA))), anyInt(), anyFloat(), anyFloat(), any());
+        when(tag.getType()).thenReturn(Material.AIR);
+        eye.setZ(3);
+        pins.refresh();
+        verify(sender).updateText(player, 91, title.append(Component.text("◆ 45 blocks", NamedTextColor.AQUA)));
+        command(friend, "copy");
+        assertNull(pins.destination(friend));
+        command(player, "share");
+        command(friend, "copy");
+        verify(sender).spawnText(same(friend), eq(92), any(), any(),
+                eq(title.append(Component.text("◆ 48 blocks", NamedTextColor.AQUA))), anyInt(), anyFloat(), anyFloat(), any());
+        assertEquals("North gate", pins.destination(friend).caption());
+        command(player, "stop");
+        command(friend, "status");
+        verify(friend).sendMessage(title.append(status("Copied marker · 30s left ", "S · 48 blocks")));
+        components.verify(() -> ItemComponents.customName(tag));
+        verify(tag, never()).setAmount(anyInt());
+        pins.onSneak(sneak);
+        assertNull(pins.destination(player).caption());
+        assertEquals("North gate", pins.destination(friend).caption());
+    }
+
+    @Test
+    void captionsIgnoreConcealedUnnamedAndEmptyTagsAndTruncateAtUnicodeBoundaries() {
+        assertNull(SpyglassPins.caption(tag));
+        components.verifyNoInteractions();
+        when(tag.getType()).thenReturn(Material.NAME_TAG);
+        components.when(() -> ItemComponents.hidesName(tag)).thenReturn(true, false);
+        assertNull(SpyglassPins.caption(tag));
+        components.verify(() -> ItemComponents.customName(tag), never());
+        assertNull(SpyglassPins.caption(tag));
+        var name = "x".repeat(23) + "🌲";
+        components.when(() -> ItemComponents.customName(tag)).thenReturn(Component.text("\u202e \n\t§\u00a0"),
+                Component.text(name), Component.text(name + "extra"));
+        assertNull(SpyglassPins.caption(tag));
+        assertEquals(name, SpyglassPins.caption(tag));
+        assertEquals(name + "…", SpyglassPins.caption(tag));
     }
 
     @Test
@@ -476,7 +531,7 @@ class SpyglassPinsTest extends ItemComponentFixture {
                 .anyMatch(part -> ClickEvent.runCommand("/lv pin stop").equals(part.clickEvent()))));
         verify(sender).nextEntityId();
         command(friend, "COPY");
-        assertEquals(new Location(world, 4, 65, 48), pins.destination(friend));
+        assertEquals(new Location(world, 4, 65, 48), pins.destination(friend).block());
         verify(sender).spawnText(same(friend), eq(92), any(), eq(new Location(world, 4, 65, 47.9)),
                 eq(Component.text("◆ 48 blocks", NamedTextColor.AQUA)), anyInt(), anyFloat(), anyFloat(), any());
         command(player, "stop");
@@ -499,6 +554,9 @@ class SpyglassPinsTest extends ItemComponentFixture {
         nearby();
         when(friend.hasActiveItem()).thenReturn(true);
         when(friend.getActiveItem()).thenReturn(glass);
+        var inventory = mock(PlayerInventory.class);
+        when(friend.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(tag);
         pins.onSneak(new PlayerToggleSneakEvent(friend, true));
         pins.onSneak(sneak);
         command(player, "share");

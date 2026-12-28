@@ -8,6 +8,7 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -30,7 +31,12 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
     private static final int RANGE = 64;
     private static final int LIFETIME = 30 * 20;
     private enum Access { PRIVATE, SHARED, COPY }
-    private record Mark(Location point, BlockFace face, Location block, long expiresAt) {}
+    record Destination(Location block, String caption) {}
+    private record Mark(Location point, BlockFace face, Location block, long expiresAt, String caption) {
+        Component labeled(Component body) {
+            return caption == null ? body : Component.text(caption, NamedTextColor.GOLD).appendNewline().append(body);
+        }
+    }
     private record Pin(int id, Mark mark, int distance, Access access) {
         Pin withAccess(Access value) { return new Pin(id, mark, distance, value); }
     }
@@ -52,7 +58,8 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         Player player = event.getPlayer();
         if (!event.isSneaking() || !player.hasActiveItem() || player.getActiveItem().getType() != Material.SPYGLASS
                 || !HologramGroup.ACTIVITY.visibleTo(player) || player.isDead()) return;
-        if (measurements != null && player.getInventory().getItemInOffHand().getType() == Material.STRING) {
+        var offhand = player.getInventory().getItemInOffHand();
+        if (measurements != null && offhand.getType() == Material.STRING) {
             measurements.mark(player, RANGE, null);
             return;
         }
@@ -65,8 +72,17 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         if (distance <= 2) return;
 
         // The hit point on an upper, south or east face can round into the adjacent block.
-        var mark = new Mark(point, hit.getHitBlockFace(), hit.getHitBlock().getLocation(), tick + LIFETIME);
+        var mark = new Mark(point, hit.getHitBlockFace(), hit.getHitBlock().getLocation(), tick + LIFETIME, caption(offhand));
         place(player, mark, distance, Access.PRIVATE);
+    }
+
+    static String caption(ItemStack tag) {
+        if (tag.getType() != Material.NAME_TAG || ItemComponents.hidesName(tag)) return null;
+        var name = ItemComponents.customName(tag);
+        if (name == null) return null;
+        // Copies get one plain line. Never forward item formatting, commands or hover data.
+        String plain = PlainTextComponentSerializer.plainText().serialize(name).replaceAll("[\\p{Z}\\p{C}§]+", " ").strip();
+        return plain.isEmpty() ? null : ActivityLabels.abbreviate(plain);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -80,8 +96,8 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         if (pins.isEmpty() || held.getType() != Material.SPYGLASS) return;
         Material other = viewer.getInventory().getItemInOffHand().getType();
         if (measurements != null && other == Material.STRING) {
-            Location marker = destination(viewer);
-            if (marker != null) measurements.mark(viewer, RANGE, marker);
+            Destination marker = destination(viewer);
+            if (marker != null) measurements.mark(viewer, RANGE, marker.block());
         } else if (sharing && other == Material.PAPER && visible(viewer)
                 && viewer.hasPermission("lumiview.toggle") && copy(viewer)) {
             viewer.sendActionBar(Component.text("Marker copied", NamedTextColor.GREEN));
@@ -96,7 +112,7 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
     private void place(Player player, Mark mark, double distance, Access access) {
         Location label = Sightline.label(mark.point(), mark.face());
         Pin pin = new Pin(sender.nextEntityId(), mark, (int) Math.round(distance), access);
-        sender.spawnText(player, pin.id(), UUID.randomUUID(), label, text(pin.distance()), ActivityLabels.BACKGROUND_ARGB,
+        sender.spawnText(player, pin.id(), UUID.randomUUID(), label, mark.labeled(text(pin.distance())), ActivityLabels.BACKGROUND_ARGB,
                 0f, .8f, Display.Billboard.CENTER);
         pins.put(player.getUniqueId(), pin);
     }
@@ -112,9 +128,10 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         return player.getEyeLocation().distance(mark.point());
     }
 
-    Location destination(Player player) {
+    Destination destination(Player player) {
         Pin pin = pins.get(player.getUniqueId());
-        return pin != null && remaining(player, pin.mark()) > 2 ? pin.mark().block().clone() : null;
+        if (pin == null || remaining(player, pin.mark()) <= 2) return null;
+        return new Destination(pin.mark().block().clone(), pin.mark().caption());
     }
 
     void command(Player player, String label, String[] args) {
@@ -142,9 +159,9 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
             player.sendMessage(Component.text("Mark a spot yourself with a spyglass first.", NamedTextColor.GRAY));
         } else {
             pins.put(player.getUniqueId(), pin.withAccess(Access.SHARED));
-            player.sendMessage(Component.text("Nearby players can aim at you and run /" + label + " pin copy. ",
+            player.sendMessage(pin.mark().labeled(Component.text("Nearby players can aim at you and run /" + label + " pin copy. ",
                     NamedTextColor.GREEN).append(Component.text("[Stop]", NamedTextColor.AQUA)
-                    .clickEvent(ClickEvent.runCommand("/" + label + " pin stop"))));
+                    .clickEvent(ClickEvent.runCommand("/" + label + " pin stop")))));
         }
     }
 
@@ -159,9 +176,9 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         };
         String time = ActivityLabels.duration((int) (pin.mark().expiresAt() - tick));
         String bearing = CompassReading.bearing(player.getLocation(), pin.mark().block());
-        return Component.text(state + " · " + time + " left ", NamedTextColor.AQUA)
+        return pin.mark().labeled(Component.text(state + " · " + time + " left ", NamedTextColor.AQUA)
                 .append(Component.text("[Refresh]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand("/" + label + " pin status")))
-                .appendNewline().append(Component.text(bearing, NamedTextColor.GREEN));
+                .appendNewline().append(Component.text(bearing, NamedTextColor.GREEN)));
     }
 
     private static boolean visible(Player player) {
@@ -199,7 +216,7 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
             int blocks = (int) Math.round(distance);
             Access access = pin.access() == Access.SHARED && !visible(player) ? Access.PRIVATE : pin.access();
             if (blocks == pin.distance() && access == pin.access()) continue;
-            if (blocks != pin.distance()) sender.updateText(player, pin.id(), text(blocks));
+            if (blocks != pin.distance()) sender.updateText(player, pin.id(), pin.mark().labeled(text(blocks)));
             entry.setValue(new Pin(pin.id(), pin.mark(), blocks, access));
         }
     }

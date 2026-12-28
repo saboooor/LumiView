@@ -236,7 +236,7 @@ class CompassReadingTest extends ItemComponentFixture {
         compass.onSneak(sneak);
         verify(player, never()).getEyeLocation();
         verifyNoInteractions(labels);
-        when(pins.destination(player)).thenReturn(new Location(world, -1, 60, -3));
+        when(pins.destination(player)).thenReturn(new SpyglassPins.Destination(new Location(world, -1, 60, -3), null));
         compass.onSneak(sneak);
         components.when(() -> ItemComponents.hidesCompass(held)).thenReturn(false, true);
         compass.onSneak(sneak);
@@ -247,6 +247,15 @@ class CompassReadingTest extends ItemComponentFixture {
         verify(player, never()).getLastDeathLocation();
         verify(held, never()).getItemMeta();
         verify(held, never()).setItemMeta(any());
+    }
+
+    @Test
+    void aNamedPinUsesItsOwnTitleForTheCompassBearing() {
+        when(held.getType()).thenReturn(Material.COMPASS);
+        when(pins.destination(player)).thenReturn(new SpyglassPins.Destination(new Location(world, -1, 60, -3), "Gate"));
+        compass.onSneak(sneak);
+        verify(labels).showInspection(player, point, Component.text("Gate", NamedTextColor.AQUA)
+                .append(Component.newline()).append(Component.text("NW · 5 blocks · 4 below", NamedTextColor.GREEN)));
     }
 
     @Test

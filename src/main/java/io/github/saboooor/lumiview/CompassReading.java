@@ -22,7 +22,7 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
         var tracker = recovery ? null : ItemComponents.lodestone(held);
         if (tracker != null && !tracker.tracked()) return;
         boolean respawn = !recovery && tracker == null && player.getInventory().getItemInOffHand().getType() == Material.PAPER;
-        Location marker = null;
+        SpyglassPins.Destination marker = null;
         if (!recovery && tracker == null && !respawn) {
             marker = pins == null ? null : pins.destination(player);
             if (marker == null) return;
@@ -45,8 +45,8 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
             target = player.getRespawnLocation(false);
             name = "Saved respawn";
         } else {
-            target = marker;
-            name = "Spyglass marker";
+            target = marker.block();
+            name = marker.caption() == null ? "Spyglass marker" : marker.caption();
         }
         boolean local = target != null && target.isWorldLoaded() && target.getWorld() == eye.getWorld();
         if (respawn && local) name += spawnMatch(hit.getHitBlock(), target);

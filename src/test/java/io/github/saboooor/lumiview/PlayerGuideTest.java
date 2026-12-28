@@ -161,7 +161,7 @@ class PlayerGuideTest extends ItemComponentFixture {
     @ParameterizedTest
     @CsvSource({"COMPASS,Matching previews", "COMPASS,book and quill", "RECOVERY_COMPASS,missing supplies",
             "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
-            "STRING,spyglass", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
+            "STRING,spyglass", "NAME_TAG,label your marker", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
             "CHEST,loose supplies", "BRUSH,trim and dye color", "REDSTONE,repeater positions",
             "LEATHER_HORSE_ARMOR,dye slots", "WOLF_ARMOR,dye slots", "HOPPER,move one piece",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})

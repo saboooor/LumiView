@@ -47,6 +47,7 @@ brewing-stands: true
 workstations: true
 world-displays: true
 # Press sneak while using a spyglass to mark a visible point and follow its distance for 30 seconds.
+# A renamed name tag in the offhand labels the marker and any explicit copies.
 spyglass-pins: true
 # Allow nearby players to offer and copy one spyglass marker. New markers are always private.
 # A lowered spyglass and offhand paper can copy an offer with the same permission as /lumiview pin copy.

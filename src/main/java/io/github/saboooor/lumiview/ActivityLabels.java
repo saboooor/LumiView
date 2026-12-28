@@ -588,6 +588,10 @@ final class ActivityLabels implements Listener {
         return seconds < 60 ? seconds + "s" : seconds / 60 + "m " + seconds % 60 + "s";
     }
 
+    static String abbreviate(String text) {
+        return text.codePointCount(0, text.length()) > 24 ? text.substring(0, text.offsetByCodePoints(0, 24)) + "…" : text;
+    }
+
     static boolean canInspect(Player player, Location block) {
         return player.isOnline() && !player.isDead() && HologramGroup.ACTIVITY.visibleTo(player)
                 && player.getWorld() == block.getWorld() && block.isChunkLoaded()

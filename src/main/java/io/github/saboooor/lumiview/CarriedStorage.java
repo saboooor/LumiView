@@ -74,8 +74,7 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         var lines = Component.text();
         for (int i = 0; i < counts.length; i++) {
             var entry = search.terms().get(i);
-            String term = entry.phrase();
-            if (term.codePointCount(0, term.length()) > 24) term = term.substring(0, term.offsetByCodePoints(0, 24)) + "…";
+            String term = ActivityLabels.abbreviate(entry.phrase());
             boolean complete = entry.complete(counts[i]);
             if (complete) found++;
             String goal = entry.requested() > 0 ? "/" + entry.requested() : "";
