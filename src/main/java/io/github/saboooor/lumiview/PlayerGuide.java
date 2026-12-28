@@ -169,6 +169,9 @@ enum PlayerGuide {
                 if (displays && config.getBoolean("banner-patterns", true)) {
                     tips.add(Material.BRUSH, "Aim at a banner with a brush and press sneak for its loom layers.");
                 }
+                if (displays && config.getBoolean("wax-inspection", true)) {
+                    tips.add(Material.HONEYCOMB, "Hold honeycomb and press sneak to check wax on copper blocks, copper golems or signs.");
+                }
             }
             case FARM -> {
                 if (!displays) break;

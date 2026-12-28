@@ -21,6 +21,7 @@ import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Llama;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
@@ -86,7 +87,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         readings.put(player.getUniqueId(), new Reading(target, id, point, text, tick + 40));
     }
 
-    static Location visiblePoint(Player player, Breedable target) {
+    static Location visiblePoint(Player player, LivingEntity target) {
         if (!HologramGroup.ACTIVITY.visibleTo(player) || !target.isValid() || target.isInvisible()
                 || player.getWorld() != target.getWorld() || !player.canSee(target) || !target.isTrackedBy(player)) {
             return null;

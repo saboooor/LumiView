@@ -133,6 +133,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (config.getBoolean("compass-readings", true)) {
                 inspections.add(new CompassReading(activityLabels));
             }
+            if (config.getBoolean("wax-inspection", true)) {
+                inspections.add(new WaxInspection(activityLabels));
+            }
             boolean pots = config.getBoolean("pot-recipes", true);
             boolean banners = config.getBoolean("banner-patterns", true);
             if (pots || banners) {

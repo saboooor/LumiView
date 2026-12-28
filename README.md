@@ -214,6 +214,12 @@ While LumiView tracks a drop, a merge uses the younger stack’s remaining time 
 
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. Labels pause while a drop is invisible or carries a passenger. The actual dropped stack, riders and entity name are unchanged.
 
+## Check wax and oxidation
+
+Hold **honeycomb** in your main hand, aim within six blocks and **press sneak without clicking**. Copper blocks, lightning rods, statues and live copper golems show their oxidation stage and whether they're waxed. Signs and hanging signs show just the wax status. You keep the honeycomb. Nothing is waxed, edited or opened.
+
+Only you see the reading. It respects `/lumiview hide activity` and requires `world-displays`. Set `wax-inspection: false` to disable it.
+
 ## Banner patterns
 
 **Aim at a standing or wall banner with a brush in your main hand and press sneak** within six blocks. A private reading shows the base color and numbers the pattern layers in loom order. The colors and patterns use your client's language. Designs with more than six layers show the first six and a count of the rest.

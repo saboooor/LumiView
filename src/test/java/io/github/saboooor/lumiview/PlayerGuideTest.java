@@ -83,7 +83,8 @@ class PlayerGuideTest {
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
-            "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block", "WRITABLE_BOOK,?iron"})
+            "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
+            "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));
@@ -181,6 +182,9 @@ class PlayerGuideTest {
         config.set("pot-recipes", false);
         assertFalse(page("inspect").contains("decorated pot"));
         assertTrue(page("inspect").contains("loom layers"));
+        assertTrue(page("inspect").contains("honeycomb"));
+        config.set("wax-inspection", false);
+        assertFalse(page("inspect").contains("honeycomb"));
         config.set("banner-patterns", false);
         assertFalse(page("inspect").contains("loom layers"));
         config.set("trader-inspection", false);

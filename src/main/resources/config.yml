@@ -59,6 +59,8 @@ pot-fill-hints: true
 pot-recipes: true
 # Read a standing or hanging banner's base color and pattern order with a brush.
 banner-patterns: true
+# Hold honeycomb and press sneak to check wax on copper blocks, copper golems and signs.
+wax-inspection: true
 # Privately show remaining charges after adding glowstone or respawning at an anchor.
 anchor-charge-hints: true
 transfer-labels: true
