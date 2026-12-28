@@ -964,6 +964,8 @@ For a hands-off check, **hold the clock, aim at a nearby animal and press sneak*
 
 **Compare a catch with your tank.** Hold a bucket of tropical fish, aim at another tropical fish and press sneak. Green means the pattern and both colors match. Yellow lists the differences. Try the same gesture with a bucket of salmon to compare sizes or a bucket of axolotl to compare variants. The animal stays in the bucket. Missing or concealed variant details give no comparison.
 
+**Follow a sniffer’s dig sites.** Hold a pitcher pod, aim at the sniffer from within six blocks and press sneak. The action bar shows its current activity. Orange dots mark remembered sites you can see within 12 blocks, including across a chunk border. Walk around a wall and check again. These are past digs. The sniffer still picks its own next spot.
+
 **Check a tadpole before feeding it.** Hold slimeballs in your main hand, aim at a tadpole within six blocks and press sneak without clicking. Read the time until it becomes a frog, followed by estimates for one slimeball and the useful portion of your stack. A newly hatched tadpole starts at 20 minutes. One feed cuts that to 18 minutes. Eight would bring it to 8 minutes 39 seconds.
 
 Each feed saves 10% of the remaining time, rounded down to whole seconds. **Save your slime** means another feeding would save no time. Age-locked tadpoles show **Age locked**. These estimates assume normal ticking and immediate feeding. The preview spends nothing.

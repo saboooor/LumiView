@@ -19,6 +19,7 @@ import org.bukkit.entity.PiglinAbstract;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Sniffer;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Wolf;
@@ -30,7 +31,7 @@ enum GuideTarget {
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
-    SCAFFOLDING, TARGET, ARROWS;
+    SCAFFOLDING, TARGET, ARROWS, SNIFFER;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -73,6 +74,7 @@ enum GuideTarget {
             case CopperGolem golem -> targets.add(WAX);
             case Animals animal -> {
                 targets.add(ANIMAL);
+                if (animal instanceof Sniffer) targets.add(SNIFFER);
                 if (animal instanceof Axolotl) targets.add(AXOLOTL);
                 if (animal instanceof Wolf) targets.add(WOLF);
                 if (animal instanceof Cat) targets.add(CAT);

@@ -717,6 +717,9 @@ enum PlayerGuide {
                         tips.add(Material.AXOLOTL_BUCKET, "Aim at an axolotl with a bucket of axolotl and press sneak to compare variants without releasing it.");
                     }
                 }
+                if (tips.includes(GuideTarget.SNIFFER) && config.getBoolean("animal-inspection", true)) {
+                    tips.add(Material.PITCHER_POD, "Aim at a sniffer with a pitcher pod and press sneak to check its activity and mark visible dig sites within 12 blocks.");
+                }
                 if (tips.includes(GuideTarget.TADPOLE) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.SLIME_BALL, "Aim at a tadpole with slimeballs and press sneak. Preview time to a frog after one feed and the useful part of your stack.");
                 }

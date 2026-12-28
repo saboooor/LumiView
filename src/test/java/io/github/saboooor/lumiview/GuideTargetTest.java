@@ -31,6 +31,7 @@ import org.bukkit.entity.PiglinBrute;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Sniffer;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Villager;
@@ -132,6 +133,19 @@ class GuideTargetTest extends ItemComponentFixture {
         assertTrue(match().contains("compare variants"));
         config.set("animal-inspection", false);
         assertFalse(here().contains("compare variants"));
+    }
+
+    @Test
+    void snifferTipsLeaveTheDigHistoryAloneAndKeepOrdinaryAnimalTips() {
+        var sniffer = lookAt(Sniffer.class);
+        holding(Material.PITCHER_POD, Material.AIR);
+        assertTrue(here().contains("pitcher pod"));
+        assertTrue(here().contains("clock"));
+        assertTrue(match().contains("dig sites"));
+        config.set("animal-inspection", false);
+        assertFalse(match().contains("dig sites"));
+        verify(sniffer, never()).getExploredLocations();
+        verify(sniffer, never()).getState();
     }
 
     @Test

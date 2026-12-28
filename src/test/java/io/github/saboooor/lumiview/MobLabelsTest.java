@@ -44,6 +44,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Sniffer;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Turtle;
@@ -377,6 +378,22 @@ class MobLabelsTest {
         }
         verify(viewer).sendActionBar(Component.text(text, text.contains("→") ? NamedTextColor.AQUA : NamedTextColor.GRAY));
         verify(tadpole, never()).setAge(anyInt());
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void pitcherPodInspectsOnlyVisibleSniffersAndNeverAsksForANewDigLocation() {
+        var sniffer = aimedAnimal(mock(Sniffer.class), Material.PITCHER_POD);
+        when(sniffer.getState()).thenReturn(Sniffer.State.DIGGING);
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        when(sniffer.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        verify(sniffer, never()).getExploredLocations();
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Sniffer · Digging", NamedTextColor.GOLD)
+                .append(Component.text(" · No visible dig sites", NamedTextColor.GRAY)));
+        verify(sniffer, never()).findPossibleDigLocation();
+        verify(sniffer, never()).canDig();
         verify(clock, never()).setAmount(anyInt());
     }
 
