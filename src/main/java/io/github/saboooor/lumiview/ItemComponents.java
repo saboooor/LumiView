@@ -596,6 +596,18 @@ final class ItemComponents {
         return tag != null && tag.isTagged(item.getType()) && (wolf || !collarDye(item, false)) && petNutrition(item) > 0;
     }
 
+    static boolean catTreat(ItemStack item) {
+        return visibleMaterial(item, Tag.ITEMS_CAT_FOOD);
+    }
+
+    static boolean parrotTreat(ItemStack item) {
+        return visibleMaterial(item, Tag.ITEMS_PARROT_FOOD);
+    }
+
+    static boolean nautilusTreat(ItemStack item) {
+        return visibleMaterial(item, Tag.ITEMS_NAUTILUS_TAMING_ITEMS);
+    }
+
     static boolean nautilusFood(ItemStack item) {
         var tag = Tag.ITEMS_NAUTILUS_FOOD;
         return tag != null && !item.isEmpty() && tag.isTagged(item.getType()) && nautilusHealing(item) > 0;

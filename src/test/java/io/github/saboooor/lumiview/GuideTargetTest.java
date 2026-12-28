@@ -38,6 +38,7 @@ import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.MagmaCube;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Nautilus;
+import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Piglin;
 import org.bukkit.entity.PiglinBrute;
@@ -468,6 +469,30 @@ class GuideTargetTest extends ItemComponentFixture {
         verify(allay, never()).getEquipment();
         verify(inventory, never()).getStorageContents();
         verify(viewer, never()).getPersistentDataContainer();
+    }
+
+    @Test
+    void tamingTipsCheckTheRightAnimalAndOffhandTreat() {
+        var treat = holding(Material.CLOCK, Material.WHEAT_SEEDS).getItemInOffHand();
+        components.when(() -> ItemComponents.parrotTreat(treat)).thenReturn(true);
+        var parrot = lookAt(Parrot.class);
+        assertTrue(match().contains("taming odds"));
+        verify(parrot, never()).isTamed();
+        lookAt(Wolf.class);
+        assertFalse(match().contains("taming odds"));
+        holding(Material.CLOCK, Material.BONE);
+        assertTrue(match().contains("taming odds"));
+        var fish = holding(Material.CLOCK, Material.PUFFERFISH).getItemInOffHand();
+        components.when(() -> ItemComponents.nautilusTreat(fish)).thenReturn(true);
+        lookAt(ZombieNautilus.class);
+        assertTrue(match().contains("taming odds"));
+        lookAt(Cat.class);
+        assertFalse(match().contains("taming odds"));
+        var cod = holding(Material.CLOCK, Material.COD).getItemInOffHand();
+        components.when(() -> ItemComponents.catTreat(cod)).thenReturn(true);
+        assertTrue(match().contains("taming odds"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("taming odds"));
     }
 
     @Test

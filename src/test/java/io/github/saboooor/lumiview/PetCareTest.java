@@ -10,6 +10,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.DyeColor;
+import org.bukkit.Material;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Nautilus;
 import org.bukkit.entity.Parrot;
@@ -55,6 +56,52 @@ class PetCareTest extends ItemComponentFixture {
         assertNull(PetCare.meal(9, 20, 0, 1));
         assertNull(PetCare.meal(10, 20, 3, 0));
         assertEquals(Component.text("Already at full health", NamedTextColor.GREEN), PetCare.meal(20, 20, 2, 2));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,1 in 3 per try,1 in 10 per try", "2,≈56% in 2 tries,≈19% in 2 tries",
+            "3,≈70% in 3 tries,≈27% in 3 tries", "10,≈98% in 10 tries,≈65% in 10 tries",
+            "12,>99% in 12 tries,≈72% in 12 tries", "64,>99% in 64 tries,>99% in 64 tries"})
+    void treatsEstimateAtLeastOneSuccessWithoutPromisingAGuarantee(int count, String ordinary, String seeds) {
+        var sample = mock(ItemStack.class);
+        var plain = PlainTextComponentSerializer.plainText();
+        when(sample.getAmount()).thenReturn(count);
+        components.when(() -> ItemComponents.catTreat(sample)).thenReturn(true);
+        components.when(() -> ItemComponents.parrotTreat(sample)).thenReturn(true);
+        components.when(() -> ItemComponents.nautilusTreat(sample)).thenReturn(true);
+        var parrot = mock(Parrot.class);
+        assertTrue(plain.serialize(PetCare.wild(parrot, sample)).endsWith(seeds));
+        verify(parrot, never()).isBreedItem(any(ItemStack.class));
+        when(sample.getType()).thenReturn(Material.BONE);
+        assertTrue(plain.serialize(PetCare.wild(mock(Wolf.class), sample)).endsWith(ordinary));
+        assertTrue(plain.serialize(PetCare.wild(mock(Cat.class), sample)).endsWith(ordinary));
+        for (var sea : List.of(mock(Nautilus.class), mock(ZombieNautilus.class))) {
+            assertNull(PetCare.wild(sea, sample));
+            when(sea.isAdult()).thenReturn(true);
+            assertTrue(plain.serialize(PetCare.wild(sea, sample)).endsWith(ordinary));
+            verify(sea, never()).getHealth();
+            verify(sea, never()).getOwnerUniqueId();
+        }
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void rejectsOtherFoodsEmptyStacksAndConcealedBonesAndChecksAnger() {
+        var sample = mock(ItemStack.class);
+        var wolf = mock(Wolf.class);
+        when(sample.getType()).thenReturn(Material.STICK);
+        when(sample.getAmount()).thenReturn(3);
+        assertNull(PetCare.wild(wolf, sample));
+        assertNull(PetCare.wild(mock(Cat.class), sample));
+        assertNull(PetCare.wild(mock(Parrot.class), sample));
+        when(sample.getType()).thenReturn(Material.BONE);
+        components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true, false);
+        assertNull(PetCare.wild(wolf, sample));
+        verify(wolf, never()).isAngry();
+        when(wolf.isAngry()).thenReturn(true, false);
+        assertEquals(Component.text("Wolf · Wait until calm", NamedTextColor.YELLOW), PetCare.wild(wolf, sample));
+        when(sample.getAmount()).thenReturn(0);
+        assertNull(PetCare.wild(wolf, sample));
     }
 
     @Test

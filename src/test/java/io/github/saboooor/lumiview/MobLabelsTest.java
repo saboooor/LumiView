@@ -903,6 +903,32 @@ class MobLabelsTest {
     }
 
     @Test
+    void aClockChecksWildTamingOddsButSkipsSomeoneElsesPetAndHiddenWolves() {
+        var wolf = aimedAnimal(mock(Wolf.class), Material.CLOCK);
+        var bones = viewer.getInventory().getItemInOffHand();
+        when(bones.getType()).thenReturn(Material.BONE);
+        when(bones.getAmount()).thenReturn(3);
+        when(wolf.getOwnerUniqueId()).thenReturn(UUID.randomUUID());
+        try (var components = mockStatic(ItemComponents.class)) {
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            when(viewer.canSee(wolf)).thenReturn(false, true);
+            labels.inspect(viewer, clock);
+            verify(wolf, never()).isTamed();
+            labels.inspect(viewer, clock);
+            when(wolf.isTamed()).thenReturn(true);
+            labels.inspect(viewer, clock);
+            var result = org.mockito.ArgumentCaptor.forClass(Component.class);
+            verify(viewer).sendActionBar(result.capture());
+            assertEquals("Taming · 1 in 3 per try · ≈70% in 3 tries",
+                    PlainTextComponentSerializer.plainText().serialize(result.getValue()));
+            verify(wolf, never()).getHealth();
+            components.verify(() -> ItemComponents.hidesName(bones));
+            verify(wolf, never()).setTamed(anyBoolean());
+            verify(bones, never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
     void aWildNautilusUsesItsCurrentTamingRulesAndNeverShowsGear() {
         var mount = mock(Nautilus.class);
         var plain = PlainTextComponentSerializer.plainText();

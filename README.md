@@ -1118,6 +1118,10 @@ For a newborn calf and eight wheat, expect **Adult in 20m 0s · 1 → 18m 0s · 
 
 Check your own **wolf, cat or parrot** the same way to see current and maximum hearts and whether it is sitting. Hearts turn red at a quarter health or below. Only the owner sees these details. Pressing sneak leaves the pet's pose unchanged.
 
+**Check your chances of taming a wild animal.** Hold a clock with treats in your offhand. Aim within six blocks and press sneak. Try bones for a calm wolf, raw cod or salmon for a cat, seeds for a parrot or pufferfish for an adult nautilus or zombie nautilus. A pufferfish bucket works too. The server's food tags determine which fish and seeds qualify.
+
+The estimate covers at least one success if you can use every item in the stack. Three bones give about a **70%** chance. Ten seeds give about **65%** for a parrot. Each try is independent. These are standard game odds, and server plugins can change the outcome. The preview uses nothing.
+
 **Plan a feeding.** Hold a clock with food in your offhand, aim at your injured wolf or cat and press sneak without clicking. Try steak for your wolf or raw cod for your cat. The action bar previews hearts after one portion and the total portions needed for full health. Green means the offhand stack is enough. Yellow means you need more.
 
 For example, a wolf at 6 of 20 hearts would reach 14 hearts after one steak and need two steaks in total. The preview uses the server’s food rules and your pet’s current maximum health. It spends nothing. Other plugins can change the actual healing.

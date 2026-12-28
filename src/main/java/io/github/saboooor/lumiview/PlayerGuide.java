@@ -1136,7 +1136,17 @@ enum PlayerGuide {
                 tips.pair(Material.GOLDEN_CARROT, Material.CLOCK, "After marking a horse, hold a clock with an offhand golden carrot and press sneak at another adult horse for possible foal traits.");
                 tips.pair(Material.FEATHER, Material.CLOCK, "Hold a clock with an offhand feather and press sneak at an adult horse to preview full jump height in blocks. Orange marks the peak.");
             }
+            if (tips.includes(GuideTarget.PARROT)) {
+                tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::parrotTreat,
+                        "Hold a clock with seeds in your offhand. Aim at a wild parrot and press sneak to check taming odds.");
+            }
+            if (tips.includes(GuideTarget.CAT)) {
+                tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::catTreat,
+                        "Hold a clock with raw fish in your offhand. Aim at a wild cat and press sneak to check taming odds.");
+            }
             if (tips.includes(GuideTarget.NAUTILUS)) {
+                tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::nautilusTreat,
+                        "Hold a clock with pufferfish or a pufferfish bucket in your offhand. Aim at a wild adult nautilus and press sneak to check taming odds.");
                 tips.add(Material.SADDLE, "Aim a saddle at a nautilus or zombie nautilus and press sneak. Check a wild mount before taming or check your own saddle and visible rider.");
                 tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::nautilusFood,
                         "Aim a clock at your adult nautilus or zombie nautilus and press sneak with a fish or fish bucket in your offhand to preview healing.");
@@ -1151,6 +1161,7 @@ enum PlayerGuide {
                         "Aim at your wolf or cat with a clock and dye in your offhand. Press sneak to compare collar colors without using the dye.");
             }
             if (wolf) {
+                tips.pair(Material.BONE, Material.CLOCK, "Hold a clock with bones in your offhand. Aim at a wild wolf and press sneak to check taming odds.");
                 tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");
             }
         }
