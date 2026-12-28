@@ -206,7 +206,11 @@ enum PlayerGuide {
                 }
                 if (config.getBoolean("spyglass-pins", true)) {
                     tips.add(Material.SPYGLASS, "Press sneak while zoomed with a spyglass. Follow your distance marker for 30 seconds.");
-                    tips.add(Material.SPYGLASS, "Mark empty sky to clear the marker early.");
+                    tips.add(Material.SPYGLASS, "Mark empty sky or use /" + label + " pin clear to clear it early.");
+                    if (config.getBoolean("pin-sharing", true)) {
+                        tips.add(Material.SPYGLASS, "Use /" + label + " pin share to offer this marker. Aim at a nearby sharer and use /"
+                                + label + " pin copy to follow theirs.");
+                    }
                 }
                 if (config.getBoolean("compass-readings", true)) {
                     tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,

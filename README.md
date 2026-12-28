@@ -139,7 +139,11 @@ Press sneak while aiming at open sky with the string to reset. The tool uses no 
 
 Look through a spyglass and **press sneak while zoomed in** to mark a visible block face up to 64 blocks away. Lower the spyglass and walk toward the marker. The distance updates in whole blocks, measured from your eyes to the point you aimed at. Only you see it.
 
-Mark another spot to replace it, or repeat the gesture on empty sky to clear it. The marker disappears within two blocks of the point or after 30 seconds. It never loads distant chunks. Use `/lumiview hide activity` to hide it or set `spyglass-pins: false` to disable it server-wide. This feature requires `world-displays`.
+Mark another spot to replace it. Mark empty sky or run `/lumiview pin clear` to clear it. The marker disappears within two blocks of the point or after 30 seconds. It never loads distant chunks. Use `/lumiview hide activity` to hide it or set `spyglass-pins: false` to disable it server-wide. This feature requires `world-displays`.
+
+To lead a friend to the same spot, run **`/lumiview pin share`**. Your friend can aim at you from within five blocks and run **`/lumiview pin copy`**. Both players must be visible to each other, have activity hints enabled and have the destination chunk in view distance. A successful copy replaces your friend's marker with a private distance reading that expires on the original timer.
+
+Click **Stop** or run `/lumiview pin stop` to prevent new copies. Existing copies last until cleared or expired and cannot be shared again. Each new marker starts private. Set `pin-sharing: false` to keep markers personal server-wide.
 
 ## Compass readings
 

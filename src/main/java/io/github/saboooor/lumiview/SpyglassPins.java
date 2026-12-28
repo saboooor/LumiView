@@ -1,14 +1,19 @@
 package io.github.saboooor.lumiview;
 
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -19,16 +24,23 @@ import org.bukkit.event.player.PlayerToggleSneakEvent;
 /** A single temporary marker per player, fixed to the point seen through the spyglass. */
 final class SpyglassPins implements Listener {
     static final int PERIOD = 5;
+    static final List<String> OPTIONS = List.of("share", "copy", "stop", "clear");
     private static final int RANGE = 64;
     private static final int LIFETIME = 30 * 20;
-    private record Pin(int id, Location point, long chunk, int distance, long expiresAt) {}
+    private enum Access { PRIVATE, SHARED, COPY }
+    private record Mark(Location point, BlockFace face, long chunk, long expiresAt) {}
+    private record Pin(int id, Mark mark, int distance, Access access) {
+        Pin withAccess(Access value) { return new Pin(id, mark, distance, value); }
+    }
 
     private final PacketHolograms.Sender sender;
+    private final boolean sharing;
     private final Map<UUID, Pin> pins = new HashMap<>();
     private long tick;
 
-    SpyglassPins(PacketHolograms.Sender sender) {
+    SpyglassPins(PacketHolograms.Sender sender, boolean sharing) {
         this.sender = sender;
+        this.sharing = sharing;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -36,9 +48,7 @@ final class SpyglassPins implements Listener {
         Player player = event.getPlayer();
         if (!event.isSneaking() || !player.hasActiveItem() || player.getActiveItem().getType() != Material.SPYGLASS
                 || !HologramGroup.ACTIVITY.visibleTo(player) || player.isDead()) return;
-        Pin previous = pins.remove(player.getUniqueId());
-        if (previous != null) sender.destroy(player, previous.id());
-
+        clear(player);
         Location eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, RANGE);
         if (hit == null) return;
@@ -48,8 +58,17 @@ final class SpyglassPins implements Listener {
         double distance = point.distance(eye);
         if (distance <= 2) return;
 
-        Location label = Sightline.label(point, hit.getHitBlockFace());
-        Pin pin = new Pin(sender.nextEntityId(), point, chunk, (int) Math.round(distance), tick + LIFETIME);
+        place(player, new Mark(point, hit.getHitBlockFace(), chunk, tick + LIFETIME), distance, Access.PRIVATE);
+    }
+
+    void clear(Player player) {
+        Pin previous = pins.remove(player.getUniqueId());
+        if (previous != null) sender.destroy(player, previous.id());
+    }
+
+    private void place(Player player, Mark mark, double distance, Access access) {
+        Location label = Sightline.label(mark.point(), mark.face());
+        Pin pin = new Pin(sender.nextEntityId(), mark, (int) Math.round(distance), access);
         sender.spawnText(player, pin.id(), UUID.randomUUID(), label, text(pin.distance()), ActivityLabels.BACKGROUND_ARGB,
                 0f, .8f, Display.Billboard.CENTER);
         pins.put(player.getUniqueId(), pin);
@@ -59,11 +78,56 @@ final class SpyglassPins implements Listener {
         return Component.text("◆ " + blocks + " blocks", NamedTextColor.AQUA);
     }
 
-    private double remaining(Player player, Pin pin) {
-        if (tick >= pin.expiresAt() || !HologramGroup.ACTIVITY.visibleTo(player) || player.isDead()
-                || !pin.point().isWorldLoaded() || player.getWorld() != pin.point().getWorld()
-                || !player.isChunkSent(pin.chunk())) return 0;
-        return player.getEyeLocation().distance(pin.point());
+    private double remaining(Player player, Mark mark) {
+        if (tick >= mark.expiresAt() || !HologramGroup.ACTIVITY.visibleTo(player) || player.isDead()
+                || !mark.point().isWorldLoaded() || player.getWorld() != mark.point().getWorld()
+                || !player.isChunkSent(mark.chunk())) return 0;
+        return player.getEyeLocation().distance(mark.point());
+    }
+
+    void command(Player player, String label, String[] args) {
+        String action = args.length == 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+        Pin pin = pins.get(player.getUniqueId());
+        if (!OPTIONS.contains(action)) {
+            String options = sharing ? "<" + String.join("|", OPTIONS) + ">" : "clear";
+            player.sendMessage(Component.text("Use /" + label + " pin " + options + ".", NamedTextColor.GRAY));
+        } else if (action.equals("clear")) {
+            clear(player);
+            player.sendMessage(Component.text("Marker cleared.", NamedTextColor.GRAY));
+        } else if (!sharing) {
+            player.sendMessage(Component.text("Marker sharing is disabled on this server.", NamedTextColor.GRAY));
+        } else if (action.equals("stop")) {
+            if (pin != null && pin.access() == Access.SHARED) pins.put(player.getUniqueId(), pin.withAccess(Access.PRIVATE));
+            player.sendMessage(Component.text("Marker sharing off. Existing copies keep their timer.", NamedTextColor.GRAY));
+        } else if (!visible(player) || !HologramGroup.ACTIVITY.visibleTo(player) || player.isDead()) {
+            player.sendMessage(Component.text("You must be visible with activity hints enabled.", NamedTextColor.GRAY));
+        } else if (action.equals("copy")) {
+            if (copy(player)) player.sendMessage(Component.text("Marker copied for the remaining time.", NamedTextColor.GREEN));
+            else player.sendMessage(Component.text("Aim at a player within five blocks who is sharing a marker.", NamedTextColor.GRAY));
+        } else if (pin == null || pin.access() == Access.COPY || remaining(player, pin.mark()) <= 2) {
+            player.sendMessage(Component.text("Mark a spot yourself with a spyglass first.", NamedTextColor.GRAY));
+        } else {
+            pins.put(player.getUniqueId(), pin.withAccess(Access.SHARED));
+            player.sendMessage(Component.text("Nearby players can aim at you and run /" + label + " pin copy. ",
+                    NamedTextColor.GREEN).append(Component.text("[Stop]", NamedTextColor.AQUA)
+                    .clickEvent(ClickEvent.runCommand("/" + label + " pin stop"))));
+        }
+    }
+
+    private static boolean visible(Player player) {
+        return !player.isInvisible() && player.getGameMode() != GameMode.SPECTATOR;
+    }
+
+    private boolean copy(Player viewer) {
+        Player owner = Sightline.entity(viewer, Player.class, 5);
+        if (owner == null || !visible(owner) || !viewer.isTrackedBy(owner) || !owner.canSee(viewer)) return false;
+        Pin pin = pins.get(owner.getUniqueId());
+        if (pin == null || pin.access() != Access.SHARED || remaining(owner, pin.mark()) <= 2) return false;
+        double distance = remaining(viewer, pin.mark());
+        if (distance <= 2) return false;
+        clear(viewer);
+        place(viewer, pin.mark(), distance, Access.COPY);
+        return true;
     }
 
     void refresh() {
@@ -74,17 +138,17 @@ final class SpyglassPins implements Listener {
             var entry = iterator.next();
             Pin pin = entry.getValue();
             Player player = Bukkit.getPlayer(entry.getKey());
-            double distance = remaining(player, pin);
+            double distance = remaining(player, pin.mark());
             if (distance <= 2) {
                 if (player != null) sender.destroy(player, pin.id());
                 iterator.remove();
                 continue;
             }
             int blocks = (int) Math.round(distance);
-            if (blocks != pin.distance()) {
-                sender.updateText(player, pin.id(), text(blocks));
-                entry.setValue(new Pin(pin.id(), pin.point(), pin.chunk(), blocks, pin.expiresAt()));
-            }
+            Access access = pin.access() == Access.SHARED && !visible(player) ? Access.PRIVATE : pin.access();
+            if (blocks == pin.distance() && access == pin.access()) continue;
+            if (blocks != pin.distance()) sender.updateText(player, pin.id(), text(blocks));
+            entry.setValue(new Pin(pin.id(), pin.mark(), blocks, access));
         }
     }
 

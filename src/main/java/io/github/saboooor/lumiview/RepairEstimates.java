@@ -35,7 +35,7 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) i
 
     private void previewArmor(Player player, ItemStack scutes) {
         if (PacketHolograms.tooltipItem(scutes) == null) return;
-        Wolf wolf = MobLabels.aimedAt(player, Wolf.class);
+        Wolf wolf = Sightline.entity(player, Wolf.class, 6);
         if (wolf == null || !wolf.isTamed() || !player.getUniqueId().equals(wolf.getOwnerUniqueId())) return;
         Location point = MobLabels.visiblePoint(player, wolf);
         if (point == null) return;

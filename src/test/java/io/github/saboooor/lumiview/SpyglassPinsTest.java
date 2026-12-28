@@ -4,16 +4,20 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
@@ -28,9 +32,10 @@ import org.mockito.MockedStatic;
 
 class SpyglassPinsTest {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
-    private final SpyglassPins pins = new SpyglassPins(sender);
+    private final SpyglassPins pins = new SpyglassPins(sender, true);
     private final World world = mock(World.class);
     private final Player player = mock(Player.class);
+    private final Player friend = mock(Player.class);
     private final Location eye = new Location(world, 4, 65, 2);
     private final PlayerToggleSneakEvent sneak = new PlayerToggleSneakEvent(player, true);
     private final ItemStack glass = mock(ItemStack.class);
@@ -53,7 +58,7 @@ class SpyglassPinsTest {
         when(target.getZ()).thenReturn(48);
         when(world.rayTraceBlocks(any(), any(), eq(64.0), eq(FluidCollisionMode.NEVER), eq(false)))
                 .thenReturn(new RayTraceResult(new Vector(4, 65, 48), target, BlockFace.NORTH));
-        when(sender.nextEntityId()).thenReturn(91, 92);
+        when(sender.nextEntityId()).thenReturn(91, 92, 93);
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
         bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
@@ -203,5 +208,110 @@ class SpyglassPinsTest {
         pins.disable();
         verify(sender, never()).updateText(any(), anyInt(), any());
         verify(sender, never()).destroy(any(), anyInt());
+    }
+
+    private void nearby() {
+        UUID friendId = UUID.randomUUID();
+        when(friend.getUniqueId()).thenReturn(friendId);
+        when(friend.getWorld()).thenReturn(world);
+        when(friend.getEyeLocation()).thenAnswer(call -> new Location(world, 4, 65, 0));
+        when(friend.isChunkSent(anyLong())).thenReturn(true);
+        when(friend.isTrackedBy(player)).thenReturn(true);
+        when(player.isTrackedBy(friend)).thenReturn(true);
+        when(friend.canSee((Entity) player)).thenReturn(true);
+        when(player.canSee(friend)).thenReturn(true);
+        bukkit.when(() -> Bukkit.getPlayer(friendId)).thenReturn(friend);
+        when(world.rayTrace(any(), any(), eq(5.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenAnswer(call -> {
+                    Predicate<Entity> filter = call.getArgument(6);
+                    assertFalse(filter.test(friend));
+                    return filter.test(player) ? new RayTraceResult(eye.toVector(), player) : null;
+                });
+    }
+
+    private void command(Player who, String option) {
+        pins.command(who, "lv", new String[]{"pin", option});
+    }
+
+    @Test
+    void explicitCopyUsesTheSameFaceAndDeadlineButMeasuresFromTheOtherPlayersEyes() {
+        nearby();
+        pins.onSneak(sneak);
+        command(friend, "copy");
+        verify(sender).nextEntityId();
+        for (int tick = SpyglassPins.PERIOD; tick < 600; tick += SpyglassPins.PERIOD) pins.refresh();
+        command(player, "SHARE");
+        verify(player).sendMessage(argThat((Component text) -> text.children().stream()
+                .anyMatch(part -> ClickEvent.runCommand("/lv pin stop").equals(part.clickEvent()))));
+        verify(sender).nextEntityId();
+        command(friend, "COPY");
+        verify(sender).spawnText(same(friend), eq(92), any(), eq(new Location(world, 4, 65, 47.9)),
+                eq(Component.text("◆ 48 blocks", NamedTextColor.AQUA)), anyInt(), anyFloat(), anyFloat(), any());
+        command(player, "stop");
+        command(friend, "stop");
+        command(friend, "share");
+        verify(friend).sendMessage(Component.text("Mark a spot yourself with a spyglass first.", NamedTextColor.GRAY));
+        command(friend, "copy");
+        verify(sender, times(2)).nextEntityId();
+        verify(sender, never()).destroy(any(), anyInt());
+        pins.refresh();
+        verify(sender).destroy(player, 91);
+        verify(sender).destroy(friend, 92);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"wall", "untracked", "vanished", "hidden recipient", "invisible", "spectator",
+            "inactive", "hidden", "unsent", "arrived", "reset", "stopped", "cleared", "replaced", "private again"})
+    void anUnavailableOfferLeavesMyOwnMarkerAlone(String reason) {
+        nearby();
+        when(friend.hasActiveItem()).thenReturn(true);
+        when(friend.getActiveItem()).thenReturn(glass);
+        pins.onSneak(new PlayerToggleSneakEvent(friend, true));
+        pins.onSneak(sneak);
+        command(player, "share");
+        switch (reason) {
+            case "wall" -> doReturn(new RayTraceResult(new Vector(4, 65, 1), target, BlockFace.NORTH))
+                    .when(world).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
+            case "untracked" -> when(player.isTrackedBy(friend)).thenReturn(false);
+            case "vanished" -> when(friend.canSee((Entity) player)).thenReturn(false);
+            case "hidden recipient" -> when(player.canSee(friend)).thenReturn(false);
+            case "invisible" -> when(player.isInvisible()).thenReturn(true);
+            case "spectator" -> when(friend.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            case "inactive" -> HologramGroup.ACTIVITY.setHidden(player, true);
+            case "hidden" -> HologramGroup.GLOBAL.setHidden(friend, true);
+            case "unsent" -> when(friend.isChunkSent(Chunk.getChunkKey(0, 3))).thenReturn(false);
+            case "arrived" -> eye.setZ(47);
+            case "reset" -> pins.forgetViewer(id);
+            case "stopped" -> command(player, "stop");
+            case "cleared" -> command(player, "clear");
+            case "replaced" -> pins.onSneak(sneak);
+            case "private again" -> {
+                when(player.isInvisible()).thenReturn(true, false);
+                pins.refresh();
+            }
+        }
+        clearInvocations(sender);
+        command(friend, "copy");
+        verifyNoInteractions(sender);
+        command(friend, "clear");
+        verify(sender).destroy(friend, 91);
+    }
+
+    @Test
+    void malformedCallsAndDisabledSharingNeverExposeOrRemovePersonalMarkers() {
+        nearby();
+        pins.onSneak(sneak);
+        pins.command(player, "lv", new String[]{"pin", "share", "other"});
+        command(player, "unknown");
+        command(friend, "copy");
+        verify(sender).nextEntityId();
+        var personal = new SpyglassPins(sender, false);
+        personal.onSneak(sneak);
+        personal.command(player, "lv", new String[]{"pin", "share"});
+        personal.command(friend, "lv", new String[]{"pin", "copy"});
+        verify(sender, times(2)).nextEntityId();
+        verify(sender, never()).destroy(any(), anyInt());
+        personal.command(player, "lv", new String[]{"pin", "clear"});
+        verify(sender).destroy(player, 92);
     }
 }

@@ -158,6 +158,13 @@ class PlayerGuideTest {
         config.set("shelves", true);
         assertFalse(page("shelves").contains("compass"));
         assertTrue(page("explore").contains("string"));
+        assertTrue(page("explore").contains("/lv pin share"));
+        assertTrue(page("explore").contains("/lv pin copy"));
+        config.set("pin-sharing", false);
+        assertFalse(page("explore").contains("pin share"));
+        assertTrue(page("explore").contains("pin clear"));
+        config.set("spyglass-pins", false);
+        assertFalse(page("explore").contains("pin clear"));
         assertTrue(page("explore").contains("bearing"));
         config.set("compass-readings", false);
         assertFalse(page("explore").contains("bearing"));

@@ -5,6 +5,7 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -12,6 +13,17 @@ import org.bukkit.util.Vector;
 /** Stop ray tracing before an unloaded column or, for a scoped view, an unsent one. */
 final class Sightline {
     private Sightline() {}
+
+    static <T extends Entity> T entity(Player viewer, Class<T> type, double maximum) {
+        Location eye = viewer.getEyeLocation();
+        var direction = eye.getDirection();
+        double range = loadedRange(eye, direction, maximum, viewer);
+        if (range <= 0) return null;
+        var hit = eye.getWorld().rayTrace(eye, direction, range, FluidCollisionMode.NEVER, false, 0,
+                target -> target != viewer && type.isInstance(target) && !target.isInvisible()
+                        && target.isTrackedBy(viewer) && viewer.canSee(target));
+        return hit != null && type.isInstance(hit.getHitEntity()) ? type.cast(hit.getHitEntity()) : null;
+    }
 
     static RayTraceResult block(Player viewer, Location eye, double maximum) {
         Vector direction = eye.getDirection();

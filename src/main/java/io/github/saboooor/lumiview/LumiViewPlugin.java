@@ -41,7 +41,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
-    private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present");
+    private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -103,7 +103,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         }
         if (config.getBoolean("world-displays", true)) {
             if (config.getBoolean("spyglass-pins", true)) {
-                spyglassPins = new SpyglassPins(PacketHolograms.INSTANCE);
+                spyglassPins = new SpyglassPins(PacketHolograms.INSTANCE, config.getBoolean("pin-sharing", true));
                 Bukkit.getPluginManager().registerEvents(spyglassPins, this);
                 Bukkit.getScheduler().runTaskTimer(this, spyglassPins::refresh, SpyglassPins.PERIOD, SpyglassPins.PERIOD);
             }
@@ -257,6 +257,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             return true;
         }
+        if (action.equals("pin")) {
+            if (spyglassPins == null) {
+                player.sendMessage(Component.text("Spyglass markers are disabled on this server.", NamedTextColor.GRAY));
+            } else {
+                spyglassPins.command(player, label, args);
+            }
+            return true;
+        }
         HologramGroup group = switch (args.length) {
             case 1 -> HologramGroup.GLOBAL;
             case 2 -> HologramGroup.parse(args[1]);
@@ -279,6 +287,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             options = switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "help" -> PlayerGuide.TOPICS;
                 case "present" -> List.of("stop");
+                case "pin" -> SpyglassPins.OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
         } else return List.of();

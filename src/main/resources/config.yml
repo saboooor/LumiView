@@ -32,6 +32,8 @@ workstations: true
 world-displays: true
 # Press sneak while using a spyglass to mark a visible point and follow its distance for 30 seconds.
 spyglass-pins: true
+# Allow nearby players to offer and copy one spyglass marker. New markers are always private.
+pin-sharing: true
 # With string in hand, press sneak at two corners to measure their inclusive dimensions and volume.
 block-measurements: true
 # Aim at a nearby surface and press sneak with a recovery or lodestone compass.

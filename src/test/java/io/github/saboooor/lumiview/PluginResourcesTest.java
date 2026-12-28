@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -49,8 +50,10 @@ class PluginResourcesTest {
         assertNotNull(declaration);
         var topics = plugin.onTabComplete(player, command, "lumiview", new String[]{"help", ""});
         var presentation = plugin.onTabComplete(player, command, "lumiview", new String[]{"present", ""});
-        var controls = actions.stream().filter(action -> !action.equals("help") && !action.equals("present")).toList();
-        assertEquals("/lumiview present [" + String.join("|", presentation) + "]\n/lumiview help ["
+        var pin = plugin.onTabComplete(player, command, "lumiview", new String[]{"pin", ""});
+        var controls = actions.stream().filter(action -> !List.of("help", "present", "pin").contains(action)).toList();
+        assertEquals("/lumiview pin <" + String.join("|", pin) + ">\n/lumiview present ["
+                + String.join("|", presentation) + "]\n/lumiview help ["
                 + String.join("|", topics) + "]\n/lumiview <" + String.join("|", controls)
                 + "> [" + String.join("|", groups) + "]", declaration.get("usage"));
         assertEquals("lumiview.toggle", declaration.get("permission"));
@@ -78,6 +81,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("shelf-finder"));
         assertTrue(config.getBoolean("item-presentations"));
         assertTrue(config.getBoolean("spyglass-pins"));
+        assertTrue(config.getBoolean("pin-sharing"));
         assertTrue(config.getBoolean("block-measurements"));
         assertTrue(config.getBoolean("compass-readings"));
         assertTrue(config.getBoolean("pot-recipes"));

@@ -7,7 +7,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
@@ -70,19 +69,8 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         if (animals && held == Material.CLOCK) type = Animals.class;
         else if (traders && held == Material.EMERALD) type = AbstractVillager.class;
         else return;
-        var target = aimedAt(player, type);
+        var target = Sightline.entity(player, type, 6);
         if (target != null) inspect(player, target);
-    }
-
-    static <T extends Breedable> T aimedAt(Player player, Class<T> type) {
-        Location eye = player.getEyeLocation();
-        var direction = eye.getDirection();
-        double range = Sightline.loadedRange(eye, direction, 6, player);
-        if (range <= 0) return null;
-        var hit = eye.getWorld().rayTrace(eye, direction, range, FluidCollisionMode.NEVER, false, 0,
-                entity -> type.isInstance(entity) && !entity.isInvisible()
-                        && entity.isTrackedBy(player) && player.canSee(entity));
-        return hit != null && type.isInstance(hit.getHitEntity()) ? type.cast(hit.getHitEntity()) : null;
     }
 
     private void inspect(Player player, Breedable target) {
