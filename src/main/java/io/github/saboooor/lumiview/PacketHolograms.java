@@ -52,7 +52,7 @@ final class PacketHolograms {
     /** Only the model leaves the server. Keep the source intact for matching, tooltips and retrieval. */
     static ItemStack modelItem(ItemStack item) {
         ItemStack model = item;
-        for (var type : ItemComponents.privateTypes()) {
+        for (var type : ItemComponents.privateTypes(item)) {
             if (!item.hasData(type) || !item.isDataOverridden(type)) continue;
             if (model == item) model = item.clone();
             model.resetData(type);

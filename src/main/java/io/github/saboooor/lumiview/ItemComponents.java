@@ -7,6 +7,7 @@ import io.papermc.paper.datacomponent.item.LodestoneTracker;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
+import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
@@ -28,7 +29,22 @@ final class ItemComponents {
                 .map(Registry.DATA_COMPONENT_TYPE::getOrThrow).toList();
     }
 
-    static List<DataComponentType> privateTypes() { return Model.PRIVATE; }
+    static List<DataComponentType> privateTypes(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (display == null) return Model.PRIVATE;
+        boolean names = hidesName(display);
+        boolean lore = hides(display, DataComponentTypes.LORE);
+        if (!names && !lore) return Model.PRIVATE;
+
+        // Hidden tooltip fields would still travel in the model packet.
+        var fields = new ArrayList<>(Model.PRIVATE);
+        if (names) {
+            fields.add(DataComponentTypes.CUSTOM_NAME);
+            fields.add(DataComponentTypes.ITEM_NAME);
+        }
+        if (lore) fields.add(DataComponentTypes.LORE);
+        return fields;
+    }
 
     // A signed title can supply the effective name even without a custom name.
     static boolean hidesName(ItemStack item) {

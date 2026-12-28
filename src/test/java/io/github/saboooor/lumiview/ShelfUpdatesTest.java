@@ -70,7 +70,7 @@ class ShelfUpdatesTest extends ItemComponentFixture {
     @Test
     void stripsBookPagesFromTheSentShelfButKeepsTheOriginalForMatchingAndHover() {
         var pages = mock(DataComponentType.class);
-        components.when(ItemComponents::privateTypes).thenReturn(List.of(pages));
+        components.when(() -> ItemComponents.privateTypes(display)).thenReturn(List.of(pages));
         when(display.hasData(pages)).thenReturn(true);
         when(display.isDataOverridden(pages)).thenReturn(true);
         var cover = mock(ItemStack.class);

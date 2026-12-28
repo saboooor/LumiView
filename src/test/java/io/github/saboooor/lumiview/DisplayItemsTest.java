@@ -32,18 +32,20 @@ class DisplayItemsTest {
     @ParameterizedTest
     @ValueSource(strings = {"written_book_content", "writable_book_content", "container", "bundle_contents",
             "container_loot", "lodestone_tracker", "map_decorations", "lock", "entity_data", "bucket_entity_data",
-            "block_entity_data", "bees"})
+            "block_entity_data", "bees", "custom_name", "item_name", "lore"})
     void resetPrivateComponentsOnlyOnTheOutgoingCopy(String name) {
         var item = mock(ItemStack.class);
         var copy = mock(ItemStack.class);
-        assertTrue(ItemComponents.PRIVATE_KEYS.containsAll(List.of(name, "custom_data")));
+        boolean conditional = List.of("custom_name", "item_name", "lore").contains(name);
+        assertEquals(!conditional, ItemComponents.PRIVATE_KEYS.contains(name));
+        assertTrue(ItemComponents.PRIVATE_KEYS.contains("custom_data"));
         var sensitive = mock(DataComponentType.class, name);
         var pluginData = mock(DataComponentType.class, "custom_data");
         when(item.hasData(any())).thenReturn(true);
         when(item.isDataOverridden(any())).thenReturn(true);
         when(item.clone()).thenReturn(copy);
         try (var registry = mockStatic(ItemComponents.class)) {
-            registry.when(ItemComponents::privateTypes).thenReturn(List.of(sensitive, pluginData));
+            registry.when(() -> ItemComponents.privateTypes(item)).thenReturn(List.of(sensitive, pluginData));
             assertSame(copy, PacketHolograms.modelItem(item));
         }
         verify(item, never()).getDataTypes();
@@ -65,7 +67,7 @@ class DisplayItemsTest {
         when(item.hasData(contents)).thenReturn(true);
         when(item.isDataOverridden(removed)).thenReturn(true);
         try (var registry = mockStatic(ItemComponents.class)) {
-            registry.when(ItemComponents::privateTypes).thenReturn(List.of(contents, removed));
+            registry.when(() -> ItemComponents.privateTypes(item)).thenReturn(List.of(contents, removed));
             assertSame(item, PacketHolograms.modelItem(item));
         }
         verify(item, never()).getDataTypes();
