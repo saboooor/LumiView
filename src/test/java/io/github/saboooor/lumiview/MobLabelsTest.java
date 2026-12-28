@@ -765,6 +765,33 @@ class MobLabelsTest {
     }
 
     @Test
+    void aLargeMobCanBeInReachEvenWithItsOverheadLabelOutOfRange() {
+        var ghast = aimedAnimal(mock(HappyGhast.class), Material.SNOWBALL);
+        when(ghast.getLocation()).thenAnswer(c -> new Location(world, 4, 65, 10));
+        when(ghast.getHeight()).thenReturn(4.0);
+        when(ghast.getZ()).thenReturn(10.0);
+        var side = new RayTraceResult(new Vector(4, 65, 8), ghast);
+        var far = new RayTraceResult(new Vector(4, 65, 8.01), ghast);
+        doReturn(far, side).when(world).rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER),
+                eq(false), eq(0.0), any());
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesName(clock)).thenReturn(false);
+            labels.inspect(viewer, clock);
+            verify(ghast, never()).getAge();
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Happy ghast · Adult", NamedTextColor.GREEN));
+            assertNull(MobLabels.visiblePoint(viewer, ghast));
+            when(viewer.getEyeLocation()).thenReturn(new Location(world, 4, 65, 8));
+            when(ghast.getZ()).thenReturn(16.0);
+            when(ghast.getLocation()).thenReturn(new Location(world, 4, 65, 16));
+            doReturn(new RayTraceResult(new Vector(4, 65, 14), ghast)).when(world).rayTrace(
+                    any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any());
+            labels.inspect(viewer, clock);
+            verify(ghast).getAge();
+        }
+    }
+
+    @Test
     void harnessInspectionDistinguishesYoungBareAndConcealedWithoutEquippingAnything() {
         var ghast = aimedAnimal(mock(HappyGhast.class), Material.RED_HARNESS);
         var gear = mock(EntityEquipment.class);

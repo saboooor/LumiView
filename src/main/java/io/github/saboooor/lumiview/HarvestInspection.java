@@ -26,7 +26,7 @@ record HarvestInspection(boolean animals, boolean hives) implements SneakInspect
         var hit = mobs ? Sightline.trace(player, eye, 6, Shearable.class) : Sightline.block(player, eye, 6);
         if (hit == null) return;
         if (hit.getHitEntity() instanceof Shearable target && target instanceof LivingEntity living) {
-            if (MobLabels.visiblePoint(player, living, eye) != null) player.sendActionBar(reading(target));
+            if (MobLabels.visibleMob(player, living)) player.sendActionBar(reading(target));
         } else if (hive && hit.getHitBlock() != null) {
             HiveReading.inspect(player, hit.getHitBlock());
         }

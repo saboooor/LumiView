@@ -23,7 +23,7 @@ final class Froglights {
     static void inspect(Player viewer, Material held) {
         var eye = viewer.getEyeLocation();
         var hit = Sightline.matchingEntity(viewer, eye, 6, entity -> entity instanceof Frog || entity instanceof MagmaCube);
-        if (!(hit instanceof LivingEntity mob) || MobLabels.visiblePoint(viewer, mob, eye) == null) return;
+        if (!(hit instanceof LivingEntity mob) || !MobLabels.visibleMob(viewer, mob)) return;
         var food = Tag.ENTITY_TYPES_FROG_FOOD;
         if (food == null || !food.isTagged(EntityType.MAGMA_CUBE)) {
             viewer.sendActionBar(Component.text("Magma cubes are not frog food here", NamedTextColor.GRAY));

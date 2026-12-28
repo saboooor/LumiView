@@ -24,7 +24,7 @@ final class GhastCare {
         var hit = Sightline.trace(viewer, eye, 6, HappyGhast.class);
         if (hit == null) return;
         if (hit.getHitEntity() instanceof HappyGhast ghast) {
-            if (MobLabels.visiblePoint(viewer, ghast, eye) != null) {
+            if (MobLabels.visibleMob(viewer, ghast)) {
                 var reading = feeding ? AnimalGrowth.ghast(ghast, sample) : flight(viewer, ghast, sample.getType());
                 if (reading != null) viewer.sendActionBar(reading);
             }

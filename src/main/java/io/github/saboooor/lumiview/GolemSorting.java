@@ -27,7 +27,7 @@ final class GolemSorting implements SneakInspections.Tool, Listener {
         var hit = Sightline.trace(player, eye, 6, CopperGolem.class);
         if (hit == null) return;
         if (hit.getHitEntity() instanceof CopperGolem golem) {
-            if (MobLabels.visiblePoint(player, golem, eye) == null) return;
+            if (!MobLabels.visibleMob(player, golem)) return;
             player.sendActionBar(status(golem, player.getInventory().getItemInOffHand()));
         } else if (hit.getHitBlock() != null) {
             Material type = hit.getHitBlock().getType();
