@@ -541,6 +541,8 @@ enum PlayerGuide {
                 if (tips.targets() == null && config.getBoolean("firework-readings", true)) {
                     tips.pair(Material.PAPER, item -> FireworkReading.supports(item.getType()),
                             "Check a firework rocket or star with paper in your offhand. Press sneak at a surface to see colors and spot explosive rockets before an elytra flight.");
+                    tips.pair(Material.PAPER, item -> item.getType() == Material.ELYTRA || item.getType() == Material.FIREWORK_ROCKET,
+                            "Hold elytra, or wear them and hold a rocket. With paper in your offhand, press sneak at a surface to estimate base glide time before repairs.");
                 }
                 boolean compass = config.getBoolean("compass-readings", true);
                 if (compass && (tips.includes(GuideTarget.BED) || tips.includes(GuideTarget.ANCHOR))) {

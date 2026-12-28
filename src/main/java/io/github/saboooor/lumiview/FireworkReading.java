@@ -21,7 +21,8 @@ record FireworkReading(ActivityLabels labels) implements SneakInspections.Tool {
 
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (!supports(held.getType()) || player.getInventory().getItemInOffHand().getType() != Material.PAPER) return;
+        if (held.getType() != Material.ELYTRA && !supports(held.getType())) return;
+        if (player.getInventory().getItemInOffHand().getType() != Material.PAPER) return;
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
@@ -30,6 +31,7 @@ record FireworkReading(ActivityLabels labels) implements SneakInspections.Tool {
     }
 
     static Component reading(ItemStack held, PlayerInventory inventory) {
+        if (held.getType() == Material.ELYTRA) return wings(held);
         if (held.getType() == Material.FIREWORK_STAR) {
             var star = ItemComponents.star(held);
             return star == null ? null : Component.text("Firework star", NamedTextColor.GOLD)
@@ -41,6 +43,11 @@ record FireworkReading(ActivityLabels labels) implements SneakInspections.Tool {
         long matching = MatchingStacks.in(inventory, held).total();
         var result = Component.text("Flight " + flight + " · " + matching + " matching", NamedTextColor.GOLD)
                 .appendNewline().append(Component.text(fuse(flight), NamedTextColor.AQUA)).appendNewline();
+        var chest = inventory.getChestplate();
+        if (chest != null && chest.getType() == Material.ELYTRA) {
+            var line = wings(chest);
+            if (line != null) result = result.append(line).appendNewline();
+        }
         var stars = rocket.effects();
         if (stars.isEmpty()) return result.append(Component.text("No explosive stars", NamedTextColor.GREEN));
         int count = stars.size();
@@ -48,6 +55,15 @@ record FireworkReading(ActivityLabels labels) implements SneakInspections.Tool {
         for (int i = 0; i < Math.min(3, count); i++) result = result.appendNewline().append(design(stars.get(i)));
         if (count > 3) result = result.appendNewline().append(Component.text("+" + (count - 3) + " more", NamedTextColor.GRAY));
         return result;
+    }
+
+    private static Component wings(ItemStack item) {
+        var wear = ItemComponents.gliderWear(item);
+        if (wear == null) return null;
+        String label = "Elytra · " + wear.remaining() + "/" + wear.maximum() + " · ";
+        // Vanilla checks for breakage before gliding and attempts one damage every 20 flight ticks.
+        if (wear.remaining() <= 1) return Component.text(label + "Repair before flight", NamedTextColor.RED);
+        return Component.text(label + ActivityLabels.duration((wear.remaining() - 1L) * 20) + " base", NamedTextColor.AQUA);
     }
 
     static String fuse(int flight) {

@@ -363,6 +363,8 @@ Hold a **firework rocket** with **paper in your offhand**. Aim at a nearby surfa
 
 Look for **No explosive stars** before boosting with elytra. Rockets with stars can hurt you. A red warning counts all the stars and shows the first three designs. Try a **firework star** on its own to compare its shape, trail, flicker and colors. The arrow shows the fade colors. Each palette shows up to eight swatches.
 
+**Check elytra before takeoff.** Wear them while checking a rocket, or hold them in your main hand with paper in the offhand. Aim at a surface and press sneak to see remaining durability and base glide time. Fresh elytra give **7m 11s** at one point per second. Gliding stops with one point left, so look for **Repair before flight**. The estimate assumes continuous flight from takeoff at 20 ticks per second. Unbreaking, repairs and other damage can change it. Hidden or unbreakable gear gives no estimate.
+
 The check leaves both items in hand, skips hidden firework details and never launches a rocket. Set `firework-readings: false` to turn it off. It also requires `world-displays`.
 
 ## Pocket moon calendar

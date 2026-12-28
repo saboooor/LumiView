@@ -15,6 +15,7 @@ import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 
@@ -128,12 +129,24 @@ final class ItemComponents {
 
     // Read the actual components. A custom name or a lore line can also use the item.durability translation.
     static Wear wear(ItemStack item) {
+        return wear(item, false);
+    }
+
+    static Wear gliderWear(ItemStack item) {
+        if (!item.hasData(DataComponentTypes.GLIDER)) return null;
+        var gear = item.getData(DataComponentTypes.EQUIPPABLE);
+        if (gear == null || gear.slot() != EquipmentSlot.CHEST) return null;
+        return wear(item, true);
+    }
+
+    private static Wear wear(ItemStack item, boolean glider) {
         Integer damage = item.getData(DataComponentTypes.DAMAGE);
-        if (damage == null || damage <= 0 || item.hasData(DataComponentTypes.UNBREAKABLE)) return null;
+        if (damage == null || damage < (glider ? 0 : 1) || item.hasData(DataComponentTypes.UNBREAKABLE)) return null;
         Integer maximum = item.getData(DataComponentTypes.MAX_DAMAGE);
-        if (maximum == null || maximum < damage) return null;
+        if (maximum == null || maximum < 1 || maximum < damage) return null;
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, DataComponentTypes.DAMAGE, DataComponentTypes.MAX_DAMAGE)) return null;
+        if (glider && hides(display, DataComponentTypes.GLIDER, DataComponentTypes.EQUIPPABLE)) return null;
         return new Wear(damage, maximum);
     }
 

@@ -52,6 +52,43 @@ class FireworkReadingTest extends ItemComponentFixture {
     }
 
     @ParameterizedTest
+    @CsvSource({"0,432,7m 11s base", "371,432,1m 0s base", "430,432,1s base",
+            "431,432,Repair before flight", "432,432,Repair before flight", "3,1200,19m 56s base",
+            "1,2147483647,35791394m 5s base"})
+    void aGlideHasOneFewerUsablePointsThanTheDisplayedDurability(int damage, int maximum, String result) {
+        when(held.getType()).thenReturn(Material.ELYTRA);
+        components.when(() -> ItemComponents.gliderWear(held)).thenReturn(new ItemComponents.Wear(damage, maximum));
+        String line = "Elytra · " + (maximum - damage) + "/" + maximum + " · " + result;
+        assertEquals(line, plain.serialize(FireworkReading.reading(held, inventory)));
+        verifyNoInteractions(inventory);
+        verify(held, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void rocketChecksIncludeEquippedWingsWithoutObscuringTheExplosiveWarning() {
+        var wings = mock(ItemStack.class);
+        when(wings.getType()).thenReturn(Material.ELYTRA);
+        when(inventory.getChestplate()).thenReturn(wings);
+        components.when(() -> ItemComponents.gliderWear(wings)).thenReturn(new ItemComponents.Wear(431, 432));
+        when(rocket.effects()).thenReturn(List.of(FireworkEffect.builder().withColor(Color.LIME).build()));
+        String text = plain.serialize(FireworkReading.reading(held, inventory));
+        assertTrue(text.contains("Elytra · 1/432 · Repair before flight\nExplosive · 1 star"));
+        components.when(() -> ItemComponents.gliderWear(wings)).thenReturn(null);
+        assertFalse(plain.serialize(FireworkReading.reading(held, inventory)).contains("Elytra"));
+        when(wings.getType()).thenReturn(Material.DIAMOND_CHESTPLATE);
+        assertFalse(plain.serialize(FireworkReading.reading(held, inventory)).contains("Elytra"));
+        verify(inventory, never()).setChestplate(any());
+        verify(wings, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void hiddenOrUnavailableWingsAloneGiveNoReading() {
+        when(held.getType()).thenReturn(Material.ELYTRA);
+        assertNull(FireworkReading.reading(held, inventory));
+        verifyNoInteractions(inventory);
+    }
+
+    @ParameterizedTest
     @EnumSource(FireworkEffect.Type.class)
     void starShowsItsTranslatedShapeAndColorsInOrder(FireworkEffect.Type type) {
         when(held.getType()).thenReturn(Material.FIREWORK_STAR);
@@ -105,6 +142,11 @@ class FireworkReadingTest extends ItemComponentFixture {
                     argThat(c -> plain.serialize(c).contains("Explosive · 1 star\n")), eq(100));
             when(held.getType()).thenReturn(Material.FIREWORK_STAR);
             tool.inspect(player, held);
+            when(held.getType()).thenReturn(Material.ELYTRA);
+            components.when(() -> ItemComponents.gliderWear(held)).thenReturn(new ItemComponents.Wear(0, 432));
+            tool.inspect(player, held);
+            verify(labels).showPrivateText(eq(player), eq(eye),
+                    argThat(c -> plain.serialize(c).equals("Elytra · 432/432 · 7m 11s base")), eq(100));
             verifyNoMoreInteractions(labels);
             verify(held, never()).setAmount(anyInt());
             verify(offhand, never()).setAmount(anyInt());
