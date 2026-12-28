@@ -67,6 +67,10 @@ final class ItemComponents {
 
     static Component customName(ItemStack item) { return item.getData(DataComponentTypes.CUSTOM_NAME); }
 
+    static boolean visibleBlock(ItemStack item) {
+        return !item.isEmpty() && item.getType().isBlock() && !hidesName(item);
+    }
+
     static boolean hidesCompass(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         return hidesName(display) || hides(display, DataComponentTypes.LODESTONE_TRACKER);

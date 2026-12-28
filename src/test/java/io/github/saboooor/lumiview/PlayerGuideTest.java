@@ -28,6 +28,7 @@ class PlayerGuideTest extends ItemComponentFixture {
     private final YamlConfiguration config = new YamlConfiguration();
     private final Player player = mock(Player.class);
     private final ItemStack held = mock(ItemStack.class);
+    private final ItemStack secondary = mock(ItemStack.class);
 
     @BeforeEach
     void setup() {
@@ -36,6 +37,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInMainHand()).thenReturn(held);
+        when(inventory.getItemInOffHand()).thenReturn(secondary);
+        when(secondary.getType()).thenReturn(Material.STICK);
+        when(secondary.getAmount()).thenReturn(1);
         when(held.getType()).thenReturn(Material.CLOCK);
         when(held.getAmount()).thenReturn(1);
     }
@@ -117,6 +121,67 @@ class PlayerGuideTest extends ItemComponentFixture {
             assertTrue(page(topic).contains("• "));
         }
         assertEquals(menu, PlayerGuide.page("lv", "not-a-page", "1", config, player, null));
+    }
+
+    @Test
+    void offhandSearchFollowsServerSettingsAndRefreshWithoutInspectingPrimaryItems() {
+        var result = PlayerGuide.page("lv", "OFFHAND", "all", config, player, null);
+        var clicks = result.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.runCommand("/lv help offhand")), clicks);
+        assertTrue(page("offhand").contains("building samples"));
+        config.set("place-samples", false);
+        assertFalse(page("offhand").contains("building samples"));
+        when(secondary.getType()).thenReturn(Material.PAPER);
+        assertTrue(page("offhand").contains("offhand to reverse"));
+        assertFalse(page("offhand").contains("tabletop food"));
+        assertTrue(page("offhand").contains("private packing list"));
+        config.set("carried-storage", false);
+        assertFalse(page("offhand").contains("private packing list"));
+        config.set("world-displays", false);
+        assertTrue(page("offhand").contains("counterclockwise"));
+        assertFalse(page("offhand").contains("lowered spyglass"));
+        when(secondary.getType()).thenReturn(Material.AIR);
+        when(secondary.isEmpty()).thenReturn(true);
+        assertTrue(page("offhand").contains("Try paper"));
+        verify(player.getInventory(), never()).getItemInMainHand();
+        verify(player, never()).getEyeLocation();
+        verify(secondary, never()).clone();
+        verify(secondary, never()).getItemMeta();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"APPLE,food", "BOOK,book", "POTION,potion", "EMERALD,ingot"})
+    void eitherHandPlacementIsAlsoAvailableInTheOffhandGuide(Material material, String name) {
+        when(secondary.getType()).thenReturn(material);
+        assertTrue(page("offhand").contains(name + " in either hand"));
+        config.set("placed-items", false);
+        assertFalse(page("offhand").contains("in either hand"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"COMPASS,Matching previews", "COMPASS,book and quill", "RECOVERY_COMPASS,missing supplies",
+            "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
+            "STRING,spyglass", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
+            "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})
+    void offhandTipsShowTheMatchingPartner(Material material, String tip) {
+        when(secondary.getType()).thenReturn(material);
+        assertTrue(page("offhand").contains(tip));
+        assertFalse(page("offhand").contains("/lv present"));
+    }
+
+    @Test
+    void handLookupsReadDamageOnceAndSuggestTheAppropriateRole() {
+        components.when(() -> ItemComponents.wear(secondary)).thenReturn(new ItemComponents.Wear(5, 120));
+        String result = page("offhand");
+        assertTrue(result.contains("two worn tools"));
+        assertTrue(result.contains("grindstone"));
+        assertFalse(result.contains("repair material"));
+        components.verify(() -> ItemComponents.wear(secondary));
+        components.when(() -> ItemComponents.visibleBlock(secondary)).thenReturn(true);
+        assertTrue(page("offhand").contains("shell costs"));
+        components.when(() -> ItemComponents.wear(held)).thenReturn(new ItemComponents.Wear(5, 120));
+        assertTrue(page("held").contains("repair material"));
+        components.verify(() -> ItemComponents.wear(held));
     }
 
     @Test

@@ -59,6 +59,7 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         when(inventory.getItemInMainHand()).thenReturn(string);
         when(inventory.getItemInOffHand()).thenReturn(sample);
         when(sample.isEmpty()).thenReturn(true);
+        components.when(() -> ItemComponents.visibleBlock(sample)).thenCallRealMethod();
         when(string.getType()).thenReturn(Material.STRING);
         when(player.getUniqueId()).thenReturn(id);
         when(player.getEyeLocation()).thenAnswer(call -> new Location(world, 2, 66, 1));
