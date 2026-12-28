@@ -153,6 +153,7 @@ enum PlayerGuide {
                 if (config.getBoolean("hover-labels", true)) {
                     String items = placed ? "shelf slots or placed items" : "shelf slots";
                     tips.add(ItemStack::isEmpty, "Aim at " + items + ". Sneak to inspect frames and armor stands.");
+                    tips.add(Material.CLOCK, "Sneak and aim at a framed clock to read world time and moon phase.");
                     if (config.getBoolean("item-presentations", true)) {
                         tips.add(item -> !item.isEmpty() && PacketHolograms.tooltipItem(item) != null,
                                 "Use /" + label + " present to show your held item for 20 seconds. Sneak and aim at a presenter to inspect it.");

@@ -173,6 +173,8 @@ Each hologram is visible only to the player looking at it. Looking away, targeti
 
 **Sneak while aiming at an item frame or glow item frame** to read its item tooltip without rotating the item. Release sneak to dismiss it. This works on walls, floors and ceilings, even with `placed-items` disabled. Invisible frames and items with hidden tooltips stay private.
 
+**Make a wall clock** by putting a clock in an item frame. Sneak and aim at it to see the current world time and moon phase. The time ticks forward while you watch. This also works when inspecting a clock on a shelf. Fixed-time dimensions such as the Nether and the End keep the ordinary tooltip.
+
 **Sneak and aim at an armor stand’s gear** to inspect the helmet, chestplate, leggings or boots without swapping anything. Aim at an empty spot to inspect a held item on a stand with arms. The main hand takes priority. Only you see the tooltip. Invisible stands, markers and items with hidden tooltips stay private.
 
 ## Dropped item labels

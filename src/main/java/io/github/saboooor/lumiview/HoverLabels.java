@@ -4,6 +4,7 @@ import io.papermc.paper.inventory.tooltip.TooltipContext;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
@@ -52,7 +53,8 @@ final class HoverLabels implements Listener {
         Target(Location location, ItemStack item, double distance) { this(location, item, distance, 0, 0); }
         Target(Location location, ItemStack item, double distance, int books) { this(location, item, distance, books, 0); }
     }
-    private record Label(int entityId, Location location, ItemStack item, int books, long stored) {}
+    private record Label(int entityId, Location location, ItemStack item, int books, long stored,
+                         Component tooltip, ClockFace clock) {}
 
     HoverLabels(LumiViewPlugin plugin, PlacedItems placedItems) {
         this(plugin, placedItems, PacketHolograms.INSTANCE);
@@ -269,34 +271,29 @@ final class HoverLabels implements Listener {
             remove(player);
             label = null;
         }
-        if (label == null) {
-            Component text = text(target, player);
-            if (text == null) return;
-            int entityId = sender.nextEntityId();
-            sender.spawnText(player, entityId, UUID.randomUUID(), target.location(), text,
-                    BACKGROUND_ARGB, 0f, .4f, Display.Billboard.CENTER);
-            labels.put(id, new Label(entityId, target.location().clone(), target.item().clone(), target.books(), target.stored()));
-        } else {
-            Location location = label.location();
-            boolean moved = location.distanceSquared(target.location()) > .0001;
-            ItemStack item = label.item();
-            boolean textChanged = !PacketHolograms.sameStack(item, target.item())
-                    || label.books() != target.books() || label.stored() != target.stored();
-            Component text = textChanged ? text(target, player) : null;
-            if (textChanged && text == null) {
-                remove(player);
-                return;
+        boolean changed = label == null || !PacketHolograms.sameStack(label.item(), target.item())
+                || label.books() != target.books() || label.stored() != target.stored();
+        Component tooltip = changed ? text(target, player) : label.tooltip();
+        if (tooltip == null) { remove(player); return; }
+        ClockFace clock = target.item().getType() == Material.CLOCK ? ClockFace.read(target.location().getWorld()) : null;
+        boolean update = changed || !Objects.equals(clock, label.clock());
+        boolean moved = label == null || label.location().distanceSquared(target.location()) > .0001;
+        if (!update && !moved) return;
+
+        int entityId = label == null ? sender.nextEntityId() : label.entityId();
+        Location point = moved ? target.location().clone() : label.location();
+        if (label != null && moved) sender.teleport(player, entityId, point);
+        if (update) {
+            Component text = clock == null ? tooltip : tooltip.append(Component.newline()).append(clock.line());
+            if (label == null) {
+                sender.spawnText(player, entityId, UUID.randomUUID(), point, text,
+                        BACKGROUND_ARGB, 0f, .4f, Display.Billboard.CENTER);
+            } else {
+                sender.updateText(player, entityId, text);
             }
-            if (moved) {
-                sender.teleport(player, label.entityId(), target.location());
-                location = target.location().clone();
-            }
-            if (textChanged) {
-                sender.updateText(player, label.entityId(), text);
-                item = target.item().clone();
-            }
-            if (moved || textChanged) labels.put(id, new Label(label.entityId(), location, item, target.books(), target.stored()));
         }
+        ItemStack item = changed ? target.item().clone() : label.item();
+        labels.put(id, new Label(entityId, point, item, target.books(), target.stored(), tooltip, clock));
     }
 
     @EventHandler
