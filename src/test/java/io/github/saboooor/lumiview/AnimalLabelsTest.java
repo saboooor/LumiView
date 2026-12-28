@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -15,6 +17,7 @@ import org.bukkit.entity.Animals;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
@@ -23,9 +26,12 @@ import org.bukkit.entity.Turtle;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -130,6 +136,43 @@ class AnimalLabelsTest {
         when(goat.hasLeftHorn()).thenReturn(true, false);
         assertEquals(adultWith("Horns 1/2"), AnimalLabels.status(goat));
         assertEquals(adultWith("Horns 0/2"), AnimalLabels.status(goat));
+    }
+
+    @Test
+    void pressingSneakWithAClockInspectsTheFirstVisibleAnimalWithoutClickingIt() {
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenAnswer(call -> {
+                    Predicate<Entity> filter = call.getArgument(6);
+                    return filter.test(animal) ? new RayTraceResult(new Vector(4, 65, 5), animal) : null;
+                });
+        var sneak = new PlayerToggleSneakEvent(viewer, true);
+        when(animal.isTrackedBy(viewer)).thenReturn(false, true);
+        when(viewer.canSee(animal)).thenReturn(false, true);
+        labels.onSneak(sneak);
+        labels.onSneak(sneak);
+        verifyNoInteractions(sender);
+        verify(animal, never()).getAge();
+        labels.onSneak(sneak);
+        verify(sender).spawnText(same(viewer), eq(11), any(), any(), eq(Component.text("Adult", NamedTextColor.GREEN)),
+                anyInt(), anyFloat(), anyFloat(), any());
+        verify(viewer, never()).openInventory(any(org.bukkit.inventory.Inventory.class));
+    }
+
+    @Test
+    void clockShortcutSkipsIneligibleGesturesUnsentChunksAndWalls() {
+        var sneak = new PlayerToggleSneakEvent(viewer, true);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        labels.onSneak(new PlayerToggleSneakEvent(viewer, false));
+        when(clock.getType()).thenReturn(Material.COMPASS, Material.CLOCK);
+        labels.onSneak(sneak);
+        when(viewer.isChunkSent(anyLong())).thenReturn(false, true);
+        labels.onSneak(sneak);
+        when(world.rayTrace(any(), any(), anyDouble(), any(), eq(false), anyDouble(), any()))
+                .thenReturn(new RayTraceResult(new Vector(4, 65, 4)));
+        labels.onSneak(sneak);
+        verify(world).rayTrace(any(), any(), anyDouble(), any(), eq(false), anyDouble(), any());
+        verifyNoInteractions(sender);
     }
 
     @Test

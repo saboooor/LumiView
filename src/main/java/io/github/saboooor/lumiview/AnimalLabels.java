@@ -7,6 +7,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Animals;
@@ -24,6 +25,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
 /** A short, private reading above the animal a player inspects with a clock. */
@@ -43,6 +45,26 @@ final class AnimalLabels implements Listener {
         if (event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof Animals animal)) return;
         Player player = event.getPlayer();
         if (!player.isSneaking() || player.getInventory().getItemInMainHand().getType() != Material.CLOCK) return;
+        inspect(player, animal);
+    }
+
+    // Sneak-clicking a tamed mount opens its inventory. Allow a reading without clicking it.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSneak(PlayerToggleSneakEvent event) {
+        Player player = event.getPlayer();
+        if (!event.isSneaking() || player.isDead() || !HologramGroup.ACTIVITY.visibleTo(player)
+                || player.getInventory().getItemInMainHand().getType() != Material.CLOCK) return;
+        Location eye = player.getEyeLocation();
+        var direction = eye.getDirection();
+        double range = Sightline.loadedRange(eye, direction, 6, player);
+        if (range <= 0) return;
+        var hit = eye.getWorld().rayTrace(eye, direction, range, FluidCollisionMode.NEVER, false, 0,
+                entity -> entity instanceof Animals animal && !animal.isInvisible()
+                        && animal.isTrackedBy(player) && player.canSee(animal));
+        if (hit != null && hit.getHitEntity() instanceof Animals animal) inspect(player, animal);
+    }
+
+    private void inspect(Player player, Animals animal) {
         Location point = visiblePoint(player, animal);
         if (point == null) return;
 
