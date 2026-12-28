@@ -126,8 +126,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (config.getBoolean("compass-readings", true)) {
                 Bukkit.getPluginManager().registerEvents(new CompassReading(activityLabels), this);
             }
-            if (config.getBoolean("anvil-estimates", true)) {
-                Bukkit.getPluginManager().registerEvents(new AnvilEstimate(activityLabels), this);
+            boolean anvils = config.getBoolean("anvil-estimates", true);
+            if (anvils || animals) {
+                Bukkit.getPluginManager().registerEvents(new RepairEstimates(activityLabels, anvils, animals), this);
             }
             Bukkit.getPluginManager().registerEvents(new ProcessingTimers(this, activityLabels,
                     furnaceLabels != null, brewingStandLabels != null), this);

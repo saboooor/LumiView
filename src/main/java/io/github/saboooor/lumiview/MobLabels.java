@@ -72,14 +72,19 @@ final class MobLabels implements Listener {
         if (animals && held == Material.CLOCK) type = Animals.class;
         else if (traders && held == Material.EMERALD) type = AbstractVillager.class;
         else return;
+        var target = aimedAt(player, type);
+        if (target != null) inspect(player, target);
+    }
+
+    static <T extends Breedable> T aimedAt(Player player, Class<T> type) {
         Location eye = player.getEyeLocation();
         var direction = eye.getDirection();
         double range = Sightline.loadedRange(eye, direction, 6, player);
-        if (range <= 0) return;
+        if (range <= 0) return null;
         var hit = eye.getWorld().rayTrace(eye, direction, range, FluidCollisionMode.NEVER, false, 0,
                 entity -> type.isInstance(entity) && !entity.isInvisible()
                         && entity.isTrackedBy(player) && player.canSee(entity));
-        if (hit != null && type.isInstance(hit.getHitEntity())) inspect(player, type.cast(hit.getHitEntity()));
+        return hit != null && type.isInstance(hit.getHitEntity()) ? type.cast(hit.getHitEntity()) : null;
     }
 
     private void inspect(Player player, Breedable target) {
@@ -95,7 +100,7 @@ final class MobLabels implements Listener {
         readings.put(player.getUniqueId(), new Reading(target, id, point, text, tick + 40));
     }
 
-    private static Location visiblePoint(Player player, Breedable target) {
+    static Location visiblePoint(Player player, Breedable target) {
         if (!HologramGroup.ACTIVITY.visibleTo(player) || !target.isValid() || target.isInvisible()
                 || player.getWorld() != target.getWorld() || !player.canSee(target) || !target.isTrackedBy(player)) {
             return null;

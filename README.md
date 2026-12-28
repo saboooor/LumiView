@@ -265,6 +265,8 @@ For a hands-off check, **hold the clock, aim at a nearby animal and press sneak*
 
 Check your own **wolf, cat or parrot** the same way to see current and maximum hearts and whether it is sitting. Hearts turn red at a quarter health or below. Only the owner sees these details. Pressing sneak leaves the pet's pose unchanged.
 
+**Aim at your wolf with armadillo scutes in your main hand and press sneak** to estimate repairs on damaged wolf armor. You see how far the held scutes would get you and how many you need in total. Each scute restores one eighth of the armor's maximum durability, rounded down. The wolf must sit for the actual repair. The preview spends nothing and uses the `animal-inspection` setting.
+
 Adult chickens show the time until their next egg, except for chicken jockeys. Sheep show shearing readiness and goats show remaining horns. Bees carrying nectar, turtles carrying or laying eggs, and mooshrooms ready to give suspicious stew also show that status. The reading leaves the animal and any resources untouched.
 
 Compare adult horses by their base maximum hearts, speed and jump strength. Speed and jump are the underlying attributes, useful for comparing mounts without temporary effects or gear bonuses. Untamed horses, donkeys, mules and llamas show their temper. Pack animals show their chest capacity even before you attach a chest. The reading never opens or counts the contents of a pack.

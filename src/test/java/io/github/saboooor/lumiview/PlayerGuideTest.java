@@ -82,7 +82,7 @@ class PlayerGuideTest {
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
-            "RECOVERY_COMPASS,bearing"})
+            "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));

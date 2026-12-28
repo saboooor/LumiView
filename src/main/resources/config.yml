@@ -38,7 +38,7 @@ block-measurements: true
 compass-readings: true
 # Press sneak while aiming at an anvil with damaged gear and its repair material in the offhand.
 anvil-estimates: true
-# Sneak-right-click with a clock for a private age, breeding and farm resource check.
+# Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.
 trader-inspection: true

@@ -100,7 +100,7 @@ class PluginResourcesTest {
             verify(manager).registerEvents(isA(SpyglassPins.class), same(plugin));
             verify(manager).registerEvents(isA(BlockMeasurements.class), same(plugin));
             verify(manager).registerEvents(isA(CompassReading.class), same(plugin));
-            verify(manager).registerEvents(isA(AnvilEstimate.class), same(plugin));
+            verify(manager).registerEvents(isA(RepairEstimates.class), same(plugin));
             verify(manager).registerEvents(isA(FarmInspection.class), same(plugin));
             verify(manager).registerEvents(isA(MobLabels.class), same(plugin));
             var tasks = ArgumentCaptor.forClass(Runnable.class);

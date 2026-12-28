@@ -14,7 +14,10 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Wolf;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.Damageable;
@@ -25,10 +28,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-class AnvilEstimateTest {
+class RepairEstimatesTest {
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final AnvilEstimate listener = new AnvilEstimate(labels);
+    private final RepairEstimates listener = new RepairEstimates(labels, true, true);
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block target = mock(Block.class);
@@ -84,9 +88,9 @@ class AnvilEstimateTest {
         when(meta.getDamage()).thenReturn(1);
         Component expected = Component.text("Durability · 2147483646 → 2147483647/2147483647", NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text("1 needed · 32 held", NamedTextColor.GREEN));
-        assertEquals(expected, AnvilEstimate.estimate(gear, 32));
+        assertEquals(expected, RepairEstimates.estimate(gear, 32, false));
         when(meta.getMaxDamage()).thenReturn(3);
-        assertNull(AnvilEstimate.estimate(gear, 32));
+        assertNull(RepairEstimates.estimate(gear, 32, false));
     }
 
     @Test
@@ -125,6 +129,75 @@ class AnvilEstimateTest {
         when(target.getType()).thenReturn(Material.STONE);
         listener.onSneak(sneak);
         verify(gear, never()).getItemMeta();
+        verifyNoInteractions(labels);
+    }
+
+    private Wolf aimAtWolf() {
+        when(player.getInventory().getItemInMainHand()).thenReturn(material);
+        when(material.getType()).thenReturn(Material.ARMADILLO_SCUTE);
+        when(gear.getType()).thenReturn(Material.WOLF_ARMOR);
+        when(meta.getMaxDamage()).thenReturn(64);
+        when(meta.getDamage()).thenReturn(49);
+        Wolf wolf = mock(Wolf.class);
+        when(wolf.getWorld()).thenReturn(world);
+        when(wolf.isValid()).thenReturn(true);
+        when(wolf.isTamed()).thenReturn(true);
+        UUID owner = player.getUniqueId();
+        when(wolf.getOwnerUniqueId()).thenReturn(owner);
+        when(wolf.isTrackedBy(player)).thenReturn(true);
+        when(player.canSee(wolf)).thenReturn(true);
+        when(wolf.getLocation()).thenAnswer(call -> new Location(world, 1, 64, 5));
+        when(wolf.getHeight()).thenReturn(.8);
+        var equipment = mock(EntityEquipment.class);
+        when(wolf.getEquipment()).thenReturn(equipment);
+        when(equipment.getItem(EquipmentSlot.BODY)).thenReturn(gear);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenReturn(new RayTraceResult(new Vector(1, 64, 5), wolf));
+        return wolf;
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void usesOneEighthForWornArmorAndLeavesTheWolfAndScutesUntouched(boolean sitting) {
+        Wolf wolf = aimAtWolf();
+        when(wolf.isSitting()).thenReturn(sitting);
+        new RepairEstimates(labels, false, true).onSneak(sneak);
+        Component result = Component.text("Durability · 15 → 47/64", NamedTextColor.AQUA)
+                .append(Component.newline()).append(Component.text("7 needed · 4 held", NamedTextColor.GOLD));
+        if (!sitting) result = result.append(Component.newline())
+                .append(Component.text("Have your wolf sit to repair", NamedTextColor.GRAY));
+        verify(labels).showInspection(player, new Location(world, 1, 65, 5), result);
+        verify(wolf, never()).setSitting(anyBoolean());
+        verify(meta, never()).setDamage(anyInt());
+        verify(material, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void doesNotInspectAnotherPlayersWolfOrHiddenOrUntrackedEquipment() {
+        Wolf wolf = aimAtWolf();
+        UUID owner = player.getUniqueId();
+        when(wolf.getOwnerUniqueId()).thenReturn(UUID.randomUUID(), owner);
+        listener.onSneak(sneak);
+        when(wolf.isInvisible()).thenReturn(true, false);
+        listener.onSneak(sneak);
+        when(wolf.isTrackedBy(player)).thenReturn(false, true);
+        listener.onSneak(sneak);
+        verify(wolf, never()).getEquipment();
+        when(gear.isRepairableBy(material)).thenReturn(false, true);
+        listener.onSneak(sneak);
+        verify(gear, never()).getItemMeta();
+        when(meta.isHideTooltip()).thenReturn(true);
+        listener.onSneak(sneak);
+        verifyNoInteractions(labels);
+    }
+
+    @Test
+    void anvilAndAnimalSettingsAreIndependent() {
+        new RepairEstimates(labels, false, true).onSneak(sneak);
+        when(gear.getType()).thenReturn(Material.ARMADILLO_SCUTE);
+        when(material.isEmpty()).thenReturn(true);
+        new RepairEstimates(labels, true, false).onSneak(sneak);
+        verify(player, never()).getEyeLocation();
         verifyNoInteractions(labels);
     }
 }

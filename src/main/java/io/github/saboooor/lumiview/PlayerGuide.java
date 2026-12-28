@@ -170,6 +170,7 @@ enum PlayerGuide {
                 }
                 if (config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");
+                    tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");
                 }
                 if (config.getBoolean("harvest-hints", true)) {
                     tips.add(Material.SHEARS, "Harvest berries or shear sheep to see a private tally.");
@@ -186,7 +187,7 @@ enum PlayerGuide {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
                 }
                 if (config.getBoolean("anvil-estimates", true)) {
-                    tips.add(item -> item.hasItemMeta() && AnvilEstimate.repairTarget(item) != null,
+                    tips.add(item -> item.hasItemMeta() && RepairEstimates.repairTarget(item) != null,
                             "Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand.");
                 }
             }
