@@ -448,6 +448,8 @@ enum PlayerGuide {
                         tips.add(item -> !item.isEmpty() && !ItemComponents.hidesName(item),
                                 "Use /" + label + " present to show your held item for 20 seconds. Add a quantity to request supplies. Use /" + label + " present status to check the timer. Sneak and aim at a presenter to inspect it.");
                         if (displays && config.getBoolean("carried-storage", true)) {
+                            tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label
+                                    + " present list packed to subtract loose supplies and the contents of bundles and boxes before drafting requests.");
                             tips.add(ItemStack::isEmpty, "Aim at someone requesting supplies with your main hand empty. Use /" + label
                                     + " locate packed to check your loose and packed supplies and find the right boxes.");
                         }

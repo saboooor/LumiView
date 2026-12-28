@@ -101,6 +101,19 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void optionalPackedRequestDraftsFollowStorageAndActivitySettings() {
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        assertTrue(page("held").contains("present list packed"));
+        config.set("carried-storage", false);
+        assertFalse(page("held").contains("present list packed"));
+        assertTrue(page("held").contains("present list"));
+        config.set("carried-storage", true);
+        config.set("world-displays", false);
+        assertFalse(page("held").contains("present list packed"));
+        assertTrue(page("held").contains("present list"));
+    }
+
+    @Test
     void openWaterInstructionsFollowFishingHints() {
         when(held.getType()).thenReturn(Material.FISHING_ROD);
         assertTrue(page("held").contains("open water"));

@@ -82,7 +82,7 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         return progress(search, totals, "On hand + packed · ");
     }
 
-    // Paper copies each contained stack. Reuse only the last visible box's counts within one scan.
+    // Paper copies each contained stack. Reuse only the last visible box's result within one scan.
     static final class PackedReader<T> {
         private final Function<List<ItemStack>, T> count;
         private ItemStack previous;

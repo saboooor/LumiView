@@ -39,10 +39,6 @@ final class ItemPresentations {
     private long tick;
 
     void command(Player owner, String label, String[] args, ActivityLabels measurements) {
-        if (args.length == 2 && args[1].equalsIgnoreCase("list")) {
-            owner.sendMessage(RequestPlan.read(owner, label));
-            return;
-        }
         if (args.length == 2 && args[1].equalsIgnoreCase("status")) {
             owner.sendMessage(status(owner, label));
             return;
@@ -69,7 +65,7 @@ final class ItemPresentations {
             required = buildingCost(owner, label, args[1], measurements);
             if (required == null) return;
         } else if (args.length != 1) {
-            owner.sendMessage(Component.text("Use /" + label + " present [status|stop|amount [item]|list|fill|shell|border]. Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
+            owner.sendMessage(Component.text("Use /" + label + " present [status|stop|amount [item]|list [packed]|fill|shell|border]. Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
             return;
         }
         stop(owner);

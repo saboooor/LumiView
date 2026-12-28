@@ -276,6 +276,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         return hoverLabels != null && getConfig().getBoolean("item-presentations", true);
     }
 
+    private boolean storageEnabled() {
+        return activityLabels != null && getConfig().getBoolean("carried-storage", true);
+    }
+
     Material requestedSupply(Player viewer) {
         return presentationsEnabled() ? hoverLabels.presentations.requestedType(viewer) : null;
     }
@@ -337,7 +341,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         }
         if (action.equals("locate")) {
             if (args.length >= 2 && args[1].equalsIgnoreCase("packed")) {
-                if (activityLabels == null || !getConfig().getBoolean("carried-storage", true)) {
+                if (!storageEnabled()) {
                     player.sendMessage(Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY));
                 } else {
                     String words = args.length == 2 ? null : String.join(" ", List.of(args).subList(2, args.length));
@@ -369,6 +373,12 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (action.equals("present")) {
             if (!presentationsEnabled()) {
                 player.sendMessage(Component.text("Item presentations are disabled on this server.", NamedTextColor.GRAY));
+            } else if (args.length >= 2 && args[1].equalsIgnoreCase("list")
+                    && (args.length == 2 || args.length == 3 && args[2].equalsIgnoreCase("packed"))) {
+                boolean packed = args.length == 3;
+                player.sendMessage(packed && !storageEnabled()
+                        ? Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY)
+                        : RequestPlan.read(player, label, packed));
             } else {
                 hoverLabels.presentations.command(player, label, args,
                         getConfig().getBoolean("block-measurements", true) ? activityLabels : null);
@@ -421,6 +431,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "measure" -> MEASURE_OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("list")) {
+            options = List.of("packed");
         } else if (args.length >= 3 && args[0].equalsIgnoreCase("present")) {
             return ItemPresentations.itemOptions(args);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {

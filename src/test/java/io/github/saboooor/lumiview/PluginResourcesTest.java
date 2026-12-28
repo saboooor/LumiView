@@ -60,7 +60,7 @@ class PluginResourcesTest {
                 + "]\n/lumiview locate [missing|request]\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
                 + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
-                + ">\n/lumiview present [status|stop|amount [item]|list|fill|shell|border]\n/lumiview help ["
+                + ">\n/lumiview present [status|stop|amount [item]|list [packed]|fill|shell|border]\n/lumiview help ["
                 + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n/lumiview <" + String.join("|", controls)
                 + "> [" + String.join("|", groups) + "]", declaration.get("usage"));
         assertEquals("lumiview.toggle", declaration.get("permission"));

@@ -521,6 +521,8 @@ Hold the item in your main hand and run **`/lumiview present`**. For 20 seconds,
 
 The plan uses the first quantity for each exact item ID among your [shopping list entries](#search-with-a-shopping-list). Partial names and ordinary notes stay out of the draft. It counts visible loose items by material, including renamed stacks and your offhand. It skips the book itself, packed contents and armor. Drafting leaves any active presentation alone.
 
+**Count packed stock too.** Use `/lv present list packed` with the same book. If a goal needs 64 logs and you have 12 loose plus 52 in a shulker box, that row reads **Ready**. The check includes a bundle or box in your offhand. It looks one level deep and skips locked containers, concealed items and unopened loot. This option uses [carried storage](#check-a-packed-box-or-bundle) and requires activity labels to be visible.
+
 **Request the blocks missing from a build.** Within one minute of [measuring two corners](#measure-a-build), hold a sample block in your **main hand**. Use **`/lumiview present fill`** for the whole selection, **`/lumiview present shell`** for a hollow box or **`/lumiview present border`** for the rim of a flat wall or floor. Shell and border work where the measurement shows a separate cost.
 
 For example, the border of a 5 × 4 floor needs 14 blocks. If you carry 12 matching blocks including the sample, the request is for two. The calculation uses the same matching items as the measurement. Helpers see the offered tooltip and missing quantity for 20 seconds. Your corners and inventory stay private. Run the command again to recalculate. No request starts if you already have enough.

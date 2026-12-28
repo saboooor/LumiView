@@ -205,7 +205,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         when(inventory.getStorageContents()).thenReturn(storage);
         when(inventory.getHeldItemSlot()).thenReturn(1);
         when(inventory.getItemInOffHand()).thenReturn(offhand);
-        try (var types = mockStatic(Material.class)) {
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
             types.when(() -> Material.getMaterial("IRON_INGOT")).thenReturn(iron);
             plugin.onCommand(owner, command, "lv", new String[]{"present", "LiSt"});
@@ -225,6 +225,65 @@ class ItemPresentationsTest extends ItemComponentFixture {
         verify(held, never()).clone();
         verify(held, never()).computeTooltipLines(any(), any());
         verifyNoInteractions(sender);
+    }
+
+    @Test
+    void packedListCountsVisibleUnitsOncePerBoxAndStopsAsSoonAsTheListIsReady() {
+        var wood = mock(Material.class);
+        when(wood.name()).thenReturn("OAK_LOG");
+        when(wood.isItem()).thenReturn(true);
+        when(wood.translationKey()).thenReturn("block.minecraft.oak_log");
+        var book = mock(WritableBookContent.class);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.draft(held)).thenReturn(book);
+        when(book.pages()).thenReturn(List.of(Filtered.of("?64x oak log", null)));
+        var logs = stack(wood, 10);
+        var loose = stack(wood, 4);
+        var hidden = stack(wood, 64);
+        var box = stack(Material.SHULKER_BOX, 2);
+        var nested = stack(Material.BUNDLE, 1);
+        var hand = stack(Material.LIME_BUNDLE, 1);
+        var locked = stack(Material.PINK_SHULKER_BOX, 1);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held, locked, box, box, loose});
+        when(inventory.getItemInOffHand()).thenReturn(hand);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        components.when(() -> ItemComponents.packedContents(box)).thenReturn(List.of(logs, hidden, nested));
+        components.when(() -> ItemComponents.packedContents(hand)).thenReturn(List.of(logs));
+        var args = new String[]{"present", "list", "PACKED"};
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+            plugin.onCommand(owner, command, "lv", args);
+            verify(owner).sendMessage(argThat((Component message) -> message.children().stream()
+                    .anyMatch(part -> ClickEvent.suggestCommand("/lv present 10 oak_log").equals(part.clickEvent()))));
+            when(loose.getAmount()).thenReturn(24);
+            plugin.onCommand(owner, command, "lv", args);
+            when(loose.getAmount()).thenReturn(64);
+            plugin.onCommand(owner, command, "lv", args);
+            verify(owner, times(2)).sendMessage(argThat((Component message) ->
+                    PlainTextComponentSerializer.plainText().serialize(message).endsWith("oak_log · Ready")));
+        }
+        components.verify(() -> ItemComponents.packedContents(locked), times(2));
+        components.verify(() -> ItemComponents.packedContents(box), times(2));
+        components.verify(() -> ItemComponents.packedContents(hand));
+        components.verify(() -> ItemComponents.packedContents(nested), never());
+        verify(inventory, times(3)).getStorageContents();
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void disabledOrHiddenStorageNeverParsesTheBookOrCountsTheInventory() {
+        var args = new String[]{"present", "list", "packed"};
+        config.set("carried-storage", false);
+        plugin.onCommand(owner, command, "lv", args);
+        config.set("carried-storage", true);
+        HologramGroup.ACTIVITY.setHidden(owner, true);
+        plugin.onCommand(owner, command, "lv", args);
+        HologramGroup.ACTIVITY.setHidden(owner, false);
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "list", "other"});
+        config.set("item-presentations", false);
+        plugin.onCommand(owner, command, "lv", args);
+        verify(owner, never()).getInventory();
+        verifyNoInteractions(inventory, held);
     }
 
     @Test
@@ -274,7 +333,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         when(viewer.getInventory()).thenReturn(bag);
         var logs = stack(wood, 7);
         when(bag.getStorageContents()).thenReturn(new ItemStack[]{logs});
-        try (var types = mockStatic(Material.class)) {
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
             plugin.onCommand(owner, command, "lv", new String[]{"present", "16", "MineCraft:OAK", "log"});
         }
@@ -314,7 +373,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         when(bag.getStorageContents()).thenReturn(new ItemStack[0]);
         present();
         labels.refresh();
-        try (var types = mockStatic(Material.class)) {
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
             when(held.isEmpty()).thenReturn(true);
             plugin.onCommand(owner, command, "lv", new String[]{"present", "32", "oak_log"});
@@ -334,7 +393,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         when(item.isItem()).thenReturn(true);
         when(air.isItem()).thenReturn(true);
         when(air.isAir()).thenReturn(true);
-        try (var types = mockStatic(Material.class)) {
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(item);
             types.when(() -> Material.getMaterial("WATER")).thenReturn(mock(Material.class));
             types.when(() -> Material.getMaterial("AIR")).thenReturn(air);

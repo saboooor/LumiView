@@ -40,6 +40,7 @@ hover-labels: true
 # Let a player explicitly share their held item's tooltip for 20 seconds with /lumiview present.
 # With an empty hand, /lumiview present 64 oak_log requests a material without a sample.
 # /lumiview present list privately drafts requests from exact quantities in a held book and quill.
+# With carried-storage, /lumiview present list packed also counts the contents of boxes and bundles.
 item-presentations: true
 # Allow players with both hands empty to sneak-click and read signed books on top of piles.
 read-placed-books: false

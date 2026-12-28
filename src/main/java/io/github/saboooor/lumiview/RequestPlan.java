@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
@@ -15,7 +16,10 @@ import org.bukkit.inventory.PlayerInventory;
 final class RequestPlan {
     private RequestPlan() {}
 
-    static Component read(Player owner, String label) {
+    static Component read(Player owner, String label, boolean packed) {
+        if (packed && (owner.isDead() || !HologramGroup.ACTIVITY.visibleTo(owner))) {
+            return Component.text("Show holograms and activity to search carried containers.", NamedTextColor.GRAY);
+        }
         var inventory = owner.getInventory();
         var held = inventory.getItemInMainHand();
         var search = held.getType() == Material.WRITABLE_BOOK ? ShelfSearch.from(owner, held) : null;
@@ -31,8 +35,9 @@ final class RequestPlan {
             return Component.text("Hold a book and quill with a quantity and exact item ID on page one, like ?64x oak_log.",
                     NamedTextColor.GRAY);
         }
-        count(inventory, needs);
-        var text = Component.text().append(Component.text("Private list · Exact item quantities", NamedTextColor.AQUA));
+        count(inventory, needs, packed);
+        var text = Component.text().append(Component.text(packed ? "Private list · Loose + packed"
+                : "Private list · Exact item quantities", NamedTextColor.AQUA));
         boolean missing = false;
         for (var entry : needs.entrySet()) {
             Material type = entry.getKey();
@@ -58,20 +63,36 @@ final class RequestPlan {
         return text.build();
     }
 
-    private static void count(PlayerInventory inventory, Map<Material, Integer> needs) {
+    private static void count(PlayerInventory inventory, Map<Material, Integer> needs, boolean packed) {
         var storage = inventory.getStorageContents();
         int book = inventory.getHeldItemSlot();
+        var offhand = inventory.getItemInOffHand();
         for (int slot = 0; slot < storage.length; slot++) {
-            if (slot != book) subtract(needs, storage[slot]);
+            if (slot != book) subtract(needs, storage[slot], 1);
         }
-        subtract(needs, inventory.getItemInOffHand());
+        subtract(needs, offhand, 1);
+        if (!packed || complete(needs)) return;
+        var reader = new CarriedStorage.PackedReader<List<ItemStack>>(contents -> contents);
+        for (int slot = 0; slot <= storage.length; slot++) {
+            if (slot == book && slot < storage.length) continue;
+            var item = slot == storage.length ? offhand : storage[slot];
+            var contents = reader.read(item);
+            if (contents == null) continue;
+            for (var inside : contents) subtract(needs, inside, item.getAmount());
+            if (complete(needs)) return;
+        }
     }
 
-    private static void subtract(Map<Material, Integer> needs, ItemStack item) {
-        if (item == null || item.isEmpty()) return;
+    private static boolean complete(Map<Material, Integer> needs) {
+        for (int missing : needs.values()) if (missing > 0) return false;
+        return true;
+    }
+
+    private static void subtract(Map<Material, Integer> needs, ItemStack item, int copies) {
+        if (item == null || item.isEmpty() || copies < 1) return;
         Material type = item.getType();
         var left = needs.get(type);
         if (left == null || left == 0 || ItemComponents.hidesName(item)) return;
-        needs.put(type, Math.max(0, left - item.getAmount()));
+        needs.put(type, (int) Math.max(0, left - (long) item.getAmount() * copies));
     }
 }
