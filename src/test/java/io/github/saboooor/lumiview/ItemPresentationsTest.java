@@ -293,7 +293,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         var first = notes.getAllValues().getFirst();
         assertEquals("Supply note · 64 × block.minecraft.oak_log\nLoose 12 · Need 52 [Copy goal] [Copy missing]",
                 plain.serialize(first));
-        assertEquals(List.of(ClickEvent.copyToClipboard("?64x oak_log"), ClickEvent.copyToClipboard("?52x oak_log")),
+        assertEquals(List.of(ClickEvent.copyToClipboard("?64x =oak_log"), ClickEvent.copyToClipboard("?52x =oak_log")),
                 first.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
         assertEquals("Supply note · 64 × block.minecraft.oak_log\nLoose 64 · Ready [Copy goal]", plain.serialize(notes.getValue()));
         verify(owner).sendMessage(any(Component.class));
@@ -528,7 +528,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         var note = org.mockito.ArgumentCaptor.forClass(Component.class);
         verify(viewer).sendMessage(note.capture());
         assertEquals("Shared goals · 2 materials [Copy list]", PlainTextComponentSerializer.plainText().serialize(note.getValue()));
-        assertEquals(ClickEvent.copyToClipboard("?64x oak_log\n?16x iron_ingot"), note.getValue().children().getLast().clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?64x =oak_log\n?16x =iron_ingot"), note.getValue().children().getLast().clickEvent());
         verify(inventory, never()).getStorageContents();
         verify(bag, never()).getStorageContents();
         components.verify(() -> ItemComponents.draft(quill), never());
@@ -635,9 +635,9 @@ class ItemPresentationsTest extends ItemComponentFixture {
         var options = message.getValue().children().stream().filter(part -> part.clickEvent() != null).toList();
         assertEquals(List.of(ClickEvent.suggestCommand("/lv present 49 oak_log"),
                 ClickEvent.suggestCommand("/lv present private 49 oak_log"),
-                ClickEvent.copyToClipboard("?49x oak_log")), options.stream().map(Component::clickEvent).toList());
+                ClickEvent.copyToClipboard("?49x =oak_log")), options.stream().map(Component::clickEvent).toList());
         assertEquals(Component.text("/lv present private 49 oak_log"), options.get(1).hoverEvent().value());
-        assertEquals(Component.text("Paste into a book and quill\n?49x oak_log"), options.getLast().hoverEvent().value());
+        assertEquals(Component.text("Paste into a book and quill\n?49x =oak_log"), options.getLast().hoverEvent().value());
         assertNull(labels.presentations.offer(owner, viewer));
         verify(owner, never()).getEyeLocation();
         verify(inventory).getStorageContents();
@@ -676,7 +676,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
                     .filter(java.util.Objects::nonNull).toList().equals(List.of(
                             ClickEvent.suggestCommand("/lumiview present 10 oak_log"),
                             ClickEvent.suggestCommand("/lumiview present private 10 oak_log"),
-                            ClickEvent.copyToClipboard("?10x oak_log")))));
+                            ClickEvent.copyToClipboard("?10x =oak_log")))));
             when(loose.getAmount()).thenReturn(24);
             plugin.onCommand(owner, command, "lv", args);
             when(loose.getAmount()).thenReturn(64);
@@ -714,8 +714,8 @@ class ItemPresentationsTest extends ItemComponentFixture {
             }
             var targets = RequestPlan.read(owner, "lv", false).children().stream().map(Component::clickEvent)
                     .filter(java.util.Objects::nonNull).toList();
-            assertEquals(ClickEvent.copyToClipboard("?999999999x stone\n?13x apple"), targets.getLast());
-            assertEquals(ClickEvent.copyToClipboard("?999999999x stone\n?1x dirt\n?25x apple"),
+            assertEquals(ClickEvent.copyToClipboard("?999999999x =stone\n?13x =apple"), targets.getLast());
+            assertEquals(ClickEvent.copyToClipboard("?999999999x =stone\n?1x =dirt\n?25x =apple"),
                     RequestPlan.share(owner, held).children().getLast().clickEvent());
         }
         verify(inventory).getStorageContents();

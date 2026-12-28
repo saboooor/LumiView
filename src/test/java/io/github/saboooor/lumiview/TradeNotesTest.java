@@ -121,10 +121,10 @@ class TradeNotesTest extends ItemComponentFixture {
         close();
         var copy = message().children().stream().filter(c -> c.clickEvent() != null).toList();
         assertEquals(1, copy.size());
-        String list = "?14x emerald\n?1x book";
+        String list = "?14x =emerald\n?1x =book";
         assertEquals(ClickEvent.copyToClipboard(list), copy.getFirst().clickEvent());
         assertNotNull(copy.getFirst().hoverEvent());
-        assertEquals(List.of(new ShelfSearch.Term("emerald", 14), new ShelfSearch.Term("book", 1)),
+        assertEquals(List.of(new ShelfSearch.Term("=emerald", 14), new ShelfSearch.Term("=book", 1)),
                 ShelfSearch.list(book, list).terms());
         verify(book, never()).setItemMeta(any());
         verify(price, never()).effectiveName();
@@ -141,7 +141,7 @@ class TradeNotesTest extends ItemComponentFixture {
         choose(1);
         close();
         var clicks = message().children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
-        assertEquals(List.of(ClickEvent.copyToClipboard("?36x emerald")), clicks);
+        assertEquals(List.of(ClickEvent.copyToClipboard("?36x =emerald")), clicks);
     }
 
     @Test
@@ -159,7 +159,7 @@ class TradeNotesTest extends ItemComponentFixture {
         choose(0);
         choose(1);
         close();
-        assertTrue(message().children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?20x emerald").equals(c.clickEvent())));
+        assertTrue(message().children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?20x =emerald").equals(c.clickEvent())));
     }
 
     @Test

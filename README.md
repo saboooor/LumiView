@@ -109,6 +109,8 @@ Edit the list to change your search. Ordinary notes are ignored. With no search 
 
 **Count one material exactly.** Write `?64x =stone` to count stone, excluding cobblestone, redstone and other items named “Stone”. A renamed stone block still counts. `?=oak_log` and `?minecraft:oak_log` are equivalent. A plain `?oak log` still finds dark oak logs too.
 
+Lists copied from LumiView use `=` automatically. For example, powered rails won’t satisfy a request for the regular rail at a corner. Older lists keep their original partial matching. Add `=` before an item ID to make an older line exact.
+
 Try `/lv locate find =stone` for shelves or `/lv locate packed =stone` for carried containers. Use the full English item ID after the equals sign.
 
 **Put a recovery compass in your offhand** and sneak with your shopping list to find only what’s missing. For `?64x =oak_log`, oak logs sparkle while you carry 63 and stop at 64. Spend a log and the sparkles return. An ordinary compass still finds all matches. Both searches use `shelf-finder`.
@@ -565,7 +567,7 @@ Starting a private presentation ends your previous one, even if you miss. Both p
 
 An offer replaces your previous presentation. It ends with the original request, even if the player immediately asks for the same thing again. Either of you can change slots or use `/lv present stop` to end the exchange.
 
-**Take a supply note before leaving.** Hold a book and quill in your main hand, leave the other hand empty, aim at the requester within five blocks and press sneak. A private chat note shows the material, requested amount and your loose count. Click **Copy goal** to copy a shopping list line for the entire request. If you have 12 of the requested 64 oak logs, **Copy missing** gives `?52x oak_log`. Use the full goal when checking your own inventory again, since the smaller figure already subtracts what you carry.
+**Take a supply note before leaving.** Hold a book and quill in your main hand, leave the other hand empty, aim at the requester within five blocks and press sneak. A private chat note shows the material, requested amount and your loose count. Click **Copy goal** to copy a shopping list line for the entire request. If you have 12 of the requested 64 oak logs, **Copy missing** gives `?52x =oak_log`. Use the full goal when checking your own inventory again, since the smaller figure already subtracts what you carry.
 
 Only a current request addressed to you or offered publicly works. Showing an item alone gives no note. The gesture leaves the book untouched and copies no player names or item details. It requires `world-displays` and visible activity and hover labels.
 
@@ -581,7 +583,7 @@ The helper aims back with their own book and quill and an empty offhand, then pr
 2. Choose **Nearby** to ask everyone in range. To ask one person, aim at them before opening chat and choose **Private**. Both buttons put a draft in your chat box.
 3. Review the command and send it when ready. For example, **Private** prepares `/lv present private 49 oak_log`. The game checks who you’re aiming at when you send it. Rerun the list after your supplies change.
 
-**Click Copy missing** to copy all the shortages together. With 15 of the 64 logs and all the iron, you get `?49x oak_log`. Paste that into a separate book and use `/lv present private list` to give one helper just the remaining goals. The original book stays unchanged. The button disappears when everything is ready.
+**Click Copy missing** to copy all the shortages together. With 15 of the 64 logs and all the iron, you get `?49x =oak_log`. Paste that into a separate book and use `/lv present private list` to give one helper just the remaining goals. The original book stays unchanged. The button disappears when everything is ready.
 
 The plan uses the first quantity for each exact item ID among your [shopping list entries](#search-with-a-shopping-list). Partial names and ordinary notes stay out of the draft. It counts visible loose items by material, including renamed stacks and your offhand. It skips the book itself, packed contents and armor. Drafting leaves any active presentation alone.
 
@@ -697,7 +699,7 @@ Finish the dig, look away or switch tools to clear the hint. Inspecting costs no
 
 **Aim at a decorated pot within six blocks and press sneak with a brush in your main hand.** A private five-second recipe shows the top, left, right and bottom slots of the crafting grid. Use bricks for plain sides. The recipe stays the same from every angle. The brush takes no damage and the pot stays closed.
 
-**Keep the design for later.** Put a book and quill in your offhand while checking a placed pot. Hover over **Grid** in your private chat note to see the four slots again. **Copy list** combines repeated pieces. A pot with two Heart sherds and two plain sides gives `?2x heart_pottery_sherd` and `?2x brick`. Your book stays unchanged.
+**Keep the design for later.** Put a book and quill in your offhand while checking a placed pot. Hover over **Grid** in your private chat note to see the four slots again. **Copy list** combines repeated pieces. A pot with two Heart sherds and two plain sides gives `?2x =heart_pottery_sherd` and `?2x =brick`. Your book stays unchanged.
 
 To check **before placing a pot**, hold it in your main hand with the brush in your offhand. Aim at a nearby surface and press sneak. This reads only the visible decorations. Hidden designs stay hidden.
 
@@ -870,7 +872,7 @@ Aim at a visible wandering trader the same way to check its departure timer. The
 
 Each quote gives the row number, the price you saw including discounts, any second ingredient, the result and the trades left **when you selected it**. Prices and stock can change afterward. An enchanted result shows up to two visible enchantments with their levels and a count of any others. Try comparing two librarians’ books.
 
-**Click Copy list** in the private message to copy the materials for one purchase of each available trade in your notes. Two trades costing 9 and 5 emeralds give you `?14x emerald`. A second ingredient gets its own line. Sold-out rows are skipped. Paste the list onto page one of a book and quill, then use the [shopping list controls](#search-with-a-shopping-list) to check your supplies. The list uses material IDs, so check any special item requirements yourself.
+**Click Copy list** in the private message to copy the materials for one purchase of each available trade in your notes. Two trades costing 9 and 5 emeralds give you `?14x =emerald`. A second ingredient gets its own line. Sold-out rows are skipped. Paste the list onto page one of a book and quill, then use the [shopping list controls](#search-with-a-shopping-list) to check your supplies. The list uses material IDs, so check any special item requirements yourself.
 
 Quotes skip hidden items and leave the book untouched. Forced closes and custom shop windows give no notes. The same trader and activity settings apply.
 

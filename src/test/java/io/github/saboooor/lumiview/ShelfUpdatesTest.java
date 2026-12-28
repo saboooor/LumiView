@@ -293,8 +293,8 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         assertEquals("Need 1 × item.minecraft.emerald · Left slot · S · 3 blocks · 1 above\n"
                 + "Need 1 × Other kind · No visible shelf\nMaterials only · [Copy missing] [Copy set]", plain.serialize(reply));
         var actions = reply.children().getLast().children();
-        assertEquals(net.kyori.adventure.text.event.ClickEvent.copyToClipboard("?2x emerald"), actions.getFirst().clickEvent());
-        assertEquals(net.kyori.adventure.text.event.ClickEvent.copyToClipboard("?3x emerald"), actions.getLast().clickEvent());
+        assertEquals(net.kyori.adventure.text.event.ClickEvent.copyToClipboard("?2x =emerald"), actions.getFirst().clickEvent());
+        assertEquals(net.kyori.adventure.text.event.ClickEvent.copyToClipboard("?3x =emerald"), actions.getLast().clickEvent());
         assertFalse(reply.toString().contains("/bad"));
         when(storage.isLocked()).thenReturn(true);
         when(carried.getAmount()).thenReturn(0);

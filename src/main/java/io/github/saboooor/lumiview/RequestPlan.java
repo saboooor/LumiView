@@ -30,7 +30,7 @@ final class RequestPlan {
         for (var entry : amounts.entrySet()) {
             long count = entry.getValue();
             if (count < 1 || count > MAX_QUANTITY) return null;
-            lines.add("?" + count + "x " + entry.getKey().name().toLowerCase(Locale.ROOT));
+            lines.add("?" + count + "x =" + entry.getKey().name().toLowerCase(Locale.ROOT));
         }
         String list = lines.toString();
         return Component.text("[" + title + "]", NamedTextColor.AQUA)

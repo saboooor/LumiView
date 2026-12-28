@@ -98,7 +98,7 @@ class CraftingNotesTest extends ItemComponentFixture {
         var layout = note.children().stream().filter(c -> plain.serialize(c).equals("[Grid]")).findFirst().orElseThrow();
         assertEquals("- - -\n1 2 1\n1 2 1\n1 · 4 × item.minecraft.oak_planks\n2 · 2 × item.minecraft.stick",
                 plain.serialize((Component) layout.hoverEvent().value()));
-        assertEquals(ClickEvent.copyToClipboard("?4x oak_planks\n?2x stick"), note.children().getLast().clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?4x =oak_planks\n?2x =stick"), note.children().getLast().clickEvent());
         verify(inventory, never()).getRecipe();
         verify(inventory, never()).setMatrix(any());
         verify(book, never()).getItemMeta();
@@ -153,9 +153,9 @@ class CraftingNotesTest extends ItemComponentFixture {
         var plain = PlainTextComponentSerializer.plainText();
         assertTrue(plain.serialize(text).endsWith("[Copy list] [Fill 25 · 2 spare] [Border 16 · 2 spare]"));
         var buttons = text.children().stream().filter(c -> c.clickEvent() != null).toList();
-        assertEquals(ClickEvent.copyToClipboard("?4x oak_planks\n?2x stick"), buttons.get(0).clickEvent());
-        assertEquals(ClickEvent.copyToClipboard("?36x oak_planks\n?18x stick"), buttons.get(1).clickEvent());
-        assertEquals(ClickEvent.copyToClipboard("?24x oak_planks\n?12x stick"), buttons.get(2).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?4x =oak_planks\n?2x =stick"), buttons.get(0).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?36x =oak_planks\n?18x =stick"), buttons.get(1).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?24x =oak_planks\n?12x =stick"), buttons.get(2).clickEvent());
     }
 
     @Test
@@ -197,12 +197,12 @@ class CraftingNotesTest extends ItemComponentFixture {
         var text = capture.getValue();
         assertEquals("Private cut · 12 × item.minecraft.stone → 24 × item.minecraft.stone_slab [Copy list]",
                 PlainTextComponentSerializer.plainText().serialize(text));
-        assertEquals(ClickEvent.copyToClipboard("?12x stone"), text.children().getLast().clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?12x =stone"), text.children().getLast().clickEvent());
         notes.onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
         verify(player, times(2)).sendMessage(capture.capture());
         var buttons = capture.getValue().children().stream().filter(c -> c.clickEvent() != null).toList();
-        assertEquals(ClickEvent.copyToClipboard("?13x stone"), buttons.get(1).clickEvent());
-        assertEquals(ClickEvent.copyToClipboard("?8x stone"), buttons.get(2).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?13x =stone"), buttons.get(1).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?8x =stone"), buttons.get(2).clickEvent());
         verify(menu, never()).getRecipes();
         verify(cutter, never()).setInputItem(any());
         verify(source, never()).setAmount(anyInt());
@@ -252,7 +252,7 @@ class CraftingNotesTest extends ItemComponentFixture {
         assertEquals("Left · 1 × item.minecraft.iron_pickaxe\nRight · 2 × item.minecraft.iron_ingot",
                 plain.serialize((Component) inputs.hoverEvent().value()));
         var copy = note.children().stream().filter(c -> c.clickEvent() != null).findFirst().orElseThrow();
-        assertEquals(ClickEvent.copyToClipboard("?1x iron_pickaxe\n?2x iron_ingot"), copy.clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?1x =iron_pickaxe\n?2x =iron_ingot"), copy.clickEvent());
         verify(menu, never()).getRenameText();
         verify(menu, never()).setRepairCost(anyInt());
         verify(gear, never()).effectiveName();
@@ -300,7 +300,7 @@ class CraftingNotesTest extends ItemComponentFixture {
         verify(player).sendMessage(capture.capture());
         var note = capture.getValue();
         assertTrue(PlainTextComponentSerializer.plainText().serialize(note).contains(cost + " [Inputs]"));
-        assertTrue(note.children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?2x iron_pickaxe").equals(c.clickEvent())));
+        assertTrue(note.children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?2x =iron_pickaxe").equals(c.clickEvent())));
         verify(player, never()).getLevel();
     }
 
@@ -326,7 +326,7 @@ class CraftingNotesTest extends ItemComponentFixture {
         verify(player).sendMessage(capture.capture());
         var note = capture.getValue();
         assertTrue(PlainTextComponentSerializer.plainText().serialize(note).contains("1 level [Inputs]"));
-        assertTrue(note.children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?1x iron_pickaxe").equals(c.clickEvent())));
+        assertTrue(note.children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?1x =iron_pickaxe").equals(c.clickEvent())));
         verify(menu, never()).getRenameText();
     }
 
@@ -370,7 +370,7 @@ class CraftingNotesTest extends ItemComponentFixture {
         assertEquals("Private smithing · item.minecraft.coast_armor_trim_smithing_template + item.minecraft.diamond_helmet"
                 + " + item.minecraft.gold_ingot → item.minecraft.diamond_helmet [Copy list]",
                 PlainTextComponentSerializer.plainText().serialize(note));
-        assertEquals(ClickEvent.copyToClipboard("?1x coast_armor_trim_smithing_template\n?1x diamond_helmet\n?1x gold_ingot"),
+        assertEquals(ClickEvent.copyToClipboard("?1x =coast_armor_trim_smithing_template\n?1x =diamond_helmet\n?1x =gold_ingot"),
                 note.children().getLast().clickEvent());
         verify(player, never()).getServer();
         verify(smith, never()).getRecipe();
@@ -395,11 +395,11 @@ class CraftingNotesTest extends ItemComponentFixture {
         verify(player).sendMessage(capture.capture());
         var buttons = capture.getValue().children().stream().filter(c -> c.clickEvent() != null).toList();
         assertEquals(1 + options, buttons.size());
-        String original = "?1x coast_armor_trim_smithing_template\n?1x diamond_helmet\n?1x gold_ingot";
+        String original = "?1x =coast_armor_trim_smithing_template\n?1x =diamond_helmet\n?1x =gold_ingot";
         assertEquals(ClickEvent.copyToClipboard(original), buttons.getFirst().clickEvent());
         for (int i = 0; i < options; i++) {
             String center = choices.get(i).name().toLowerCase(Locale.ROOT);
-            assertEquals(ClickEvent.copyToClipboard(original + "\n?7x diamond\n?1x " + center), buttons.get(i + 1).clickEvent());
+            assertEquals(ClickEvent.copyToClipboard(original + "\n?7x =diamond\n?1x =" + center), buttons.get(i + 1).clickEvent());
         }
     }
 

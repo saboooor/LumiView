@@ -905,11 +905,16 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         assertNull(labels.viewMeasurement(friend, "lv"));
         labels.shareMeasurement(player, "lv", true);
         var report = labels.viewMeasurement(friend, "lv");
-        assertEquals(ClickEvent.copyToClipboard("?7x powered_rail\n?1x rail\n?2x redstone_block"),
-                report.children().get(2).clickEvent());
+        var copy = report.children().get(2).clickEvent();
+        assertEquals(ClickEvent.copyToClipboard("?7x =powered_rail\n?1x =rail\n?2x =redstone_block"), copy);
+        var list = ShelfSearch.list(null, ((ClickEvent.Payload.Text) copy.payload()).value());
+        var powered = mock(ItemStack.class);
+        when(powered.getType()).thenReturn(Material.POWERED_RAIL);
+        when(powered.getAmount()).thenReturn(7);
+        assertArrayEquals(new long[]{7, 0, 0}, list.packed(List.of(powered)));
         assertEquals(ClickEvent.runCommand("/lv measure view"), report.children().getFirst().clickEvent());
         when(sample.getType()).thenReturn(Material.MINECART);
-        assertEquals(ClickEvent.copyToClipboard("?8x rail"), labels.viewMeasurement(friend, "lv").children().get(2).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?8x =rail"), labels.viewMeasurement(friend, "lv").children().get(2).clickEvent());
         labels.shareMeasurement(player, "lv", false);
         assertNull(labels.viewMeasurement(friend, "lv"));
         verify(player, never()).getInventory();
@@ -917,13 +922,13 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @ParameterizedTest
-    @CsvSource({"REDSTONE,14,0,0,?15x redstone", "REDSTONE,0,0,-31,?30x redstone|?2x repeater",
-            "REDSTONE,1,0,1,?3x redstone", "REDSTONE,15,0,15,?29x redstone|?2x repeater",
-            "REDSTONE,0,0,200,?189x redstone|?12x repeater",
-            "MINECART,4,5,3,?8x rail", "MINECART,1,0,0,?2x rail",
-            "FURNACE_MINECART,-16,0,0,?17x powered_rail|?1x redstone_block",
-            "FURNACE_MINECART,0,5,17,?18x powered_rail|?2x redstone_block",
-            "FURNACE_MINECART,18,3,17,?35x powered_rail|?1x rail|?3x redstone_block"})
+    @CsvSource({"REDSTONE,14,0,0,?15x =redstone", "REDSTONE,0,0,-31,?30x =redstone|?2x =repeater",
+            "REDSTONE,1,0,1,?3x =redstone", "REDSTONE,15,0,15,?29x =redstone|?2x =repeater",
+            "REDSTONE,0,0,200,?189x =redstone|?12x =repeater",
+            "MINECART,4,5,3,?8x =rail", "MINECART,1,0,0,?2x =rail",
+            "FURNACE_MINECART,-16,0,0,?17x =powered_rail|?1x =redstone_block",
+            "FURNACE_MINECART,0,5,17,?18x =powered_rail|?2x =redstone_block",
+            "FURNACE_MINECART,18,3,17,?35x =powered_rail|?1x =rail|?3x =redstone_block"})
     void chatOffersTheFullRouteEvenBeyondTheParticleLimit(Material tool, int dx, int dy, int dz, String list) {
         loadWorld();
         var end = first.clone().add(dx, dy, dz);
@@ -1034,12 +1039,12 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         labels.measure(player, corner, corner);
         torch(Material.TORCH, 14);
         var report = labels.recallMeasurement(player, "lv");
-        assertEquals(ClickEvent.copyToClipboard("?1x torch"), report.children().get(2).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?1x =torch"), report.children().get(2).clickEvent());
         torch(Material.SOUL_TORCH, 10);
-        assertEquals(ClickEvent.copyToClipboard("?2x soul_torch"),
+        assertEquals(ClickEvent.copyToClipboard("?2x =soul_torch"),
                 labels.recallMeasurement(player, "lv").children().get(2).clickEvent());
         torch(Material.COPPER_TORCH, 14);
-        assertEquals(ClickEvent.copyToClipboard("?1x copper_torch"),
+        assertEquals(ClickEvent.copyToClipboard("?1x =copper_torch"),
                 labels.recallMeasurement(player, "lv").children().get(2).clickEvent());
     }
 

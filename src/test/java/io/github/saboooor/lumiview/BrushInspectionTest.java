@@ -103,7 +103,7 @@ class BrushInspectionTest {
         var note = ArgumentCaptor.forClass(Component.class);
         verify(player).sendMessage(note.capture());
         var buttons = note.getValue().children();
-        assertEquals(ClickEvent.copyToClipboard("?2x heart_pottery_sherd\n?2x brick"), buttons.getLast().clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?2x =heart_pottery_sherd\n?2x =brick"), buttons.getLast().clickEvent());
         var preview = ArgumentCaptor.forClass(Component.class);
         verify(labels).showPrivateText(same(player), any(), preview.capture(), eq(100));
         var tooltip = buttons.stream().filter(button -> button.hoverEvent() != null).findFirst().orElseThrow();
@@ -151,7 +151,7 @@ class BrushInspectionTest {
         verify(player).sendMessage(note.capture());
         assertEquals("Private banner [Layers] [Colors]", PlainTextComponentSerializer.plainText().serialize(note.getValue()));
         assertEquals(name, note.getValue().children().getFirst().hoverEvent().value());
-        assertEquals(ClickEvent.copyToClipboard("?1x light_blue_banner"), note.getValue().children().getLast().clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?1x =light_blue_banner"), note.getValue().children().getLast().clickEvent());
         verify(banner).getPatterns();
         verify(banner, never()).update();
         verify(book, never()).setItemMeta(any());
@@ -172,8 +172,8 @@ class BrushInspectionTest {
             components.when(() -> ItemComponents.loomSlot(border)).thenReturn(Material.AIR);
             var note = BrushInspection.bannerNote(Material.BLACK_BANNER, List.of(red, border, yellow, red), preview);
             assertEquals(preview, note.children().getFirst().hoverEvent().value());
-            assertEquals(List.of(ClickEvent.copyToClipboard("?1x black_banner\n?3x red_dye\n?1x yellow_dye"),
-                    ClickEvent.copyToClipboard("?1x creeper_banner_pattern\n?1x skull_banner_pattern")),
+            assertEquals(List.of(ClickEvent.copyToClipboard("?1x =black_banner\n?3x =red_dye\n?1x =yellow_dye"),
+                    ClickEvent.copyToClipboard("?1x =creeper_banner_pattern\n?1x =skull_banner_pattern")),
                     note.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
         }
     }
