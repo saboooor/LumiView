@@ -1137,6 +1137,7 @@ enum PlayerGuide {
                 tips.pair(Material.FEATHER, Material.CLOCK, "Hold a clock with an offhand feather and press sneak at an adult horse to preview full jump height in blocks. Orange marks the peak.");
             }
             if (tips.includes(GuideTarget.NAUTILUS)) {
+                tips.add(Material.SADDLE, "Aim a saddle at a nautilus or zombie nautilus and press sneak. Check a wild mount before taming or check your own saddle and visible rider.");
                 tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::nautilusFood,
                         "Aim a clock at your adult nautilus or zombie nautilus and press sneak with a fish or fish bucket in your offhand to preview healing.");
             }

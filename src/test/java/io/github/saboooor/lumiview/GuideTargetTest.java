@@ -483,6 +483,11 @@ class GuideTargetTest extends ItemComponentFixture {
         verify(undead, never()).getOwnerUniqueId();
         lookAt(Cat.class);
         assertFalse(match().contains("fish bucket"));
+        holding(Material.SADDLE, Material.AIR);
+        assertFalse(match().contains("wild mount"));
+        var mount = lookAt(ZombieNautilus.class);
+        assertTrue(match().contains("wild mount"));
+        verify(mount, never()).getEquipment();
         config.set("animal-inspection", false);
         lookAt(Nautilus.class);
         assertFalse(here().contains("fish bucket"));

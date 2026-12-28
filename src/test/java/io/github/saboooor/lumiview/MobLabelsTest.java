@@ -48,6 +48,7 @@ import org.bukkit.entity.Llama;
 import org.bukkit.entity.MagmaCube;
 import org.bukkit.entity.Mule;
 import org.bukkit.entity.MushroomCow;
+import org.bukkit.entity.Nautilus;
 import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Piglin;
@@ -64,6 +65,7 @@ import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
+import org.bukkit.entity.ZombieNautilus;
 import org.bukkit.entity.ZombieVillager;
 import org.bukkit.entity.memory.MemoryKey;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -859,6 +861,61 @@ class MobLabelsTest {
             verify(camel, never()).setSitting(anyBoolean());
             verify(clock, never()).setAmount(anyInt());
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void onlyTheOwnerCanSeeANautilusSaddleOrItsVisibleRiders(boolean undead) {
+        var mount = aimedAnimal(undead ? mock(ZombieNautilus.class) : mock(Nautilus.class), Material.SADDLE);
+        var type = undead ? EntityType.ZOMBIE_NAUTILUS : EntityType.NAUTILUS;
+        when(mount.getType()).thenReturn(type);
+        when(mount.isAdult()).thenReturn(true);
+        when(mount.isTamed()).thenReturn(true);
+        when(mount.getOwnerUniqueId()).thenReturn(UUID.randomUUID(), viewerId);
+        var gear = mock(EntityEquipment.class);
+        when(mount.getEquipment()).thenReturn(gear);
+        var saddle = mock(ItemStack.class);
+        when(gear.getItem(EquipmentSlot.SADDLE)).thenReturn(null, saddle);
+        when(viewer.isValid()).thenReturn(true);
+        when(mount.getPassengers()).thenReturn(List.of(viewer));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.permitsSaddle(type)).thenReturn(true);
+            components.when(() -> ItemComponents.saddle(clock)).thenReturn(false, true);
+            components.when(() -> ItemComponents.saddle(saddle)).thenReturn(false, true);
+            labels.inspect(viewer, clock);
+            verify(mount, never()).getOwnerUniqueId();
+            labels.inspect(viewer, clock);
+            verify(mount, never()).getEquipment();
+            verify(mount, never()).getPassengers();
+            labels.inspect(viewer, clock);
+            labels.inspect(viewer, clock);
+            labels.inspect(viewer, clock);
+            var text = org.mockito.ArgumentCaptor.forClass(Component.class);
+            verify(viewer, times(2)).sendActionBar(text.capture());
+            var plain = PlainTextComponentSerializer.plainText();
+            var name = undead ? "Zombie nautilus" : "Nautilus";
+            assertEquals(name + " · Saddle to steer · Visible riders 1/1", plain.serialize(text.getAllValues().getFirst()));
+            assertEquals(name + " · Saddled · Visible riders 1/1", plain.serialize(text.getValue()));
+            verify(mount, times(2)).getPassengers();
+            verify(mount, never()).getInventory();
+            verify(gear, never()).getItem(EquipmentSlot.BODY);
+        }
+    }
+
+    @Test
+    void aWildNautilusUsesItsCurrentTamingRulesAndNeverShowsGear() {
+        var mount = mock(Nautilus.class);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Nautilus · Wait until grown", plain.serialize(MountCheck.nautilus(viewer, mount)));
+        verify(mount, never()).isBreedItem(any(Material.class));
+        when(mount.isAdult()).thenReturn(true);
+        when(mount.isBreedItem(Material.PUFFERFISH)).thenReturn(true, false);
+        assertEquals("Nautilus · Tame with pufferfish first", plain.serialize(MountCheck.nautilus(viewer, mount)));
+        assertEquals("Nautilus · Tame before saddling", plain.serialize(MountCheck.nautilus(viewer, mount)));
+        verify(mount, never()).getInventory();
+        verify(mount, never()).getEquipment();
+        verify(mount, never()).getOwnerUniqueId();
+        verify(mount, never()).getPassengers();
     }
 
     @Test

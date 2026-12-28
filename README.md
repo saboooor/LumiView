@@ -1060,6 +1060,8 @@ A width match does not guarantee boarding. Collisions, passengers and server rul
 
 **Plan a camel ride.** Aim a saddle at a camel or camel husk within six blocks and press sneak. Look for **Saddle to steer** on an adult without one, or **Saddle unavailable here** if the server excludes this mount. The check shows sitting or dashing and counts visible riders out of two. A hidden passenger can still take a seat. This leaves the saddle and inventory alone.
 
+**Check an underwater mount.** Aim a saddle at a nautilus or zombie nautilus within six blocks and tap sneak. Young mounts need time to grow. A wild adult suggests pufferfish if the server accepts them for taming. On your own adult, check the saddle and the single seat. Another player's tamed mount gives no reading.
+
 **Check a pig or strider before riding.** While on foot, hold a **carrot on a stick** for a pig or **warped fungus on a stick** for a strider. Aim at the mount within six blocks and press sneak. Check for a saddle, shivering or a boost already in progress. Try the other rod to see which one you need.
 
 A fresh carrot on a stick gives four boosts at the base cost of seven durability each. A strider boost costs one. The last boost can leave you with a fishing rod. Unbreaking can extend the estimate. The reading uses no durability and leaves the mount alone.

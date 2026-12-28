@@ -13,6 +13,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.AbstractNautilus;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
@@ -299,9 +300,10 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         var target = aimedMob(player, Animals.class);
         if (target == null) return;
         var held = item.getType();
-        if (held == Material.SADDLE && target instanceof Camel camel) {
+        if (held == Material.SADDLE && (target instanceof Camel || target instanceof AbstractNautilus)) {
             if (!ItemComponents.saddle(item)) return;
-            var reading = MountCheck.camel(player, camel);
+            var reading = target instanceof Camel camel ? MountCheck.camel(player, camel)
+                    : MountCheck.nautilus(player, (AbstractNautilus) target);
             if (reading != null) player.sendActionBar(reading);
             return;
         }
