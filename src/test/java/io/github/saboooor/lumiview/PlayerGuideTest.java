@@ -223,6 +223,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "CLOCK,next full moon", "BOOK,next full moon",
             "MUSIC_DISC_WAIT,disc length", "MUSIC_DISC_CREATOR_MUSIC_BOX,disc length",
             "MUSIC_DISC_STAL,display up to four discs",
+            "LANTERN,decorative lanterns", "WAXED_OXIDIZED_COPPER_LANTERN,decorative lanterns",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
             "TORCH,read light", "SOUL_TORCH,read light", "COPPER_TORCH,read light", "CHERRY_PLANKS,building samples",
             "STONE,building samples", "COBBLESTONE,building samples", "POLISHED_DEEPSLATE,building samples",
@@ -328,6 +329,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("place").contains("tabletop plants"));
         config.set("place-plants", false);
         assertFalse(page("place").contains("tabletop plants"));
+        assertTrue(page("place").contains("decorative lanterns"));
+        config.set("place-lanterns", false);
+        assertFalse(page("place").contains("decorative lanterns"));
         assertTrue(page("place").contains("four discs"));
         config.set("place-discs", false);
         assertFalse(page("place").contains("four discs"));

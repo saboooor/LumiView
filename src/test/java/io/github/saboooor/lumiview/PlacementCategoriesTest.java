@@ -36,7 +36,7 @@ class PlacementCategoriesTest {
     @ParameterizedTest
     @CsvSource({"place-books,WRITTEN_BOOK", "place-bottles,GLASS_BOTTLE", "place-foods,APPLE",
             "place-treasures,DIAMOND", "place-tools,IRON_PICKAXE", "place-samples,OAK_PLANKS", "place-plants,POPPY",
-            "place-discs,MUSIC_DISC_11"})
+            "place-discs,MUSIC_DISC_11", "place-lanterns,SOUL_LANTERN"})
     void pullingCannotBypassADisabledPlacementCategory(String setting, Material material) {
         var config = new YamlConfiguration();
         var item = mock(ItemStack.class);
@@ -111,7 +111,8 @@ class PlacementCategoriesTest {
     @CsvSource({"COPPER_HOE,place-tools,STICK", "CLOCK,place-tools,STICK", "OAK_PLANKS,place-samples,STICK",
             "MUSIC_DISC_BLOCKS,place-discs,STICK", "MUSIC_DISC_OTHERSIDE,place-discs,STICK",
             "STONE,place-samples,STICK", "COBBLED_DEEPSLATE,place-samples,STICK", "SMOOTH_QUARTZ,place-samples,STICK",
-            "BLUE_WOOL,place-samples,STICK", "POPPY,place-plants,FLOWER_POT", "OAK_SAPLING,place-plants,FLOWER_POT"})
+            "BLUE_WOOL,place-samples,STICK", "POPPY,place-plants,FLOWER_POT", "OAK_SAPLING,place-plants,FLOWER_POT",
+            "LANTERN,place-lanterns,STICK", "WAXED_EXPOSED_COPPER_LANTERN,place-lanterns,STICK"})
     void twoHandGesturesLeaveNormalUseAloneWithoutTheMatchingTool(Material type, String option, Material required) {
         var config = new YamlConfiguration();
         var items = placements(config);
@@ -150,7 +151,7 @@ class PlacementCategoriesTest {
 
     @Test
     void missingSettingsKeepEveryCategoryEnabled() {
-        assertEquals(new PlacedItems.Categories(true, true, true, true, true, true, true, true),
+        assertEquals(new PlacedItems.Categories(true, true, true, true, true, true, true, true, true),
                 new PlacedItems.Categories(new YamlConfiguration()));
     }
 }

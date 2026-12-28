@@ -29,6 +29,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -76,12 +77,13 @@ final class PlacedItems implements Listener {
     }
 
     record Categories(boolean books, boolean bottles, boolean foods, boolean treasures, boolean tools, boolean samples,
-                      boolean plants, boolean discs) {
+                      boolean plants, boolean discs, boolean lanterns) {
         Categories(ConfigurationSection config) {
             this(config.getBoolean("place-books", true), config.getBoolean("place-bottles", true),
                     config.getBoolean("place-foods", true), config.getBoolean("place-treasures", true),
                     config.getBoolean("place-tools", true), config.getBoolean("place-samples", true),
-                    config.getBoolean("place-plants", true), config.getBoolean("place-discs", true));
+                    config.getBoolean("place-plants", true), config.getBoolean("place-discs", true),
+                    config.getBoolean("place-lanterns", true));
         }
 
         // Only called for a recognized placement gesture or an existing display.
@@ -91,6 +93,7 @@ final class PlacedItems implements Listener {
             if (ToolModel.isTool(item)) return tools;
             if (SampleModel.isSample(item)) return samples;
             if (PlantModel.isPlant(item)) return plants;
+            if (LanternModel.isLantern(item)) return lanterns;
             if (FlatItemModel.isDisc(item)) return discs;
             return isBottle(item) ? bottles : foods;
         }
@@ -166,7 +169,8 @@ final class PlacedItems implements Listener {
     }
 
     private static Material placementTool(ItemStack item) {
-        if (ToolModel.isTool(item) || SampleModel.isSample(item) || FlatItemModel.isDisc(item)) return Material.STICK;
+        if (ToolModel.isTool(item) || SampleModel.isSample(item) || FlatItemModel.isDisc(item)
+                || LanternModel.isLantern(item)) return Material.STICK;
         return PlantModel.isPlant(item) ? Material.FLOWER_POT : null;
     }
 
@@ -887,7 +891,10 @@ final class PlacedItems implements Listener {
                         BlockDisplay display = base.getWorld().spawn(base, BlockDisplay.class, entity -> {
                             tag(entity);
                             entity.setInvulnerable(true);
-                            entity.setBlock(part.material().createBlockData());
+                            var data = part.material().createBlockData();
+                            entity.setBlock(data);
+                            // A brightness override affects only this display, never the surrounding blocks.
+                            if (effective.lanterns()) entity.setBrightness(new Display.Brightness(data.getLightEmission(), 0));
                             entity.setTransformationMatrix(new Matrix4f().translation(offset.x(), height, offset.z()).rotateY(rotation)
                                     .translate(part.x(), part.y(), part.z()).scale(part.width(), part.height(), part.depth()));
                             entity.setShadowRadius(0);

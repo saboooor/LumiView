@@ -26,7 +26,7 @@ class PlacedStackTest {
     @Test
     void eachPickupTargetStaysOnTheTableAndClearOfEveryOtherTarget() {
         for (Material type : List.of(Material.APPLE, Material.GLASS_BOTTLE, Material.DIAMOND, Material.RED_WOOL, Material.POPPY,
-                Material.MUSIC_DISC_13)) {
+                Material.MUSIC_DISC_13, Material.LANTERN)) {
             for (int size = 1; size <= PlacedStack.MAX_ITEMS; size++) {
                 var group = new PlacedStack(java.util.Collections.nCopies(size, item(type, null, 1)));
                 for (int i = 0; i < size; i++) {
@@ -42,6 +42,31 @@ class PlacedStackTest {
                 }
             }
         }
+    }
+
+    @Test
+    void lanternsKeepTheirFinishAndNameAndMixOnlyWithOtherLanterns() {
+        var name = mock(ItemMeta.class);
+        var named = item(Material.WAXED_OXIDIZED_COPPER_LANTERN, name, 12);
+        var row = new PlacedStack(List.of(named), 180);
+        assertTrue(row.lanterns());
+        assertTrue(row.showsSupplies());
+        assertTrue(row.rotatable());
+        assertEquals(12, named.getAmount());
+        assertEquals(1, row.top().getAmount());
+        assertEquals(name, row.top().getItemMeta());
+        assertFalse(row.canAdd(item(Material.SEA_LANTERN, null, 1)));
+        assertFalse(row.canAdd(item(Material.OAK_PLANKS, null, 1)));
+        var full = row.add(item(Material.LANTERN, null, 1)).add(item(Material.SOUL_LANTERN, null, 1))
+                .add(item(Material.COPPER_LANTERN, null, 1));
+        assertFalse(full.canAdd(named));
+        var moved = full.brush(0, false).quarterTurn(false);
+        assertEquals(270, moved.rotation());
+        assertEquals(name, moved.items().get(1).getItemMeta());
+        assertEquals(Material.WAXED_OXIDIZED_COPPER_LANTERN, moved.blockParts(1, false).getFirst().material());
+        assertEquals(moved.blockParts(1, false), moved.blockParts(1, true));
+        assertEquals(3, moved.without(0).items().size());
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(named, item(Material.TORCH, null, 1))));
     }
 
     @Test

@@ -24,6 +24,8 @@ place-discs: true
 place-samples: true
 # A flower pot in the offhand lets you place up to four miniature plants on a solid top.
 place-plants: true
+# With a stick in the offhand, place up to four decorative lanterns. No change to world lighting.
+place-lanterns: true
 hover-labels: true
 # Let a player explicitly share their held item's tooltip for 20 seconds with /lumiview present.
 item-presentations: true

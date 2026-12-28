@@ -103,6 +103,30 @@ class ModelGeometryTest {
     }
 
     @Test
+    void allStandingLanternsUseOneCenteredBlockWithRoomForTheBaseAndHandle() {
+        int count = 0;
+        for (var type : Material.values()) {
+            var parts = LanternModel.parts(type);
+            boolean lantern = type == Material.LANTERN || type == Material.SOUL_LANTERN
+                    || type.name().endsWith("COPPER_LANTERN");
+            if (!lantern) {
+                assertNull(parts, type.name());
+                continue;
+            }
+            assertEquals(1, parts.size());
+            var part = parts.getFirst();
+            assertEquals(type, part.material());
+            assertEquals(0, part.y());
+            assertEquals(0, part.x() + part.width() / 2);
+            assertEquals(0, part.z() + part.depth() / 2);
+            assertTrue(Math.hypot(part.width(), part.depth()) * 6 / 16 <= LanternModel.WIDTH);
+            assertTrue(part.height() * 10 / 16 <= LanternModel.HEIGHT);
+            count++;
+        }
+        assertEquals(10, count);
+    }
+
+    @Test
     void miniatureAndTreasurePickupTargetsAreSeparateAndWithinTheSupport() {
         float width = Math.max(PlantModel.SIZE, Math.max(SampleModel.WIDTH, TreasureModel.WIDTH));
         for (int count = 1; count <= PlacedStack.MAX_ITEMS; count++) {

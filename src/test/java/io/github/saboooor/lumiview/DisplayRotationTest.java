@@ -27,6 +27,7 @@ import org.bukkit.block.BlockSupport;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -38,6 +39,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -156,8 +158,32 @@ class DisplayRotationTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"LANTERN,15", "SOUL_LANTERN,10", "COPPER_LANTERN,15"})
+    void lanternsLightOnlyTheDisplayUsingTheirBlockEmission(Material type, int emission) {
+        var display = mock(BlockDisplay.class);
+        var data = mock(BlockData.class);
+        when(data.getLightEmission()).thenReturn(emission);
+        bukkit.when(() -> Bukkit.createBlockData(type)).thenReturn(data);
+        when(display.getPersistentDataContainer()).thenReturn(mock(PersistentDataContainer.class));
+        when(world.spawn(any(Location.class), eq(BlockDisplay.class), ArgumentMatchers.<Consumer<BlockDisplay>>any()))
+                .thenAnswer(call -> {
+                    call.<Consumer<BlockDisplay>>getArgument(2).accept(display);
+                    return display;
+                });
+        when(inventory.getItemInOffHand()).thenReturn(stick);
+        place(type);
+        verify(display).setBlock(data);
+        verify(display).setBrightness(new Display.Brightness(emission, 0));
+        verify(target, never()).setBlockData(any());
+        verify(target, never()).setType(any());
+        verify(stick, never()).setAmount(anyInt());
+        assertTrue(items.displayAt(hitbox).lanterns());
+    }
+
+    @ParameterizedTest
     @CsvSource({"BOOK,WRITTEN_BOOK", "APPLE,BREAD", "GLASS_BOTTLE,POTION", "EMERALD,DIAMOND",
-            "CLOCK,IRON_AXE", "OAK_PLANKS,BLUE_WOOL", "POPPY,CACTUS", "MUSIC_DISC_CAT,MUSIC_DISC_11"})
+            "CLOCK,IRON_AXE", "OAK_PLANKS,BLUE_WOOL", "POPPY,CACTUS", "MUSIC_DISC_CAT,MUSIC_DISC_11",
+            "LANTERN,WAXED_WEATHERED_COPPER_LANTERN"})
     void exchangesOnePieceWithoutChangingTheArrangementOrNeedingASpareSlot(Material old, Material next) {
         var tool = item(old == Material.POPPY ? Material.FLOWER_POT : Material.STICK);
         var empty = inventory.getItemInOffHand();

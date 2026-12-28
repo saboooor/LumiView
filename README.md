@@ -26,7 +26,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | --- | --- |
 | Find a control or hide an effect | [Guide](#in-game-guide) · [Personal visibility](#personal-visibility) · [Placement settings](#placement-settings) |
 | Organize storage | [Shelves](#shelves) · [Shopping lists](#search-with-a-shopping-list) · [Packed boxes](#check-a-packed-box-or-bundle) |
-| Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) |
+| Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Explore | [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
@@ -118,7 +118,7 @@ Locked boxes, unresolved loot tables, concealed contents and items with hidden n
 
 ## Placement settings
 
-With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples`, `place-plants`, `place-discs` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
+With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples`, `place-plants`, `place-lanterns`, `place-discs` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
 
 For books, food, treasures and bottles, right-click an existing display with the item in either hand to add to it. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
 
@@ -146,7 +146,7 @@ In Survival only one replacement is used. The old piece joins a matching stack o
 
 Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the items. Whole groups need an empty destination. Both the removal and the placement must pass protection checks, and the category must allow placement. A denied move leaves both spots unchanged.
 
-**Sneak-right-click a bottle, food item, disc, miniature plant, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
+**Sneak-right-click a bottle, food item, disc, miniature plant, lantern, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
 
 The brush takes no damage. Names, effects, facing and the new order survive restarts. A soft brushing sound confirms the swap. Use a feather on a book pile instead.
 
@@ -157,6 +157,12 @@ The brush takes no damage. Names, effects, facing and the new order survive rest
 Use a brush to swap neighbors or a stick in your main hand to turn the discs. Right-click with empty hands to pick up one. In Survival, sneak-punch with an empty main hand to retrieve the whole collection. Each placed disc costs one in Survival. Names, order and facing survive restarts.
 
 **Hold paper, aim at a disc and press sneak** to compare the collection. A private list shows each track’s description, length and jukebox comparator output. It skips hidden tooltips and concealed playback details. The check takes no items and leaves the discs silent. It requires `world-displays` and `redstone-labels`.
+
+## Tabletop lanterns
+
+Hold a **lantern in your main hand and a stick in your offhand**. Sneak-right-click a solid top to set down up to four small lanterns together. Try a regular lantern, a soul lantern and two stages of copper. Each costs one lantern in Survival. Put the stick away to place normal lantern blocks.
+
+**The glow is decorative.** Only the models look lit. The surrounding light level stays the same, and copper keeps its finish. Aim at a lantern with paper and press sneak to count matching supplies. Use a brush to rearrange the group or right-click with empty hands to pick up one lantern.
 
 ## Tabletop plants
 

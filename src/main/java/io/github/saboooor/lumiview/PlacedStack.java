@@ -14,7 +14,7 @@ final class PlacedStack {
     private static final int[] CLOCKWISE = {1, 3, 0, 2};
     private static final int[] COUNTERCLOCKWISE = {2, 0, 3, 1};
 
-    private enum Kind { BOOKS, FOODS, DISCS, BOTTLES, TREASURES, SAMPLES, PLANTS, TOOL }
+    private enum Kind { BOOKS, FOODS, DISCS, BOTTLES, TREASURES, SAMPLES, PLANTS, LANTERNS, TOOL }
 
     private final List<ItemStack> items;
     private final float rotation;
@@ -34,6 +34,7 @@ final class PlacedStack {
         else if (ToolModel.isTool(items.getFirst())) kind = Kind.TOOL;
         else if (SampleModel.isSample(items.getFirst())) kind = Kind.SAMPLES;
         else if (PlantModel.isPlant(items.getFirst())) kind = Kind.PLANTS;
+        else if (LanternModel.isLantern(items.getFirst())) kind = Kind.LANTERNS;
         else kind = Kind.TREASURES;
         if (kind != Kind.BOOKS && items.size() > MAX_ITEMS) throw new IllegalArgumentException("Too many placed items");
         List<ItemStack> copies = new ArrayList<>(items.size());
@@ -46,6 +47,7 @@ final class PlacedStack {
                 case TREASURES -> TreasureModel.isTreasure(item);
                 case SAMPLES -> SampleModel.isSample(item);
                 case PLANTS -> PlantModel.isPlant(item);
+                case LANTERNS -> LanternModel.isLantern(item);
                 case TOOL -> items.size() == 1;
             };
             if (!valid) throw new IllegalArgumentException("Invalid or mixed placed item group");
@@ -74,7 +76,8 @@ final class PlacedStack {
     boolean discs() { return kind == Kind.DISCS; }
     boolean treasures() { return kind == Kind.TREASURES; }
     boolean samples() { return kind == Kind.SAMPLES; }
-    boolean showsSupplies() { return samples() || treasures() || kind == Kind.PLANTS; }
+    boolean lanterns() { return kind == Kind.LANTERNS; }
+    boolean showsSupplies() { return samples() || treasures() || kind == Kind.PLANTS || lanterns(); }
     boolean tool() { return kind == Kind.TOOL; }
     boolean rotatable() { return kind != Kind.BOTTLES; }
 
@@ -99,6 +102,7 @@ final class PlacedStack {
             case TREASURES -> TreasureModel.parts(item.getType());
             case SAMPLES -> SampleModel.parts(item.getType());
             case PLANTS -> PlantModel.parts(item.getType());
+            case LANTERNS -> LanternModel.parts(item.getType());
             case FOODS, DISCS, TOOL -> throw new IllegalStateException("This group uses item displays");
         };
     }
@@ -111,6 +115,7 @@ final class PlacedStack {
             case TREASURES -> TreasureModel.HEIGHT;
             case SAMPLES -> SampleModel.SIZE;
             case PLANTS -> PlantModel.SIZE;
+            case LANTERNS -> LanternModel.HEIGHT;
             case TOOL -> ToolModel.HEIGHT;
         };
     }
@@ -123,6 +128,7 @@ final class PlacedStack {
             case TREASURES -> TreasureModel.WIDTH;
             case SAMPLES -> SampleModel.WIDTH;
             case PLANTS -> PlantModel.SIZE;
+            case LANTERNS -> LanternModel.WIDTH;
             case TOOL -> ToolModel.WIDTH;
         };
     }
@@ -130,7 +136,7 @@ final class PlacedStack {
     PotionModel.Offset offset(int index) {
         return switch (kind) {
             case BOOKS, TOOL -> new PotionModel.Offset(0, 0);
-            case TREASURES, SAMPLES, PLANTS -> TreasureModel.offset(items.size(), index);
+            case TREASURES, SAMPLES, PLANTS, LANTERNS -> TreasureModel.offset(items.size(), index);
             // Flat items need a gap between their wider pickup targets.
             case FOODS, DISCS -> PotionModel.Offset.grid(items.size(), index, .24f);
             case BOTTLES -> PotionModel.offset(items.size(), index);
@@ -150,6 +156,7 @@ final class PlacedStack {
             case TREASURES -> TreasureModel.isTreasure(item);
             case SAMPLES -> SampleModel.isSample(item);
             case PLANTS -> PlantModel.isPlant(item);
+            case LANTERNS -> LanternModel.isLantern(item);
             case TOOL -> ToolModel.isTool(item);
         };
     }
