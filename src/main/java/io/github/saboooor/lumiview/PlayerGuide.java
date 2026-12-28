@@ -276,6 +276,8 @@ enum PlayerGuide {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
                     if (tips.targets() != null && tips.includes(GuideTarget.BOOKSHELF)) {
                         tips.add(Material.REDSTONE_TORCH, "Press sneak with a redstone torch to check the last slot used and its comparator signal.");
+                    } else if (tips.targets() != null && tips.includes(GuideTarget.JUKEBOX)) {
+                        tips.add(Material.REDSTONE_TORCH, "Press sneak with a redstone torch to check the disc length and comparator signal.");
                     } else {
                         tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
                     }

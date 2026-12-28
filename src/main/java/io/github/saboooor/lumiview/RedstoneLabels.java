@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
@@ -10,6 +11,7 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.ChiseledBookshelf;
+import org.bukkit.block.Jukebox;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
@@ -113,6 +115,14 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
 
     static Component reading(Block block) {
         BlockData data = block.getBlockData();
+        if (data instanceof org.bukkit.block.data.type.Jukebox state) {
+            if (!state.hasRecord()) return Component.text("Empty\nComparator output · 0/15", NamedTextColor.RED);
+            if (!(block.getState(false) instanceof Jukebox jukebox)) return null;
+            ItemStack record = jukebox.getRecord();
+            if (record.isEmpty()) return null;
+            String reading = discSignal(record);
+            return reading == null ? null : Component.text(reading, NamedTextColor.RED);
+        }
         String signal = signal(block, data);
         if (signal == null) return null;
         Component text = Component.text(signal, NamedTextColor.RED);
@@ -122,10 +132,20 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         return text;
     }
 
+    static String discSignal(ItemStack disc) {
+        var display = disc.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (ItemComponents.hides(display, DataComponentTypes.JUKEBOX_PLAYABLE)) return null;
+        var playable = disc.getData(DataComponentTypes.JUKEBOX_PLAYABLE);
+        if (playable == null) return null;
+        var song = playable.jukeboxSong();
+        int ticks = (int) Math.ceil(song.getLengthInSeconds() * 20);
+        return "Disc length · " + ActivityLabels.duration(ticks) + "\nComparator output · " + song.getComparatorOutput() + "/15";
+    }
+
     static boolean supports(Material type, BlockData data) {
         return data instanceof Powerable || data instanceof AnaloguePowerable || data instanceof Piston
                 || data instanceof Hopper || data instanceof Dispenser || data instanceof Crafter || isLight(type)
-                || type == Material.CHISELED_BOOKSHELF || comparatorOutput(type, data) >= 0;
+                || type == Material.CHISELED_BOOKSHELF || type == Material.JUKEBOX || comparatorOutput(type, data) >= 0;
     }
 
     // Only use visible block properties. Never open a container to estimate its output.

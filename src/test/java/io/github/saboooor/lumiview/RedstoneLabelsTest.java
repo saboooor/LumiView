@@ -17,6 +17,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.ChiseledBookshelf;
+import org.bukkit.block.Jukebox;
 import org.bukkit.block.Orientation;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
@@ -408,6 +409,39 @@ class RedstoneLabelsTest {
         when(shelf.getLastInteractedSlot()).thenReturn(-2, 6);
         for (int check = 0; check < 3; check++) assertNull(RedstoneLabels.reading(block));
         verify(shelf, never()).getInventory();
+    }
+
+    @Test
+    void anEmptyJukeboxReadsZeroWithoutRequestingAnItem() {
+        var data = mock(org.bukkit.block.data.type.Jukebox.class);
+        when(block.getType()).thenReturn(Material.JUKEBOX);
+        when(block.getBlockData()).thenReturn(data);
+        assertTrue(RedstoneLabels.supports(Material.JUKEBOX, data));
+        assertEquals(Component.text("Empty\nComparator output · 0/15", NamedTextColor.RED), RedstoneLabels.reading(block));
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @Test
+    void discChecksLeavePlaybackAndInventoriesAloneAndIgnoreHiddenOrMissingDiscs() {
+        var data = mock(org.bukkit.block.data.type.Jukebox.class);
+        var jukebox = mock(Jukebox.class);
+        var disc = mock(ItemStack.class);
+        when(block.getType()).thenReturn(Material.JUKEBOX);
+        when(block.getBlockData()).thenReturn(data);
+        when(data.hasRecord()).thenReturn(true);
+        when(block.getState(false)).thenReturn(null, jukebox);
+        when(jukebox.getRecord()).thenReturn(disc);
+        when(disc.isEmpty()).thenReturn(true, false);
+        String reading = "Disc length · 2m 4s\nComparator output · 12/15";
+        try (var labels = mockStatic(RedstoneLabels.class)) {
+            labels.when(() -> RedstoneLabels.reading(block)).thenCallRealMethod();
+            labels.when(() -> RedstoneLabels.discSignal(disc)).thenReturn(null, reading);
+            for (int i = 0; i < 3; i++) assertNull(RedstoneLabels.reading(block));
+            assertEquals(Component.text(reading, NamedTextColor.RED), RedstoneLabels.reading(block));
+        }
+        verify(jukebox, times(3)).getRecord();
+        verifyNoMoreInteractions(jukebox);
+        verify(disc, never()).getItemMeta();
     }
 
     private void checkOutput(Material type, BlockData data, int expected) {

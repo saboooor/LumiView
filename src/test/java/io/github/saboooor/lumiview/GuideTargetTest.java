@@ -62,6 +62,7 @@ class GuideTargetTest {
     @ParameterizedTest
     @CsvSource({"OAK_SHELF,open storage", "CHISELED_BOOKSHELF,shelf slot", "PITCHER_CROP,bone meal",
             "FARMLAND,water bucket", "DIRT,water bucket", "GRASS_BLOCK,water bucket", "DIRT_PATH,water bucket",
+            "JUKEBOX,disc length",
             "BAMBOO_WALL_HANGING_SIGN,honeycomb", "WEATHERED_LIGHTNING_ROD,honeycomb",
             "DECORATED_POT,crafting recipe", "RED_WALL_BANNER,loom layers", "RESPAWN_ANCHOR,glowstone",
             "SOUL_CAMPFIRE,lit campfires", "SMOKER,burning furnaces", "BREWING_STAND,brewing stands",

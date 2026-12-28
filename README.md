@@ -180,6 +180,8 @@ To plan a comparator circuit, try a cake, hive, bee nest, composter, cauldron, r
 
 **Aim at a chiseled bookshelf with a redstone torch and press sneak** to see its last used slot and comparator output. A fresh shelf reads 0. The top row gives 1 through 3 and the bottom row gives 4 through 6, left to right. Removing a book also sets the signal. This check leaves the books alone and works with `read-chiseled-books: false`.
 
+**Aim at a jukebox with a redstone torch and press sneak** for the disc’s total length and comparator output, even after playback ends. The check leaves playback alone. An empty jukebox reads 0. Discs with hidden tooltips or hidden playback details give no reading.
+
 **Aim at an item frame with a redstone torch and press sneak** to read its signal without rotating it. Empty frames read 0. The eight rotation steps of a filled frame read 1 through 8. This also works on glow frames. Fixed frames are marked. The value belongs to the frame itself. A comparator still needs the correct placement to detect it.
 
 ## Personal visibility
