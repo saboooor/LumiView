@@ -29,6 +29,7 @@ enum HologramGroup {
     static final List<String> PRIVACY_OPTIONS = List.of("on", "off", "status");
     private static final NamespacedKey PRIVATE_KEY = NamespacedKey.fromString("lumiview:private_inventory");
     private static final Set<UUID> PRIVATE_INVENTORIES = new HashSet<>();
+    private static long activityHides;
 
     private final String option;
     private final String description;
@@ -58,9 +59,14 @@ enum HologramGroup {
     }
 
     void setHidden(Player player, boolean value) {
-        if (value) hidden.add(player.getUniqueId());
-        else hidden.remove(player.getUniqueId());
+        if (!value) hidden.remove(player.getUniqueId());
+        else if (hidden.add(player.getUniqueId()) && (this == GLOBAL || this == ACTIVITY || this == ANIMATIONS)) {
+            activityHides++;
+        }
     }
+
+    // Existing temporary labels can lose viewers but never gain them when a preference is restored.
+    static long activityHides() { return activityHides; }
 
     static void restore(Player player) {
         var data = player.getPersistentDataContainer();

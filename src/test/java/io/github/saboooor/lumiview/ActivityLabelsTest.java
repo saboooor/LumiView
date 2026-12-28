@@ -255,6 +255,59 @@ class ActivityLabelsTest {
     }
 
     @Test
+    void unchangedAudiencesNeedNoServerLookupsAndHiddenViewersAreRemovedBeforeExpiry() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(81, 82, 83, 84);
+        var labels = new ActivityLabels(null, sender);
+        var world = mock(World.class);
+        var here = new Location(world, 1, 70, 1);
+        var viewer = mock(Player.class);
+        var actor = mock(Player.class);
+        var stack = mock(ItemStack.class);
+        when(stack.clone()).thenReturn(stack);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(viewer, actor));
+        when(viewer.canSee(actor)).thenReturn(true);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            for (var player : List.of(viewer, actor)) {
+                var id = UUID.randomUUID();
+                when(player.getUniqueId()).thenReturn(id);
+                when(player.getEyeLocation()).thenReturn(here);
+                when(player.isChunkSent(0L)).thenReturn(true);
+                bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
+            }
+            labels.animateItem(actor, here, here, here, stack, .2f, 20);
+            labels.showText(here, here, Component.text("Note"), 14);
+            labels.showInspection(viewer, here, Component.text("Delay"));
+            labels.showPrivateText(viewer, here, Component.text("XP"), 20);
+            labels.refresh();
+            labels.refresh();
+            bukkit.verify(() -> Bukkit.getPlayer(any(UUID.class)), never());
+            HologramGroup.ANIMATIONS.setHidden(viewer, true);
+            labels.refresh();
+            verify(sender).destroy(viewer, 81);
+            verify(sender, never()).destroy(viewer, 82);
+            HologramGroup.ACTIVITY.setHidden(viewer, true);
+            labels.refresh();
+            verify(sender).destroy(viewer, 82);
+            verify(sender).destroy(viewer, 83);
+            verify(sender).destroy(viewer, 84);
+            bukkit.clearInvocations();
+            labels.refresh();
+            bukkit.verify(() -> Bukkit.getPlayer(any(UUID.class)), never());
+            labels.refresh();
+            labels.refresh();
+            verify(sender).destroy(actor, 82);
+            labels.forgetViewer(actor.getUniqueId());
+            labels.disable();
+            verify(sender, never()).destroy(actor, 81);
+            verify(sender).destroy(viewer, 81);
+        } finally {
+            HologramGroup.clear();
+        }
+    }
+
+    @Test
     void optingOutOfMotionMidFlightKeepsStaticHintsAndOtherViewersIntact() {
         var sender = mock(PacketHolograms.Sender.class);
         when(sender.nextEntityId()).thenReturn(91, 92, 93, 94);

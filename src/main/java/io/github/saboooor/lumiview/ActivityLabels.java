@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import io.papermc.paper.event.player.PlayerInsertLecternBookEvent;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -75,6 +76,7 @@ final class ActivityLabels implements Listener {
     private static final int TRANSFER_COOLDOWN_TICKS = 10;
     private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
     private long tick;
+    private long checkedHides = HologramGroup.activityHides();
 
     private static class Transient {
         final Set<UUID> viewers = new HashSet<>();
@@ -839,25 +841,27 @@ final class ActivityLabels implements Listener {
         while (!surveys.isEmpty() && surveys.firstEntry().getValue().expiresAt <= tick) {
             surveys.pollFirstEntry();
         }
-        if (!privateLabels.isEmpty()) tickList(privateLabels.values().iterator());
-        tickList(active.values().iterator());
-        tickList(bites.values().iterator());
-        tickList(animations.iterator(), HologramGroup.ANIMATIONS);
-        tickList(inspections.values().iterator());
-        if (!measurements.isEmpty()) tickList(measurements.values().iterator());
+        // Quit, world changes and death remove viewers directly. Recheck memberships only after a hide.
+        long hides = HologramGroup.activityHides();
+        boolean recheck = hides != checkedHides;
+        tickList(privateLabels.values(), HologramGroup.ACTIVITY, recheck);
+        tickList(active.values(), HologramGroup.ACTIVITY, recheck);
+        tickList(bites.values(), HologramGroup.ACTIVITY, recheck);
+        tickList(animations, HologramGroup.ANIMATIONS, recheck);
+        tickList(inspections.values(), HologramGroup.ACTIVITY, recheck);
+        tickList(measurements.values(), HologramGroup.ACTIVITY, recheck);
+        checkedHides = hides;
     }
 
-    private void tickList(Iterator<Transient> iterator) {
-        tickList(iterator, HologramGroup.ACTIVITY);
-    }
-
-    private void tickList(Iterator<Transient> iterator, HologramGroup group) {
+    private void tickList(Collection<Transient> entries, HologramGroup group, boolean recheck) {
+        if (entries.isEmpty()) return;
+        var iterator = entries.iterator();
         while (iterator.hasNext()) {
             Transient entry = iterator.next();
             if (tick >= entry.expiresAt) {
                 entry.destroy(sender);
                 iterator.remove();
-            } else {
+            } else if (recheck || entry instanceof Brushing && tick % 4 == 0) {
                 Iterator<UUID> viewerIter = entry.viewers.iterator();
                 while (viewerIter.hasNext()) {
                     Player player = Bukkit.getPlayer(viewerIter.next());
