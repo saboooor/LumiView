@@ -252,6 +252,63 @@ class SpyglassPinsTest {
     }
 
     @Test
+    void personalStatusUsesTheMarkedBlockAndRefreshKeepsTheOriginalExpiry() {
+        var personal = new SpyglassPins(sender, false);
+        when(player.getLocation()).thenReturn(new Location(world, 4, 63, 2), new Location(world, 8, 65, 48));
+        personal.onSneak(sneak);
+        clearInvocations(sender);
+        personal.command(player, "lv", new String[]{"pin", "STATUS"});
+        verify(player).sendMessage(status("Private marker · 30s left ", "S · 46 blocks · 2 above"));
+        for (int i = 0; i < 595; i += SpyglassPins.PERIOD) personal.refresh();
+        eye.setX(8);
+        eye.setY(66.6);
+        eye.setZ(48);
+        personal.command(player, "lv", new String[]{"pin", "status"});
+        verify(player).sendMessage(status("Private marker · 1s left ", "W · 4 blocks"));
+        verifyNoInteractions(sender);
+        personal.refresh();
+        verify(sender).destroy(player, 91);
+        personal.command(player, "lv", new String[]{"pin", "status"});
+        verify(player).sendMessage(Component.text("No active marker. Press sneak while zoomed with a spyglass.", NamedTextColor.GRAY));
+        verify(player, times(2)).getLocation();
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    private static Component status(String state, String bearing) {
+        return Component.text(state, NamedTextColor.AQUA)
+                .append(Component.text("[Refresh]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand("/lv pin status")))
+                .appendNewline().append(Component.text(bearing, NamedTextColor.GREEN));
+    }
+
+    @Test
+    void statusKeepsTheTwoPlayersBearingsAndSharingStatesSeparate() {
+        nearby();
+        when(player.getLocation()).thenReturn(new Location(world, 4, 65, 2));
+        when(friend.getLocation()).thenReturn(new Location(world, 4, 63, 0));
+        pins.onSneak(sneak);
+        command(player, "share");
+        command(friend, "copy");
+        command(player, "status");
+        verify(player).sendMessage(status("Shared marker · 30s left ", "S · 46 blocks"));
+        command(player, "stop");
+        command(friend, "status");
+        verify(friend).sendMessage(status("Copied marker · 30s left ", "S · 48 blocks · 2 above"));
+        command(player, "status");
+        verify(player).sendMessage(status("Private marker · 30s left ", "S · 46 blocks"));
+        verify(sender, times(2)).nextEntityId();
+        verify(sender, never()).destroy(any(), anyInt());
+    }
+
+    @Test
+    void statusHidesAnUnsentDestinationBeforeTheNextRefresh() {
+        pins.onSneak(sneak);
+        when(player.isChunkSent(Chunk.getChunkKey(0, 3))).thenReturn(false);
+        command(player, "status");
+        verify(player).sendMessage(Component.text("No active marker. Press sneak while zoomed with a spyglass.", NamedTextColor.GRAY));
+        verify(player, never()).getLocation();
+    }
+
+    @Test
     void instantRespawnCannotCarryAnOfferAcrossDeath() {
         nearby();
         pins.onSneak(sneak);

@@ -276,6 +276,8 @@ Look through a spyglass and **press sneak while zoomed in** to mark a visible bl
 
 Mark another spot to replace it. Mark empty sky or run `/lumiview pin clear` to clear it. The marker disappears within two blocks of the point or after 30 seconds. It never loads distant chunks. Use `/lumiview hide activity` to hide it or set `spyglass-pins: false` to disable it server-wide. This feature requires `world-displays`.
 
+Run **`/lumiview pin status`** to see your marker’s remaining time and whether it’s private, shared or copied. The second line gives the compass bearing, horizontal distance and height difference from your feet to the marked block. Click **Refresh** as you walk. This private check works with sharing disabled and keeps the original timer.
+
 To lead a friend to the same spot, run **`/lumiview pin share`**. Your friend can aim at you from within five blocks and run **`/lumiview pin copy`**. Both players must be visible to each other, have activity hints enabled and have the destination chunk in view distance. A successful copy replaces your friend's marker with a private distance reading that expires on the original timer.
 
 Click **Stop** or run `/lumiview pin stop` to prevent new copies. Existing copies last until cleared or expired and cannot be shared again. Each new marker starts private. Set `pin-sharing: false` to keep markers personal server-wide.

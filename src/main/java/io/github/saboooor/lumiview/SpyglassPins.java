@@ -25,7 +25,7 @@ import org.bukkit.event.player.PlayerToggleSneakEvent;
 /** A single temporary marker per player, fixed to the point seen through the spyglass. */
 final class SpyglassPins implements Listener {
     static final int PERIOD = 5;
-    static final List<String> OPTIONS = List.of("share", "copy", "stop", "clear");
+    static final List<String> OPTIONS = List.of("status", "share", "copy", "stop", "clear");
     private static final int RANGE = 64;
     private static final int LIFETIME = 30 * 20;
     private enum Access { PRIVATE, SHARED, COPY }
@@ -100,8 +100,10 @@ final class SpyglassPins implements Listener {
         String action = args.length == 2 ? args[1].toLowerCase(Locale.ROOT) : "";
         Pin pin = pins.get(player.getUniqueId());
         if (!OPTIONS.contains(action)) {
-            String options = sharing ? "<" + String.join("|", OPTIONS) + ">" : "clear";
+            String options = sharing ? "<" + String.join("|", OPTIONS) + ">" : "<status|clear>";
             player.sendMessage(Component.text("Use /" + label + " pin " + options + ".", NamedTextColor.GRAY));
+        } else if (action.equals("status")) {
+            player.sendMessage(status(player, pin, label));
         } else if (action.equals("clear")) {
             clear(player);
             player.sendMessage(Component.text("Marker cleared.", NamedTextColor.GRAY));
@@ -123,6 +125,22 @@ final class SpyglassPins implements Listener {
                     NamedTextColor.GREEN).append(Component.text("[Stop]", NamedTextColor.AQUA)
                     .clickEvent(ClickEvent.runCommand("/" + label + " pin stop"))));
         }
+    }
+
+    private Component status(Player player, Pin pin, String label) {
+        if (pin == null || remaining(player, pin.mark()) <= 2) {
+            return Component.text("No active marker. Press sneak while zoomed with a spyglass.", NamedTextColor.GRAY);
+        }
+        String state = switch (pin.access()) {
+            case PRIVATE -> "Private marker";
+            case SHARED -> visible(player) ? "Shared marker" : "Sharing paused";
+            case COPY -> "Copied marker";
+        };
+        String time = ActivityLabels.duration((int) (pin.mark().expiresAt() - tick));
+        String bearing = CompassReading.bearing(player.getLocation(), pin.mark().block());
+        return Component.text(state + " · " + time + " left ", NamedTextColor.AQUA)
+                .append(Component.text("[Refresh]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand("/" + label + " pin status")))
+                .appendNewline().append(Component.text(bearing, NamedTextColor.GREEN));
     }
 
     private static boolean visible(Player player) {

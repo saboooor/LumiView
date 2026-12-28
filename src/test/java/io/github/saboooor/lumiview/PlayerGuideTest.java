@@ -292,6 +292,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("/lv pin copy"));
         config.set("pin-sharing", false);
         assertFalse(page("explore").contains("pin share"));
+        assertTrue(page("explore").contains("/lv pin status"));
         assertTrue(page("explore").contains("pin clear"));
         assertTrue(page("explore").contains("ordinary compass"));
         assertTrue(page("explore").contains("next full moon"));
@@ -302,6 +303,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("explore").contains("active spyglass marker"));
         assertTrue(page("explore").contains("saved respawn"));
         assertFalse(page("explore").contains("pin clear"));
+        assertFalse(page("explore").contains("pin status"));
         assertTrue(page("explore").contains("bearing"));
         config.set("compass-readings", false);
         assertFalse(page("explore").contains("saved respawn"));

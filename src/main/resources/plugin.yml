@@ -9,7 +9,7 @@ commands:
   lumiview:
     description: Browse LumiView controls, share markers, present a held item and manage personal holograms.
     usage: |-
-      /lumiview pin <share|copy|stop|clear>
+      /lumiview pin <status|share|copy|stop|clear>
       /lumiview present [stop]
       /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|held|here|settings|find] [page|all]
       /lumiview help find <words...>
