@@ -23,10 +23,11 @@ final class GolemSorting implements SneakInspections.Tool, Listener {
     @Override
     public void inspect(Player player, ItemStack held) {
         if (held.getType() != Material.COPPER_INGOT) return;
-        var hit = Sightline.trace(player, player.getEyeLocation(), 6, CopperGolem.class);
+        var eye = player.getEyeLocation();
+        var hit = Sightline.trace(player, eye, 6, CopperGolem.class);
         if (hit == null) return;
         if (hit.getHitEntity() instanceof CopperGolem golem) {
-            if (MobLabels.visiblePoint(player, golem) == null) return;
+            if (MobLabels.visiblePoint(player, golem, eye) == null) return;
             player.sendActionBar(status(golem, player.getInventory().getItemInOffHand()));
         } else if (hit.getHitBlock() != null) {
             Material type = hit.getHitBlock().getType();

@@ -23,9 +23,10 @@ final class Aquarium {
     }
 
     static void inspect(Player viewer, ItemStack held) {
-        var hit = Sightline.matchingEntity(viewer, 6, entity -> entity instanceof TropicalFish
+        var eye = viewer.getEyeLocation();
+        var hit = Sightline.matchingEntity(viewer, eye, 6, entity -> entity instanceof TropicalFish
                 || entity instanceof Axolotl || entity instanceof Salmon);
-        if (!(hit instanceof LivingEntity animal) || MobLabels.visiblePoint(viewer, animal) == null) return;
+        if (!(hit instanceof LivingEntity animal) || MobLabels.visiblePoint(viewer, animal, eye) == null) return;
         boolean tag = held.getType() == Material.NAME_TAG;
         var reading = switch (animal) {
             case TropicalFish fish when tag || held.getType() == Material.TROPICAL_FISH_BUCKET ->

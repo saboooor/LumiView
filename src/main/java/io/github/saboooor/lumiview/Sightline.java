@@ -18,11 +18,15 @@ final class Sightline {
     private Sightline() {}
 
     static <T extends Entity> T entity(Player viewer, Class<T> type, double maximum) {
-        return type.cast(matchingEntity(viewer, maximum, type::isInstance));
+        return entity(viewer, viewer.getEyeLocation(), type, maximum);
     }
 
-    static Entity matchingEntity(Player viewer, double maximum, Predicate<Entity> filter) {
-        var hit = trace(viewer, viewer.getEyeLocation(), maximum, filter, FluidCollisionMode.NEVER);
+    static <T extends Entity> T entity(Player viewer, Location eye, Class<T> type, double maximum) {
+        return type.cast(matchingEntity(viewer, eye, maximum, type::isInstance));
+    }
+
+    static Entity matchingEntity(Player viewer, Location eye, double maximum, Predicate<Entity> filter) {
+        var hit = trace(viewer, eye, maximum, filter, FluidCollisionMode.NEVER);
         return hit == null ? null : hit.getHitEntity();
     }
 

@@ -19,7 +19,7 @@ record WaxInspection(ActivityLabels labels) implements SneakInspections.Tool {
         var hit = Sightline.trace(player, eye, 6, CopperGolem.class);
         if (hit == null) return;
         if (hit.getHitEntity() instanceof CopperGolem golem) {
-            var point = MobLabels.visiblePoint(player, golem);
+            var point = MobLabels.visiblePoint(player, golem, eye);
             if (point == null) return;
             boolean waxed = golem.getOxidizing() instanceof CopperGolem.Oxidizing.Waxed;
             labels.showInspection(player, point, copper(golem.getWeatheringState(), waxed));

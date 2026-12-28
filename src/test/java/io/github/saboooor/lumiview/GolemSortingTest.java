@@ -98,6 +98,7 @@ class GolemSortingTest extends ItemComponentFixture {
         verify(golem, never()).getEquipment();
         tool.inspect(viewer, ingot);
         verify(viewer).sendActionBar(Component.text("Empty hands", NamedTextColor.AQUA));
+        verify(viewer, times(2)).getEyeLocation();
     }
 
     @Test

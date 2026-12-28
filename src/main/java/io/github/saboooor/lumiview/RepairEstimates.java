@@ -63,9 +63,10 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
 
     private void previewArmor(Player player, ItemStack scutes) {
         if (ItemComponents.hidesName(scutes)) return;
-        Wolf wolf = Sightline.entity(player, Wolf.class, 6);
+        var eye = player.getEyeLocation();
+        Wolf wolf = Sightline.entity(player, eye, Wolf.class, 6);
         if (wolf == null || !wolf.isTamed() || !player.getUniqueId().equals(wolf.getOwnerUniqueId())) return;
-        Location point = MobLabels.visiblePoint(player, wolf);
+        Location point = MobLabels.visiblePoint(player, wolf, eye);
         if (point == null) return;
         ItemStack armor = wolf.getEquipment().getItem(EquipmentSlot.BODY);
         if (armor.getType() != Material.WOLF_ARMOR || !armor.isRepairableBy(scutes)) return;

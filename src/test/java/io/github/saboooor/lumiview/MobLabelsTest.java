@@ -268,6 +268,19 @@ class MobLabelsTest {
     }
 
     @Test
+    void eachMobGestureUsesOneEyePositionForTracingAndVisibility() {
+        aimedAnimal(mock(Bee.class), Material.BEEHIVE);
+        labels.inspect(viewer, clock);
+        aimedAnimal(mock(Turtle.class), Material.SEAGRASS);
+        labels.inspect(viewer, clock);
+        var sniffer = aimedAnimal(mock(Sniffer.class), Material.PITCHER_POD);
+        when(sniffer.getState()).thenReturn(Sniffer.State.IDLING);
+        labels.inspect(viewer, clock);
+        verify(viewer, times(3)).getEyeLocation();
+        verify(viewer, times(3)).sendActionBar(any(Component.class));
+    }
+
+    @Test
     void nameTagsIdentifyVisibleAquariumAnimalsWithoutNamingOrCatchingThem() {
         var salmon = aimedAnimal(mock(Salmon.class), Material.NAME_TAG);
         when(salmon.getVariant()).thenReturn(Salmon.Variant.LARGE);

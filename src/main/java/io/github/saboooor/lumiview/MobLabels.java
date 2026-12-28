@@ -76,7 +76,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         if (!animals || event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof Animals animal)) return;
         Player player = event.getPlayer();
         if (!player.isSneaking() || player.getInventory().getItemInMainHand().getType() != Material.CLOCK) return;
-        inspect(player, animal);
+        inspect(player, animal, player.getEyeLocation());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -113,18 +113,19 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
         if (traders && (held == Material.GOLD_INGOT || held == Material.GOLD_NUGGET)) {
-            var piglin = Sightline.entity(player, PiglinAbstract.class, 6);
-            if (piglin != null && visiblePoint(player, piglin) != null) {
+            var piglin = aimedMob(player, PiglinAbstract.class);
+            if (piglin != null) {
                 var sample = held == Material.GOLD_NUGGET ? player.getInventory().getItemInOffHand() : null;
                 player.sendActionBar(TraderStatus.barter(piglin, sample));
             }
             return;
         }
         if (traders && (held == Material.EMERALD || held == Material.GOLDEN_APPLE)) {
-            var target = Sightline.matchingEntity(player, 6, mob -> mob instanceof ZombieVillager
+            var eye = player.getEyeLocation();
+            var target = Sightline.matchingEntity(player, eye, 6, mob -> mob instanceof ZombieVillager
                     || held == Material.EMERALD && mob instanceof AbstractVillager);
-            if (target instanceof AbstractVillager trader) inspect(player, trader);
-            if (target instanceof ZombieVillager zombie && visiblePoint(player, zombie) != null) {
+            if (target instanceof AbstractVillager trader) inspect(player, trader, eye);
+            if (target instanceof ZombieVillager zombie && visiblePoint(player, zombie, eye) != null) {
                 player.sendActionBar(TraderStatus.cure(zombie));
             }
             return;
@@ -136,10 +137,11 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             return;
         }
         if (animals && held == Material.GOAT_HORN) {
-            var hit = Sightline.trace(player, player.getEyeLocation(), 6, Goat.class);
+            var eye = player.getEyeLocation();
+            var hit = Sightline.trace(player, eye, 6, Goat.class);
             if (hit == null) return;
             if (hit.getHitEntity() instanceof Goat goat) {
-                if (visiblePoint(player, goat) != null) compareHorn(player, goat, item);
+                if (visiblePoint(player, goat, eye) != null) compareHorn(player, goat, item);
             } else if (hit.getHitBlock() != null) {
                 player.sendActionBar(ItemComponents.snapsHorn(hit.getHitBlock().getType())
                         ? Component.text("This block can break a goat horn", NamedTextColor.GREEN)
@@ -148,27 +150,28 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             return;
         }
         if (animals && (held == Material.BEEHIVE || held == Material.BEE_NEST || held == Material.FLOWER_POT)) {
-            var bee = Sightline.entity(player, Bee.class, 6);
-            if (bee != null && visiblePoint(player, bee) != null) {
+            var bee = aimedMob(player, Bee.class);
+            if (bee != null) {
                 player.sendActionBar(HiveReading.memory(player, bee, held == Material.FLOWER_POT));
             }
             return;
         }
         if (animals && held == Material.SEAGRASS) {
-            var turtle = Sightline.entity(player, Turtle.class, 6);
-            if (turtle != null && visiblePoint(player, turtle) != null) player.sendActionBar(nesting(player, turtle));
+            var turtle = aimedMob(player, Turtle.class);
+            if (turtle != null) player.sendActionBar(nesting(player, turtle));
             return;
         }
         if (animals && held == Material.BOWL) {
-            var cow = Sightline.entity(player, MushroomCow.class, 6);
-            if (cow != null && visiblePoint(player, cow) != null) player.sendActionBar(stew(cow));
+            var cow = aimedMob(player, MushroomCow.class);
+            if (cow != null) player.sendActionBar(stew(cow));
             return;
         }
         if (animals && held == Material.PITCHER_POD) {
-            var hit = Sightline.trace(player, player.getEyeLocation(), 6, Sniffer.class);
+            var eye = player.getEyeLocation();
+            var hit = Sightline.trace(player, eye, 6, Sniffer.class);
             if (hit == null) return;
             if (hit.getHitEntity() instanceof Sniffer sniffer) {
-                if (visiblePoint(player, sniffer) != null) player.sendActionBar(SnifferTrail.show(player, sniffer));
+                if (visiblePoint(player, sniffer, eye) != null) player.sendActionBar(SnifferTrail.show(player, sniffer, eye));
             } else if (hit.getHitBlock() != null) {
                 player.sendActionBar(ItemComponents.snifferSoil(hit.getHitBlock().getType())
                         ? Component.text("Sniffer · Diggable material", NamedTextColor.GREEN)
@@ -181,15 +184,15 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             return;
         }
         if (animals && held == Material.SLIME_BALL) {
-            var tadpole = Sightline.entity(player, Tadpole.class, 6);
-            if (tadpole != null && visiblePoint(player, tadpole) != null) {
+            var tadpole = aimedMob(player, Tadpole.class);
+            if (tadpole != null) {
                 player.sendActionBar(AnimalGrowth.tadpole(tadpole, item));
             }
             return;
         }
         if (animals && (held == Material.AMETHYST_SHARD || held == Material.NOTE_BLOCK)) {
-            var allay = Sightline.entity(player, Allay.class, 6);
-            if (allay == null || visiblePoint(player, allay) == null) return;
+            var allay = aimedMob(player, Allay.class);
+            if (allay == null) return;
             if (held == Material.AMETHYST_SHARD) player.sendActionBar(duplication(allay));
             else compareFilter(player, allay);
             return;
@@ -200,8 +203,9 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             return;
         }
         if (!animals || held != Material.CLOCK) return;
-        var target = Sightline.entity(player, Animals.class, 6);
-        if (target != null) inspect(player, target);
+        var eye = player.getEyeLocation();
+        var target = Sightline.entity(player, eye, Animals.class, 6);
+        if (target != null) inspect(player, target, eye);
     }
 
     private static void compareFilter(Player player, Allay allay) {
@@ -230,8 +234,8 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     private void mark(Player player, Material held) {
-        var target = Sightline.entity(player, Animals.class, 6);
-        if (target == null || visiblePoint(player, target) == null || target.getAge() < 0) return;
+        var target = aimedMob(player, Animals.class);
+        if (target == null || target.getAge() < 0) return;
         if (held == Material.SADDLE && target instanceof Horse horse) {
             var traits = HorseTraits.read(horse);
             if (traits == null) return;
@@ -282,8 +286,8 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         if (traits != null) player.sendActionBar(foal ? traits.foal(reference.value()) : traits.compare(reference.value()));
     }
 
-    private void inspect(Player player, Breedable target) {
-        Location point = visiblePoint(player, target);
+    private void inspect(Player player, Breedable target, Location eye) {
+        Location point = visiblePoint(player, target, eye);
         if (point == null) return;
 
         removeReading(player);
@@ -348,14 +352,26 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         return new Supplies(result, portions);
     }
 
+    private static <T extends LivingEntity> T aimedMob(Player player, Class<T> type) {
+        var eye = player.getEyeLocation();
+        var mob = Sightline.entity(player, eye, type, 6);
+        return mob != null && visiblePoint(player, mob, eye) != null ? mob : null;
+    }
+
     static Location visiblePoint(Player player, LivingEntity target) {
+        return visiblePoint(player, target, null);
+    }
+
+    // A gesture already sampled the eye for its ray. Timer refreshes need a fresh position.
+    static Location visiblePoint(Player player, LivingEntity target, Location eye) {
         if (!HologramGroup.ACTIVITY.visibleTo(player) || player.isDead() || !target.isValid() || target.isInvisible()
                 || player.getWorld() != target.getWorld() || !player.canSee(target) || !target.isTrackedBy(player)) {
             return null;
         }
         Location point = target.getLocation().add(0, target.getHeight() + .2, 0);
-        return player.isChunkSent(Chunk.getChunkKey(point.getBlockX() >> 4, point.getBlockZ() >> 4))
-                && player.getEyeLocation().distanceSquared(point) <= 8 * 8 ? point : null;
+        if (!player.isChunkSent(Chunk.getChunkKey(point.getBlockX() >> 4, point.getBlockZ() >> 4))) return null;
+        if (eye == null) eye = player.getEyeLocation();
+        return eye.getWorld() == point.getWorld() && eye.distanceSquared(point) <= 8 * 8 ? point : null;
     }
 
     static Component statusFor(Breedable target, UUID viewer) {

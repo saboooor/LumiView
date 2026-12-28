@@ -29,12 +29,12 @@ class SnifferTrailTest {
         when(world.getMaxHeight()).thenReturn(320);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         when(viewer.isChunkSent(0)).thenReturn(true);
-        when(viewer.getEyeLocation()).thenReturn(new Location(world, 8.5, 64.6, 8.5));
         when(sniffer.getState()).thenReturn(Sniffer.State.SEARCHING);
     }
 
     private String text() {
-        return PlainTextComponentSerializer.plainText().serialize(SnifferTrail.show(viewer, sniffer));
+        var eye = new Location(world, 8.5, 64.6, 8.5);
+        return PlainTextComponentSerializer.plainText().serialize(SnifferTrail.show(viewer, sniffer, eye));
     }
 
     @Test

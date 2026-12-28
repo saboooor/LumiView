@@ -17,7 +17,7 @@ final class SnifferTrail {
 
     private SnifferTrail() {}
 
-    static Component show(Player viewer, Sniffer sniffer) {
+    static Component show(Player viewer, Sniffer sniffer, Location eye) {
         String state = switch (sniffer.getState()) {
             case IDLING -> "Idle";
             case FEELING_HAPPY -> "Happy";
@@ -35,13 +35,12 @@ final class SnifferTrail {
             // Paper 26.3 dereferences a null level when a remembered dimension is unloaded.
             return line.append(Component.text(" · Dig history unavailable", NamedTextColor.GRAY));
         }
-        int marked = mark(viewer, history);
+        int marked = mark(viewer, history, eye);
         if (marked == 0) return line.append(Component.text(" · No visible dig sites", NamedTextColor.GRAY));
         return line.append(Component.text(" · " + marked + (marked == 1 ? " dig site" : " dig sites"), NamedTextColor.AQUA));
     }
 
-    private static int mark(Player viewer, Collection<Location> history) {
-        var eye = viewer.getEyeLocation();
+    private static int mark(Player viewer, Collection<Location> history, Location eye) {
         var world = eye.getWorld();
         var seen = new HashSet<Location>();
         int checked = 0, marked = 0;

@@ -49,7 +49,7 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boo
         if (hit == null) return;
         if (hit.getHitEntity() instanceof Armadillo armadillo) {
             GameMode mode = player.getGameMode();
-            if (mode != GameMode.SPECTATOR && MobLabels.visiblePoint(player, armadillo) != null) {
+            if (mode != GameMode.SPECTATOR && MobLabels.visiblePoint(player, armadillo, eye) != null) {
                 player.sendActionBar(MobLabels.brushing(armadillo, held, mode == GameMode.CREATIVE));
             }
             return;
