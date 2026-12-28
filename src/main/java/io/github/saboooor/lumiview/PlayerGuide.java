@@ -1062,6 +1062,9 @@ enum PlayerGuide {
         if (tips.includes(GuideTarget.SNIFFER)) {
             tips.add(Material.PITCHER_POD, "Aim at a sniffer with a pitcher pod and press sneak to check its activity and mark visible dig sites within 12 blocks.");
         }
+        if (tips.includes(GuideTarget.GROWTH)) {
+            tips.add(Material.GOLDEN_DANDELION, "Aim a golden dandelion at a baby and press sneak. Check the growth reset before locking or unlocking its age.");
+        }
         if (tips.includes(GuideTarget.TADPOLE)) {
             tips.add(Material.SLIME_BALL, "Aim at a tadpole with slimeballs and press sneak. Preview time to a frog after one feed and the useful part of your stack.");
         }

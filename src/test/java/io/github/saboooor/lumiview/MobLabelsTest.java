@@ -34,6 +34,7 @@ import org.bukkit.entity.Cow;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Donkey;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Frog;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
@@ -759,6 +760,48 @@ class MobLabelsTest {
         verify(sniffer, never()).findPossibleDigLocation();
         verify(sniffer, never()).canDig();
         verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void goldenDandelionWarnsOfBothGrowthResetsWithoutChangingTheBaby() {
+        var calf = aimedAnimal(mock(Cow.class), Material.GOLDEN_DANDELION);
+        when(calf.getType()).thenReturn(EntityType.COW);
+        when(calf.getAge()).thenReturn(-1201);
+        when(calf.isAdult()).thenReturn(false, false, true);
+        when(calf.getAgeLock()).thenReturn(false, true);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.permitsAgeLock(EntityType.COW)).thenReturn(true);
+            for (int i = 0; i < 3; i++) tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+            verify(viewer).sendActionBar(Component.text("Growing · 1m 1s · Locking resets progress", NamedTextColor.YELLOW));
+            verify(viewer).sendActionBar(Component.text("Age locked · Unlocking restarts growth", NamedTextColor.AQUA));
+            verify(viewer).sendActionBar(Component.text("Golden dandelion · Babies only", NamedTextColor.GRAY));
+        }
+        verify(calf, never()).setAgeLock(anyBoolean());
+        verify(calf, never()).setAge(anyInt());
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void dandelionsRespectVisibilityExclusionsAndTheOppositeTadpoleTimer() {
+        var villager = aimedAnimal(mock(Villager.class), Material.GOLDEN_DANDELION);
+        when(villager.getType()).thenReturn(EntityType.VILLAGER);
+        try (var components = mockStatic(ItemComponents.class)) {
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Golden dandelion · Cannot lock this species", NamedTextColor.GRAY));
+            verify(villager, never()).getAge();
+            verify(villager, never()).getAgeLock();
+            var tadpole = aimedAnimal(mock(Tadpole.class), Material.GOLDEN_DANDELION);
+            when(tadpole.getType()).thenReturn(EntityType.TADPOLE);
+            when(tadpole.getAge()).thenReturn(23_999);
+            when(tadpole.isInvisible()).thenReturn(true, false);
+            components.when(() -> ItemComponents.permitsAgeLock(EntityType.TADPOLE)).thenReturn(true);
+            labels.inspect(viewer, clock);
+            verify(tadpole, never()).getAge();
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Growing · 1s · Locking resets progress", NamedTextColor.YELLOW));
+            verify(tadpole, never()).setAgeLock(anyBoolean());
+        }
+        assertFalse(AnimalGrowth.ageTarget(mock(ZombieVillager.class)));
     }
 
     @Test

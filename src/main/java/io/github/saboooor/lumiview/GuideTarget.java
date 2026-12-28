@@ -42,7 +42,7 @@ enum GuideTarget {
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
     SCAFFOLDING, TARGET, ARROWS, SNIFFER, DIG_SOIL, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE, ARMADILLO, BEE,
-    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE, SULFUR_CUBE;
+    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE, SULFUR_CUBE, GROWTH;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -55,6 +55,7 @@ enum GuideTarget {
         }
         if (hit.getHitEntity() instanceof Leashable) targets.add(LEASH);
         if (hit.getHitEntity() instanceof Shearable) targets.add(SHEARABLE);
+        if (AnimalGrowth.ageTarget(hit.getHitEntity())) targets.add(GROWTH);
         switch (hit.getHitEntity()) {
             case Interaction box when placed != null -> {
                 PlacedStack display = placed.displayAt(box);

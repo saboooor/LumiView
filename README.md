@@ -1052,6 +1052,8 @@ Try oak planks for **Bouncy**, a honeycomb block for **Sticky** or wool for **Li
 
 **Sort captured cubes.** Hold a bucket of sulfur cube and press sneak to identify its block and trait. Put a second bucket of sulfur cube in your offhand to compare them. Try oak and spruce planks for different blocks with the same trait, then swap one for wool. Hidden names or contents suppress the comparison. Both cubes stay in their buckets.
 
+**Check before using a golden dandelion.** Aim at a baby animal or tadpole within six blocks and press sneak with the flower. Read the remaining growth time or the current age lock. Using the flower resets progress on both locking and unlocking. A baby villager or undead horse is normally excluded by the server’s age lock tag. The preview consumes nothing. After using the flower, allow two seconds before using another one.
+
 **Match a frog to a froglight.** Hold magma cream and press sneak while aiming at a frog within six blocks. A temperate frog produces ochre, a cold frog produces verdant and a warm frog produces pearlescent. Hold a froglight instead to compare your sample. Aim at a magma cube with either item to see if it is small enough for a frog to eat (size 1). The check respects the server’s frog food tag. Colors assume standard loot tables.
 
 **Check an allay before spending an amethyst shard.** Hold the shard in your main hand, aim at an allay within six blocks and press sneak without clicking. Play a disc in a nearby jukebox and check again. The action bar turns green when the allay is dancing and ready to duplicate. After a duplication, check either allay for its remaining cooldown. This uses the same animal settings and leaves your stack untouched.

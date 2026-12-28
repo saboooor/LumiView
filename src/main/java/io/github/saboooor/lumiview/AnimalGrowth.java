@@ -3,12 +3,18 @@ package io.github.saboooor.lumiview;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.AbstractCow;
+import org.bukkit.entity.AbstractVillager;
+import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Chicken;
+import org.bukkit.entity.Dolphin;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Goat;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Squid;
 import org.bukkit.entity.SulfurCube;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.inventory.ItemStack;
@@ -18,6 +24,31 @@ final class AnimalGrowth {
     private static final int GROWTH_TICKS = 24_000;
 
     private AnimalGrowth() {}
+
+    // Some Bukkit Ageables (e.g. zombies) never grow up. Tadpoles use a separate, increasing timer.
+    static boolean ageTarget(Entity mob) {
+        return mob instanceof Animals || mob instanceof AbstractVillager || mob instanceof Dolphin
+                || mob instanceof Squid || mob instanceof SulfurCube || mob instanceof Tadpole;
+    }
+
+    static Component dandelion(LivingEntity mob) {
+        if (!ItemComponents.permitsAgeLock(mob.getType())) {
+            return Component.text("Golden dandelion · Cannot lock this species", NamedTextColor.GRAY);
+        }
+        boolean locked;
+        long remaining;
+        if (mob instanceof Tadpole tadpole) {
+            locked = tadpole.getAgeLock();
+            remaining = (long) GROWTH_TICKS - tadpole.getAge();
+        } else if (mob instanceof Ageable ageable) {
+            if (ageable.isAdult()) return Component.text("Golden dandelion · Babies only", NamedTextColor.GRAY);
+            locked = ageable.getAgeLock();
+            remaining = -(long) ageable.getAge();
+        } else return null;
+        if (locked) return Component.text("Age locked · Unlocking restarts growth", NamedTextColor.AQUA);
+        String time = remaining <= 0 ? "Growth due" : "Growing · " + ActivityLabels.duration(remaining);
+        return Component.text(time + " · Locking resets progress", NamedTextColor.YELLOW);
+    }
 
     static Component tadpole(Tadpole tadpole, ItemStack slime) {
         if (tadpole.getAgeLock()) return Component.text("Tadpole · Age locked", NamedTextColor.GRAY);

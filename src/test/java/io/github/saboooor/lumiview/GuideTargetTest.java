@@ -339,6 +339,21 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void growthResetTipsOnlyUseTheTargetKind() {
+        holding(Material.GOLDEN_DANDELION, Material.AIR);
+        var baby = lookAt(Cow.class);
+        assertTrue(match().contains("growth reset"));
+        verify(baby, never()).getAgeLock();
+        verify(baby, never()).isAdult();
+        lookAt(Piglin.class);
+        assertFalse(match().contains("growth reset"));
+        lookAt(Tadpole.class);
+        assertTrue(match().contains("growth reset"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("golden dandelion"));
+    }
+
+    @Test
     void aTadpoleTeachesFeedingWithoutReadingItsAge() {
         var tadpole = lookAt(Tadpole.class);
         assertTrue(here().contains("slimeballs"));

@@ -33,6 +33,7 @@ import org.bukkit.Registry;
 import org.bukkit.Tag;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -245,6 +246,11 @@ final class ItemComponents {
 
     static boolean frogFood(ItemStack item) {
         return visibleMaterial(item, Tag.ITEMS_FROG_FOOD);
+    }
+
+    static boolean permitsAgeLock(EntityType type) {
+        var excluded = Tag.ENTITY_TYPES_CANNOT_BE_AGE_LOCKED;
+        return excluded != null && !excluded.isTagged(type);
     }
 
     static boolean sulfurFood(ItemStack item) {

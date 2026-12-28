@@ -216,6 +216,15 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             }
             return;
         }
+        if (animals && held == Material.GOLDEN_DANDELION) {
+            if (ItemComponents.hidesName(item)) return;
+            var eye = player.getEyeLocation();
+            var hit = Sightline.matchingEntity(player, eye, 6, AnimalGrowth::ageTarget);
+            if (!(hit instanceof LivingEntity mob) || visiblePoint(player, mob, eye) == null) return;
+            var result = AnimalGrowth.dandelion(mob);
+            if (result != null) player.sendActionBar(result);
+            return;
+        }
         if (animals && held == Material.SLIME_BALL) {
             var eye = player.getEyeLocation();
             var hit = Sightline.matchingEntity(player, eye, 6, target -> target instanceof Tadpole || target instanceof SulfurCube);
