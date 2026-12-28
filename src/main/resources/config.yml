@@ -40,6 +40,8 @@ pin-sharing: true
 block-measurements: true
 # Aim at a nearby surface and press sneak with a recovery or lodestone compass.
 compass-readings: true
+# Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.
+portal-estimates: true
 # Press sneak while aiming at an anvil with damaged gear and its repair material in the offhand.
 anvil-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.

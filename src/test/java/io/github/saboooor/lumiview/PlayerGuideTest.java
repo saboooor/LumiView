@@ -87,7 +87,7 @@ class PlayerGuideTest {
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
-            "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax"})
+            "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));
@@ -188,6 +188,9 @@ class PlayerGuideTest {
         assertTrue(page("explore").contains("bearing"));
         config.set("compass-readings", false);
         assertFalse(page("explore").contains("bearing"));
+        assertTrue(page("explore").contains("portal"));
+        config.set("portal-estimates", false);
+        assertFalse(page("explore").contains("portal"));
         config.set("block-measurements", false);
         assertFalse(page("explore").contains("string"));
         assertTrue(page("farm").contains("bone meal"));

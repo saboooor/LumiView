@@ -248,6 +248,9 @@ enum PlayerGuide {
                     tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,
                             "Aim at a surface and press sneak with a recovery or lodestone compass for a bearing.");
                 }
+                if (tips.includes(GuideTarget.PORTAL) && config.getBoolean("portal-estimates", true)) {
+                    tips.add(Material.FLINT_AND_STEEL, "Aim at obsidian or a Nether portal with flint and steel. Press sneak to estimate coordinates.");
+                }
                 if (tips.targets() == null && config.getBoolean("fishing-hints", true)) {
                     tips.add(Material.FISHING_ROD, "Watch your bobber for a bite cue and your catch.");
                 }

@@ -61,7 +61,8 @@ class GuideTargetTest {
             "BAMBOO_WALL_HANGING_SIGN,honeycomb", "WEATHERED_LIGHTNING_ROD,honeycomb",
             "DECORATED_POT,crafting recipe", "RED_WALL_BANNER,loom layers", "RESPAWN_ANCHOR,glowstone",
             "SOUL_CAMPFIRE,lit campfires", "SMOKER,burning furnaces", "BREWING_STAND,brewing stands",
-            "CHIPPED_ANVIL,damaged gear", "REDSTONE_LAMP,redstone torch", "STONE,within six blocks"})
+            "CHIPPED_ANVIL,damaged gear", "REDSTONE_LAMP,redstone torch", "STONE,within six blocks",
+            "OBSIDIAN,flint and steel", "NETHER_PORTAL,flint and steel", "CRYING_OBSIDIAN,within six blocks"})
     void offersRelevantControlsWithoutReadingOrChangingInventories(Material type, String action) {
         when(block.getType()).thenReturn(type);
         String page = here();

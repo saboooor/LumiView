@@ -174,6 +174,14 @@ Click **Stop** or run `/lumiview pin stop` to prevent new copies. Existing copie
 
 For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. Ordinary compasses, untracked custom targets and hidden tooltips give no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
 
+## Plan a Nether portal
+
+Hold **flint and steel**, aim at obsidian or a Nether portal within six blocks and **press sneak without clicking**. Only you see the estimate. Nothing ignites and the tool takes no damage.
+
+The estimate uses the block you aimed at. Overworld X −9, Z 17 gives Nether X −2, Z 2. From the Nether, multiply each coordinate by eight. If the result falls outside the default Overworld border, you get a warning. Existing portals, custom borders and server linking rules can change where a portal leads. LumiView never loads or searches the other world.
+
+This requires `world-displays`, standard coordinate scaling in the current Overworld or Nether, and reduced debug information switched off. Use `/lumiview hide activity` or set `portal-estimates: false` to disable it.
+
 ## Fishing
 
 When a fish bites, **Bite!** appears above your bobber for up to one second. Reeling in or missing the catch clears it early. A successful catch briefly shows the item's name, count for stacks, and any fishing XP at the bobber's last position. Items with hidden tooltips stay private.

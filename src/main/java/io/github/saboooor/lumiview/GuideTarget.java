@@ -20,7 +20,7 @@ import org.bukkit.entity.Wolf;
 /** Match the visible target to guide topics without inspecting inventories or block entities. */
 enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
-    PLANT, BERRIES, ANIMAL, WOLF, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, ANVIL, ANCHOR;
+    PLANT, BERRIES, ANIMAL, WOLF, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, ANVIL, ANCHOR, PORTAL;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -64,6 +64,7 @@ enum GuideTarget {
             case BREWING_STAND -> targets.add(BREWING);
             case ANVIL, CHIPPED_ANVIL, DAMAGED_ANVIL -> targets.add(ANVIL);
             case RESPAWN_ANCHOR -> targets.add(ANCHOR);
+            case OBSIDIAN, NETHER_PORTAL -> targets.add(PORTAL);
             case BEE_NEST, BEEHIVE, PUMPKIN -> targets.add(HARVEST);
             case SWEET_BERRY_BUSH, CAVE_VINES, CAVE_VINES_PLANT -> {
                 targets.add(BERRIES);
