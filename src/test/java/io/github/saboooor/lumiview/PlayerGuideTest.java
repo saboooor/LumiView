@@ -8,19 +8,33 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.Damageable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class PlayerGuideTest {
     private final YamlConfiguration config = new YamlConfiguration();
     private final Player player = mock(Player.class);
+    private final ItemStack held = mock(ItemStack.class);
 
     @BeforeEach
-    void setup() { when(player.getUniqueId()).thenReturn(UUID.randomUUID()); }
+    void setup() {
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        var inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInMainHand()).thenReturn(held);
+        when(held.getType()).thenReturn(Material.CLOCK);
+        when(held.getAmount()).thenReturn(1);
+    }
 
     @AfterEach
     void reset() { HologramGroup.clear(); }
@@ -40,6 +54,61 @@ class PlayerGuideTest {
             assertTrue(page(topic).contains("• "));
         }
         assertEquals(menu, PlayerGuide.page("lv", "not-a-page", config, player));
+    }
+
+    @Test
+    void heldRefreshUsesTheCurrentItemAndNeverPublishesIt() {
+        var page = PlayerGuide.page("lv", "held", config, player);
+        var clicks = page.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.runCommand("/lv help held")), clicks);
+        assertTrue(page("held").contains("animal"));
+        assertTrue(page("held").contains("campfires"));
+        when(held.getType()).thenReturn(Material.EMERALD);
+        assertFalse(page("held").contains("clock"));
+        assertTrue(page("held").contains("gem"));
+        assertTrue(page("held").contains("villager"));
+        config.set("place-treasures", false);
+        assertFalse(page("held").contains("gem"));
+        assertTrue(page("held").contains("villager"));
+        config.set("trader-inspection", false);
+        assertTrue(page("held").contains("/lv present"));
+        config.set("item-presentations", false);
+        assertTrue(page("held").contains("No special controls"));
+        verify(held, never()).clone();
+        verify(player, never()).getPersistentDataContainer();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
+            "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
+            "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor"})
+    void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
+        when(held.getType()).thenReturn(material);
+        assertTrue(page("held").contains(expected));
+        assertFalse(page("held").contains("sneak-punch"));
+    }
+
+    @Test
+    void emptyHandsAndDamagedGearGiveDifferentSuggestions() {
+        when(held.getAmount()).thenReturn(0);
+        when(held.getType()).thenReturn(Material.AIR);
+        when(held.isEmpty()).thenReturn(true);
+        String empty = page("held");
+        assertTrue(empty.contains("sneak-punch"));
+        assertTrue(empty.contains("farmland"));
+        assertFalse(empty.contains("/lv present"));
+        when(held.getAmount()).thenReturn(1);
+        when(held.getType()).thenReturn(Material.IRON_AXE);
+        when(held.isEmpty()).thenReturn(false);
+        when(held.hasItemMeta()).thenReturn(true);
+        var meta = mock(Damageable.class);
+        when(held.getItemMeta()).thenReturn(meta);
+        assertFalse(page("held").contains("anvil"));
+        when(meta.hasDamage()).thenReturn(true);
+        assertTrue(page("held").contains("anvil"));
+        when(meta.isHideTooltip()).thenReturn(true);
+        assertFalse(page("held").contains("/lv present"));
+        assertFalse(page("held").contains("anvil"));
     }
 
     @Test

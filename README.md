@@ -17,6 +17,8 @@ If Paper reports a missing `packetevents` dependency, check that the PacketEvent
 
 Type **`/lumiview`** to open the clickable guide. Choose a topic in chat or type `/lumiview help` followed by a space and press Tab. Try `/lumiview help place` for decorating, `/lumiview help farm` for crops and animals, or `/lumiview help workshop` for timers, repairs and redstone. The guide follows server settings. Browsing topics leaves your preferences unchanged.
 
+Choose **In hand** or run **`/lumiview help held`** to find controls for your current main-hand item. Switch items and click **Refresh** to try another. A clock shows both animal and cooking checks. An empty hand shows pickup and inspection controls. Looking up an item never presents it to other players.
+
 ## Shelves
 
 1. Place a container and put items inside.

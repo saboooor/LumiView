@@ -10,7 +10,7 @@ commands:
     description: Browse LumiView controls, present a held item and manage personal holograms.
     usage: |-
       /lumiview present [stop]
-      /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|settings]
+      /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|held|settings]
       /lumiview <toggle|show|hide|status> [hover|drops|blocks|workstations|activity]
     permission: lumiview.toggle
 permissions:
