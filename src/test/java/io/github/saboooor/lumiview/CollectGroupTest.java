@@ -133,7 +133,7 @@ class CollectGroupTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"BOOK,WRITTEN_BOOK", "GLASS_BOTTLE,HONEY_BOTTLE", "BREAD,APPLE"})
+    @CsvSource({"BOOK,WRITTEN_BOOK", "GLASS_BOTTLE,HONEY_BOTTLE", "BREAD,APPLE", "GOLD_INGOT,DIAMOND"})
     void oneProtectedPickupReturnsEachItemOnceAndDropsOnlyExcess(Material first, Material second) throws IOException {
         ItemStack lower = place(first);
         ItemStack upper = place(second);
@@ -155,6 +155,27 @@ class CollectGroupTest {
         verify(world).dropItemNaturally(new Location(world, .5, 70.2, .5), extra);
         assertTrue(targets.stream().noneMatch(items::isHitbox));
         assertFalse(Files.readString(folder.resolve("potions.yml")).contains("world:"));
+    }
+
+    @Test
+    void pickingOneGemRepositionsTheRemainingIngotAndRetiresBothOldTargets() {
+        ItemStack bar = place(Material.IRON_INGOT);
+        ItemStack gem = place(Material.EMERALD);
+        assertEquals(2, targets.size());
+        Interaction left = targets.getFirst(), right = targets.getLast();
+        assertSame(bar, items.hoverTarget(left).item());
+        assertSame(gem, items.hoverTarget(right).item());
+        assertTrue(items.hoverTarget(left).location().getX() < items.hoverTarget(right).location().getX());
+        when(player.isSneaking()).thenReturn(false);
+        punch(right);
+        verify(inventory).addItem(gem);
+        verify(inventory, never()).addItem(bar);
+        assertFalse(items.isHitbox(left));
+        assertFalse(items.isHitbox(right));
+        var remaining = items.hoverTarget(targets.getLast());
+        assertSame(bar, remaining.item());
+        assertEquals(.5, remaining.location().getX());
+        assertEquals(.5, remaining.location().getZ());
     }
 
     @Test

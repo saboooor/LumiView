@@ -10,6 +10,7 @@ placed-items: true
 place-books: true
 place-bottles: true
 place-foods: true
+place-treasures: true
 hover-labels: true
 # Allow players with both hands empty to sneak-click and read signed books on top of piles.
 read-placed-books: false

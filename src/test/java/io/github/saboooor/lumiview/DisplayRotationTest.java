@@ -137,7 +137,7 @@ class DisplayRotationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Material.class, names = {"BOOK", "APPLE"})
+    @EnumSource(value = Material.class, names = {"BOOK", "APPLE", "GOLD_INGOT"})
     void turnsInPlaceSavesTheAngleAndNeverConsumesTheStick(Material type) throws IOException {
         place(type);
         for (int angle : List.of(90, 180, 270, 0)) {
@@ -243,7 +243,7 @@ class DisplayRotationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Material.class, names = {"BOOK", "APPLE", "GLASS_BOTTLE"})
+    @EnumSource(value = Material.class, names = {"BOOK", "APPLE", "GLASS_BOTTLE", "EMERALD"})
     void aSingleMainHandClickUsesAPlaceableOffhandInsteadOfRotatingOrRetrieving(Material type) {
         place(type);
         Interaction original = hitbox;

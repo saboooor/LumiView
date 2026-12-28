@@ -62,6 +62,7 @@ class PluginResourcesTest {
         }
         assertFalse(config.getBoolean("shelf-stock-counts", true));
         assertFalse(config.getBoolean("read-placed-books", true));
+        assertTrue(config.getBoolean("place-treasures"));
         assertEquals(0, config.getInt("shelf-page-seconds", -1));
 
         var plugin = mock(LumiViewPlugin.class);

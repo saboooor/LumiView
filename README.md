@@ -1,6 +1,6 @@
 # LumiView
 
-Paper **26.3**, Java **25**. Container previews on vanilla shelves and placeable bottles, food, and book piles. No resource pack or client mod.
+Paper **26.3**, Java **25**. Container previews on vanilla shelves and placeable bottles, food, treasures, and book piles. No resource pack or client mod.
 
 ## Install
 
@@ -33,9 +33,15 @@ Rotation is off by default (`0`). **Anyone who can see the shelf can see every p
 
 ## Placement settings
 
-With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, or `place-foods` to `false` in `plugins/LumiView/config.yml`. All three default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
+With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, or `place-treasures` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
 
-To add to an existing display, right-click it with the item in either hand. Sneak for food and bottles. When both hands offer a placement, the main hand takes priority.
+To add to an existing display, right-click it with the item in either hand. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
+
+## Placeable treasures
+
+**Sneak-right-click the top of a solid block** with an iron, copper, gold or netherite ingot, diamond, emerald, lapis lazuli, amethyst shard or nether quartz. Mix up to four pieces on one block. Bars, cut gems and crystals have separate pickup targets. Aim at one to see its tooltip, then right-click with empty hands or punch to take just that piece.
+
+Sneak-right-click with a stick in your main hand and your offhand empty to turn the pieces. In Survival, sneak-punch with an empty main hand to collect them all. Each placement costs one item and keeps its name and metadata in `potions.yml` across restarts. Creative players can decorate and remove displays without spending or receiving items.
 
 ## Placeable foods
 
@@ -101,7 +107,7 @@ Only the angler sees these hints. Use `/lumiview hide activity` to hide them alo
 
 Aim at one of the six slots on the front of a **chiseled bookshelf** to read the book’s tooltip. Looking at a book leaves it in place and preserves the shelf’s comparator output.
 
-Aim your crosshair at an item in a shelf or at a placed bottle/book pile from up to five blocks away to see a floating tooltip. Shelf labels follow the individual slot, including real stored items and container preview items. Names, enchantments, lore, and potion effects use the normal item tooltip, capped at six lines with an ellipsis for longer descriptions.
+Aim your crosshair at an item in a shelf or at a placed item from up to five blocks away to see a floating tooltip. Shelf labels follow the individual slot, including real stored items and container preview items. Names, enchantments, lore, and potion effects use the normal item tooltip, capped at six lines with an ellipsis for longer descriptions.
 
 Set `shelf-stock-counts: true` in `plugins/LumiView/config.yml` and restart to add a stored count to container preview tooltips. This is off by default because anyone who can see the preview can read the total. Counts include all matching stacks across both halves of a double chest. The total follows the same name, enchantment, and metadata rules as the preview. Real items on a shelf keep their own tooltip without a container total.
 

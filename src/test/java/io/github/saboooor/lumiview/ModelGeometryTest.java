@@ -18,6 +18,42 @@ class ModelGeometryTest {
     }
 
     @Test
+    void treasurePartsStayInsideTheirOwnHitboxAtAnyRotation() {
+        for (Material type : List.of(Material.COPPER_INGOT, Material.IRON_INGOT, Material.GOLD_INGOT,
+                Material.NETHERITE_INGOT, Material.DIAMOND, Material.EMERALD, Material.LAPIS_LAZULI,
+                Material.QUARTZ, Material.AMETHYST_SHARD)) {
+            var parts = TreasureModel.parts(type);
+            assertSame(parts, TreasureModel.parts(type));
+            assertTrue(parts.size() <= 5);
+            assertEquals(0, parts.getFirst().y());
+            assertTrue(TreasureModel.targetHeight(type) <= TreasureModel.HEIGHT + .00001);
+            for (var part : parts) {
+                assertTrue(part.y() >= 0 && part.y() + part.height() <= TreasureModel.targetHeight(type));
+                // The furthest corner sweeps a circle when turning.
+                float x = Math.max(Math.abs(part.x()), Math.abs(part.x() + part.width()));
+                float z = Math.max(Math.abs(part.z()), Math.abs(part.z() + part.depth()));
+                assertTrue(Math.hypot(x, z) <= TreasureModel.WIDTH / 2);
+            }
+        }
+    }
+
+    @Test
+    void treasurePickupTargetsAreSeparateAndWithinTheSupport() {
+        for (int count = 1; count <= PlacedStack.MAX_TREASURES; count++) {
+            for (int i = 0; i < count; i++) {
+                var position = TreasureModel.offset(count, i);
+                assertTrue(Math.abs(position.x()) + TreasureModel.WIDTH / 2 <= .5);
+                assertTrue(Math.abs(position.z()) + TreasureModel.WIDTH / 2 <= .5);
+                for (int j = 0; j < i; j++) {
+                    var other = TreasureModel.offset(count, j);
+                    assertTrue(Math.abs(position.x() - other.x()) > TreasureModel.WIDTH
+                            || Math.abs(position.z() - other.z()) > TreasureModel.WIDTH);
+                }
+            }
+        }
+    }
+
+    @Test
     void sharesBottleGeometryWithoutMixingShapesOrLiquidColors() {
         for (var type : List.of(Material.POTION, Material.SPLASH_POTION, Material.LINGERING_POTION)) {
             for (DyeColor dye : DyeColor.values()) {

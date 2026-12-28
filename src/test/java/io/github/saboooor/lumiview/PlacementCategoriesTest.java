@@ -33,7 +33,7 @@ class PlacementCategoriesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"place-books,WRITTEN_BOOK", "place-bottles,HONEY_BOTTLE", "place-foods,CARROT"})
+    @CsvSource({"place-books,WRITTEN_BOOK", "place-bottles,HONEY_BOTTLE", "place-foods,CARROT", "place-treasures,DIAMOND"})
     void onlyTheDisabledCategoryPassesThroughInBothHands(String setting, Material disabled) {
         YamlConfiguration config = new YamlConfiguration();
         config.set(setting, false);
@@ -44,7 +44,7 @@ class PlacementCategoriesTest {
         BlockData data = mock(BlockData.class);
         when(support.getBlockData()).thenReturn(data);
         when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
-        for (Material type : List.of(Material.WRITTEN_BOOK, Material.HONEY_BOTTLE, Material.CARROT)) {
+        for (Material type : List.of(Material.WRITTEN_BOOK, Material.HONEY_BOTTLE, Material.CARROT, Material.DIAMOND)) {
             ItemStack stack = mock(ItemStack.class);
             when(stack.getType()).thenReturn(type);
             when(stack.getAmount()).thenReturn(1);
@@ -70,7 +70,28 @@ class PlacementCategoriesTest {
     }
 
     @Test
+    void treasuresRequireSneakingAndTheTopOfAFullSupport() {
+        Player player = mock(Player.class);
+        Block support = mock(Block.class);
+        BlockData data = mock(BlockData.class);
+        when(support.getBlockData()).thenReturn(data);
+        var gem = mock(ItemStack.class);
+        when(gem.getType()).thenReturn(Material.AMETHYST_SHARD);
+        when(gem.getAmount()).thenReturn(1);
+        var top = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, gem, support, BlockFace.UP, EquipmentSlot.HAND);
+        when(player.isSneaking()).thenReturn(true);
+        assertFalse(PlacedItems.isPlacement(top));
+        when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
+        assertTrue(PlacedItems.isPlacement(top));
+        assertFalse(PlacedItems.isPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
+                gem, support, BlockFace.WEST, EquipmentSlot.HAND)));
+        when(player.isSneaking()).thenReturn(false);
+        assertFalse(PlacedItems.isPlacement(top));
+        assertFalse(PlacedItems.addingGesture(player, gem));
+    }
+
+    @Test
     void missingSettingsKeepEveryCategoryEnabled() {
-        assertEquals(new PlacedItems.Categories(true, true, true), new PlacedItems.Categories(new YamlConfiguration()));
+        assertEquals(new PlacedItems.Categories(true, true, true, true), new PlacedItems.Categories(new YamlConfiguration()));
     }
 }

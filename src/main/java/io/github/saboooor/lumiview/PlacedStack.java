@@ -4,14 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.inventory.ItemStack;
 
-/** A group of bottles or foods, or an ordered pile of individually preserved books, bottom first. */
+/** A group of items of one kind, with book piles ordered bottom first. */
 final class PlacedStack {
     static final int MAX_BOOKS = 4;
     static final int MAX_BOTTLES = 4;
     static final int MAX_FOODS = 4;
+    static final int MAX_TREASURES = 4;
     private static final int LEGACY_MAX_BOOKS = 8;
 
-    private enum Kind { BOOKS, FOODS, BOTTLES }
+    private enum Kind { BOOKS, FOODS, BOTTLES, TREASURES }
 
     private final List<ItemStack> items;
     private final float rotation;
@@ -24,15 +25,19 @@ final class PlacedStack {
         if (items.isEmpty() || items.size() > LEGACY_MAX_BOOKS) throw new IllegalArgumentException("Invalid placed stack size");
         this.rotation = rotation;
         // Classify once per edit. Validation and hover checks run repeatedly on the same snapshot.
-        kind = allBooks(items) ? Kind.BOOKS : FoodModel.isFood(items.getFirst()) ? Kind.FOODS : Kind.BOTTLES;
+        if (allBooks(items)) kind = Kind.BOOKS;
+        else if (FoodModel.isFood(items.getFirst())) kind = Kind.FOODS;
+        else if (PlacedItems.isBottle(items.getFirst())) kind = Kind.BOTTLES;
+        else kind = Kind.TREASURES;
         List<ItemStack> copies = new ArrayList<>();
         for (ItemStack item : items) {
             boolean valid = switch (kind) {
                 case BOOKS -> true;
                 case FOODS -> items.size() <= MAX_FOODS && FoodModel.isFood(item);
                 case BOTTLES -> items.size() <= MAX_BOTTLES && PlacedItems.isBottle(item);
+                case TREASURES -> items.size() <= MAX_TREASURES && TreasureModel.isTreasure(item);
             };
-            if (!valid) throw new IllegalArgumentException("A placed stack must contain books, bottles, or foods");
+            if (!valid) throw new IllegalArgumentException("Invalid or mixed placed item group");
             ItemStack copy = item.clone();
             copy.setAmount(1);
             copies.add(copy);
@@ -52,13 +57,45 @@ final class PlacedStack {
     ItemStack top() { return items.getLast(); }
     boolean books() { return kind == Kind.BOOKS; }
     boolean foods() { return kind == Kind.FOODS; }
-    float height() { return books() ? items.size() * BookModel.THICKNESS : foods() ? FoodModel.HEIGHT : PotionModel.HEIGHT; }
-    float width() { return books() ? BookModel.WIDTH : foods() ? FoodModel.WIDTH : PotionModel.WIDTH; }
+    boolean treasures() { return kind == Kind.TREASURES; }
+    boolean rotatable() { return kind != Kind.BOTTLES; }
+
+    float targetHeight(int index) {
+        return treasures() ? TreasureModel.targetHeight(items.get(index).getType()) : height();
+    }
+
+    float height() {
+        return switch (kind) {
+            case BOOKS -> items.size() * BookModel.THICKNESS;
+            case FOODS -> FoodModel.HEIGHT;
+            case BOTTLES -> PotionModel.HEIGHT;
+            case TREASURES -> TreasureModel.HEIGHT;
+        };
+    }
+
+    float width() {
+        return switch (kind) {
+            case BOOKS -> BookModel.WIDTH;
+            case FOODS -> FoodModel.WIDTH;
+            case BOTTLES -> PotionModel.WIDTH;
+            case TREASURES -> TreasureModel.WIDTH;
+        };
+    }
+
+    PotionModel.Offset offset(int index) {
+        return switch (kind) {
+            case BOOKS -> new PotionModel.Offset(0, 0);
+            case TREASURES -> TreasureModel.offset(items.size(), index);
+            case BOTTLES, FOODS -> PotionModel.offset(items.size(), index);
+        };
+    }
+
     boolean canAdd(ItemStack item) {
         return switch (kind) {
             case BOOKS -> items.size() < MAX_BOOKS && BookModel.isBook(item);
             case FOODS -> items.size() < MAX_FOODS && !BookModel.isBook(item) && FoodModel.isFood(item);
             case BOTTLES -> items.size() < MAX_BOTTLES && PlacedItems.isBottle(item);
+            case TREASURES -> items.size() < MAX_TREASURES && TreasureModel.isTreasure(item);
         };
     }
 

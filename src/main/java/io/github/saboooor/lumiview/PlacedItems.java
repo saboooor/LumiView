@@ -72,15 +72,16 @@ final class PlacedItems implements Listener {
         }
     }
 
-    record Categories(boolean books, boolean bottles, boolean foods) {
+    record Categories(boolean books, boolean bottles, boolean foods, boolean treasures) {
         Categories(ConfigurationSection config) {
             this(config.getBoolean("place-books", true), config.getBoolean("place-bottles", true),
-                    config.getBoolean("place-foods", true));
+                    config.getBoolean("place-foods", true), config.getBoolean("place-treasures", true));
         }
 
         // Only called for a recognized placement gesture, including on an existing model.
         boolean allows(ItemStack item) {
             if (BookModel.isBook(item)) return books;
+            if (TreasureModel.isTreasure(item)) return treasures;
             return isBottle(item) ? bottles : foods;
         }
     }
@@ -96,7 +97,7 @@ final class PlacedItems implements Listener {
     private final Map<UUID, Hit> hitboxes = new HashMap<>();
 
     PlacedItems(LumiViewPlugin plugin) {
-        this(plugin, new Categories(true, true, true));
+        this(plugin, new Categories(true, true, true, true));
     }
 
     PlacedItems(LumiViewPlugin plugin, Categories categories) {
@@ -132,7 +133,7 @@ final class PlacedItems implements Listener {
     static boolean isPlacement(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() == null) return false;
         ItemStack item = event.getItem();
-        if (BookModel.isBook(item)) {
+        if (BookModel.isBook(item) || event.getPlayer().isSneaking() && TreasureModel.isTreasure(item)) {
             Block clicked = event.getClickedBlock();
             return event.getBlockFace() == BlockFace.UP && clicked != null && supportsModel(clicked);
         }
@@ -253,7 +254,8 @@ final class PlacedItems implements Listener {
     }
 
     static boolean addingGesture(Player player, ItemStack item) {
-        return BookModel.isBook(item) || player.isSneaking() && (isBottle(item) || FoodModel.isFood(item));
+        return BookModel.isBook(item) || player.isSneaking()
+                && (isBottle(item) || TreasureModel.isTreasure(item) || FoodModel.isFood(item));
     }
 
     private void addItem(Player player, Position position, EquipmentSlot hand, ItemStack held) {
@@ -291,7 +293,7 @@ final class PlacedItems implements Listener {
         Material type = tool.getType();
         boolean browse = type == Material.FEATHER;
         if (browse && (!stack.books() || stack.items().size() < 2)) return;
-        if (!browse && !stack.books() && !stack.foods()) return;
+        if (!browse && !stack.rotatable()) return;
         Block target = editTarget(player, position, stack, type);
         if (target == null) return;
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
@@ -331,9 +333,8 @@ final class PlacedItems implements Listener {
         PlacedStack stack = placements.get(position);
         Location location = position.location();
         if (stack == null || supportedSpace(location, stack) == null) return null;
-        PotionModel.Offset offset = stack.books() ? new PotionModel.Offset(0, 0)
-                : PotionModel.offset(stack.items().size(), hit.index());
-        return new HoverTarget(location.add(.5 + offset.x(), stack.height() + .07, .5 + offset.z()),
+        PotionModel.Offset offset = stack.offset(hit.index());
+        return new HoverTarget(location.add(.5 + offset.x(), stack.targetHeight(hit.index()) + .07, .5 + offset.z()),
                 stack.items().get(hit.index()), stack.books() ? stack.items().size() : 0);
     }
 
@@ -592,8 +593,7 @@ final class PlacedItems implements Listener {
             if (!model.entities.isEmpty()) model.trimToLayers(books ? model.matchingLayers(effective) : 0);
             for (int layer = 0; layer < effective.items().size(); layer++) {
                 ItemStack item = effective.items().get(layer);
-                PotionModel.Offset offset = books ? new PotionModel.Offset(0, 0)
-                        : PotionModel.offset(effective.items().size(), layer);
+                PotionModel.Offset offset = effective.offset(layer);
                 if (foods) {
                     int foodLayer = layer;
                     ItemDisplay display = base.getWorld().spawn(base, ItemDisplay.class, entity -> {
@@ -607,9 +607,11 @@ final class PlacedItems implements Listener {
                     if (!model.add(position, display)) return;
                 } else if (layer >= model.books.size()) {
                     List<PotionModel.Part> parts = books ? BookModel.parts(item.getType())
+                            : effective.treasures() ? TreasureModel.parts(item.getType())
                             : PotionModel.parts(item.getType(), PotionModel.liquid(item));
                     float height = books ? layer * BookModel.THICKNESS : 0;
-                    float rotation = books ? BookModel.rotation(layer, effective.rotation()) : 0;
+                    float rotation = books ? BookModel.rotation(layer, effective.rotation())
+                            : effective.treasures() ? (float) Math.toRadians(effective.rotation()) : 0;
                     for (PotionModel.Part part : parts) {
                         BlockDisplay display = base.getWorld().spawn(base, BlockDisplay.class, entity -> {
                             tag(entity);
@@ -624,10 +626,11 @@ final class PlacedItems implements Listener {
                     if (books) model.books.add(new BookLayer(item.getType(), rotation, model.entities.size()));
                 }
                 if (!books || layer == effective.items().size() - 1) {
+                    float targetHeight = effective.targetHeight(layer);
                     Interaction hitbox = base.getWorld().spawn(base.clone().add(offset.x(), 0, offset.z()), Interaction.class, entity -> {
                         tag(entity);
                         entity.setInteractionWidth(effective.width());
-                        entity.setInteractionHeight(effective.height());
+                        entity.setInteractionHeight(targetHeight);
                         entity.setResponsive(true);
                     });
                     if (!model.add(position, hitbox)) return;
@@ -693,7 +696,7 @@ final class PlacedItems implements Listener {
             data.set(key + ".x", position.x());
             data.set(key + ".y", position.y());
             data.set(key + ".z", position.z());
-            if (stack.books() || stack.foods() || stack.items().size() > 1) {
+            if (stack.rotatable() || stack.items().size() > 1) {
                 data.set(key + ".items", stack.items());
                 data.set(key + ".rotation", stack.rotation());
             }

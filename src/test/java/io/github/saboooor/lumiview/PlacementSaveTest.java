@@ -52,7 +52,7 @@ class PlacementSaveTest {
         Path file = folder.resolve("potions.yml");
         String original = Files.readString(file);
         PlacedStack invalid = mock(PlacedStack.class);
-        when(invalid.books()).thenThrow(new IllegalStateException("unavailable item data"));
+        when(invalid.rotatable()).thenThrow(new IllegalStateException("unavailable item data"));
 
         assertFalse(items.store(position, invalid));
         verify(logger).severe(contains("unavailable item data"));
@@ -204,7 +204,7 @@ class PlacementSaveTest {
             clearInvocations(untouched);
             items.validate();
             items.validate();
-            verify(untouched).books(); // The untouched record is serialized just once.
+            verify(untouched).rotatable(); // The untouched record is serialized just once.
             verify(world).dropItemNaturally(new Location(world, 2.5, 70.2, 4.5), first.top());
             verify(world).dropItemNaturally(new Location(world, 3.5, 70.2, 4.5), second.top());
             verify(world, times(2)).dropItemNaturally(any(), any());

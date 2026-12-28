@@ -150,7 +150,7 @@ class PlacedStackTest {
 
     @Test
     void repeatedValidationAndHoverQueriesDoNotRereadSavedItemData() {
-        for (Material type : List.of(Material.WRITTEN_BOOK, Material.APPLE, Material.POTION)) {
+        for (Material type : List.of(Material.WRITTEN_BOOK, Material.APPLE, Material.POTION, Material.EMERALD)) {
             ItemStack original = item(type, mock(ItemMeta.class), 1);
             PlacedStack group = new PlacedStack(List.of(original, original, original, original));
             Object[] copies = group.items().toArray();
@@ -160,6 +160,28 @@ class PlacedStackTest {
             assertTrue(group.height() > 0);
             assertTrue(group.width() > 0);
             verifyNoInteractions(copies);
+        }
+    }
+
+    @Test
+    void treasuresKeepMetadataAndDoNotMixWithEdibleCustomDiamonds() {
+        ItemMeta name = mock(ItemMeta.class);
+        var gem = item(Material.DIAMOND, name, 32);
+        var bar = item(Material.COPPER_INGOT, mock(ItemMeta.class), 1);
+        var display = new PlacedStack(List.of(bar, gem, bar, gem));
+        assertTrue(display.treasures());
+        assertNotSame(gem, display.top());
+        assertEquals(32, gem.getAmount());
+        assertEquals(1, display.top().getAmount());
+        assertSame(name, display.without(2).top().getItemMeta());
+        assertFalse(display.canAdd(bar));
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(bar, gem, bar, gem, bar)));
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(gem, item(Material.CARROT, name, 1))));
+        try (var food = mockStatic(FoodModel.class)) {
+            food.when(() -> FoodModel.isFood(gem)).thenReturn(true);
+            assertTrue(new PlacedStack(List.of(gem)).foods());
+            assertFalse(new PlacedStack(List.of(bar)).canAdd(gem));
+            assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(bar, gem)));
         }
     }
 
