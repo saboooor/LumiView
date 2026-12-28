@@ -14,10 +14,12 @@ final class ProjectileReading implements SneakInspections.Tool {
     public void inspect(Player player, ItemStack held) {
         Material type = held.getType();
         if (type != Material.TRIDENT && type != Material.CROSSBOW && type != Material.BOW) return;
-        if (player.getInventory().getItemInOffHand().getType() != Material.PAPER) return;
+        var offhand = player.getInventory().getItemInOffHand();
+        boolean rod = type == Material.TRIDENT && ItemComponents.lightningRod(offhand);
+        if (!rod && offhand.getType() != Material.PAPER) return;
         if (type == Material.TRIDENT) {
             var trident = ItemComponents.trident(held);
-            if (trident != null) player.sendActionBar(trident.status(player, held));
+            if (trident != null) player.sendActionBar(rod ? trident.channel(player, held) : trident.status(player, held));
             return;
         }
         Component line;
@@ -87,16 +89,37 @@ final class ProjectileReading implements SneakInspections.Tool {
         };
     }
 
-    record Trident(Integer remaining, int riptide, int loyalty) {
+    record Trident(Integer remaining, int riptide, int loyalty, boolean channeling) {
+        private Component unavailable(Player player, ItemStack held) {
+            if (remaining != null && remaining <= 1) return Component.text("Repair first", NamedTextColor.RED);
+            int ticks = player.getCooldown(held);
+            return ticks > 0 ? Component.text("Cooldown " + ActivityLabels.duration(ticks), NamedTextColor.YELLOW) : null;
+        }
+
+        Component channel(Player player, ItemStack held) {
+            if (riptide > 0) return Component.text("Riptide prevents throws", NamedTextColor.YELLOW);
+            if (!channeling) return Component.text("Need Channeling", NamedTextColor.YELLOW);
+            var problem = unavailable(player, held);
+            if (problem != null) return problem;
+            var eye = player.getEyeLocation();
+            var world = eye.getWorld();
+            boolean storm = WeatherClock.supported(world) && world.hasStorm() && world.isThundering();
+            var line = Component.text("Channeling · ", NamedTextColor.AQUA).append(storm
+                    ? Component.text("Thunderstorm", NamedTextColor.GREEN)
+                    : Component.text("Need thunder", NamedTextColor.YELLOW));
+            var hit = Sightline.block(player, eye, 6);
+            if (hit == null || !ItemComponents.rodBlock(hit.getHitBlock().getType())) {
+                return line.append(Component.text(" · Aim at a rod", NamedTextColor.GRAY));
+            }
+            return line.append(hit.getHitBlock().getLightFromSky() == 15
+                    ? Component.text(" · Rod has sky", NamedTextColor.GREEN)
+                    : Component.text(" · Rod needs sky", NamedTextColor.YELLOW));
+        }
+
         Component status(Player player, ItemStack held) {
-            Component line;
-            if (remaining != null && remaining <= 1) {
-                line = Component.text("Repair first", NamedTextColor.RED);
-            } else {
-                int ticks = player.getCooldown(held);
-                if (ticks > 0) {
-                    line = Component.text("Cooldown " + ActivityLabels.duration(ticks), NamedTextColor.YELLOW);
-                } else if (riptide > 0) {
+            Component line = unavailable(player, held);
+            if (line == null) {
+                if (riptide > 0) {
                     line = player.isInWater() || player.isInRain() ? Component.text("Spin ready", NamedTextColor.GREEN)
                             : Component.text("Need water or rain", NamedTextColor.YELLOW);
                 } else {

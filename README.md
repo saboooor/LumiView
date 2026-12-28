@@ -603,6 +603,8 @@ This follows the server’s arrow tag and usual slot order. Another plugin can c
 
 Hold a **trident with paper in your offhand** and press sneak without clicking. No target is needed. Try Riptide on dry land, then in water or rain. Your action bar switches from **Need water or rain** to **Spin ready**. With an ordinary throw, check for **No Loyalty** before you have to retrieve the trident yourself.
 
+**Check Channeling.** Swap the paper for a lightning rod in your offhand. Aim at a placed lightning rod within six blocks and press sneak. A throwable Channeling trident shows the world storm and whether the rod gets full skylight. Try a solid roof over the rod. Ordinary rain is insufficient. This checks the current conditions without throwing anything. Allow time for a storm to reach full strength, and account for custom enchantment rules.
+
 The preview checks the last point of durability and the held item’s cooldown first. It skips hidden details. It assumes standard enchantment behavior and leaves the trident in your hand. Disable it with `projectile-readings: false` or `/lv hide activity`. It requires `world-displays`.
 
 ## Pocket moon calendar

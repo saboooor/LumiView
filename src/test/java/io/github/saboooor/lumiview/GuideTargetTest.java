@@ -865,6 +865,21 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void discoverChannelingAtALightningRodWithTheRightPairOfTools() {
+        when(block.getType()).thenReturn(Material.WAXED_EXPOSED_LIGHTNING_ROD);
+        components.when(() -> ItemComponents.rodBlock(Material.WAXED_EXPOSED_LIGHTNING_ROD)).thenReturn(true);
+        var hands = holding(Material.TRIDENT, Material.LIGHTNING_ROD);
+        var off = hands.getItemInOffHand();
+        components.when(() -> ItemComponents.lightningRod(off)).thenReturn(true);
+        assertTrue(here().contains("Channeling"));
+        assertTrue(match().contains("Channeling"));
+        holding(Material.TRIDENT, Material.PAPER);
+        assertFalse(match().contains("Channeling"));
+        config.set("projectile-readings", false);
+        assertFalse(here().contains("Channeling"));
+    }
+
+    @Test
     void targetMatchesAreDiscoverableWithABlockOrAPlayerInSight() {
         holding(Material.TARGET, Material.AIR);
         when(block.getType()).thenReturn(Material.TARGET);

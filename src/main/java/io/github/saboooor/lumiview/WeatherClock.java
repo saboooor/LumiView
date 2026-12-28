@@ -18,11 +18,15 @@ record WeatherClock(ActivityLabels labels) implements SneakInspections.Tool {
         if (clock.getType() != Material.CLOCK || !NoteItems.visible(clock)) return;
         var eye = player.getEyeLocation();
         var world = eye.getWorld();
-        if (!world.hasSkyLight() || world.hasCeiling() || NamespacedKey.minecraft("the_end").equals(world.getKey())) return;
+        if (!supported(world)) return;
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
         boolean advances = Boolean.TRUE.equals(world.getGameRuleValue(GameRules.ADVANCE_WEATHER));
         labels.showPrivateText(player, Sightline.label(eye, hit), reading(world, advances), 80);
+    }
+
+    static boolean supported(World world) {
+        return world.hasSkyLight() && !world.hasCeiling() && !NamespacedKey.minecraft("the_end").equals(world.getKey());
     }
 
     static Component reading(World world, boolean advances) {

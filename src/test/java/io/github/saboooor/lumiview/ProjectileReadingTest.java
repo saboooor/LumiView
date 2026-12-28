@@ -6,11 +6,18 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,7 +51,7 @@ class ProjectileReadingTest extends ItemComponentFixture {
     @ParameterizedTest
     @CsvSource({"false,false,Need water or rain", "true,false,Spin ready", "false,true,Spin ready", "true,true,Spin ready"})
     void riptideChecksThePlayersLocalConditions(boolean water, boolean rain, String status) {
-        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(2, 3, 0));
+        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(2, 3, 0, false));
         when(player.isInWater()).thenReturn(water);
         when(player.isInRain()).thenReturn(rain);
         assertEquals("Riptide 3 · " + status + " · 2 durability", read());
@@ -56,7 +63,7 @@ class ProjectileReadingTest extends ItemComponentFixture {
     @ParameterizedTest
     @CsvSource({"0,0,Repair first", "1,0,Repair first", "1,20,Repair first", "10,21,Cooldown 2s", "10,1,Cooldown 1s"})
     void checkBreakageAndCustomCooldownBeforeTheWeather(int left, int ticks, String status) {
-        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(left, 2, 0));
+        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(left, 2, 0, false));
         when(player.getCooldown(held)).thenReturn(ticks);
         assertEquals("Riptide 2 · " + status + " · " + left + " durability", read());
         verify(player, never()).isInWater();
@@ -66,7 +73,7 @@ class ProjectileReadingTest extends ItemComponentFixture {
 
     @Test
     void ordinaryThrowsRemindThePlayerToRetrieveTheTrident() {
-        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(250, 0, 0));
+        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(250, 0, 0, false));
         assertEquals("Throw ready · No Loyalty · 250 durability", read());
         verify(player, never()).isInWater();
         verify(player, never()).isInRain();
@@ -74,8 +81,80 @@ class ProjectileReadingTest extends ItemComponentFixture {
 
     @Test
     void unbreakableItemsCanCarryLoyaltyWithoutADurabilityCount() {
-        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(null, 0, 3));
+        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(null, 0, 3, false));
         assertEquals("Throw ready · Loyalty 3 · Unbreakable", read());
+    }
+
+    @Test
+    void aTridentWithAnOffhandRodExplainsWhyItCannotChannelBeforeTracing() {
+        when(paper.getType()).thenReturn(Material.WEATHERED_LIGHTNING_ROD);
+        components.when(() -> ItemComponents.lightningRod(paper)).thenReturn(true);
+        components.when(() -> ItemComponents.trident(held)).thenReturn(
+                new ProjectileReading.Trident(12, 0, 0, false),
+                new ProjectileReading.Trident(12, 2, 0, false),
+                new ProjectileReading.Trident(1, 0, 0, true),
+                new ProjectileReading.Trident(12, 0, 0, true));
+        when(player.getCooldown(held)).thenReturn(21);
+        for (String message : List.of("Need Channeling", "Riptide prevents throws", "Repair first", "Cooldown 2s")) {
+            clearInvocations(player);
+            assertEquals(message, read());
+            verify(player, never()).getEyeLocation();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "true,true,15,Thunderstorm,Rod has sky",
+        "true,true,14,Thunderstorm,Rod needs sky",
+        "true,false,0,Need thunder,Rod needs sky",
+        "false,true,15,Need thunder,Rod has sky",
+        "false,false,15,Need thunder,Rod has sky"
+    })
+    void channelingChecksTheRodsOwnSkyLightAndBothWeatherFlags(boolean wet, boolean thunder, int sky,
+                                                               String weather, String exposure) {
+        var world = mock(World.class);
+        var rod = mock(Block.class);
+        when(paper.getType()).thenReturn(Material.LIGHTNING_ROD);
+        components.when(() -> ItemComponents.lightningRod(paper)).thenReturn(true);
+        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(54, 0, 3, true));
+        when(rod.getType()).thenReturn(Material.OXIDIZED_LIGHTNING_ROD);
+        components.when(() -> ItemComponents.rodBlock(Material.OXIDIZED_LIGHTNING_ROD)).thenReturn(true);
+        when(rod.getLightFromSky()).thenReturn((byte) sky);
+        when(player.getEyeLocation()).thenReturn(new Location(world, 4, 66, 1));
+        when(player.isChunkSent(0L)).thenReturn(true);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.hasSkyLight()).thenReturn(true);
+        when(world.hasStorm()).thenReturn(wet);
+        when(world.isThundering()).thenReturn(thunder);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(4, 66, 4), rod, BlockFace.NORTH));
+        assertEquals("Channeling · " + weather + " · " + exposure, read());
+        verify(rod, never()).getState();
+        verify(held, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void untrackedChunksAndNonRodsCannotReportSkyExposure() {
+        var world = mock(World.class);
+        when(world.hasSkyLight()).thenReturn(true);
+        when(world.hasStorm()).thenReturn(true);
+        when(world.isThundering()).thenReturn(true);
+        when(player.getEyeLocation()).thenReturn(new Location(world, 1, 64, 1));
+        when(paper.getType()).thenReturn(Material.WAXED_LIGHTNING_ROD);
+        components.when(() -> ItemComponents.lightningRod(paper)).thenReturn(true);
+        components.when(() -> ItemComponents.trident(held)).thenReturn(new ProjectileReading.Trident(null, 0, 3, true));
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var wall = mock(Block.class);
+        when(wall.getType()).thenReturn(Material.STONE);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(1, 64, 3), wall, BlockFace.NORTH));
+        assertEquals("Channeling · Thunderstorm · Aim at a rod", read());
+        verify(wall, never()).getType();
+        clearInvocations(player);
+        when(player.isChunkSent(0L)).thenReturn(true);
+        assertEquals("Channeling · Thunderstorm · Aim at a rod", read());
+        verify(wall).getType();
+        verify(wall, never()).getLightFromSky();
     }
 
     @Test

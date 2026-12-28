@@ -958,6 +958,10 @@ enum PlayerGuide {
                     tips.pair(Material.TARGET, Material.CLOCK, "Hold a clock with a target block in your offhand. Press sneak to see your match score and time left.");
                     tips.add(Material.TARGET, "Start a target match. Both hold target blocks, aim at each other within five blocks and tap sneak within 15 seconds. Score five hits each in a minute. Sneak with a target to cancel.");
                 }
+                if (projectiles && tips.includes(GuideTarget.LIGHTNING_ROD)) {
+                    tips.combination(item -> item.getType() == Material.TRIDENT, ItemComponents::lightningRod,
+                            "Hold a trident with a lightning rod in your offhand. Aim at a placed rod and press sneak to check Channeling, thunder and sky exposure.");
+                }
                 if (projectiles && tips.includes(GuideTarget.TARGET)) {
                     tips.either(item -> item.getType() == Material.TARGET || TargetScores.practiceTool(item),
                             "Hit a target block with a projectile to check your score and range. Aim for a 15/15 bullseye.");

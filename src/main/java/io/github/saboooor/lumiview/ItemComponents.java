@@ -212,6 +212,10 @@ final class ItemComponents {
         return Tag.SNAPS_GOAT_HORN != null && Tag.SNAPS_GOAT_HORN.isTagged(type);
     }
 
+    static boolean rodBlock(Material type) {
+        return Tag.LIGHTNING_RODS != null && Tag.LIGHTNING_RODS.isTagged(type);
+    }
+
     static boolean copperChest(Material type) {
         return Tag.COPPER_CHESTS != null && Tag.COPPER_CHESTS.isTagged(type);
     }
@@ -493,7 +497,7 @@ final class ItemComponents {
             remaining = maximum - damage;
         }
         return new ProjectileReading.Trident(remaining, item.getEnchantmentLevel(Enchantment.RIPTIDE),
-                item.getEnchantmentLevel(Enchantment.LOYALTY));
+                item.getEnchantmentLevel(Enchantment.LOYALTY), item.getEnchantmentLevel(Enchantment.CHANNELING) > 0);
     }
 
     static Wear mendingWear(ItemStack item) {
