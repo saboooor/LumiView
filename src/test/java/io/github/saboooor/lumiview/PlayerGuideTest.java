@@ -232,7 +232,13 @@ class PlayerGuideTest {
         config.set("shelf-page-seconds", 2);
         config.set("place-tools", false);
         assertTrue(page("shelves").contains("?iron"));
+        assertTrue(page("shelves").contains("recovery compass"));
+        when(held.getType()).thenReturn(Material.RECOVERY_COMPASS);
+        assertTrue(page("held").contains("missing supplies"));
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        assertTrue(page("held").contains("missing supplies"));
         config.set("shelf-finder", false);
+        assertFalse(page("held").contains("missing supplies"));
         assertTrue(page("edit").contains("signed book"));
         assertTrue(page("shelves").contains("next page"));
         config.set("read-chiseled-books", true);

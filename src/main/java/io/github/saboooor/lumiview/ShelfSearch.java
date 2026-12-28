@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -15,7 +16,9 @@ import org.bukkit.inventory.PlayerInventory;
 
 /** Match public shelf previews or the searcher's own items against a sample or shopping list. */
 record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
-    record Term(String phrase, int requested) {}
+    record Term(String phrase, int requested) {
+        boolean complete(long count) { return count >= Math.max(1, requested); }
+    }
 
     private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,8})[x×]\\s+(.+)");
     // Searches run on the server thread. Cache only the finite set of material names.
@@ -74,6 +77,19 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
     // Skip the actual list even when searching for books.
     long[] onHand(PlayerInventory inventory) {
         return count(Arrays.asList(inventory.getStorageContents()), inventory.getHeldItemSlot());
+    }
+
+    // An empty term list normally starts an exact sample search. A finished list must stop instead.
+    ShelfSearch missing(PlayerInventory inventory) {
+        if (terms.isEmpty()) return null;
+        long[] counts = onHand(inventory);
+        var remaining = new ArrayList<Term>(terms.size());
+        for (int i = 0; i < counts.length; i++) {
+            Term term = terms.get(i);
+            if (!term.complete(counts[i])) remaining.add(term);
+        }
+        if (remaining.isEmpty()) return null;
+        return remaining.size() == terms.size() ? this : new ShelfSearch(sample, List.copyOf(remaining));
     }
 
     long[] packed(List<ItemStack> contents) {

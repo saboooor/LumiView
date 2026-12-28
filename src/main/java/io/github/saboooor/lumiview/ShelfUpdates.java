@@ -128,8 +128,13 @@ final class ShelfUpdates implements Listener {
     private void highlight(Player viewer) {
         if (!viewer.isSneaking() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return;
         var inventory = viewer.getInventory();
-        if (inventory.getItemInOffHand().getType() != Material.COMPASS) return;
-        ShelfSearch search = ShelfSearch.from(viewer, inventory.getItemInMainHand());
+        Material compass = inventory.getItemInOffHand().getType();
+        boolean missingOnly = compass == Material.RECOVERY_COMPASS;
+        if (!missingOnly && compass != Material.COMPASS) return;
+        ItemStack held = inventory.getItemInMainHand();
+        if (missingOnly && held.getType() != Material.WRITABLE_BOOK) return;
+        ShelfSearch search = ShelfSearch.from(viewer, held);
+        if (missingOnly && search != null) search = search.missing(inventory);
         if (search == null) return;
         Location eye = viewer.getEyeLocation();
         int minX = Location.locToBlock(eye.getX() - SEARCH_RANGE) >> 4;

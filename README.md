@@ -63,6 +63,8 @@ Edit the list to change your search. Ordinary notes are ignored. With no search 
 
 **Add a quantity** with `?64x oak log` or `?16× iron ingot`. Leave a space after the x. With 32 logs, the checklist shows **32/64** in yellow. Missing items are red. Green means you have enough. **Ready** counts completed lines. A line without a quantity needs just one match. The first occurrence of a phrase sets its goal. Shelf and box searches still show matching items in any quantity.
 
+**Put a recovery compass in your offhand** and sneak with your shopping list to find only what’s missing. For `?64x oak log`, logs sparkle while you carry 63 and stop at 64. Spend a log and the sparkles return. An ordinary compass still finds all matches. Both searches use `shelf-finder`.
+
 Each phrase counts independently. For example, one iron pickaxe counts once under `?iron` and once under `?pick`. The checklist counts visible items in your storage slots and hotbar. It skips the list itself, armor, your offhand and the contents of packed boxes and bundles. This uses `world-displays` and `carried-storage` and works even with shelves disabled.
 
 ### Rotating shelf previews

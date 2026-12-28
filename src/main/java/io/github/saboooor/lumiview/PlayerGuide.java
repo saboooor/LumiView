@@ -206,6 +206,8 @@ enum PlayerGuide {
                 if (config.getBoolean("shelf-finder", true)) {
                     tips.add(Material.COMPASS, "Sneak with a compass in your offhand and a sample in your main hand. Matching previews sparkle.");
                     tips.add(Material.WRITABLE_BOOK, "Write ?iron or ?oak log on separate lines on page one of a book and quill. Sneak holding the book with a compass in your offhand.");
+                    tips.add(item -> item.getType() == Material.WRITABLE_BOOK || item.getType() == Material.RECOVERY_COMPASS,
+                            "Sneak with a shopping list and a recovery compass in your offhand. Only missing supplies sparkle. Try ?64x stone.");
                 }
                 if (config.getInt("shelf-page-seconds", 0) > 0) tips.add("Wait for the next page to see more items.");
             }

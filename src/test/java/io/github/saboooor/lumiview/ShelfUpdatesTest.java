@@ -203,6 +203,70 @@ class ShelfUpdatesTest {
     }
 
     @Test
+    void aRecoveryCompassTracksOnlyUnfinishedLinesAndUpdatesAsSuppliesChange() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var list = searchWithCompass();
+        var inventory = viewer.getInventory();
+        var compass = inventory.getItemInOffHand();
+        when(compass.getType()).thenReturn(Material.RECOVERY_COMPASS);
+        when(list.getType()).thenReturn(Material.WRITABLE_BOOK);
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(list)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?64x iron ingot\n?apple", null)));
+        var carried = mock(ItemStack.class);
+        when(carried.getType()).thenReturn(Material.IRON_INGOT);
+        when(carried.getAmount()).thenReturn(63, 64, 0);
+        var apple = mock(ItemStack.class);
+        when(apple.getType()).thenReturn(Material.APPLE);
+        when(apple.getAmount()).thenReturn(1);
+        when(display.getType()).thenReturn(Material.IRON_INGOT);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{list, apple, null, carried});
+        when(plugin.shelfPreview(live)).thenReturn(List.of(display, apple, list));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+            verify(viewer).spawnParticle(Particle.HAPPY_VILLAGER, ShelfUpdates.slotAnchor(first, BlockFace.NORTH, 0),
+                    2, .04, .04, .04, 0);
+            search.refresh();
+            verify(world).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+            search.refresh();
+            verify(world, times(2)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+            verify(list, never()).isSimilar(any());
+            when(compass.getType()).thenReturn(Material.COMPASS);
+            search.refresh();
+            verify(world, times(4)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+            verify(viewer, times(4)).spawnParticle(eq(Particle.HAPPY_VILLAGER), any(Location.class),
+                    anyInt(), anyDouble(), anyDouble(), anyDouble(), anyDouble());
+            verify(inventory, times(3)).getStorageContents();
+            verify(live, never()).getInventory();
+            verify(compass, never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
+    void aRecoveryCompassNeverTreatsTheShoppingBookOrAnOrdinaryItemAsASample() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var sample = searchWithCompass();
+        var inventory = viewer.getInventory();
+        when(inventory.getItemInOffHand().getType()).thenReturn(Material.RECOVERY_COMPASS);
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(sample)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("notes", null)));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            for (var type : List.of(Material.STONE, Material.WRITTEN_BOOK, Material.WRITABLE_BOOK)) {
+                when(sample.getType()).thenReturn(type);
+                search.refresh();
+            }
+            verify(sample, never()).isSimilar(any());
+            verify(inventory, never()).getStorageContents();
+            verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
+        }
+    }
+
+    @Test
     void skipsHiddenToolsHiddenHoverPreferencesStaleChunksAndObstructions() {
         var search = new ShelfUpdates(plugin, 0, true);
         search.track(first);

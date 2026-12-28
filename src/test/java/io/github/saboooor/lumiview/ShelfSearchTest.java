@@ -14,6 +14,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,26 @@ class ShelfSearchTest {
         when(draft.pages()).thenReturn(List.of(Filtered.of("?iron", "")));
         assertTrue(ShelfSearch.from(reader, book).terms().isEmpty());
         verify(book, never()).setItemMeta(any());
+    }
+
+    @Test
+    void onlyMissingPhrasesRemainInOrderWithoutChangingTheFullShoppingList() {
+        var inventory = mock(PlayerInventory.class);
+        firstPage("?64x iron ingot\n?iron\n?book\n?apple");
+        var search = ShelfSearch.from(reader, book);
+        when(target.getType()).thenReturn(Material.IRON_INGOT);
+        when(target.getAmount()).thenReturn(32);
+        when(inventory.getHeldItemSlot()).thenReturn(1);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{target, book, null, target});
+        var reduced = search.missing(inventory);
+        assertEquals(List.of("book", "apple"), reduced.terms().stream().map(ShelfSearch.Term::phrase).toList());
+        assertTrue(search.matches(target));
+        assertFalse(reduced.matches(target));
+        components.when(() -> ItemComponents.hidesName(target)).thenReturn(true);
+        assertSame(search, search.missing(inventory));
+        verify(book, never()).getAmount();
+        verify(inventory, never()).getArmorContents();
+        verify(inventory, never()).getItemInOffHand();
     }
 
     @Test
