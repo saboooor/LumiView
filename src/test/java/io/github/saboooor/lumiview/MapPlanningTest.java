@@ -10,6 +10,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.map.MapView;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -43,21 +44,59 @@ class MapPlanningTest extends ItemComponentFixture {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"CLOSEST,128,0,1 right", "CLOSE,-256,0,1 left", "NORMAL,0,1024,2 down",
+            "FAR,0,-3072,3 up", "FARTHEST,4096,-6144,2 right · 3 up", "CLOSEST,-384,128,3 left · 1 down",
+            "NORMAL,0,0,Both maps cover the same area", "NORMAL,511,0,Map edges don’t line up",
+            "CLOSEST,0,-129,Map edges don’t line up"})
+    void placesTheOffhandPanelRelativeToTheMainMap(MapView.Scale scale, int dx, int dz, String expected) {
+        var main = mock(MapView.class);
+        var off = mock(MapView.class);
+        when(main.getScale()).thenReturn(scale);
+        when(off.getScale()).thenReturn(scale);
+        when(main.getCenterX()).thenReturn(-320);
+        when(main.getCenterZ()).thenReturn(192);
+        when(off.getCenterX()).thenReturn(-320 + dx);
+        when(off.getCenterZ()).thenReturn(192 + dz);
+        String detail = expected.startsWith("Map") || expected.startsWith("Both") ? expected : "Offhand map · " + expected;
+        assertEquals("Map wall · North up\n" + detail,
+                PlainTextComponentSerializer.plainText().serialize(MapPlanning.wall(main, off)));
+    }
+
     @Test
-    void filledMapsConcealedItemsUnrelatedModifiersAndUnsentSurfacesGiveNoReading() {
+    void comparesScaleBeforeCoordinatesAndKeepsLargeOffsets() {
+        var main = mock(MapView.class);
+        var off = mock(MapView.class);
+        when(main.getScale()).thenReturn(MapView.Scale.CLOSEST);
+        when(off.getScale()).thenReturn(MapView.Scale.FARTHEST, MapView.Scale.CLOSEST);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(MapPlanning.wall(main, off)).endsWith("Match scales · Main 0/4 · Offhand 4/4"));
+        verify(main, never()).getCenterX();
+        verify(off, never()).getCenterZ();
+        when(main.getCenterX()).thenReturn(Integer.MIN_VALUE);
+        when(off.getCenterX()).thenReturn(Integer.MAX_VALUE - 127);
+        assertTrue(plain.serialize(MapPlanning.wall(main, off)).endsWith("33554431 right"));
+        assertTrue(plain.serialize(MapPlanning.wall(off, main)).endsWith("33554431 left"));
+    }
+
+    @Test
+    void concealedItemsUnrelatedModifiersAndUnsentSurfacesGiveNoReading() {
         var labels = mock(ActivityLabels.class);
         var tool = new MapPlanning(labels);
         var inventory = mock(PlayerInventory.class);
         var player = mock(Player.class);
         var map = mock(ItemStack.class);
-        when(map.getType()).thenReturn(Material.FILLED_MAP, Material.MAP);
+        when(map.getType()).thenReturn(Material.MAP);
         components.when(() -> ItemComponents.hidesName(map)).thenReturn(true, false);
-        tool.inspect(player, map);
         tool.inspect(player, map);
         verifyNoInteractions(player);
         var offhand = mock(ItemStack.class);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInOffHand()).thenReturn(offhand);
+        when(map.getType()).thenReturn(Material.FILLED_MAP);
+        when(offhand.getType()).thenReturn(Material.PAPER);
+        tool.inspect(player, map);
+        when(map.getType()).thenReturn(Material.MAP);
         when(offhand.getType()).thenReturn(Material.GLASS_PANE, Material.PAPER);
         tool.inspect(player, map);
         verify(player, never()).getEyeLocation();
@@ -66,6 +105,11 @@ class MapPlanningTest extends ItemComponentFixture {
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         tool.inspect(player, map);
         verify(player).isChunkSent(0L);
+        when(map.getType()).thenReturn(Material.FILLED_MAP);
+        when(offhand.getType()).thenReturn(Material.FILLED_MAP);
+        tool.inspect(player, map);
+        verify(player, never()).getServer();
+        components.verify(() -> ItemComponents.visibleMapId(map), never());
         verifyNoInteractions(labels);
         verify(map, never()).setAmount(anyInt());
         verify(offhand, never()).setAmount(anyInt());

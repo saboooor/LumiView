@@ -176,6 +176,17 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void twoFilledMapsCanBeComparedWhenMapPlanningIsOn() {
+        when(held.getType()).thenReturn(Material.FILLED_MAP);
+        when(secondary.getType()).thenReturn(Material.FILLED_MAP);
+        assertTrue(page("hands").contains("map wall"));
+        assertTrue(page("offhand").contains("map wall"));
+        assertFalse(page("hands").contains("empty map"));
+        config.set("map-planning", false);
+        assertFalse(page("hands").contains("map wall"));
+    }
+
+    @Test
     void handsPrioritizeTheCurrentOrderAndRecognizeAnExplicitlyEmptySlot() {
         when(held.getType()).thenReturn(Material.PAPER);
         when(secondary.getType()).thenReturn(Material.COMPASS);

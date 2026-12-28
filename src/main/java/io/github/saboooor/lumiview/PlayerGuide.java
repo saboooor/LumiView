@@ -592,6 +592,7 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.CARTOGRAPHY) && config.getBoolean("map-planning", true)) {
                     tips.pair(Material.PAPER, Material.MAP, "Hold an empty map and press sneak at a surface to see where the next map starts. Leave your offhand empty or add 1–4 paper to preview zoom levels.");
+                    tips.pair(Material.FILLED_MAP, Material.FILLED_MAP, "Hold a filled map in each hand. Aim at a surface and press sneak to position the offhand map on a north-up map wall.");
                 }
                 if (tips.targets() == null && config.getBoolean("fishing-hints", true)) {
                     tips.add(Material.FISHING_ROD, "Watch your bobber for a bite cue and your catch.");

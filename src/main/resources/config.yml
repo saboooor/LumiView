@@ -73,7 +73,7 @@ compass-readings: true
 moon-calendar: true
 # With paper in the offhand, check fireworks and estimate base glide time for held or equipped elytra.
 firework-readings: true
-# With an empty map, show the center and distances to adjacent maps. Offhand paper previews zoom levels.
+# Preview new map boundaries with an empty map and optional paper. Compare two filled maps for a wall.
 map-planning: true
 # Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.
 portal-estimates: true

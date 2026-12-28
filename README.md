@@ -403,6 +403,8 @@ For example, from X 0, Z 0, walk 64 blocks east or 65 west for an adjacent base 
 
 **Put paper in your offhand** to plan a zoomed-out wall. One sheet previews level 1 (256 × 256). Four or more preview level 4 (2,048 × 2,048). Use the same scale for each panel. The preview uses vanilla map boundaries, so check that the world border lets you reach the next panel.
 
+**Hold a filled map in each hand** and press sneak at a surface to arrange them. Keep north at the top. Treat the main-hand map as your starting panel. **Offhand map · 2 right · 1 up** means hang the other map two frames to the right and one frame higher. Swap hands to reverse the directions. The reading also flags duplicate coverage, mismatched scales and edges that won’t line up. Both maps must belong to your current world. Virtual maps, concealed maps and items with destination markers such as explorer maps are skipped.
+
 The gesture creates no maps and consumes no paper. It requires `world-displays`, `map-planning`, visible activity hints and reduced debug information switched off.
 
 ## Plan a Nether portal

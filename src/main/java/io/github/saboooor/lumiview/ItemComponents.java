@@ -116,6 +116,16 @@ final class ItemComponents {
         return !item.isEmpty() && item.getType().isBlock() && !hidesName(item);
     }
 
+    static Integer visibleMapId(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.MAP_ID, DataComponentTypes.MAP_DECORATIONS)) return null;
+        var id = item.getData(DataComponentTypes.MAP_ID);
+        if (id == null || id.id() < 0) return null;
+        // A treasure or explorer map can give away a destination before the player reaches it.
+        var targets = item.getData(DataComponentTypes.MAP_DECORATIONS);
+        return targets == null || targets.decorations().isEmpty() ? id.id() : null;
+    }
+
     static boolean hidesCompass(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         return hidesName(display) || hides(display, DataComponentTypes.LODESTONE_TRACKER);
