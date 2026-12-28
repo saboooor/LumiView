@@ -44,11 +44,7 @@ record BlockDome(BlockEllipse base) {
                 BlockOutline.dot(viewer, point, layer == top ? TOP : SIDE);
             }
         }
-        if (parts != null) {
-            var sample = viewer.getInventory().getItemInMainHand();
-            var material = sample != null && BlockMeasurements.sampleBlock(sample) ? sample.getType() : Material.SNOW_BLOCK;
-            parts.put(material, (long) total);
-        }
+        BlockMeasurements.sampleParts(viewer, parts, total, Material.SNOW_BLOCK);
         return Component.text("Dome · " + total + " blocks", NamedTextColor.AQUA).appendNewline()
                 .append(Component.text("Layer " + layer + "/" + layers + " · Y " + (floor.getBlockY() + layer)
                         + " · " + count + " blocks", NamedTextColor.GREEN));

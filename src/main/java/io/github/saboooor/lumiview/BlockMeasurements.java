@@ -94,6 +94,14 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
         return !LightReading.isTorch(item.getType()) && ItemComponents.visibleBlock(item);
     }
 
+    // Only chat plans can carry a list. Pick the viewer's current sample after validating the shape.
+    static void sampleParts(Player viewer, Map<Material, Long> parts, long blocks, Material fallback) {
+        if (parts == null) return;
+        var sample = viewer.getInventory().getItemInMainHand();
+        Material material = sample != null && sampleBlock(sample) ? sample.getType() : fallback;
+        if (material != null) parts.put(material, blocks);
+    }
+
     static boolean lightingTool(ItemStack item) {
         return LightReading.isTorch(item.getType()) && !ItemComponents.hidesName(item);
     }
@@ -137,15 +145,15 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
                 guide = centerOffsets(first, last, x, y, z);
             }
             case FLINT_AND_STEEL -> guide = PortalFrame.preview(player, minimum(first, last), span, chatParts);
-            case LEAD -> guide = BlockEllipse.preview(player, minimum(first, last), x, y, z);
+            case LEAD -> guide = BlockEllipse.preview(player, minimum(first, last), x, y, z, chatParts);
             case SNOWBALL -> guide = BlockDome.preview(player, minimum(first, last), span, sample.getAmount(), chatParts);
             case WATER_BUCKET -> guide = FloorGrid.irrigation(player, minimum(first, last), span, volume);
             case LEATHER_BOOTS -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.STAIRS, chatParts);
             case MINECART -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.TRACK, chatParts);
             case FURNACE_MINECART -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.POWERED_TRACK, chatParts);
-            case STICK -> guide = PostSpacing.preview(player, minimum(first, last), x, y, z, sample.getAmount());
+            case STICK -> guide = PostSpacing.preview(player, minimum(first, last), x, y, z, sample.getAmount(), chatParts);
             case ARROW, SPECTRAL_ARROW -> guide = BlockLine.preview(player, first, last,
-                    sample.getType() == Material.SPECTRAL_ARROW, chatParts != null);
+                    sample.getType() == Material.SPECTRAL_ARROW, chatParts);
             case REDSTONE -> guide = y == 1
                     ? new RedstoneLine(x + z - 1, x > 1 && z > 1 ? x : 0).preview(player, first, last, chatParts)
                     : Component.text("Wire · mark level supports", NamedTextColor.GOLD);

@@ -2,10 +2,12 @@ package io.github.saboooor.lumiview;
 
 import java.math.BigInteger;
 import java.util.Locale;
+import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
@@ -26,12 +28,14 @@ final class BlockLine {
         return Math.hypot(along - a, beyond) <= Math.hypot(along - turn, beyond - b) ? a : turn + b;
     }
 
-    static Component preview(Player player, Location first, Location last, boolean connected, boolean follow) {
+    static Component preview(Player player, Location first, Location last, boolean connected, Map<Material, Long> parts) {
         long dx = (long) first.getBlockX() - last.getBlockX();
         long dy = (long) first.getBlockY() - last.getBlockY();
         long dz = (long) first.getBlockZ() - last.getBlockZ();
         long steps = connected ? Math.abs(dx) + Math.abs(dy) + Math.abs(dz)
                 : Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz)));
+        boolean follow = parts != null;
+        BlockMeasurements.sampleParts(player, parts, steps + 1, null);
         var start = BlockOutline.marker(player, last, dx, dy, dz);
         int count = (int) Math.min(steps + 1, LIMIT);
         long skip = 0;

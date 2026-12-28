@@ -419,6 +419,8 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 Both lines can rise, cross a floor or span all three axes at once. Long lines initially show the last 64 positions. **Walk along the line and refresh `/lv measure`** to mark the stretch near you. The chat message counts the marked positions from your first block. Follow the same plan with `/lv measure view` while a nearby builder shares it. Check for obstacles and headroom yourself.
 
+**Check supplies for a rim, line or row of posts.** Keep the lead, arrow, spectral arrow or sticks in your offhand. Hold a sample block in your main hand and run `/lv measure list`. Count the whole rim for a circle or oval, one block per post or every block along a line, including the parts outside the preview. A 9 × 9 circle needs 24 blocks around the rim. Try `/lv measure view packed` to check your own packed supplies against a friend's shared shape.
+
 ### Plan a dome
 
 Hold **string** with **one snowball in your offhand**. Press sneak at opposite corners of a level floor, 3–31 blocks per side. The first layer starts one block above the floor. Each dot marks a block to place. Aqua columns continue upward and lime dots finish a column. The floor stays open.

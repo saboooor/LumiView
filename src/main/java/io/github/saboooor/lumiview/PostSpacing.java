@@ -1,23 +1,27 @@
 package io.github.saboooor.lumiview;
 
+import java.util.Map;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Axis;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
 /** Evenly spaced positions along a row, including both endpoints. */
 record PostSpacing(long length, int posts) {
-    static Component preview(Player player, Location min, long x, long y, long z, int posts) {
+    static Component preview(Player player, Location min, long x, long y, long z, int posts,
+                             Map<Material, Long> parts) {
         if (posts < 2 || posts > 64) return Component.text("Hold 2–64 sticks, one per post", NamedTextColor.GOLD);
         long length = Math.max(x, Math.max(y, z));
         if (x + y + z != length + 2) {
             return Component.text("Posts · mark a straight row or column", NamedTextColor.GOLD);
         }
         if (length < posts) return Component.text("Mark at least " + posts + " blocks for " + posts + " posts", NamedTextColor.GOLD);
+        BlockMeasurements.sampleParts(player, parts, posts, null);
         var start = BlockOutline.marker(player, min, x - 1, y - 1, z - 1);
         return new PostSpacing(length, posts).draw(player, start, x > 1 ? Axis.X : y > 1 ? Axis.Y : Axis.Z);
     }

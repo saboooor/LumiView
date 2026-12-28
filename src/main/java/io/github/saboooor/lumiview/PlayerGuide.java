@@ -881,6 +881,11 @@ enum PlayerGuide {
                     tips.pair(Material.LEAD, Material.STRING, "Measure a flat wall or floor with string and a lead in your offhand. Trace a circle or oval 3–31 blocks per side. Lime dots mark the arch on a wall.");
                     tips.pair(Material.SNOWBALL, Material.STRING,
                             "Mark a level floor 3–31 blocks per side with string. The snowball count in your offhand selects a dome layer. Lime marks the top of each column.");
+                    tips.combination(BlockMeasurements::sampleBlock, item -> switch (item.getType()) {
+                        case LEAD, ARROW, SPECTRAL_ARROW, STICK -> true;
+                        case null, default -> false;
+                    }, "Hold a block with an offhand lead, arrow, spectral arrow or sticks. Use /" + label
+                            + " measure list to price the rim, line or one block per post.");
                     tips.pair(Material.SNOWBALL, BlockMeasurements::sampleBlock,
                             "Keep snowballs in your offhand and hold a block. Use /" + label + " measure list to price the whole dome in that block.");
                     tips.pair(Material.FLINT_AND_STEEL, Material.STRING,

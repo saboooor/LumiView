@@ -218,6 +218,29 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aGuestChecksOnlyTheirOwnLineMaterialAndInventory() {
+        var friend = nearbyBuilder();
+        labels.shareMeasurement(player, "lv", true);
+        var bag = mock(PlayerInventory.class);
+        when(friend.getInventory()).thenReturn(bag);
+        when(bag.getItemInMainHand()).thenReturn(string);
+        when(string.getType()).thenReturn(Material.STONE);
+        components.when(() -> ItemComponents.visibleBlock(string)).thenReturn(true);
+        when(bag.getItemInOffHand()).thenReturn(sample);
+        when(sample.getType()).thenReturn(Material.SPECTRAL_ARROW);
+        var plan = mock(RequestPlan.class);
+        when(plan.packed()).thenReturn(true);
+        when(plan.supplies(bag, "alias", java.util.Map.of(Material.STONE, 10L))).thenReturn(Component.text("Private shortages"));
+        var report = labels.measurementSupplies(friend, "alias", true, plan);
+        var plain = PlainTextComponentSerializer.plainText().serialize(report);
+        assertTrue(plain.contains("Connected · 10 blocks"));
+        assertTrue(plain.contains("Private shortages"));
+        assertEquals(ClickEvent.runCommand("/alias measure view packed"), report.children().getFirst().clickEvent());
+        verify(player, never()).getInventory();
+        verifyNoInteractions(inventory);
+    }
+
+    @Test
     void guestRefreshUsesPersonalSuppliesAndKeepsTheirOwnCorner() {
         Player friend = nearbyBuilder();
         var supplies = mock(PlayerInventory.class);
@@ -1269,6 +1292,50 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         labels.shareMeasurement(player, "lv", false);
         assertNull(labels.viewMeasurement(friend, "lv"));
         verify(player, never()).getInventory();
+        verify(inventory, never()).getStorageContents();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LEAD,8,0,8,24", "LEAD,0,8,-8,24", "LEAD,-8,-8,0,24", "ARROW,0,0,0,1", "ARROW,-4,3,4,5",
+            "SPECTRAL_ARROW,-4,3,4,12", "ARROW,0,0,150,151", "SPECTRAL_ARROW,20,60,80,161",
+            "STICK,0,40,0,7", "STICK,0,0,-12,7", "STICK,120,0,0,7"})
+    void aVisibleBlockPricesTheWholeShapeInChat(Material tool, int x, int y, int z, int quantity) {
+        loadWorld();
+        when(sample.getType()).thenReturn(tool);
+        when(sample.getAmount()).thenReturn(7);
+        var end = first.clone().add(x, y, z);
+        labels.measure(player, first, first);
+        labels.measure(player, end, end);
+        verify(inventory, never()).getItemInMainHand();
+        var plain = PlainTextComponentSerializer.plainText();
+        assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("[Supplies]"));
+        when(string.getType()).thenReturn(Material.GLASS);
+        components.when(() -> ItemComponents.visibleBlock(string)).thenReturn(true);
+        var result = labels.recallMeasurement(player, "lv");
+        assertTrue(result.children().stream().anyMatch(c -> ClickEvent.copyToClipboard(
+                "?" + quantity + "x =glass").equals(c.clickEvent())));
+        assertTrue(plain.serialize(result).contains("[Supplies]"));
+        when(string.getType()).thenReturn(Material.OAK_LOG);
+        var update = labels.recallMeasurement(player, "lv");
+        assertTrue(update.children().stream().anyMatch(c -> ClickEvent.copyToClipboard(
+                "?" + quantity + "x =oak_log").equals(c.clickEvent())));
+        components.when(() -> ItemComponents.visibleBlock(string)).thenReturn(false);
+        assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("[Supplies]"));
+        verify(inventory, never()).getStorageContents();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"LEAD,0,0,0", "LEAD,8,8,8", "STICK,8,1,0", "STICK,1,0,0"})
+    void invalidShapesSkipTheSampleAndSupplies(Material tool, int x, int y, int z) {
+        loadWorld();
+        when(sample.getType()).thenReturn(tool);
+        when(sample.getAmount()).thenReturn(4);
+        var end = first.clone().add(x, y, z);
+        labels.measure(player, first, first);
+        labels.measure(player, end, end);
+        var result = labels.measurementSupplies(player, "lv", false, new RequestPlan(true, true));
+        assertFalse(PlainTextComponentSerializer.plainText().serialize(result).contains("[Copy list]"));
+        verify(inventory, never()).getItemInMainHand();
         verify(inventory, never()).getStorageContents();
     }
 

@@ -423,6 +423,12 @@ class PlayerGuideTest extends ItemComponentFixture {
         when(held.getType()).thenReturn(Material.GLASS);
         components.when(() -> ItemComponents.visibleBlock(held)).thenReturn(true);
         assertTrue(page("hands").contains("price the whole dome"));
+        for (var tool : List.of(Material.LEAD, Material.STICK, Material.ARROW, Material.SPECTRAL_ARROW)) {
+            when(secondary.getType()).thenReturn(tool);
+            assertTrue(page("hands").contains("price the rim"));
+            assertFalse(page("hands").contains("price the whole dome"));
+        }
+        when(secondary.getType()).thenReturn(Material.SNOWBALL);
         config.set("block-measurements", false);
         assertFalse(page("offhand").contains("dome"));
         when(held.getType()).thenReturn(Material.SNOWBALL);
