@@ -57,7 +57,8 @@ class PluginResourcesTest {
                 .contains(action)).toList();
         assertEquals(List.of("stop", "16", "64", "fill", "shell", "border"), presentation);
         assertEquals("/lumiview measure [" + String.join("|", measure)
-                + "]\n/lumiview locate [missing|request]\n/lumiview locate find <words...>\n/lumiview privacy [" + String.join("|", privacy)
+                + "]\n/lumiview locate [missing|request]\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
+                + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
                 + ">\n/lumiview present [stop|amount|fill|shell|border]\n/lumiview help ["
                 + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n/lumiview <" + String.join("|", controls)
@@ -186,6 +187,19 @@ class PluginResourcesTest {
             config.set("hover-labels", false);
             plugin.onEnable();
             verify(manager).registerEvents(eq(new BookReading(true, false)), same(plugin));
+            var packs = mock(PlayerInventory.class);
+            when(viewer.getInventory()).thenReturn(packs);
+            when(packs.getStorageContents()).thenReturn(new ItemStack[36]);
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"LOCATE", "Packed", "oak", "log"}));
+            verify(viewer).sendMessage(net.kyori.adventure.text.Component.text(
+                    "No matches in carried boxes or bundles.", net.kyori.adventure.text.format.NamedTextColor.GRAY));
+            config.set("carried-storage", false);
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"locate", "packed"}));
+            verify(viewer).sendMessage(net.kyori.adventure.text.Component.text(
+                    "Carried storage checks are disabled on this server.", net.kyori.adventure.text.format.NamedTextColor.GRAY));
+            verify(packs, never()).getItemInMainHand();
+            verify(packs).getStorageContents();
+            config.set("carried-storage", true);
             plugin.onDisable();
             config.set("read-chiseled-books", false);
             config.set("read-framed-books", true);

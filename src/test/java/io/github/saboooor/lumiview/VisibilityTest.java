@@ -258,6 +258,7 @@ class VisibilityTest {
         assertEquals(List.of("missing"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "M"}));
         assertEquals(List.of("find"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "F"}));
         assertEquals(List.of("request"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "R"}));
+        assertEquals(List.of("packed"), plugin.onTabComplete(player, command, "lv", new String[]{"locate", "p"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"locate", "find", ""}).isEmpty());
         assertEquals(List.of("on", "off"), plugin.onTabComplete(player, command, "lv", new String[]{"PRIVACY", "o"}));
         assertEquals(List.of("clear"), plugin.onTabComplete(player, command, "lv", new String[]{"MEASURE", "C"}));
@@ -274,7 +275,10 @@ class VisibilityTest {
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "missing", "oak"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "request", "extra"}));
         verify(player, times(3)).sendMessage(Component.text("/lv locate [missing|request]", NamedTextColor.GRAY)
-                .appendNewline().append(Component.text("/lv locate find <words...>")));
+                .appendNewline().append(Component.text("/lv locate find <words...>"))
+                .appendNewline().append(Component.text("/lv locate packed [words...]")));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "packed", "oak log"}));
+        verify(player).sendMessage(Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"pin", "share"}));
         verify(player).sendMessage(Component.text("Spyglass markers are disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"present", "drops"}).isEmpty());

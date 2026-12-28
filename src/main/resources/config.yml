@@ -92,6 +92,7 @@ light-readings: true
 # Hold paper in the offhand and press sneak at a surface to count items in a carried shulker box or bundle.
 # With the same gesture, a book and quill checks first-page shopping list entries against your inventory.
 # Replace paper with a chest to include the visible contents of carried shulker boxes and bundles.
+# Use /lumiview locate packed [words...] to find matching carried boxes and bundles by slot.
 carried-storage: true
 # Compare tabletop dishes or check the remaining slices and next bite of a cake with paper.
 # Paper in the offhand previews the effect of a single serving of food held in the main hand.

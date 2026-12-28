@@ -114,6 +114,10 @@ Hover labels follow the preview sent to you. When a hopper rearranges storage, t
 
 ## Check a packed box or bundle
 
+**Find which container to open** with `/lv locate packed oak log`. This searches the visible contents of carried shulker boxes and bundles for a material or custom name. For an exact match, hold a sample and run `/lv locate packed` without words. Hold a shopping list instead to find items matching any line. Overlapping phrases count the same stack once.
+
+The private chat result shows the total packed and the five slots holding the most matches. It checks the hotbar, the three rows above it and your offhand. Count rows from the top and slots from the left. Loose items stay out of the total. You can use this with shelf previews disabled.
+
 Hold a **shulker box or bundle in your main hand and paper in your offhand**. Aim at a surface within six blocks and press sneak. A five-second packing list appears just for you. The container stays in your hand.
 
 Matching stacks add up even when they're in different slots. Named variants stay separate. The list shows the first five distinct items, then how many more kinds are inside. Nested containers count as items. An empty box or bundle shows **Empty**.

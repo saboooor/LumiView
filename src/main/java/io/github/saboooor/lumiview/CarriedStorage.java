@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
@@ -51,22 +52,35 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         var storage = Arrays.asList(inventory.getStorageContents());
         int held = inventory.getHeldItemSlot();
         long[] totals = search.count(storage, held);
-        // Paper copies every contained stack. Reuse the previous box's totals for a row of identical boxes.
-        ItemStack previous = null;
-        long[] packed = null;
+        var reader = new PackedReader<>(search::packed);
         for (int slot = 0; slot < storage.size(); slot++) {
+            if (slot == held) continue;
             var box = storage.get(slot);
-            if (slot == held || box == null || box.isEmpty() || !supports(box.getType())) continue;
-            if (packed == null || !box.equals(previous)) {
-                var contents = ItemComponents.packedContents(box);
-                if (contents == null || contents.isEmpty()) continue;
-                packed = search.packed(contents);
-                previous = box;
-            }
+            var packed = reader.read(box);
+            if (packed == null) continue;
             // Unpack one level only. Contents are per item, including custom stackable boxes.
             for (int i = 0; i < totals.length; i++) totals[i] += packed[i] * box.getAmount();
         }
         return progress(search, totals, "On hand + packed · ");
+    }
+
+    // Paper copies each contained stack. Reuse only the last visible box's counts within one scan.
+    static final class PackedReader<T> {
+        private final Function<List<ItemStack>, T> count;
+        private ItemStack previous;
+        private T value;
+
+        PackedReader(Function<List<ItemStack>, T> count) { this.count = count; }
+
+        T read(ItemStack box) {
+            if (box == null || box.isEmpty() || !supports(box.getType())) return null;
+            if (previous != null && box.equals(previous)) return value;
+            var contents = ItemComponents.packedContents(box);
+            if (contents == null || contents.isEmpty()) return null;
+            value = count.apply(contents);
+            previous = box;
+            return value;
+        }
     }
 
     private static Component progress(ShelfSearch search, long[] counts, String heading) {

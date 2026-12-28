@@ -12,6 +12,7 @@ commands:
       /lumiview measure [share|view|stop|clear]
       /lumiview locate [missing|request]
       /lumiview locate find <words...>
+      /lumiview locate packed [words...]
       /lumiview privacy [on|off|status]
       /lumiview pin <status|share|copy|stop|clear>
       /lumiview present [stop|amount|fill|shell|border]

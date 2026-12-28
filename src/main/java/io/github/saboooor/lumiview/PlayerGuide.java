@@ -364,6 +364,8 @@ enum PlayerGuide {
             }
             case INSPECT -> {
                 if (displays && tips.targets() == null && config.getBoolean("carried-storage", true)) {
+                    tips.add("Hold a sample or shopping list and run /" + label + " locate packed to find matching boxes and bundles by slot. Try /"
+                            + label + " locate packed oak log to search by name.");
                     tips.pair(Material.PAPER, item -> CarriedStorage.supports(item.getType()),
                             "Hold a shulker box or bundle with paper in your offhand. Aim at a surface and press sneak for a private packing list.");
                     tips.pair(Material.WRITABLE_BOOK, item -> CarriedStorage.supports(item.getType()),
