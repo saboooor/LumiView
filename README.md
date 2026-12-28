@@ -666,6 +666,10 @@ With `world-displays` enabled, lit campfires and soul campfires show how many it
 
 ## Plan irrigation
 
+**Plan a whole field with string and a water bucket in your offhand.** Press sneak at opposite corners of a level rectangle. Aqua dots mark where to dig water holes. The reading counts the water tiles and the remaining planting spaces. On an **18 × 18** field, dig four holes for up to **320 crops**. Count from the west and north edges starting at 1. Use rows 5 and 14 in both directions.
+
+Spacing is nine blocks, with up to four blocks of farmland on each side. Large fields show up to eight nearby rows and columns at a time. Walk across the field and click **Refresh** on `/lv measure` to see more. The layout uses `block-measurements`, assumes ordinary soil and water rules and reads no blocks inside the rectangle.
+
 **Hold a water bucket, aim at dirt, grass, a dirt path or farmland within six blocks and press sneak.** A private outline marks a 9 × 9 field. Dig out the center block and put water in its place to irrigate up to 80 other tiles on level ground. Farmland can also draw from water one block above it.
 
 **Switch to an empty bucket, aim at existing water and press sneak** to check its reach without scooping it up. This works on flowing water and waterlogged blocks too. The outline covers only the tile you aimed at. Each other water tile has its own reach.

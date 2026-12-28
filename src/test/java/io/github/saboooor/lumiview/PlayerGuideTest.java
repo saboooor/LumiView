@@ -181,7 +181,8 @@ class PlayerGuideTest extends ItemComponentFixture {
             "BOOK,CLOCK,full moon", "WRITABLE_BOOK,CHEST,loose supplies", "RED_DYE,LEATHER_HELMET,dye slots",
             "SPYGLASS,STRING,64 blocks", "FIREWORK_ROCKET,PAPER,explosive rockets", "DIAMOND,BRUSH,one replacement",
             "LEAD,SLIME_BALL,trade places", "STICKY_PISTON,SLIME_BALL,trade places", "CLOCK,GOLDEN_CARROT,foal traits",
-            "CLOCK,FEATHER,jump height", "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots"})
+            "CLOCK,FEATHER,jump height", "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots",
+            "STRING,WATER_BUCKET,water tiles"})
     void suggestsASwapOnlyWhenItWouldEnableACombination(Material main, Material other, String tip) {
         when(held.getType()).thenReturn(other);
         when(secondary.getType()).thenReturn(main);
@@ -713,6 +714,9 @@ class PlayerGuideTest extends ItemComponentFixture {
 
     @Test
     void searchesEnabledControlsByAllWordsAndKeepsNavigationReadOnly() {
+        var grid = PlainTextComponentSerializer.plainText().serialize(PlayerGuide.find("lv", "water bucket", config));
+        assertTrue(grid.contains("water tiles"));
+        config.set("block-measurements", false);
         var result = PlayerGuide.find("lv", "  BuCkEt_WATER   ", config);
         var text = PlainTextComponentSerializer.plainText().serialize(result);
         assertTrue(text.contains("9 × 9"), text);

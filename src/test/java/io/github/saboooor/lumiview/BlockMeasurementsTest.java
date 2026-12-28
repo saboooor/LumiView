@@ -677,6 +677,64 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void waterTilesAreCenteredEveryNineBlocksRegardlessOfCornerOrder() {
+        when(sample.getType()).thenReturn(Material.WATER_BUCKET);
+        var far = first.clone().add(17, 0, 17);
+        var field = BlockMeasurements.measure(first, far, player);
+        assertEquals("X 18 · Y 1 · Z 18\n324 blocks\n4 water tiles · 320 crops\nFirst · 5 from west · 5 from north",
+                PlainTextComponentSerializer.plainText().serialize(field));
+        assertEquals(field, BlockMeasurements.measure(far, first, player));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(8)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        var layout = points.getAllValues();
+        assertEquals(layout.subList(0, 4), layout.subList(4, 8));
+        assertEquals(List.of(6, 6, 15, 15), layout.stream().limit(4).map(Location::getBlockX).toList());
+        assertEquals(List.of(11, 20, 11, 20), layout.stream().limit(4).map(Location::getBlockZ).toList());
+        assertTrue(layout.stream().allMatch(point -> Math.abs(point.getY() - 67.12) < 1e-9));
+        verify(inventory, never()).getStorageContents();
+        verify(sample, never()).setAmount(anyInt());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void aVeryLargeWaterGridUsesExactCountsAndRefreshesTheNearestEightRowsAndColumns() {
+        when(sample.getType()).thenReturn(Material.WATER_BUCKET);
+        var west = new Location(world, Integer.MIN_VALUE, 66, Integer.MIN_VALUE);
+        var east = new Location(world, Integer.MAX_VALUE, 66, Integer.MAX_VALUE);
+        when(player.getEyeLocation()).thenReturn(west.clone(), east.clone());
+        var field = BlockMeasurements.measure(west, east, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(field)
+                .contains("227737581687150921 water tiles · 18219006492022400695 crops"));
+        assertEquals(field, BlockMeasurements.measure(west, east, player));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(128)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        for (int i = 0; i < 128; i++) {
+            var corner = i < 64 ? west : east;
+            var point = points.getAllValues().get(i);
+            assertTrue(Math.abs(point.getX() - corner.getX()) <= 68);
+            assertTrue(Math.abs(point.getZ() - corner.getZ()) <= 68);
+        }
+    }
+
+    @Test
+    void waterGridNeedsLevelSoilAndSkipsTheNetherAndMissingColumns() {
+        when(sample.getType()).thenReturn(Material.WATER_BUCKET);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, second, player)).contains("level field"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first, player)).contains("level field"));
+        when(world.getEnvironment()).thenReturn(World.Environment.NETHER, World.Environment.NORMAL);
+        var corner = first.clone().add(26, 0, 0);
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, corner, player)).contains("evaporates"));
+        when(player.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(false);
+        when(world.isChunkLoaded(1, 0)).thenReturn(false);
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, corner, player)).contains("3 water tiles · 24 crops"));
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
+    @Test
     void wireHintsKeepTheRegularVolumeAndAvoidSuggestingRepeatersForTurnsOrSlopes() {
         when(sample.getType()).thenReturn(Material.REDSTONE);
         for (var end : List.of(first.clone().add(0, 1, 0), first.clone().subtract(32, 0, 1), second)) {

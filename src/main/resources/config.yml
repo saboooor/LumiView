@@ -63,6 +63,7 @@ spyglass-pins: true
 pin-sharing: true
 # With string in hand, press sneak at two corners to measure their inclusive dimensions and volume.
 # An offhand block estimates supplies. Glow ink outlines the box and glowstone dust marks the center.
+# An offhand water bucket marks a centered irrigation grid on a level field.
 # An offhand lead traces circles, ovals and wall arches on a flat selection 3–31 blocks per side.
 # Hold 2–64 sticks in the offhand to space that many posts along a straight row or column.
 # An offhand arrow marks a diagonal. A spectral arrow connects the blocks along their faces.

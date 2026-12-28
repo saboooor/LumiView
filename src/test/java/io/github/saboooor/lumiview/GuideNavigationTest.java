@@ -176,7 +176,8 @@ class GuideNavigationTest extends ItemComponentFixture {
         var fresh = help("held 2");
         assertEquals(help("held"), fresh);
         assertTrue(tips(fresh).stream().anyMatch(line -> line.contains("water bucket")));
-        assertFalse(tips(fresh).stream().anyMatch(line -> line.contains("string")));
+        assertTrue(tips(fresh).stream().anyMatch(line -> line.contains("water tiles")));
+        assertFalse(tips(fresh).stream().anyMatch(line -> line.contains("two corners within 30 seconds")));
         verify(player, never()).getPersistentDataContainer();
     }
 
