@@ -35,7 +35,7 @@ import org.mockito.MockedStatic;
 
 class SpyglassPinsTest {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
-    private final SpyglassPins pins = new SpyglassPins(sender, true);
+    private final SpyglassPins pins = new SpyglassPins(sender, true, null);
     private final World world = mock(World.class);
     private final Player player = mock(Player.class);
     private final Player friend = mock(Player.class);
@@ -72,6 +72,34 @@ class SpyglassPinsTest {
     void tearDown() {
         bukkit.close();
         HologramGroup.clear();
+    }
+
+    @Test
+    void aSurveyAndItsSkyResetKeepTheExistingMarkerAndNeverMarkAnUnsentChunk() {
+        var labels = mock(ActivityLabels.class);
+        var survey = new SpyglassPins(sender, true, new BlockMeasurements(labels));
+        var inventory = mock(PlayerInventory.class);
+        var offhand = mock(ItemStack.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        when(offhand.getType()).thenReturn(Material.AIR, Material.STRING);
+        survey.onSneak(sneak);
+        var original = survey.destination(player);
+        assertNotNull(original);
+        survey.onSneak(sneak);
+        verify(labels).measure(same(player), any(), eq(original));
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false))).thenReturn(null);
+        survey.onSneak(sneak);
+        verify(labels).clearMeasurement(player);
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(4, 65, 48), target, BlockFace.NORTH));
+        when(player.isChunkSent(Chunk.getChunkKey(0, 2))).thenReturn(false);
+        survey.onSneak(sneak);
+        verify(labels, times(2)).clearMeasurement(player);
+        when(player.isChunkSent(anyLong())).thenReturn(true);
+        assertEquals(original, survey.destination(player));
+        verify(sender).nextEntityId();
+        verify(sender, never()).destroy(any(), anyInt());
     }
 
     @Test
@@ -309,7 +337,7 @@ class SpyglassPinsTest {
             case "no spyglass" -> when(glass.getType()).thenReturn(Material.MAP);
             case "unsent" -> when(friend.isChunkSent(Chunk.getChunkKey(0, 3))).thenReturn(false);
             case "sharing off" -> {
-                handler = new SpyglassPins(sender, false);
+                handler = new SpyglassPins(sender, false, null);
                 handler.onSneak(sneak);
             }
             case "stopped" -> command(player, "stop");
@@ -325,7 +353,7 @@ class SpyglassPinsTest {
 
     @Test
     void personalStatusUsesTheMarkedBlockAndRefreshKeepsTheOriginalExpiry() {
-        var personal = new SpyglassPins(sender, false);
+        var personal = new SpyglassPins(sender, false, null);
         when(player.getLocation()).thenReturn(new Location(world, 4, 63, 2), new Location(world, 8, 65, 48));
         personal.onSneak(sneak);
         clearInvocations(sender);
@@ -472,7 +500,7 @@ class SpyglassPinsTest {
         command(player, "unknown");
         command(friend, "copy");
         verify(sender).nextEntityId();
-        var personal = new SpyglassPins(sender, false);
+        var personal = new SpyglassPins(sender, false, null);
         personal.onSneak(sneak);
         personal.command(player, "lv", new String[]{"pin", "share"});
         personal.command(friend, "lv", new String[]{"pin", "copy"});

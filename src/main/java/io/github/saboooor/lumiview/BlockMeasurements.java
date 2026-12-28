@@ -13,10 +13,12 @@ import org.bukkit.inventory.ItemStack;
 record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (held.getType() != Material.STRING) return;
+        if (held.getType() == Material.STRING) mark(player, 12);
+    }
 
+    void mark(Player player, int range) {
         Location eye = player.getEyeLocation();
-        var hit = Sightline.block(player, eye, 12);
+        var hit = Sightline.block(player, eye, range);
         if (hit == null) {
             labels.clearMeasurement(player);
             return;

@@ -51,7 +51,8 @@ spyglass-pins: true
 # A lowered spyglass and offhand paper can copy an offer with the same permission as /lumiview pin copy.
 pin-sharing: true
 # With string in hand, press sneak at two corners to measure their inclusive dimensions and volume.
-# An offhand block estimates supplies. An offhand glow ink sac outlines the box for the builder.
+# An offhand block estimates supplies. Glow ink outlines the box and glowstone dust marks the center.
+# With spyglass-pins enabled, zoom with string in your offhand for corners up to 64 blocks away.
 block-measurements: true
 # Check your last death, lodestone or active marker. Use a compass with offhand paper for a saved respawn.
 compass-readings: true

@@ -254,6 +254,8 @@ Your choices survive reconnects and server restarts. The global `/lumiview hide`
 
 Hold **string in your main hand**, aim at a block within 12 blocks and press sneak. Release sneak, aim at the opposite corner and press sneak again within 30 seconds. You can walk between marks. Only you see the result. It shows the X, Y and Z dimensions and how many blocks would fill the entire box, including both corners. A 5 × 3 × 4 box shows **60 blocks**, even if the interior is empty.
 
+**For distant corners, zoom with a spyglass in your main hand and string in your offhand.** Press sneak to measure a visible block up to 64 blocks away. You can mix both gestures. Mark the roof through the spyglass, then switch to string in your main hand and a building block in your offhand to price the wall from the ground. Aiming at open sky with the string resets the measurement and leaves any existing distance marker alone. Long-range measurements also require `spyglass-pins`.
+
 **Hold a sample block in your offhand when marking the second corner** to see the number of full stacks and spare blocks. An 8 × 5 × 4 box takes 160 blocks, or **2×64 + 32** with stone. Its hollow shell takes 124 blocks, including the floor and roof. The estimate assumes one item per block and uses the sample's stack limit.
 
 The last line counts matching blocks in your inventory, hotbar and offhand. With 128 stone in this example, you'll see **Have 128 · Fill needs 32 · Shell ready**. Named blocks and other custom items count only when they match the sample. Blocks inside bundles, shulker boxes or nearby storage stay out of the count.

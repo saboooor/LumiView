@@ -104,8 +104,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getScheduler().runTaskTimer(this, () -> workstationLabels.refresh(), 2L, 2L);
         }
         if (config.getBoolean("world-displays", true)) {
+            activityLabels = new ActivityLabels(this);
+            var measurements = config.getBoolean("block-measurements", true) ? new BlockMeasurements(activityLabels) : null;
             if (config.getBoolean("spyglass-pins", true)) {
-                spyglassPins = new SpyglassPins(PacketHolograms.INSTANCE, config.getBoolean("pin-sharing", true));
+                spyglassPins = new SpyglassPins(PacketHolograms.INSTANCE, config.getBoolean("pin-sharing", true), measurements);
                 Bukkit.getPluginManager().registerEvents(spyglassPins, this);
                 Bukkit.getScheduler().runTaskTimer(this, spyglassPins::refresh, SpyglassPins.PERIOD, SpyglassPins.PERIOD);
             }
@@ -122,7 +124,6 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             tileDisplayLabels = new TileDisplayLabels();
             Bukkit.getPluginManager().registerEvents(tileDisplayLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
-            activityLabels = new ActivityLabels(this);
             boolean signals = config.getBoolean("redstone-labels", true);
             boolean meals = config.getBoolean("food-readings", true);
             if (meals) inspections.add(new FoodReading(activityLabels));
@@ -135,9 +136,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 Bukkit.getPluginManager().registerEvents(farm, this);
                 inspections.add(farm);
             }
-            if (config.getBoolean("block-measurements", true)) {
-                inspections.add(new BlockMeasurements(activityLabels));
-            }
+            if (measurements != null) inspections.add(measurements);
             if (config.getBoolean("compass-readings", true)) {
                 inspections.add(new CompassReading(activityLabels, spyglassPins));
             }

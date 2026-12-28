@@ -85,6 +85,35 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aDistantSpyglassCornerAndLocalStringCornerShareOneMeasurement() {
+        var pins = new SpyglassPins(sender, false, measurements);
+        var glass = mock(ItemStack.class);
+        when(glass.getType()).thenReturn(Material.SPYGLASS);
+        when(player.getActiveItem()).thenReturn(glass);
+        when(player.hasActiveItem()).thenReturn(true);
+        when(inventory.getItemInOffHand()).thenReturn(string);
+        var distant = mock(Block.class);
+        when(distant.getZ()).thenReturn(48);
+        when(distant.getLocation()).thenReturn(new Location(world, 2, 66, 48));
+        when(world.rayTraceBlocks(any(), any(), eq(64.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(2, 66, 48), distant, BlockFace.NORTH));
+        pins.onSneak(sneak);
+        tool.onSneak(sneak);
+        verifyCorner(12);
+        assertNull(pins.destination(player));
+        when(player.hasActiveItem()).thenReturn(false);
+        when(inventory.getItemInOffHand()).thenReturn(sample);
+        tool.onSneak(sneak);
+        verify(sender).destroy(player, 12);
+        verify(sender).spawnText(same(player), eq(13), any(), any(),
+                eq(Component.text("X 1 · Y 1 · Z 42", NamedTextColor.AQUA).appendNewline()
+                        .append(Component.text("42 blocks", NamedTextColor.GREEN))), anyInt(), anyFloat(), anyFloat(), any());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(glass, never()).setAmount(anyInt());
+        verify(string, never()).setAmount(anyInt());
+    }
+
+    @Test
     void twoMarksGiveAnInclusiveBoxForFiveSecondsWithoutUsingStringOrReadingTheInterior() {
         tool.onSneak(sneak);
         verifyCorner(12);

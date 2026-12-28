@@ -37,12 +37,14 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
 
     private final PacketHolograms.Sender sender;
     private final boolean sharing;
+    private final BlockMeasurements measurements;
     private final Map<UUID, Pin> pins = new HashMap<>();
     private long tick;
 
-    SpyglassPins(PacketHolograms.Sender sender, boolean sharing) {
+    SpyglassPins(PacketHolograms.Sender sender, boolean sharing, BlockMeasurements measurements) {
         this.sender = sender;
         this.sharing = sharing;
+        this.measurements = measurements;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -50,6 +52,10 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         Player player = event.getPlayer();
         if (!event.isSneaking() || !player.hasActiveItem() || player.getActiveItem().getType() != Material.SPYGLASS
                 || !HologramGroup.ACTIVITY.visibleTo(player) || player.isDead()) return;
+        if (measurements != null && player.getInventory().getItemInOffHand().getType() == Material.STRING) {
+            measurements.mark(player, RANGE);
+            return;
+        }
         clear(player);
         Location eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, RANGE);
