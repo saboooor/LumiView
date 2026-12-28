@@ -23,16 +23,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 
-class CarriedStorageTest {
-    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
+class CarriedStorageTest extends ItemComponentFixture {
     private final Component title = Component.text("Supplies");
-
-    @AfterEach
-    void closeRegistry() { components.close(); }
 
     private static ItemStack item(String name, int amount) {
         var item = mock(ItemStack.class);

@@ -16,19 +16,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.ItemDespawnEvent;
 import org.bukkit.event.entity.ItemMergeEvent;
 import org.bukkit.inventory.ItemStack;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.MockedStatic;
 
-class DropTimerWindowTest {
-    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
-
-    @AfterEach
-    void closeRegistry() { components.close(); }
-
+class DropTimerWindowTest extends ItemComponentFixture {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final World world = mock(World.class);
     private final Location location = new Location(world, 3, 64, 5);

@@ -24,18 +24,11 @@ import org.bukkit.inventory.ShelfInventory;
 import org.bukkit.loot.LootTable;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.MockedStatic;
 
-class ShelfStockTest {
-    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
-
-    @AfterEach
-    void closeRegistry() { components.close(); }
-
+class ShelfStockTest extends ItemComponentFixture {
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final Shelf shelf = mock(Shelf.class);
     private final ShelfInventory real = mock(ShelfInventory.class);

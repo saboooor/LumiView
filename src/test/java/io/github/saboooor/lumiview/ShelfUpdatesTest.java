@@ -30,20 +30,13 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.MockedStatic;
 
-class ShelfUpdatesTest {
-    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
-
-    @AfterEach
-    void closeRegistry() { components.close(); }
-
+class ShelfUpdatesTest extends ItemComponentFixture {
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final ShelfUpdates updates = new ShelfUpdates(plugin, 0, false);
     private final World world = mock(World.class);

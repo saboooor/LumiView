@@ -17,20 +17,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerFishEvent.State;
 import org.bukkit.inventory.ItemStack;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.MockedStatic;
 
-class FishingHintsTest {
-    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
-
-    @AfterEach
-    void closeRegistry() { components.close(); }
-
+class FishingHintsTest extends ItemComponentFixture {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final ActivityLabels labels = new ActivityLabels(null, sender);
     private final Player angler = mock(Player.class);

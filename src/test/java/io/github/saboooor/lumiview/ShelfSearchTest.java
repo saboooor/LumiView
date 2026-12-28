@@ -15,20 +15,14 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 
-class ShelfSearchTest {
-    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
+class ShelfSearchTest extends ItemComponentFixture {
     private final WritableBookContent draft = mock(WritableBookContent.class);
     private final ItemStack book = mock(ItemStack.class);
     private final ItemStack target = mock(ItemStack.class);
     private final Player reader = mock(Player.class);
-
-    @AfterEach
-    void closeRegistry() { components.close(); }
 
     @BeforeEach
     void setup() {

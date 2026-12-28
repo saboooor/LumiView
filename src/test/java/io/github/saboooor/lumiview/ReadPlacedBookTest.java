@@ -22,15 +22,13 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.MockedStatic;
 
-class ReadPlacedBookTest {
+class ReadPlacedBookTest extends ItemComponentFixture {
     @TempDir Path folder;
     private final YamlConfiguration config = new YamlConfiguration();
     private final Player reader = mock(Player.class);
@@ -42,16 +40,9 @@ class ReadPlacedBookTest {
     private final ItemStack copy = mock(ItemStack.class);
     private final PlayerInteractEntityEvent main = new PlayerInteractEntityEvent(reader, hitbox, EquipmentSlot.HAND);
     private PlacedItems items;
-    private MockedStatic<ItemComponents> components;
-
-    @AfterEach
-    void closeComponents() {
-        components.close();
-    }
 
     @BeforeEach
     void setup() {
-        components = mockStatic(ItemComponents.class);
         var plugin = mock(LumiViewPlugin.class);
         when(plugin.getDataFolder()).thenReturn(folder.toFile());
         when(plugin.namespace()).thenReturn("lumiview");

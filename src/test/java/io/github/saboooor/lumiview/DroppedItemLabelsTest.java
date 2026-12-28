@@ -19,16 +19,9 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 
-class DroppedItemLabelsTest {
-    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
-
-    @AfterEach
-    void closeRegistry() { components.close(); }
-
+class DroppedItemLabelsTest extends ItemComponentFixture {
     @Test
     void newViewersReuseTheFilteredLabelAndNeverSeeTheRawBookTitle() {
         var sender = mock(PacketHolograms.Sender.class);

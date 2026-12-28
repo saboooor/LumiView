@@ -28,15 +28,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.MockedStatic;
 
-class BookReadingTest {
-    private MockedStatic<ItemComponents> components;
+class BookReadingTest extends ItemComponentFixture {
     private final BookReading reader = new BookReading(true, false);
     private final BookReading frames = new BookReading(false, true);
     private final Player player = mock(Player.class);
@@ -51,14 +48,8 @@ class BookReadingTest {
     private final PlayerInteractEvent click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, feather,
             block, BlockFace.NORTH, EquipmentSlot.HAND, new Vector(.5, .25, 0));
 
-    @AfterEach
-    void closeComponents() {
-        components.close();
-    }
-
     @BeforeEach
     void setup() {
-        components = mockStatic(ItemComponents.class);
         when(player.isSneaking()).thenReturn(true);
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
