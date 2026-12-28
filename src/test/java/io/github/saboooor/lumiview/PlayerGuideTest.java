@@ -58,6 +58,8 @@ class PlayerGuideTest extends ItemComponentFixture {
         for (var category : List.of("plants", "treasures", "lanterns", "samples")) config.set("place-" + category, false);
         assertTrue(page("offhand").contains("repeat a display"));
         config.set("place-artifacts", false);
+        assertTrue(page("offhand").contains("repeat a display"));
+        config.set("place-dyes", false);
         assertFalse(page("offhand").contains("repeat a display"));
         config.set("place-plants", true);
         assertTrue(page("offhand").contains("repeat a display"));
@@ -475,7 +477,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
             "LEATHER_BOOTS,trim and dye color", "DIAMOND_CHESTPLATE,trim and dye color",
-            "RED_DYE,dye slots", "LIGHT_BLUE_DYE,dye slots",
+            "RED_DYE,four dyes", "RED_DYE,dye slots", "LIGHT_BLUE_DYE,dye slots",
             "CLOCK,next full moon", "BOOK,next full moon",
             "FIREWORK_ROCKET,elytra", "FIREWORK_STAR,firework", "ELYTRA,glide time",
             "MUSIC_DISC_WAIT,disc length", "MUSIC_DISC_CREATOR_MUSIC_BOX,disc length",
@@ -601,6 +603,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("place").contains("pottery sherds"));
         config.set("place-artifacts", false);
         assertFalse(page("place").contains("pottery sherds"));
+        assertTrue(page("place").contains("four dyes"));
+        config.set("place-dyes", false);
+        assertFalse(page("place").contains("four dyes"));
         assertTrue(page("workshop").contains("disc length"));
         config.set("light-readings", false);
         assertFalse(page("inspect").contains("read light"));

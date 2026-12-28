@@ -96,6 +96,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("bundle-displays"));
         assertTrue(config.getBoolean("place-discs"));
         assertTrue(config.getBoolean("place-artifacts"));
+        assertTrue(config.getBoolean("place-dyes"));
         assertTrue(config.getBoolean("carried-storage"));
         assertTrue(config.getBoolean("food-readings"));
         assertTrue(config.getBoolean("potion-readings"));

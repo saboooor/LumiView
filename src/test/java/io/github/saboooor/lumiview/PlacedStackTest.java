@@ -26,7 +26,7 @@ class PlacedStackTest {
     @Test
     void eachPickupTargetStaysOnTheTableAndClearOfEveryOtherTarget() {
         for (Material type : List.of(Material.APPLE, Material.GLASS_BOTTLE, Material.DIAMOND, Material.RED_WOOL, Material.POPPY,
-                Material.MUSIC_DISC_13, Material.LANTERN, Material.PRIZE_POTTERY_SHERD)) {
+                Material.MUSIC_DISC_13, Material.LANTERN, Material.PRIZE_POTTERY_SHERD, Material.CYAN_DYE)) {
             for (int size = 1; size <= PlacedStack.MAX_ITEMS; size++) {
                 var group = new PlacedStack(java.util.Collections.nCopies(size, item(type, null, 1)));
                 for (int i = 0; i < size; i++) {
@@ -90,6 +90,34 @@ class PlacedStackTest {
         assertSame(meta, four.items().get(1).getItemMeta());
         assertEquals(3, four.without(1).items().size());
         assertTrue(four.without(1).items().stream().allMatch(it -> it.getType() == Material.MUSIC_DISC_MELLOHI));
+    }
+
+    @Test
+    void dyePalettesKeepRepeatColorsAndSeparateThemFromOtherFlatItems() {
+        var name = mock(ItemMeta.class);
+        var blue = item(Material.BLUE_DYE, name, 16);
+        var white = item(Material.WHITE_DYE, null, 2);
+        var red = item(Material.RED_DYE, null, 1);
+        var palette = new PlacedStack(List.of(blue), 90).add(white).add(white);
+        assertTrue(palette.showsSupplies());
+        assertTrue(palette.usesItemDisplay());
+        assertFalse(palette.foods());
+        assertFalse(palette.artifacts());
+        assertEquals(16, blue.getAmount());
+        assertEquals(2, white.getAmount());
+        assertTrue(palette.items().stream().allMatch(it -> it.getAmount() == 1));
+        for (var type : List.of(Material.MUSIC_DISC_5, Material.COOKIE, Material.HEART_POTTERY_SHERD, Material.LAPIS_LAZULI)) {
+            var other = item(type, null, 1);
+            assertFalse(palette.canAdd(other));
+            assertSame(palette, palette.replace(0, other));
+            assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(blue, other)));
+        }
+        var full = palette.add(red).quarterTurn(false).brush(0, true);
+        assertEquals(180, full.rotation());
+        assertFalse(full.canAdd(red));
+        assertSame(name, full.items().get(2).getItemMeta());
+        assertEquals(List.of(Material.WHITE_DYE, Material.WHITE_DYE, Material.RED_DYE),
+                full.without(2).items().stream().map(ItemStack::getType).toList());
     }
 
     @Test

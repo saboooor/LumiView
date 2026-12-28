@@ -278,7 +278,7 @@ enum PlayerGuide {
                 if (!config.getBoolean("shelves", true)) break;
                 if (placed && tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("shelf-finder", true)) {
                     tips.pair(Material.RECOVERY_COMPASS, ItemStack::isEmpty,
-                            "Empty your main hand and aim at samples, plants, treasures, artifacts or lanterns. Use /" + label
+                            "Empty your main hand and aim at samples, plants, treasures, artifacts, dyes or lanterns. Use /" + label
                             + " locate missing for shelf directions to finish one set. Sneak with an offhand recovery compass to see matches sparkle.");
                 }
                 if (!tips.includes(GuideTarget.SHELF)) break;
@@ -337,6 +337,10 @@ enum PlayerGuide {
                     tips.pair(Material.STICK, FlatItemModel::isArtifact,
                             "Put a stick in your offhand. Sneak-right-click a solid top to mix up to four artifacts. Try pottery sherds, smithing templates and banner patterns.");
                 }
+                if (categories.dyes()) {
+                    tips.pair(Material.STICK, FlatItemModel::isDye,
+                            "Put a stick in your offhand. Sneak-right-click a solid top with up to four dyes to make a palette. Colors can repeat.");
+                }
             }
             case EDIT -> {
                 if (!placed || !tips.includes(GuideTarget.DISPLAY)) break;
@@ -356,14 +360,14 @@ enum PlayerGuide {
                             "With an iron chain in your offhand, sneak-right-click with a lead or piston to trade matching slots across two displays of the same kind and size. Book piles trade top books.");
                     if (tips.includes(GuideTarget.SUPPLIES)
                             && (categories.samples() || categories.plants() || categories.lanterns()
-                            || categories.treasures() || categories.artifacts())) {
+                            || categories.treasures() || categories.artifacts() || categories.dyes())) {
                         if (config.getBoolean("repeat-displays", true)) {
                             tips.pair(Material.CRAFTING_TABLE, item -> PlacedItems.moveTool(item.getType()),
-                                    "With a crafting table in your offhand, sneak-right-click with a lead or piston to repeat a display of samples, plants, lanterns, artifacts or treasures using your own matching set.");
+                                    "With a crafting table in your offhand, sneak-right-click with a lead or piston to repeat a display of samples, plants, lanterns, artifacts, dyes or treasures using your own matching set.");
                         }
                         if (config.getBoolean("bundle-displays", true)) {
                             tips.pair(Material.LEATHER, item -> CarriedStorage.bundle(item.getType()),
-                                    "In Survival, sneak-punch with an empty bundle and offhand leather to pack a display of samples, plants, lanterns, artifacts or treasures. Sneak-right-click a solid top to unpack.");
+                                    "In Survival, sneak-punch with an empty bundle and offhand leather to pack a display of samples, plants, lanterns, artifacts, dyes or treasures. Sneak-right-click a solid top to unpack.");
                         }
                     }
                 }
@@ -400,7 +404,7 @@ enum PlayerGuide {
                             "Hold your shopping list with a chest in your offhand. Aim at a surface and press sneak to count loose supplies plus packed boxes and bundles.");
                 }
                 if (displays && placed && tips.includes(GuideTarget.SUPPLIES)) {
-                    tips.add(Material.PAPER, "Aim at a miniature palette, tabletop plants, lanterns, artifacts or treasures with paper and press sneak to count your matching supplies and complete sets.");
+                    tips.add(Material.PAPER, "Aim at a miniature palette, tabletop plants, lanterns, artifacts, dyes or treasures with paper and press sneak to count your matching supplies and complete sets.");
                 }
                 if (displays && placed && tips.includes(GuideTarget.DISCS) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.PAPER, "Aim at a disc collection with paper and press sneak to compare track lengths and comparator outputs.");

@@ -186,7 +186,7 @@ class DisplayRotationTest {
     @CsvSource({"BOOK,WRITTEN_BOOK", "APPLE,BREAD", "GLASS_BOTTLE,POTION", "EMERALD,DIAMOND",
             "CLOCK,IRON_AXE", "OAK_PLANKS,BLUE_WOOL", "POPPY,CACTUS", "MUSIC_DISC_CAT,MUSIC_DISC_11",
             "FLOW_BANNER_PATTERN,HEART_POTTERY_SHERD", "PRIZE_POTTERY_SHERD,BOLT_ARMOR_TRIM_SMITHING_TEMPLATE",
-            "LANTERN,WAXED_WEATHERED_COPPER_LANTERN"})
+            "LANTERN,WAXED_WEATHERED_COPPER_LANTERN", "MAGENTA_DYE,BLACK_DYE"})
     void exchangesOnePieceWithoutChangingTheArrangementOrNeedingASpareSlot(Material old, Material next) {
         var tool = item(old == Material.POPPY ? Material.FLOWER_POT : Material.STICK);
         var empty = inventory.getItemInOffHand();

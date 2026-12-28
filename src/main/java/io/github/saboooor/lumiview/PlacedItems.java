@@ -78,13 +78,14 @@ final class PlacedItems implements Listener {
     }
 
     record Categories(boolean books, boolean bottles, boolean foods, boolean treasures, boolean tools, boolean samples,
-                      boolean plants, boolean discs, boolean lanterns, boolean artifacts) {
+                      boolean plants, boolean discs, boolean lanterns, boolean artifacts, boolean dyes) {
         Categories(ConfigurationSection config) {
             this(config.getBoolean("place-books", true), config.getBoolean("place-bottles", true),
                     config.getBoolean("place-foods", true), config.getBoolean("place-treasures", true),
                     config.getBoolean("place-tools", true), config.getBoolean("place-samples", true),
                     config.getBoolean("place-plants", true), config.getBoolean("place-discs", true),
-                    config.getBoolean("place-lanterns", true), config.getBoolean("place-artifacts", true));
+                    config.getBoolean("place-lanterns", true), config.getBoolean("place-artifacts", true),
+                    config.getBoolean("place-dyes", true));
         }
 
         boolean allows(ItemStack item) {
@@ -96,6 +97,7 @@ final class PlacedItems implements Listener {
             if (LanternModel.isLantern(item)) return lanterns;
             if (FlatItemModel.isDisc(item)) return discs;
             if (FlatItemModel.isArtifact(item)) return artifacts;
+            if (FlatItemModel.isDye(item)) return dyes;
             return isBottle(item) ? bottles : foods && FlatItemModel.isFood(item);
         }
     }
@@ -175,7 +177,7 @@ final class PlacedItems implements Listener {
 
     private static Material placementTool(ItemStack item) {
         if (ToolModel.isTool(item) || SampleModel.isSample(item) || FlatItemModel.isDisc(item)
-                || FlatItemModel.isArtifact(item) || LanternModel.isLantern(item)) return Material.STICK;
+                || FlatItemModel.isArtifact(item) || FlatItemModel.isDye(item) || LanternModel.isLantern(item)) return Material.STICK;
         return PlantModel.isPlant(item) ? Material.FLOWER_POT : null;
     }
 
