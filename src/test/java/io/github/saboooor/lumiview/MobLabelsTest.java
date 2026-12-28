@@ -37,6 +37,8 @@ import org.bukkit.entity.Mule;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Pig;
+import org.bukkit.entity.Piglin;
+import org.bukkit.entity.PiglinBrute;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Salmon;
@@ -47,6 +49,7 @@ import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.ZombieVillager;
+import org.bukkit.entity.memory.MemoryKey;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -409,6 +412,52 @@ class MobLabelsTest {
         verify(zombie, never()).setConversionTime(anyInt());
         verify(clock, never()).setAmount(anyInt());
         verifyNoInteractions(sender);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ready,Ready to barter gold", "busy,Admiring an item", "disabled,Bartering paused",
+            "false-disabled,Bartering paused", "baby,Baby · No bartering", "no-ai,Inactive · Keep your gold",
+            "unaware,Inactive · Keep your gold"})
+    void checkGoldBeforeSpendingItWithoutOpeningThePiglinsInventory(String state, String text) {
+        var piglin = aimedAnimal(mock(Piglin.class), Material.GOLD_INGOT);
+        when(piglin.isAdult()).thenReturn(!state.equals("baby"));
+        when(piglin.hasAI()).thenReturn(!state.equals("no-ai"));
+        when(piglin.isAware()).thenReturn(!state.equals("unaware"));
+        if (state.equals("busy")) when(piglin.getMemory(MemoryKey.ADMIRING_ITEM)).thenReturn(true);
+        if (state.endsWith("disabled")) when(piglin.getMemory(MemoryKey.ADMIRING_DISABLED)).thenReturn(state.equals("disabled"));
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        var capture = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(viewer).sendActionBar(capture.capture());
+        assertEquals(text, PlainTextComponentSerializer.plainText().serialize(capture.getValue()));
+        verify(piglin, never()).getInventory();
+        verify(piglin, never()).setMemory(any(), any());
+        verify(clock, never()).setAmount(anyInt());
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void goldCannotBuyFromABrute() {
+        var brute = aimedAnimal(mock(PiglinBrute.class), Material.GOLD_INGOT);
+        tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+        verify(viewer).sendActionBar(Component.text("Brute · No bartering", NamedTextColor.GRAY));
+        verify(brute, never()).getMemory(any());
+    }
+
+    @Test
+    void aPiglinCheckRequiresGoldATrackedTargetAndTraderChecks() {
+        var piglin = aimedAnimal(mock(Piglin.class), Material.GOLD_BLOCK);
+        labels.inspect(viewer, clock);
+        when(clock.getType()).thenReturn(Material.GOLD_INGOT);
+        new MobLabels(sender, true, false).inspect(viewer, clock);
+        when(piglin.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        when(piglin.isTrackedBy(viewer)).thenReturn(false, true);
+        labels.inspect(viewer, clock);
+        when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(false);
+        labels.inspect(viewer, clock);
+        verify(piglin, never()).isAdult();
+        verify(piglin, never()).getMemory(any());
+        verify(viewer, never()).sendActionBar(any(Component.class));
     }
 
     @Test

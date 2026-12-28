@@ -3,15 +3,32 @@ package io.github.saboooor.lumiview;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.AbstractVillager;
+import org.bukkit.entity.Piglin;
+import org.bukkit.entity.PiglinAbstract;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.WanderingTrader;
 import org.bukkit.entity.ZombieVillager;
+import org.bukkit.entity.memory.MemoryKey;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 /** Public career progress only. Asking for offers can create trades on a new villager. */
 final class TraderStatus {
     private TraderStatus() {}
+
+    static Component barter(PiglinAbstract target) {
+        if (!(target instanceof Piglin piglin)) return Component.text("Brute · No bartering", NamedTextColor.GRAY);
+        if (!piglin.isAdult()) return Component.text("Baby · No bartering", NamedTextColor.GRAY);
+        if (!piglin.hasAI() || !piglin.isAware()) return Component.text("Inactive · Keep your gold", NamedTextColor.YELLOW);
+        // Paper blocks the interaction on the presence of either memory, even a stored false.
+        if (piglin.getMemory(MemoryKey.ADMIRING_DISABLED) != null) {
+            return Component.text("Bartering paused", NamedTextColor.YELLOW);
+        }
+        if (piglin.getMemory(MemoryKey.ADMIRING_ITEM) != null) {
+            return Component.text("Admiring an item", NamedTextColor.GOLD);
+        }
+        return Component.text("Ready to barter gold", NamedTextColor.GREEN);
+    }
 
     static Component cure(ZombieVillager zombie) {
         // Paper only exposes the timer during conversion. Nearby blocks can speed it up.

@@ -149,6 +149,7 @@ mending-estimates: true
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.
 # Press sneak with a regular golden apple or emerald to check Weakness or a zombie villager's cure timer.
+# Press sneak with a gold ingot to check whether a piglin can barter.
 # Keep a book and quill in your offhand to take private price notes from selected trading rows.
 trader-inspection: true
 # Close a crafting table with a result and an offhand book and quill for a private grid and supply list.

@@ -604,6 +604,9 @@ enum PlayerGuide {
                         tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
                                 "Keep a book and quill in your offhand while trading. Select rows and close for up to five private price quotes. Click Copy list for the ingredients.");
                     }
+                    if (tips.includes(GuideTarget.PIGLIN)) {
+                        tips.add(Material.GOLD_INGOT, "Aim at a piglin with a gold ingot and press sneak to check bartering before spending gold.");
+                    }
                     if (tips.includes(GuideTarget.ZOMBIE_VILLAGER)) {
                         tips.add(item -> item.getType() == Material.GOLDEN_APPLE || item.getType() == Material.EMERALD,
                                 "Aim at a zombie villager and press sneak with a regular golden apple or an emerald to check Weakness or estimate the remaining cure time.");

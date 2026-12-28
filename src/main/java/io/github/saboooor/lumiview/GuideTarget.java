@@ -15,6 +15,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.PiglinAbstract;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
@@ -28,7 +29,7 @@ enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
-    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
+    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
     SCAFFOLDING;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
@@ -63,6 +64,7 @@ enum GuideTarget {
             case Player other when other.canSee(viewer) -> targets.add(PLAYER);
             case AbstractVillager trader -> targets.add(TRADER);
             case ZombieVillager zombie -> targets.add(ZOMBIE_VILLAGER);
+            case PiglinAbstract piglin -> targets.add(PIGLIN);
             case Allay allay -> targets.add(ALLAY);
             case Tadpole tadpole -> targets.add(TADPOLE);
             case TropicalFish fish -> targets.add(TROPICAL_FISH);

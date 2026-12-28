@@ -26,6 +26,8 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.Piglin;
+import org.bukkit.entity.PiglinBrute;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
@@ -206,6 +208,21 @@ class GuideTargetTest {
         holding(Material.BRUSH, Material.APPLE);
         assertFalse(match().contains("clockwise"));
         verify(placed, never()).hoverTarget(any());
+    }
+
+    @Test
+    void aGoldIngotExplainsBarteringOnEitherKindOfPiglinWithoutReadingMemory() {
+        var piglin = lookAt(Piglin.class);
+        holding(Material.GOLD_INGOT, Material.AIR);
+        assertTrue(match().contains("barter"));
+        assertFalse(here().contains("price quotes"));
+        verify(piglin, never()).getMemory(any());
+        lookAt(PiglinBrute.class);
+        assertTrue(here().contains("barter"));
+        holding(Material.GOLD_BLOCK, Material.AIR);
+        assertFalse(match().contains("barter"));
+        config.set("trader-inspection", false);
+        assertFalse(here().contains("barter"));
     }
 
     @Test

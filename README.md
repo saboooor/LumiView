@@ -892,6 +892,12 @@ Each quote gives the row number, the price you saw including discounts, any seco
 
 Quotes skip hidden items and leave the book untouched. Forced closes and custom shop windows give no notes. The same trader and activity settings apply.
 
+## Check a piglin before bartering
+
+Hold a **gold ingot** in your main hand, aim at a visible piglin within six blocks and press sneak without clicking. Your action bar shows whether the adult can barter, is already admiring an item or has bartering paused. Babies and brutes never barter. If the piglin's AI is inactive, keep your gold.
+
+This checks the piglin at that moment. It can still attack, move away or be interrupted. The check spends nothing and uses the `trader-inspection` setting.
+
 ## Checking animals
 
 **Sneak-right-click an animal with a clock in your main hand** to check growth, breeding cooldown or time in love mode. The private reading follows the animal for two seconds. This requires `world-displays` and `animal-inspection` (both enabled by default).

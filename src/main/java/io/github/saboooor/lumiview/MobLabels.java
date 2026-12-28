@@ -26,6 +26,7 @@ import org.bukkit.entity.Horse;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Llama;
 import org.bukkit.entity.MushroomCow;
+import org.bukkit.entity.PiglinAbstract;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sittable;
@@ -109,6 +110,11 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
+        if (traders && held == Material.GOLD_INGOT) {
+            var piglin = Sightline.entity(player, PiglinAbstract.class, 6);
+            if (piglin != null && visiblePoint(player, piglin) != null) player.sendActionBar(TraderStatus.barter(piglin));
+            return;
+        }
         if (traders && (held == Material.EMERALD || held == Material.GOLDEN_APPLE)) {
             var target = Sightline.matchingEntity(player, 6, mob -> mob instanceof ZombieVillager
                     || held == Material.EMERALD && mob instanceof AbstractVillager);
