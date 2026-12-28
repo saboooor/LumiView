@@ -31,6 +31,7 @@ import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sittable;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Turtle;
+import org.bukkit.entity.ZombieVillager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -107,6 +108,15 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
+        if (traders && (held == Material.EMERALD || held == Material.GOLDEN_APPLE)) {
+            var target = Sightline.matchingEntity(player, 6, mob -> mob instanceof ZombieVillager
+                    || held == Material.EMERALD && mob instanceof AbstractVillager);
+            if (target instanceof AbstractVillager trader) inspect(player, trader);
+            if (target instanceof ZombieVillager zombie && visiblePoint(player, zombie) != null) {
+                player.sendActionBar(TraderStatus.cure(zombie));
+            }
+            return;
+        }
         if (animals && held == Material.LEAD) {
             var gauge = LeashGauge.start(player, tick);
             if (gauge == null) leads.remove(player.getUniqueId());
@@ -125,11 +135,8 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             mark(player, held);
             return;
         }
-        Class<? extends Breedable> type;
-        if (animals && held == Material.CLOCK) type = Animals.class;
-        else if (traders && held == Material.EMERALD) type = AbstractVillager.class;
-        else return;
-        var target = Sightline.entity(player, type, 6);
+        if (!animals || held != Material.CLOCK) return;
+        var target = Sightline.entity(player, Animals.class, 6);
         if (target != null) inspect(player, target);
     }
 

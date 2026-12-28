@@ -844,6 +844,8 @@ With an **emerald in your main hand**, aim at a villager within six blocks and p
 
 Aim at a visible wandering trader the same way to check its departure timer. The timer pauses while the trader is trading. Set `trader-inspection: false` to turn off these readings independently of `animal-inspection`. Both use `world-displays` and respect `/lumiview hide activity`.
 
+**Check a cure.** Hold a regular golden apple, aim at a zombie villager within six blocks and press sneak without clicking. The message above your hotbar tells you whether Weakness is missing or how long you have to use the apple. Once the cure starts, repeat with an emerald to estimate the time left, even if you used your last apple. Curing can speed up. The check uses `trader-inspection` and never consumes an apple.
+
 **Take price notes.** Keep a book and quill in your offhand. Open a villager or wandering trader’s trading window, select some rows in the sidebar and close the window yourself. Only you see the last five distinct selections in chat. Select the same row again to refresh it. You can check prices without buying anything.
 
 Each quote gives the row number, the price you saw including discounts, any second ingredient, the result and the trades left **when you selected it**. Prices and stock can change afterward. An enchanted result shows up to two visible enchantments with their levels and a count of any others. Try comparing two librarians’ books.

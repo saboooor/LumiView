@@ -5,10 +5,32 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.WanderingTrader;
+import org.bukkit.entity.ZombieVillager;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 /** Public career progress only. Asking for offers can create trades on a new villager. */
 final class TraderStatus {
     private TraderStatus() {}
+
+    static Component cure(ZombieVillager zombie) {
+        // Paper only exposes the timer during conversion. Nearby blocks can speed it up.
+        if (zombie.isConverting()) {
+            int ticks = zombie.getConversionTime();
+            String time = ticks > 0 ? "about " + ActivityLabels.duration(ticks) : "nearly done";
+            return Component.text("Curing · " + time, NamedTextColor.GREEN);
+        }
+        var weakness = zombie.getPotionEffect(PotionEffectType.WEAKNESS);
+        return readiness(weakness == null ? 0 : weakness.getDuration());
+    }
+
+    static Component readiness(int ticks) {
+        if (ticks != PotionEffect.INFINITE_DURATION && ticks <= 0) {
+            return Component.text("Needs Weakness first", NamedTextColor.YELLOW);
+        }
+        String time = ticks == PotionEffect.INFINITE_DURATION ? "∞" : ActivityLabels.duration(ticks);
+        return Component.text("Weakness · " + time + " · Use golden apple", NamedTextColor.GREEN);
+    }
 
     static Component text(AbstractVillager trader) {
         if (trader instanceof WanderingTrader wandering) {

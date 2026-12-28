@@ -17,13 +17,14 @@ import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Wolf;
+import org.bukkit.entity.ZombieVillager;
 
 /** Match the visible target to guide topics without inspecting inventories or block entities. */
 enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
-    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH;
+    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -56,6 +57,7 @@ enum GuideTarget {
             case ArmorStand stand when stand.isVisible() && !stand.isMarker() -> targets.add(STAND);
             case Player other when other.canSee(viewer) -> targets.add(PLAYER);
             case AbstractVillager trader -> targets.add(TRADER);
+            case ZombieVillager zombie -> targets.add(ZOMBIE_VILLAGER);
             case Allay allay -> targets.add(ALLAY);
             case CopperGolem golem -> targets.add(WAX);
             case Animals animal -> {

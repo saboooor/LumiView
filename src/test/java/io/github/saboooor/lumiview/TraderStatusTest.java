@@ -16,6 +16,13 @@ class TraderStatusTest {
     private final PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
 
     @ParameterizedTest
+    @CsvSource({"0,Needs Weakness first", "-2,Needs Weakness first", "-1,Weakness · ∞ · Use golden apple",
+            "1,Weakness · 1s · Use golden apple", "1219,Weakness · 1m 1s · Use golden apple"})
+    void aCureNeedsActiveWeaknessAndShowsTheTimeToUseTheApple(int ticks, String expected) {
+        assertEquals(expected, plain.serialize(TraderStatus.readiness(ticks)));
+    }
+
+    @ParameterizedTest
     @CsvSource({"1,10", "2,70", "3,150", "4,250"})
     void usesCumulativeExperienceAndHandlesTheDelayBeforePromotion(int level, int threshold) {
         Component job = Component.text("Farmer");

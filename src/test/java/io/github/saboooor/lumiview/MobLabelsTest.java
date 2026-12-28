@@ -39,6 +39,7 @@ import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
+import org.bukkit.entity.ZombieVillager;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -248,6 +249,49 @@ class MobLabelsTest {
         when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.CLOCK);
         when(clock.getType()).thenReturn(held);
         return target;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"6000,about 5m 0s", "1201,about 1m 1s", "1,about 1s", "0,nearly done", "-1,nearly done"})
+    void aGoldenAppleReadsTheActiveCureWithoutLookingUpTheHealer(int remaining, String text) {
+        var zombie = aimedAnimal(mock(ZombieVillager.class), Material.GOLDEN_APPLE);
+        when(zombie.isConverting()).thenReturn(true);
+        when(zombie.getConversionTime()).thenReturn(remaining);
+        tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+        verify(viewer).sendActionBar(Component.text("Curing · " + text, NamedTextColor.GREEN));
+        verify(zombie, never()).getConversionPlayer();
+        verify(zombie, never()).getPotionEffect(any());
+        verify(zombie, never()).setConversionTime(anyInt());
+        verify(clock, never()).setAmount(anyInt());
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void anEmeraldChecksCureProgressAfterUsingTheLastAppleInOneTrace() {
+        var zombie = aimedAnimal(mock(ZombieVillager.class), Material.EMERALD);
+        when(zombie.isConverting()).thenReturn(true);
+        when(zombie.getConversionTime()).thenReturn(81);
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Curing · about 5s", NamedTextColor.GREEN));
+        verify(world).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void aCureCheckRequiresAVisibleTrackedZombieVillagerAndSkipsEnchantedApples() {
+        var zombie = aimedAnimal(mock(ZombieVillager.class), Material.ENCHANTED_GOLDEN_APPLE);
+        labels.inspect(viewer, clock);
+        when(clock.getType()).thenReturn(Material.GOLDEN_APPLE);
+        new MobLabels(sender, true, false).inspect(viewer, clock);
+        when(zombie.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        when(zombie.isTrackedBy(viewer)).thenReturn(false, true);
+        labels.inspect(viewer, clock);
+        when(viewer.canSee(zombie)).thenReturn(false);
+        labels.inspect(viewer, clock);
+        verify(zombie, never()).isConverting();
+        verify(zombie, never()).getPotionEffect(any());
+        verify(viewer, never()).sendActionBar(any(Component.class));
     }
 
     @ParameterizedTest

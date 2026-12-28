@@ -545,10 +545,16 @@ enum PlayerGuide {
                     tips.add(item -> LightReading.isTorch(item.getType()),
                             "Hold a regular, soul or copper torch and press sneak to read light at a surface.");
                 }
-                if (displays && tips.includes(GuideTarget.TRADER) && config.getBoolean("trader-inspection", true)) {
-                    tips.add(Material.EMERALD, "Aim at a villager or wandering trader with an emerald and press sneak.");
-                    tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
-                            "Keep a book and quill in your offhand while trading. Select rows and close for up to five private price quotes. Click Copy list for the ingredients.");
+                if (displays && config.getBoolean("trader-inspection", true)) {
+                    if (tips.includes(GuideTarget.TRADER)) {
+                        tips.add(Material.EMERALD, "Aim at a villager or wandering trader with an emerald and press sneak.");
+                        tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
+                                "Keep a book and quill in your offhand while trading. Select rows and close for up to five private price quotes. Click Copy list for the ingredients.");
+                    }
+                    if (tips.includes(GuideTarget.ZOMBIE_VILLAGER)) {
+                        tips.add(item -> item.getType() == Material.GOLDEN_APPLE || item.getType() == Material.EMERALD,
+                                "Aim at a zombie villager and press sneak with a regular golden apple or an emerald to check Weakness or estimate the remaining cure time.");
+                    }
                 }
                 if (displays && tips.includes(GuideTarget.ARCHAEOLOGY) && config.getBoolean("archaeology-hints", true)) {
                     tips.add(Material.BRUSH, "Aim at suspicious sand or gravel with a brush. Press sneak before brushing "

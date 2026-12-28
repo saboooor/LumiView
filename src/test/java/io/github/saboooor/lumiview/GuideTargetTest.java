@@ -29,6 +29,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
+import org.bukkit.entity.ZombieVillager;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.RayTraceResult;
@@ -151,6 +152,23 @@ class GuideTargetTest {
         holding(Material.BRUSH, Material.APPLE);
         assertFalse(match().contains("clockwise"));
         verify(placed, never()).hoverTarget(any());
+    }
+
+    @Test
+    void curingHintsDoNotQueryTheEffectOrSuggestTradingWithThePatient() {
+        var zombie = lookAt(ZombieVillager.class);
+        holding(Material.GOLDEN_APPLE, Material.WRITABLE_BOOK);
+        assertTrue(here().contains("golden apple"));
+        assertFalse(here().contains("price quotes"));
+        assertTrue(match().contains("Weakness"));
+        holding(Material.EMERALD, Material.AIR);
+        assertTrue(match().contains("Weakness"));
+        holding(Material.ENCHANTED_GOLDEN_APPLE, Material.AIR);
+        assertFalse(match().contains("Weakness"));
+        config.set("trader-inspection", false);
+        assertFalse(here().contains("golden apple"));
+        verify(zombie, never()).isConverting();
+        verify(zombie, never()).getPotionEffect(any());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.util.function.Predicate;
 import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
@@ -17,8 +18,12 @@ final class Sightline {
     private Sightline() {}
 
     static <T extends Entity> T entity(Player viewer, Class<T> type, double maximum) {
-        var hit = trace(viewer, viewer.getEyeLocation(), maximum, type);
-        return hit == null ? null : type.cast(hit.getHitEntity());
+        return type.cast(matchingEntity(viewer, maximum, type::isInstance));
+    }
+
+    static Entity matchingEntity(Player viewer, double maximum, Predicate<Entity> filter) {
+        var hit = trace(viewer, viewer.getEyeLocation(), maximum, filter, FluidCollisionMode.NEVER);
+        return hit == null ? null : hit.getHitEntity();
     }
 
     static boolean visiblePlayer(Player player) {
@@ -41,20 +46,20 @@ final class Sightline {
     }
 
     static RayTraceResult trace(Player viewer, Location eye, double maximum, Class<? extends Entity> type) {
-        return trace(viewer, eye, maximum, type, FluidCollisionMode.NEVER);
+        return trace(viewer, eye, maximum, type == null ? null : type::isInstance, FluidCollisionMode.NEVER);
     }
 
-    private static RayTraceResult trace(Player viewer, Location eye, double maximum, Class<? extends Entity> type,
+    private static RayTraceResult trace(Player viewer, Location eye, double maximum, Predicate<Entity> filter,
                                         FluidCollisionMode fluids) {
         Vector direction = eye.getDirection();
         double range = loadedRange(eye, direction, maximum, viewer);
         if (range <= 0) return null;
-        var hit = type == null ? eye.getWorld().rayTraceBlocks(eye, direction, range, fluids, false)
+        var hit = filter == null ? eye.getWorld().rayTraceBlocks(eye, direction, range, fluids, false)
                 : eye.getWorld().rayTrace(eye, direction, range, fluids, false, 0,
-                        target -> target != viewer && type.isInstance(target) && !target.isInvisible()
+                        target -> target != viewer && filter.test(target) && !target.isInvisible()
                                 && tracked(viewer, target));
         if (hit == null || hit.getHitPosition().distanceSquared(eye.toVector()) > range * range) return null;
-        if (hit.getHitEntity() != null) return type != null && type.isInstance(hit.getHitEntity()) ? hit : null;
+        if (hit.getHitEntity() != null) return filter != null && filter.test(hit.getHitEntity()) ? hit : null;
         if (hit.getHitBlock() == null || hit.getHitBlockFace() == null) return null;
         var block = hit.getHitBlock();
         return available(eye.getWorld(), viewer, block.getX() >> 4, block.getZ() >> 4) ? hit : null;
