@@ -182,7 +182,8 @@ class PlayerGuideTest extends ItemComponentFixture {
             "SPYGLASS,STRING,64 blocks", "FIREWORK_ROCKET,PAPER,explosive rockets", "DIAMOND,BRUSH,one replacement",
             "LEAD,SLIME_BALL,trade places", "STICKY_PISTON,SLIME_BALL,trade places", "CLOCK,GOLDEN_CARROT,foal traits",
             "CLOCK,FEATHER,jump height", "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots",
-            "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs"})
+            "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs",
+            "SPYGLASS,ARROW,from your marker", "SPYGLASS,LEATHER_BOOTS,from your marker"})
     void suggestsASwapOnlyWhenItWouldEnableACombination(Material main, Material other, String tip) {
         when(held.getType()).thenReturn(other);
         when(secondary.getType()).thenReturn(main);
@@ -331,6 +332,10 @@ class PlayerGuideTest extends ItemComponentFixture {
         when(secondary.getType()).thenReturn(Material.STONE);
         components.when(() -> ItemComponents.visibleBlock(secondary)).thenReturn(true);
         assertTrue(page("hands").contains("shell costs"));
+        when(held.getType()).thenReturn(Material.SPYGLASS);
+        assertTrue(page("hands").contains("Price a build from your marker"));
+        config.set("block-measurements", false);
+        assertFalse(page("hands").contains("from your marker"));
         when(held.getType()).thenReturn(Material.IRON_PICKAXE);
         when(secondary.getType()).thenReturn(Material.IRON_INGOT);
         components.when(() -> ItemComponents.wear(held)).thenReturn(new ItemComponents.Wear(40, 250));
@@ -646,7 +651,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("active spyglass marker"));
         assertTrue(page("explore").contains("corner up to 64 blocks"));
         assertTrue(page("explore").contains("from a marker"));
+        assertTrue(page("explore").contains("from your marker"));
         config.set("spyglass-pins", false);
+        assertFalse(page("explore").contains("from your marker"));
         assertFalse(page("explore").contains("from a marker"));
         assertFalse(page("explore").contains("active spyglass marker"));
         assertFalse(page("explore").contains("corner up to 64 blocks"));

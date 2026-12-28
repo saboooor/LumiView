@@ -333,6 +333,8 @@ Hold **string in your main hand**, aim at a block within 12 blocks and press sne
 
 **To compare several spans from one point**, make a [spyglass marker](#spyglass-markers) or copy a friend's. Hold the spyglass in your main hand and string in your offhand. **Keep the spyglass down** and press sneak at each endpoint within 64 blocks. Each reading starts at the marked block. Your marker keeps its original timer and any separate two-corner measurement stays in progress.
 
+**Try different plans from that marker.** Keep the spyglass down and replace the offhand string with any of the tools below or a sample block. Press sneak to preview a roofline with an arrow, check a staircase with leather boots or price a wall with stone. Aim at another block and repeat to compare. Zooming with those items places a new marker.
+
 **Hold a sample block in your offhand when marking the second corner** to see the number of full stacks and spare blocks. An 8 × 5 × 4 box takes 160 blocks, or **2×64 + 32** with stone. Its hollow shell takes 124 blocks, including the floor and roof. The estimate assumes one item per block and uses the sample's stack limit.
 
 The last line counts matching blocks in your inventory, hotbar and offhand. With 128 stone in this example, you'll see **Have 128 · Fill needs 32 · Shell ready**. Named blocks and other custom items count only when they match the sample. Blocks inside bundles, shulker boxes or nearby storage stay out of the count.

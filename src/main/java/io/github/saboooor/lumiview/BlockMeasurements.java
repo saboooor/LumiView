@@ -70,6 +70,14 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
         }
     }
 
+    static boolean planningTool(ItemStack item) {
+        return switch (item.getType()) {
+            case GLOW_INK_SAC, GLOWSTONE_DUST, LEAD, WATER_BUCKET, LEATHER_BOOTS, STICK,
+                    ARROW, SPECTRAL_ARROW, REDSTONE -> true;
+            case null, default -> false;
+        };
+    }
+
     static Component measure(Location first, Location last, Player player) {
         var span = Size.between(first, last);
         long x = span.x(), y = span.y(), z = span.z();

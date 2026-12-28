@@ -616,6 +616,10 @@ enum PlayerGuide {
                                 "Zoom with a spyglass and string in your offhand. Press sneak to measure a corner up to 64 blocks away.");
                         tips.pair(Material.STRING, Material.SPYGLASS,
                                 "Measure repeatedly from a marker. Keep the spyglass down, put string in your offhand and press sneak at each new endpoint.");
+                        tips.combination(item -> item.getType() == Material.SPYGLASS, BlockMeasurements::planningTool,
+                                "Plan from your marker. Keep the spyglass down and press sneak at a new endpoint. Use the same offhand tools as string, like an arrow for a line or leather boots for stairs.");
+                        tips.combination(item -> item.getType() == Material.SPYGLASS, ItemComponents::visibleBlock,
+                                "Price a build from your marker. Keep the spyglass down with a sample block in your offhand. Press sneak at each new endpoint to check your supplies.");
                     }
                 }
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("block-measurements", true)

@@ -301,6 +301,42 @@ class SpyglassPinsTest extends ItemComponentFixture {
     }
 
     @Test
+    void compareStairsAndMaterialsAtTheSameEndpointWithoutMovingTheMarker() {
+        var labels = mock(ActivityLabels.class);
+        var survey = new SpyglassPins(sender, false, new BlockMeasurements(labels, false));
+        survey.onSneak(sneak);
+        var original = survey.destination(player);
+        when(player.hasActiveItem()).thenReturn(false);
+        when(player.getInventory().getItemInMainHand()).thenReturn(glass);
+        var tools = new SneakInspections(List.of(survey));
+        when(target.getLocation()).thenReturn(new Location(world, 8, 70, 45));
+        when(world.rayTraceBlocks(any(), any(), eq(64.0), any(), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(8, 70, 45), target, BlockFace.NORTH));
+        when(tag.getType()).thenReturn(Material.SHIELD);
+        tools.onSneak(sneak);
+        when(tag.getType()).thenReturn(Material.STONE);
+        tools.onSneak(sneak); // Hidden sample
+        verifyNoInteractions(labels);
+        when(tag.getType()).thenReturn(Material.LEATHER_BOOTS);
+        tools.onSneak(sneak);
+        when(tag.getType()).thenReturn(Material.STONE);
+        components.when(() -> ItemComponents.visibleBlock(tag)).thenReturn(true);
+        when(tag.getMaxStackSize()).thenReturn(64);
+        when(tag.getAmount()).thenReturn(12);
+        when(player.getInventory().getStorageContents()).thenReturn(new ItemStack[0]);
+        tools.onSneak(sneak);
+        var readings = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(labels, times(2)).showPrivateText(same(player), any(), readings.capture(), eq(100));
+        var text = readings.getAllValues().stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
+        assertTrue(text.getFirst().endsWith("Add 5 stairs · 1 block\nFace 3 east · 2 north"), text.toString());
+        assertTrue(text.getLast().endsWith("Have 12 · Fill needs 108 · Shell needs 84"), text.toString());
+        assertEquals(original, survey.destination(player));
+        verify(player.getInventory()).getStorageContents();
+        verify(sender).nextEntityId();
+        verifyNoMoreInteractions(labels);
+    }
+
+    @Test
     void useACopiedMarkerAsARepeatableCornerWithoutResettingAnExistingSurveyOrTimer() {
         var labels = mock(ActivityLabels.class);
         var survey = new SpyglassPins(sender, true, new BlockMeasurements(labels, true));

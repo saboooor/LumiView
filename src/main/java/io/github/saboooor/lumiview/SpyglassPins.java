@@ -88,13 +88,18 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player viewer, ItemStack held) {
         if (pins.isEmpty() || held.getType() != Material.SPYGLASS) return;
-        Material other = viewer.getInventory().getItemInOffHand().getType();
-        if (measurements != null && other == Material.STRING) {
-            Destination marker = destination(viewer);
-            if (marker != null) measurements.mark(viewer, RANGE, marker.block());
-        } else if (sharing && other == Material.PAPER && Sightline.visiblePlayer(viewer)
-                && viewer.hasPermission("lumiview.toggle") && copy(viewer)) {
-            viewer.sendActionBar(Component.text("Marker copied", NamedTextColor.GREEN));
+        var other = viewer.getInventory().getItemInOffHand();
+        if (other.getType() == Material.PAPER) {
+            if (sharing && Sightline.visiblePlayer(viewer) && viewer.hasPermission("lumiview.toggle") && copy(viewer)) {
+                viewer.sendActionBar(Component.text("Marker copied", NamedTextColor.GREEN));
+            }
+            return;
+        }
+        if (measurements == null) return;
+        Destination marker = destination(viewer);
+        if (marker != null && (other.getType() == Material.STRING || BlockMeasurements.planningTool(other)
+                || ItemComponents.visibleBlock(other))) {
+            measurements.mark(viewer, RANGE, marker.block());
         }
     }
 
