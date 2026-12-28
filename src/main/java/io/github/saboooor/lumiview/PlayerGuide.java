@@ -1052,6 +1052,10 @@ enum PlayerGuide {
         if (tips.includes(GuideTarget.TADPOLE)) {
             tips.add(Material.SLIME_BALL, "Aim at a tadpole with slimeballs and press sneak. Preview time to a frog after one feed and the useful part of your stack.");
         }
+        if (tips.includes(GuideTarget.FROG) || tips.includes(GuideTarget.MAGMA_CUBE)) {
+            tips.add(item -> Froglights.tool(item.getType()),
+                    "Hold magma cream or a froglight and press sneak. Aim at a frog to check the light it produces or a magma cube to check its size.");
+        }
         if (tips.includes(GuideTarget.ALLAY)) {
             tips.add(Material.AMETHYST_SHARD, "Aim at an allay with an amethyst shard and press sneak to check dancing and duplication cooldown.");
             tips.combination(item -> item.getType() == Material.NOTE_BLOCK, ItemComponents::allaySample,

@@ -14,11 +14,13 @@ import org.bukkit.entity.Bee;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Frog;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.MagmaCube;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.PiglinAbstract;
 import org.bukkit.entity.Player;
@@ -38,7 +40,7 @@ enum GuideTarget {
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
     SCAFFOLDING, TARGET, ARROWS, SNIFFER, DIG_SOIL, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE, ARMADILLO, BEE,
-    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST;
+    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -76,6 +78,7 @@ enum GuideTarget {
             case PiglinAbstract piglin -> targets.add(PIGLIN);
             case Allay allay -> targets.add(ALLAY);
             case Tadpole tadpole -> targets.add(TADPOLE);
+            case MagmaCube cube -> targets.add(MAGMA_CUBE);
             case TropicalFish fish -> targets.add(TROPICAL_FISH);
             case Salmon salmon -> targets.add(SALMON);
             case IronGolem golem -> targets.add(IRON_GOLEM);
@@ -87,6 +90,7 @@ enum GuideTarget {
                 targets.add(ANIMAL);
                 if (animal instanceof Armadillo) targets.add(ARMADILLO);
                 if (animal instanceof Bee) targets.add(BEE);
+                if (animal instanceof Frog) targets.add(FROG);
                 if (animal instanceof Goat) targets.add(GOAT);
                 if (animal instanceof MushroomCow) targets.add(MOOSHROOM);
                 if (animal instanceof Turtle) targets.add(TURTLE);

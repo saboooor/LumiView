@@ -34,11 +34,13 @@ import org.bukkit.entity.Cow;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Donkey;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Frog;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Llama;
+import org.bukkit.entity.MagmaCube;
 import org.bukkit.entity.Mule;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Parrot;
@@ -266,6 +268,26 @@ class MobLabelsTest {
         when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.CLOCK);
         when(clock.getType()).thenReturn(held);
         return target;
+    }
+
+    @Test
+    void hiddenSamplesAndUntrackedMobsRevealNoFroglightInformation() {
+        var frog = aimedAnimal(mock(Frog.class), Material.OCHRE_FROGLIGHT);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesName(clock)).thenReturn(true, false);
+            tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+            verify(viewer, never()).getEyeLocation();
+            when(frog.isTrackedBy(viewer)).thenReturn(false);
+            tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+            verify(frog, never()).getVariant();
+            var cube = aimedAnimal(mock(MagmaCube.class), Material.MAGMA_CREAM);
+            when(cube.isInvisible()).thenReturn(true);
+            tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+            verify(cube, never()).getSize();
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            verify(viewer, times(2)).getEyeLocation();
+        }
+        verify(viewer, never()).sendActionBar(any(Component.class));
     }
 
     @Test

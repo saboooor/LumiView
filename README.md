@@ -1032,6 +1032,8 @@ For a hands-off check, **hold the clock, aim at a nearby animal and press sneak*
 
 Each feed saves 10% of the remaining time, rounded down to whole seconds. **Save your slime** means another feeding would save no time. Age-locked tadpoles show **Age locked**. These estimates assume normal ticking and immediate feeding. The preview spends nothing.
 
+**Match a frog to a froglight.** Hold magma cream and press sneak while aiming at a frog within six blocks. A temperate frog produces ochre, a cold frog produces verdant and a warm frog produces pearlescent. Hold a froglight instead to compare your sample. Aim at a magma cube with either item to see if it is small enough for a frog to eat (size 1). The check respects the server’s frog food tag. Colors assume standard loot tables.
+
 **Check an allay before spending an amethyst shard.** Hold the shard in your main hand, aim at an allay within six blocks and press sneak without clicking. Play a disc in a nearby jukebox and check again. The action bar turns green when the allay is dancing and ready to duplicate. After a duplication, check either allay for its remaining cooldown. This uses the same animal settings and leaves your stack untouched.
 
 **Test an allay’s item filter.** Hold a note block with a sample in your offhand, aim at the allay and press sneak. Try a renamed version of the item it holds, then two tipped arrows with different effects. Names and durability don’t affect a match. Potion contents do. Hidden samples give no comparison. A green result means the filter matches. Pickup still depends on space, game rules and the allay reaching the drop.

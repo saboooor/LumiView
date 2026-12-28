@@ -194,6 +194,10 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             Aquarium.inspect(player, item);
             return;
         }
+        if (animals && Froglights.tool(held)) {
+            if (!ItemComponents.hidesName(item)) Froglights.inspect(player, held);
+            return;
+        }
         if (animals && held == Material.SLIME_BALL) {
             var tadpole = aimedMob(player, Tadpole.class);
             if (tadpole != null) {

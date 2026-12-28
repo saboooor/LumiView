@@ -26,11 +26,13 @@ import org.bukkit.entity.Cat;
 import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Frog;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.MagmaCube;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Piglin;
 import org.bukkit.entity.PiglinBrute;
@@ -280,6 +282,24 @@ class GuideTargetTest extends ItemComponentFixture {
         assertFalse(match().contains("dig sites"));
         verify(sniffer, never()).getExploredLocations();
         verify(sniffer, never()).getState();
+    }
+
+    @Test
+    void frogAndCubeHintsFollowTheHeldToolWithoutReadingCreatureState() {
+        var frog = lookAt(Frog.class);
+        var inventory = holding(Material.MAGMA_CREAM, Material.AIR);
+        assertTrue(match().contains("froglight"));
+        assertTrue(here().contains("check the light"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.VERDANT_FROGLIGHT);
+        assertTrue(match().contains("froglight"));
+        var cube = lookAt(MagmaCube.class);
+        assertTrue(match().contains("magma cube"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.SLIME_BALL);
+        assertFalse(match().contains("magma cube"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("magma cube"));
+        verify(frog, never()).getVariant();
+        verify(cube, never()).getSize();
     }
 
     @Test
