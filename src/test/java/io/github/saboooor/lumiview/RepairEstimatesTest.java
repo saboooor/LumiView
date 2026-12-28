@@ -122,6 +122,67 @@ class RepairEstimatesTest extends ItemComponentFixture {
     }
 
     @Test
+    void enchantedBookWithPlainOffhandBookShowsXpAndCurseCountOnlyAtAGrindstone() {
+        when(gear.getType()).thenReturn(Material.ENCHANTED_BOOK);
+        when(gear.getAmount()).thenReturn(1);
+        when(gear.isRepairableBy(material)).thenReturn(false);
+        when(material.getType()).thenReturn(Material.BOOK);
+        components.when(() -> ItemComponents.grinding(gear)).thenReturn(new GrindstoneReading(11, 2, 1));
+        listener.onSneak(sneak);
+        when(target.getType()).thenReturn(Material.GRINDSTONE);
+        new RepairEstimates(labels, true, false, true).inspect(player, gear);
+        verifyNoInteractions(labels);
+        listener.onSneak(sneak);
+        var expected = Component.text("Grindstone · 6–11 XP", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text("Removes 2 enchantments", NamedTextColor.RED))
+                .appendNewline().append(Component.text("1 curse stays", NamedTextColor.GOLD));
+        verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5), expected, 60);
+        verify(gear, never()).setItemMeta(any());
+        verify(material, never()).setAmount(anyInt());
+        verify(target, never()).getState(anyBoolean());
+        components.verify(() -> ItemComponents.grinding(material), never());
+    }
+
+    @Test
+    void skipsStacksAndOrdinaryOrConcealedItemsBeforeTracing() {
+        when(gear.getAmount()).thenReturn(2, 1);
+        when(gear.isRepairableBy(material)).thenReturn(false);
+        when(material.getType()).thenReturn(Material.BOOK);
+        components.when(() -> ItemComponents.grinding(gear)).thenReturn(new GrindstoneReading(0, 0, 0)).thenReturn(null);
+        for (int i = 0; i < 3; i++) listener.onSneak(sneak);
+        components.verify(() -> ItemComponents.grinding(gear), times(2));
+        verify(player, never()).getEyeLocation();
+        verifyNoInteractions(labels);
+    }
+
+    @Test
+    void sumsCostsBeforeRoundingAndAvoidsPartialTotals() {
+        pair();
+        when(target.getType()).thenReturn(Material.GRINDSTONE);
+        var one = new GrindstoneReading(3, 1, 0);
+        var two = new GrindstoneReading(7, 1, 1);
+        components.when(() -> ItemComponents.grinding(gear)).thenReturn(one);
+        components.when(() -> ItemComponents.grinding(material)).thenReturn(two, null, new GrindstoneReading(Integer.MAX_VALUE, 1, 0));
+        listener.onSneak(sneak);
+        var base = RepairEstimates.combine(new ItemComponents.Wear(210, 250), new ItemComponents.Wear(180, 250), true);
+        verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5),
+                base.appendNewline().append(Component.text("5–9 XP", NamedTextColor.GREEN)), 60);
+        assertSame(base, GrindstoneReading.withExperience(base, gear, material));
+        assertSame(base, GrindstoneReading.withExperience(base, gear, material));
+    }
+
+    @Test
+    void handlesOnlyCursesAndSmallOrLargeRolls() {
+        assertEquals(Component.text("Grindstone · 0 XP", NamedTextColor.AQUA)
+                        .appendNewline().append(Component.text("2 curses stay", NamedTextColor.GOLD)),
+                new GrindstoneReading(0, 0, 2).preview());
+        assertEquals("1 XP", GrindstoneReading.experience(1));
+        assertEquals("1 XP", GrindstoneReading.experience(2));
+        assertEquals("2–3 XP", GrindstoneReading.experience(3));
+        assertEquals("1073741824–2147483647 XP", GrindstoneReading.experience(Integer.MAX_VALUE));
+    }
+
+    @Test
     void grindingUsesAFivePercentBonusAndWarnsAboutEnchantmentLoss() {
         pair();
         when(target.getType()).thenReturn(Material.GRINDSTONE);

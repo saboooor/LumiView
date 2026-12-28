@@ -513,6 +513,10 @@ enum PlayerGuide {
                 }
                 boolean anvil = tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true);
                 boolean grindstone = tips.includes(GuideTarget.GRINDSTONE) && config.getBoolean("grindstone-estimates", true);
+                if (grindstone) {
+                    tips.pair(Material.BOOK, item -> GrindstoneReading.single(item) != null,
+                            "Hold one enchanted item or enchanted book with a plain book in your offhand. Aim and press sneak for grindstone XP and curse counts.");
+                }
                 if (!anvil && !grindstone || !tips.matches(item -> ItemComponents.wear(item) != null)) break;
                 var other = tips.partner();
                 boolean pair = other == null || RepairEstimates.matchingPair(tips.held(), other) && ItemComponents.wear(other) != null;

@@ -553,6 +553,10 @@ With `workstations` enabled, an **open anvil** shows nearby viewers the menu’s
 
 **Hold two worn tools of the same type, aim at a grindstone and press sneak.** With the same iron pickaxes at 40 and 70 durability, the grindstone adds a 12-point bonus for **122/250**. It uses 5% of the higher maximum durability, rounded down. The preview also warns that grinding removes non-curse enchantments. Neither tool changes when you check.
 
+**Check the XP before disenchanting.** Hold one enchanted item or enchanted book in your main hand with a plain book in your offhand. Aim at a grindstone and press sneak. The preview counts enchantments that would be removed and curses that would stay. The plain book is only a control and receives no enchantments.
+
+The range is in XP points. For example, Efficiency II alone gives **6–11 XP** under vanilla rules. The two-tool preview also shows the combined range if either tool is enchanted. Concealed enchantments suppress the XP estimate. Server plugins can change the actual reward.
+
 Requires `world-displays` and `grindstone-estimates`. The anvil setting is independent. Use `/lumiview hide activity` to hide both previews.
 
 ## Cooking and brewing timers

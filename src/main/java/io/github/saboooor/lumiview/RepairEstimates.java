@@ -23,7 +23,8 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
         boolean repair = anvils && gear.isRepairableBy(material);
         boolean pair = matchingPair(gear, material);
         var first = pair ? ItemComponents.wear(gear) : null;
-        boolean canGrind = grindstones && first != null;
+        var single = grindstones && first == null && material.getType() == Material.BOOK ? GrindstoneReading.single(gear) : null;
+        boolean canGrind = grindstones && (first != null || single != null);
         boolean canAnvil = repair || (anvils && first != null && ItemComponents.anvilPair(gear, material));
         if (!canAnvil && !canGrind) return;
 
@@ -40,11 +41,16 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
         Location base = block.getLocation();
         if (!ActivityLabels.canInspect(player, base)) return;
         Component estimate;
-        if (type != Material.GRINDSTONE && repair) {
+        if (type == Material.GRINDSTONE && single != null) {
+            estimate = single.preview();
+        } else if (type != Material.GRINDSTONE && repair) {
             if (ItemComponents.hidesName(material)) return;
             estimate = estimate(gear, material.getAmount(), false);
         } else {
             estimate = combine(first, ItemComponents.wear(material), type == Material.GRINDSTONE);
+            if (estimate != null && type == Material.GRINDSTONE) {
+                estimate = GrindstoneReading.withExperience(estimate, gear, material);
+            }
         }
         if (estimate != null) labels.showPrivateText(player, base.add(.5, 1.15, .5), estimate, 60);
     }

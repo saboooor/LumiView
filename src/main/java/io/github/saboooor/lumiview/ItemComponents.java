@@ -13,6 +13,7 @@ import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.inventory.EquipmentSlot;
@@ -163,6 +164,30 @@ final class ItemComponents {
     static boolean anvilPair(ItemStack first, ItemStack second) {
         // Stored enchantments select the book recipe, even on custom gear.
         return first.hasData(DataComponentTypes.ENCHANTMENTS) && !second.hasData(DataComponentTypes.STORED_ENCHANTMENTS);
+    }
+
+    static GrindstoneReading grinding(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.ENCHANTMENTS, DataComponentTypes.STORED_ENCHANTMENTS)) {
+            return null;
+        }
+        // Vanilla uses stored enchantments only for enchanted books, even on items carrying both components.
+        var data = item.getData(item.getType() == Material.ENCHANTED_BOOK
+                ? DataComponentTypes.STORED_ENCHANTMENTS : DataComponentTypes.ENCHANTMENTS);
+        if (data == null) return null;
+        int cost = 0, removed = 0, curses = 0;
+        for (var entry : data.enchantments().entrySet()) {
+            var enchantment = entry.getKey();
+            if (enchantment.isCursed()) {
+                curses++;
+            } else {
+                int value = enchantment.getMinModifiedCost(entry.getValue());
+                if (value < 0 || value > Integer.MAX_VALUE - cost) return null;
+                cost += value;
+                removed++;
+            }
+        }
+        return new GrindstoneReading(cost, removed, curses);
     }
 
     static WrittenBookContent writtenBook(ItemStack item) { return item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT); }

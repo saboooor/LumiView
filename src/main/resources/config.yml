@@ -91,7 +91,7 @@ potion-readings: true
 # Press sneak while aiming at an anvil with damaged gear and its repair material in the offhand.
 # With two worn tools of the same type, preview combined durability and any excess.
 anvil-estimates: true
-# Hold two worn tools of the same type and press sneak at a grindstone to preview the five percent bonus.
+# Preview worn tool pairs at a grindstone or hold an enchanted item and offhand book for XP and curses.
 grindstone-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.
 # A bowl in the offhand adds a private list of carried foods for the animal.

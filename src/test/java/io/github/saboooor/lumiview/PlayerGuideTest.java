@@ -176,6 +176,18 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void aPlainBookInTheOffhandShowsHowToPreviewGrindstoneExperience() {
+        when(secondary.getType()).thenReturn(Material.BOOK);
+        assertTrue(page("offhand").contains("grindstone XP"));
+        assertFalse(page("hands").contains("grindstone XP"));
+        components.when(() -> ItemComponents.grinding(held)).thenReturn(new GrindstoneReading(5, 1, 0));
+        assertTrue(page("hands").contains("grindstone XP"));
+        config.set("grindstone-estimates", false);
+        assertFalse(page("offhand").contains("grindstone XP"));
+        assertFalse(page("hands").contains("grindstone XP"));
+    }
+
+    @Test
     void twoFilledMapsCanBeComparedWhenMapPlanningIsOn() {
         when(held.getType()).thenReturn(Material.FILLED_MAP);
         when(secondary.getType()).thenReturn(Material.FILLED_MAP);
