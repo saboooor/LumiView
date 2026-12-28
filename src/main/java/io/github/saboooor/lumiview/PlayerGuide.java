@@ -521,6 +521,10 @@ enum PlayerGuide {
                         if (displays && (tips.partner() == null || tips.partner().isEmpty())) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a book and quill with an empty offhand. Aim at a requester within five blocks and press sneak for a private supply note. Click Copy goal for a shopping list.");
                         }
+                        if (displays) {
+                            tips.add(Material.WRITABLE_BOOK, "Hold a shopping list, aim at one helper and use /" + label
+                                    + " present private list to share exact material goals from page one. Keep holding the book while they take a supply note.");
+                        }
                         if (displays && config.getBoolean("carried-storage", true)) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label
                                     + " present list packed to subtract loose supplies and the contents of bundles and boxes before drafting requests.");

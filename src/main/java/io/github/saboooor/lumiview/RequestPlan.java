@@ -38,13 +38,7 @@ final class RequestPlan {
                 .clickEvent(ClickEvent.copyToClipboard(list));
     }
 
-    static Component read(Player owner, String label, boolean packed) {
-        if (packed && (owner.isDead() || !HologramGroup.ACTIVITY.visibleTo(owner))) {
-            return Component.text("Show holograms and activity to search carried containers.", NamedTextColor.GRAY);
-        }
-        var inventory = owner.getInventory();
-        var held = inventory.getItemInMainHand();
-        var search = held.getType() == Material.WRITABLE_BOOK ? ShelfSearch.from(owner, held) : null;
+    private static LinkedHashMap<Material, Integer> goals(ShelfSearch search) {
         var needs = new LinkedHashMap<Material, Integer>();
         if (search != null) {
             for (var term : search.terms()) {
@@ -53,6 +47,29 @@ final class RequestPlan {
                 if (type != null) needs.putIfAbsent(type, term.requested());
             }
         }
+        return needs;
+    }
+
+    // Only explicit quantities survive. Neither player's inventory counts belong in a shared list.
+    static Component share(Player owner, ItemStack book) {
+        if (book.getType() != Material.WRITABLE_BOOK) return null;
+        var selected = goals(ShelfSearch.from(owner, book));
+        var amounts = new LinkedHashMap<Material, Long>();
+        selected.forEach((type, count) -> amounts.put(type, count.longValue()));
+        var copy = copyList(amounts);
+        if (copy == null) return null;
+        String title = selected.size() == 1 ? "1 material" : selected.size() + " materials";
+        return Component.text("Shared goals · " + title + " ", NamedTextColor.GOLD).append(copy);
+    }
+
+    static Component read(Player owner, String label, boolean packed) {
+        if (packed && (owner.isDead() || !HologramGroup.ACTIVITY.visibleTo(owner))) {
+            return Component.text("Show holograms and activity to search carried containers.", NamedTextColor.GRAY);
+        }
+        var inventory = owner.getInventory();
+        var held = inventory.getItemInMainHand();
+        var search = held.getType() == Material.WRITABLE_BOOK ? ShelfSearch.from(owner, held) : null;
+        var needs = goals(search);
         if (needs.isEmpty()) {
             return Component.text("Hold a book and quill with a quantity and exact item ID on page one, like ?64x oak_log.",
                     NamedTextColor.GRAY);

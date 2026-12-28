@@ -51,7 +51,8 @@ final class HoverLabels implements Listener {
     record Target(Location location, ItemStack item, double distance, int books, long stored,
                   ItemPresentations.Presentation presentation) {
         Target(Location location, ItemPresentations.Presentation presentation, double distance) {
-            this(location, presentation.sample(), distance, 0, 0, presentation);
+            // The original book is only for checking that the presenter still holds it.
+            this(location, presentation.list() == null ? presentation.sample() : null, distance, 0, 0, presentation);
         }
         Target(Location location, ItemStack item, double distance, int books, long stored) {
             this(location, item, distance, books, stored, null);
@@ -65,7 +66,7 @@ final class HoverLabels implements Listener {
     private record Label(int entityId, Location location, ItemStack item, int books, long stored, Material wanted, int replyGoal,
                          Component tooltip, ClockFace clock, ItemPresentations.Supplies supplies) {
         boolean matches(Target target) {
-            if (wanted != null || target.wanted() != null) return wanted == target.wanted();
+            if (item == null || target.item() == null) return item == target.item() && wanted == target.wanted();
             return books == target.books() && stored == target.stored() && replyGoal == target.replyGoal()
                     && PacketHolograms.sameStack(item, target.item());
         }
@@ -251,6 +252,9 @@ final class HoverLabels implements Listener {
     }
 
     static Component text(Target target, Player player) {
+        if (target.presentation() != null && target.presentation().list() != null) {
+            return Component.text("Private supply list\nBook and quill · Empty offhand\nPress sneak for a copy", NamedTextColor.AQUA);
+        }
         if (target.wanted() != null) return Component.text("Looking for · ", NamedTextColor.AQUA)
                 .append(Component.translatable(target.wanted(), NamedTextColor.WHITE));
         ItemStack item = target.item();
@@ -282,7 +286,7 @@ final class HoverLabels implements Listener {
         boolean changed = label == null || !label.matches(target);
         Component tooltip = changed ? text(target, player) : label.tooltip();
         if (tooltip == null) { remove(player); return; }
-        Material type = target.wanted() == null ? target.item().getType() : target.wanted();
+        Material type = target.item() == null ? target.wanted() : target.item().getType();
         ClockFace clock = target.wanted() == null && type == Material.CLOCK ? ClockFace.read(target.location().getWorld()) : null;
         var supplies = presentations.supplies(player, type, target.requested(), changed ? null : label.supplies());
         boolean update = changed || !Objects.equals(clock, label.clock()) || !Objects.equals(supplies, label.supplies());

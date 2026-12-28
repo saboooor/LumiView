@@ -188,6 +188,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
         assertTrue(page("held").contains("present list packed"));
         assertTrue(page("held").contains("private supply note"));
+        assertTrue(page("held").contains("/lv present private list"));
         config.set("carried-storage", false);
         assertFalse(page("held").contains("present list packed"));
         assertTrue(page("held").contains("present list"));
@@ -195,6 +196,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         config.set("world-displays", false);
         assertFalse(page("held").contains("present list packed"));
         assertFalse(page("held").contains("private supply note"));
+        assertFalse(page("held").contains("/lv present private list"));
         assertTrue(page("held").contains("present list"));
     }
 

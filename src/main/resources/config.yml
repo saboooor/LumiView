@@ -43,6 +43,7 @@ hover-labels: true
 # Add private to restrict a tooltip or supply request to the one player in your sights.
 # /lumiview present offer lets a helper show one matching stack privately until that request ends.
 # With world-displays, a helper can take a supply note with a book and quill and empty offhand.
+# /lumiview present private list shares only the exact material goals on page one with one helper.
 # With an empty hand, /lumiview present 64 oak_log requests a material without a sample.
 # /lumiview present list privately drafts requests from exact quantities in a held book and quill.
 # With carried-storage, /lumiview present list packed also counts the contents of boxes and bundles.

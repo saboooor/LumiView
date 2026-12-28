@@ -559,6 +559,10 @@ An offer replaces your previous presentation. It ends with the original request,
 
 Only a current request addressed to you or offered publicly works. Showing an item alone gives no note. The gesture leaves the book untouched and copies no player names or item details. It requires `world-displays` and visible activity and hover labels.
 
+**Share a whole shopping list with one helper.** Write goals like `?64x oak_log` and `?16x iron_ingot` on page one. Aim at your helper within five blocks and run **`/lv present private list`**. Keep holding the book for up to 20 seconds. Hover over **Copy list** in your confirmation to check the exact amounts.
+
+The helper aims back with their own book and quill and an empty offhand, then presses sneak. They can click **Copy list**, paste it into their book and check their own supplies with `/lv present list`. The list uses full goals, even if the builder already has some of the materials. It uses the first 12 shopping entries and the same exact item ID and quantity rules as `/lv present list`. No notes, page text, item tooltips or inventory totals are shared. Editing or putting away the source book ends the offer. Like other supply notes, this needs `world-displays`.
+
 **Out of an item?** Empty your main hand and run **`/lv present 64 oak_log`**. Type the first letters of an item ID after the amount and press Tab. Try `/lv present 64 oak_l` for `oak_log`. Use the exact ID with or without `minecraft:`. Spaces work too, as in `/lv present 32 light blue wool`. Helpers see **Looking for**, the material, your requested quantity and their own count. The request lasts 20 seconds. Changing slots or filling your hand ends it. You can stop it yourself with `/lv present stop`.
 
 **Draft requests from a shopping list.** Hold a book and quill with lines such as `?64x oak_log` and `?16x iron_ingot` on page one and run `/lv present list`. Only you see the results. With 12 oak logs in storage and three in your offhand, the oak row offers a request for 49.

@@ -484,6 +484,119 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aSharedListShowsOnlyFilteredExactGoalsAndNeverBecomesAnItemOrSingleSupplyRequest() {
+        faceEachOther();
+        var material = mock(Material.class);
+        when(material.isItem()).thenReturn(true);
+        when(material.name()).thenReturn("OAK_LOG");
+        var iron = mock(Material.class);
+        when(iron.isItem()).thenReturn(true);
+        when(iron.name()).thenReturn("IRON_INGOT");
+        var book = mock(WritableBookContent.class);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(copy.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.draft(held)).thenReturn(book);
+        when(owner.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        String page = "private notes\n?64x oak log\n?16x iron_ingot\n?4x minecraft:oak_log\n?secret\n?6x /tell";
+        when(book.pages()).thenReturn(List.of(Filtered.of("?30x diamond", page), Filtered.of("?15x gold", null)));
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(material);
+            types.when(() -> Material.getMaterial("IRON_INGOT")).thenReturn(iron);
+            plugin.onCommand(owner, command, "lv", new String[]{"present", "PRIVATE", "LiSt"});
+        }
+        var third = mock(Player.class);
+        when(third.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(owner.canSee(third)).thenReturn(true);
+        assertNull(labels.presentations.offer(owner, third));
+        assertNull(labels.presentations.request(viewer));
+        var offer = labels.presentations.offer(owner, viewer);
+        assertNotNull(offer);
+        assertNull(new HoverLabels.Target(null, offer, 2).item());
+        labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(55), any(), any(),
+                eq(Component.text("Private supply list\nBook and quill · Empty offhand\nPress sneak for a copy", NamedTextColor.AQUA)),
+                anyInt(), anyFloat(), anyFloat(), any());
+        verify(copy, never()).computeTooltipLines(any(), any());
+        verify(viewer, never()).sendMessage(any(Component.class));
+        var bag = mock(PlayerInventory.class);
+        var quill = stack(Material.WRITABLE_BOOK, 1);
+        var offhand = mock(ItemStack.class);
+        when(offhand.isEmpty()).thenReturn(true);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(bag.getItemInOffHand()).thenReturn(offhand);
+        labels.presentations.inspect(viewer, quill);
+        var note = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(viewer).sendMessage(note.capture());
+        assertEquals("Shared goals · 2 materials [Copy list]", PlainTextComponentSerializer.plainText().serialize(note.getValue()));
+        assertEquals(ClickEvent.copyToClipboard("?64x oak_log\n?16x iron_ingot"), note.getValue().children().getLast().clickEvent());
+        verify(inventory, never()).getStorageContents();
+        verify(bag, never()).getStorageContents();
+        components.verify(() -> ItemComponents.draft(quill), never());
+        when(copy.isSimilar(held)).thenReturn(false);
+        labels.presentations.inspect(viewer, quill);
+        verify(viewer).sendMessage(any(Component.class));
+        assertNull(labels.presentations.offer(owner, viewer));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aListAndAnOrdinaryBookCannotReuseEachOthersTooltip(boolean listFirst) {
+        faceEachOther();
+        var book = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(held)).thenReturn(book);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(copy.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(book.pages()).thenReturn(List.of(Filtered.of("?3x oak_log", null)));
+        var wood = mock(Material.class);
+        when(wood.isItem()).thenReturn(true);
+        when(wood.name()).thenReturn("OAK_LOG");
+        for (boolean list : List.of(listFirst, !listFirst)) {
+            if (list) {
+                try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
+                    types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+                    plugin.onCommand(owner, command, "lv", new String[]{"present", "private", "list"});
+                }
+            } else present();
+            labels.refresh();
+        }
+        var text = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(sender).updateText(same(viewer), eq(55), text.capture());
+        var plain = PlainTextComponentSerializer.plainText().serialize(text.getValue());
+        assertTrue(listFirst ? plain.equals("Gift") : plain.startsWith("Private supply list"), plain);
+        verify(copy).computeTooltipLines(any(), same(viewer));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"hidden", "empty", "non-book", "no-quantities", "expired", "disabled"})
+    void invalidOrExpiredListSharesReplaceAnyPreviousPresentation(String scenario) {
+        faceEachOther();
+        present();
+        var book = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(held)).thenReturn(book);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(book.pages()).thenReturn(List.of(Filtered.of("?64x oak log", null)));
+        switch (scenario) {
+            case "hidden" -> components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
+            case "empty" -> when(book.pages()).thenReturn(List.of());
+            case "non-book" -> when(held.getType()).thenReturn(Material.BOOK);
+            case "no-quantities" -> when(book.pages()).thenReturn(List.of(Filtered.of("?oak log", null)));
+        }
+        var wood = mock(Material.class);
+        when(wood.isItem()).thenReturn(true);
+        when(wood.name()).thenReturn("OAK_LOG");
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+            labels.presentations.command(owner, "lv", new String[]{"present", "private", "list"}, null, !scenario.equals("disabled"));
+        }
+        if (scenario.equals("expired")) {
+            assertNotNull(labels.presentations.offer(owner, viewer));
+            for (int i = 0; i < 400; i += HoverLabels.PERIOD) labels.presentations.refresh();
+        }
+        assertNull(labels.presentations.offer(owner, viewer));
+        verify(viewer, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
     void aShoppingListOffersPrivateDraftsForExactShortfallsOnly() {
         var wood = mock(Material.class);
         var iron = mock(Material.class);

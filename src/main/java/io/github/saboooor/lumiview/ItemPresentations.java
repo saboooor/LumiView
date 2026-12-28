@@ -23,7 +23,7 @@ final class ItemPresentations implements SneakInspections.Tool {
 
     // A named request has no sample. It remains active only while the selected slot stays empty.
     record Presentation(int slot, ItemStack sample, int requested, long until, Material wanted, UUID recipient,
-                        Presentation replyTo) {
+                        Presentation replyTo, Component list) {
         Material type() { return wanted != null ? wanted : sample.getType(); }
         int replyGoal() { return replyTo == null ? 0 : replyTo.requested(); }
 
@@ -50,7 +50,7 @@ final class ItemPresentations implements SneakInspections.Tool {
         return args.length > 1 && args[1].equalsIgnoreCase("private") ? 2 : 1;
     }
 
-    void command(Player owner, String label, String[] args, ActivityLabels measurements) {
+    void command(Player owner, String label, String[] args, ActivityLabels measurements, boolean notes) {
         if (args.length == 2 && args[1].equalsIgnoreCase("status")) {
             owner.sendMessage(status(owner, label));
             return;
@@ -68,6 +68,11 @@ final class ItemPresentations implements SneakInspections.Tool {
         boolean direct = start == 2;
         // A failed switch to private sharing must not leave an earlier public offer running.
         if (direct) stop(owner);
+        boolean shareList = direct && args.length == 3 && args[2].equalsIgnoreCase("list");
+        if (shareList && !notes) {
+            owner.sendMessage(Component.text("Supply notes are disabled on this server.", NamedTextColor.GRAY));
+            return;
+        }
         int requested = 0;
         Material wanted = null;
         BigInteger required = null;
@@ -85,8 +90,8 @@ final class ItemPresentations implements SneakInspections.Tool {
         } else if (args.length == start + 1 && List.of("fill", "shell", "border").contains(args[start].toLowerCase(Locale.ROOT))) {
             required = buildingCost(owner, label, args[start], measurements);
             if (required == null) return;
-        } else if (args.length != start) {
-            String options = direct ? "private [amount [item]|fill|shell|border]"
+        } else if (!shareList && args.length != start) {
+            String options = direct ? "private [amount [item]|list|fill|shell|border]"
                     : "[status|stop|private|offer|amount [item]|list [packed]|fill|shell|border]";
             owner.sendMessage(Component.text("Use /" + label + " present " + options
                     + ". Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
@@ -109,12 +114,26 @@ final class ItemPresentations implements SneakInspections.Tool {
         }
         var inventory = owner.getInventory();
         var held = inventory.getItemInMainHand();
+        if (shareList) {
+            var list = RequestPlan.share(owner, held);
+            if (list == null) {
+                owner.sendMessage(Component.text("Hold a book and quill with exact goals like ?64x oak_log on page one.",
+                        NamedTextColor.GRAY));
+                return;
+            }
+            active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), 0,
+                    tick + 400, null, recipient, null, list));
+            var text = Component.text("Private list for 20 seconds. Keep holding the book. ", NamedTextColor.GREEN);
+            owner.sendMessage(controls(text, label, "Status").appendNewline().append(list));
+            return;
+        }
         if (wanted != null) {
             if (!held.isEmpty()) {
                 owner.sendMessage(Component.text("Empty your main hand to request an item by name.", NamedTextColor.GRAY));
                 return;
             }
-            active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), null, requested, tick + 400, wanted, recipient, null));
+            active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), null, requested,
+                    tick + 400, wanted, recipient, null, null));
             var message = Component.text((direct ? "Private · " : "") + "Requesting " + requested + " × ", NamedTextColor.GREEN)
                     .append(Component.translatable(wanted, NamedTextColor.WHITE))
                     .append(Component.text(" for 20 seconds. Keep your main hand empty. "));
@@ -141,7 +160,8 @@ final class ItemPresentations implements SneakInspections.Tool {
             owner.sendMessage(Component.text("Hold an item with a visible tooltip.", NamedTextColor.GRAY));
             return;
         }
-        active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), requested, tick + 400, null, recipient, null));
+        active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), requested,
+                tick + 400, null, recipient, null, null));
         String audience = direct ? "Only the player you aimed at" : "Nearby players";
         String message = (requested == 0 ? "Showing this tooltip" : "Requesting " + requested + " of this type")
                 + " for 20 seconds. " + audience + " can sneak and aim at you. ";
@@ -151,7 +171,7 @@ final class ItemPresentations implements SneakInspections.Tool {
     private void reply(Player helper, String label) {
         stop(helper);
         var owner = !active.isEmpty() && eligible(helper) ? Sightline.sharingPartner(helper) : null;
-        var request = requestFrom(owner, helper);
+        var request = requestFrom(owner, helper, false);
         if (request == null) {
             helper.sendMessage(Component.text("Aim at a nearby player requesting supplies. Both of you need visible hover labels.",
                     NamedTextColor.GRAY));
@@ -163,7 +183,8 @@ final class ItemPresentations implements SneakInspections.Tool {
             helper.sendMessage(Component.text("Hold a matching stack with a visible tooltip in your main hand.", NamedTextColor.GRAY));
             return;
         }
-        var reply = new Presentation(inventory.getHeldItemSlot(), held.clone(), 0, request.until(), null, owner.getUniqueId(), request);
+        var reply = new Presentation(inventory.getHeldItemSlot(), held.clone(), 0, request.until(), null,
+                owner.getUniqueId(), request, null);
         active.put(helper.getUniqueId(), reply);
         var text = reply.offered().appendNewline().append(Component.text("Only the requester can inspect this stack. "
                 + ActivityLabels.duration(request.until() - tick) + " left. No items move. ", NamedTextColor.AQUA));
@@ -221,6 +242,7 @@ final class ItemPresentations implements SneakInspections.Tool {
         // Only report the offered material. No name, lore or nested item data enters chat.
         var heading = Component.text((show.recipient() == null ? "Presenting · " : "Private · ")
                 + ActivityLabels.duration(show.until() - tick) + " left ", NamedTextColor.AQUA);
+        if (show.list() != null) return controls(heading, label, "Refresh").appendNewline().append(show.list());
         var text = controls(heading, label, "Refresh").appendNewline()
                 .append(Component.text("Hotbar " + (show.slot() + 1) + " · ", NamedTextColor.GRAY))
                 .append(Component.translatable(show.type(), NamedTextColor.WHITE));
@@ -291,8 +313,12 @@ final class ItemPresentations implements SneakInspections.Tool {
     public void inspect(Player viewer, ItemStack held) {
         if (held.getType() != Material.WRITABLE_BOOK || active.isEmpty() || !eligible(viewer)
                 || !viewer.getInventory().getItemInOffHand().isEmpty() || ItemComponents.hidesName(held)) return;
-        var show = requestFrom(Sightline.sharingPartner(viewer), viewer);
+        var show = requestFrom(Sightline.sharingPartner(viewer), viewer, true);
         if (show == null) return;
+        if (show.list() != null) {
+            viewer.sendMessage(show.list());
+            return;
+        }
         var type = show.type();
         var counts = supplies(viewer, type, show.requested(), null);
         long missing = counts.requested() - counts.carried();
@@ -313,14 +339,14 @@ final class ItemPresentations implements SneakInspections.Tool {
     // A helper can search only for the explicitly requested material. Never pass along the offered stack.
     Request request(Player viewer) {
         if (active.isEmpty() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return null;
-        var show = requestFrom(Sightline.entity(viewer, Player.class, 5), viewer);
+        var show = requestFrom(Sightline.entity(viewer, Player.class, 5), viewer, false);
         return show == null ? null : new Request(show.type(), show.requested());
     }
 
-    private Presentation requestFrom(Player owner, Player viewer) {
+    private Presentation requestFrom(Player owner, Player viewer, boolean includeLists) {
         if (owner == null) return null;
         var show = offer(owner, viewer);
-        if (show == null || show.requested() == 0) return null;
+        if (show == null || show.requested() == 0 && !(includeLists && show.list() != null)) return null;
         if (!current(owner, show)) {
             stop(owner);
             return null;

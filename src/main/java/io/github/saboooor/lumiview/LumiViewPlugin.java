@@ -389,7 +389,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                         : RequestPlan.read(player, label, packed));
             } else {
                 hoverLabels.presentations.command(player, label, args,
-                        getConfig().getBoolean("block-measurements", true) ? activityLabels : null);
+                        getConfig().getBoolean("block-measurements", true) ? activityLabels : null, activityLabels != null);
             }
             return true;
         }
@@ -442,7 +442,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("list")) {
             options = List.of("packed");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present") && args[1].equalsIgnoreCase("private")) {
-            options = List.of("16", "64", "fill", "shell", "border");
+            options = List.of("16", "64", "list", "fill", "shell", "border");
         } else if (args.length >= 3 && args[0].equalsIgnoreCase("present")) {
             return ItemPresentations.itemOptions(args);
         } else if (args.length >= 3 && args[0].equalsIgnoreCase("help") && args[1].equalsIgnoreCase("find")) {
