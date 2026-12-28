@@ -166,9 +166,11 @@ class PlayerGuideTest {
     void listsOnlyAvailableGesturesAndHonorsDefaultOffOptions() {
         assertTrue(page("inspect").contains("read light"));
         assertTrue(page("inspect").contains("packing list"));
+        assertTrue(page("inspect").contains("check what you carry"));
         assertTrue(page("inspect").contains("search a held box"));
         config.set("carried-storage", false);
         assertFalse(page("inspect").contains("packing list"));
+        assertFalse(page("inspect").contains("check what you carry"));
         assertFalse(page("inspect").contains("search a held box"));
         assertTrue(page("place").contains("building samples"));
         config.set("place-samples", false);

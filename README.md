@@ -53,6 +53,10 @@ Hold the book in your main hand, put a compass in your offhand and sneak. Every 
 
 Edit the list to change your search. Ordinary notes are ignored. With no search lines or with a signed book, the finder looks for an exact copy as usual. Your list stays private. The finder reads only current shelf previews and never opens a container or reads books on a shelf.
 
+**Swap the offhand compass for paper** to check your progress. Aim at a surface within six blocks and press sneak with the book and quill still in your main hand. A private checklist shows each phrase in page order for five seconds. Green counts show what you carry. Red zeros mark missing items. **On hand · 2/3** means two of the three phrases matched.
+
+Each phrase counts independently. For example, one iron pickaxe counts once under `?iron` and once under `?pick`. The checklist counts visible items in your storage slots and hotbar. It skips the list itself, armor, your offhand and the contents of packed boxes and bundles. This uses `world-displays` and `carried-storage` and works even with shelves disabled.
+
 ### Rotating shelf previews
 
 Set `shelf-page-seconds: 5` in `plugins/LumiView/config.yml` and restart to rotate through the unique items every five seconds. A single shelf advances three items at a time. Two linked shelves on a double chest advance together by six. The last page leaves unused slots empty, then wraps to the first page. Hover tooltips and optional stock totals follow the current page.

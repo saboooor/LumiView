@@ -94,6 +94,87 @@ class CarriedStorageTest {
     }
 
     @Test
+    void listWithPaperShowsPrivateCountsIncludingMissingTermsInPageOrder() {
+        var labels = mock(ActivityLabels.class);
+        var tool = new CarriedStorage(labels);
+        var player = mock(Player.class);
+        var world = mock(World.class);
+        var inventory = mock(PlayerInventory.class);
+        var list = item("Shopping list", 1);
+        var book = mock(WritableBookMeta.class);
+        when(list.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(list.hasItemMeta()).thenReturn(true);
+        when(list.getItemMeta()).thenReturn(book);
+        when(book.getPageCount()).thenReturn(2);
+        when(book.getPage(1)).thenReturn("?Iron\n?book\n?pick\n?iron\n?oak log");
+        var offhand = mock(ItemStack.class);
+        when(offhand.getType()).thenReturn(Material.COMPASS, Material.WRITABLE_BOOK, Material.PAPER);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        when(player.getEyeLocation()).thenReturn(new Location(world, 3, 65, 2));
+        when(player.isChunkSent(0L)).thenReturn(false, true);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var block = mock(Block.class);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(3, 65, 5), block, BlockFace.NORTH));
+        tool.inspect(player, list);
+        tool.inspect(player, list);
+        verify(player, never()).getEyeLocation();
+        tool.inspect(player, list);
+        verify(inventory, never()).getStorageContents();
+        verifyNoInteractions(labels);
+
+        var iron = item("Iron", 13);
+        when(iron.getType()).thenReturn(Material.IRON_INGOT);
+        var named = item("Iron Pick", 1);
+        when(named.getType()).thenReturn(Material.IRON_PICKAXE);
+        var name = mock(ItemMeta.class);
+        when(named.hasItemMeta()).thenReturn(true);
+        when(named.getItemMeta()).thenReturn(name);
+        when(name.customName()).thenReturn(Component.text("Iron Pick"));
+        var hidden = item("Hidden", 2);
+        var concealed = mock(ItemMeta.class);
+        when(hidden.hasItemMeta()).thenReturn(true);
+        when(hidden.getItemMeta()).thenReturn(concealed);
+        when(concealed.isHideTooltip()).thenReturn(true);
+        var oak = item("Oak", 4);
+        when(oak.getType()).thenReturn(Material.STONE);
+        when(oak.hasItemMeta()).thenReturn(true);
+        var custom = mock(ItemMeta.class);
+        when(oak.getItemMeta()).thenReturn(custom);
+        when(custom.customName()).thenReturn(Component.text("Oak_Log sample"));
+        when(inventory.getHeldItemSlot()).thenReturn(2);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{iron, named, list, null, hidden, iron, oak});
+        tool.inspect(player, list);
+        var text = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(labels).showPrivateText(same(player), eq(new Location(world, 3, 65, 4.9)), text.capture(), eq(100));
+        assertEquals("On hand · 3/4\niron × 27\nbook × 0\npick × 1\noak log × 4",
+                PlainTextComponentSerializer.plainText().serialize(text.getValue()));
+        verify(inventory).getStorageContents();
+        verify(inventory, never()).getArmorContents();
+        verify(book, never()).getPage(2);
+        verify(list, never()).setItemMeta(any());
+        verify(hidden, never()).getType();
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @Test
+    void longChecklistNamesUseTheFullPhraseForMatchingAndNeverSplitASurrogatePair() {
+        String prefix = "💎".repeat(24);
+        var inventory = mock(PlayerInventory.class);
+        var item = item("Diamond", 2);
+        var meta = mock(ItemMeta.class);
+        when(item.getType()).thenReturn(Material.DIAMOND);
+        when(item.hasItemMeta()).thenReturn(true);
+        when(item.getItemMeta()).thenReturn(meta);
+        when(meta.customName()).thenReturn(Component.text(prefix + " gem"));
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{null, item});
+        var search = new ShelfSearch(mock(ItemStack.class), List.of(prefix + " mineral"));
+        assertEquals("On hand · 0/1\n" + prefix + "… × 0", PlainTextComponentSerializer.plainText()
+                .serialize(CarriedStorage.checklist(search, inventory)));
+    }
+
+    @Test
     void ordinaryNotesAndConcealedListsNeverStartAStorageSearch() {
         var player = mock(Player.class);
         var inventory = mock(PlayerInventory.class);

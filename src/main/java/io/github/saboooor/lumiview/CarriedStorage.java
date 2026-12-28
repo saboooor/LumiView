@@ -10,8 +10,9 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 
-/** A private packing list for the box or bundle in the viewer's own hand. */
+/** Private shopping lists and packing lists for the viewer's own supplies. */
 record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     private static final int ROWS = 5;
     private static final NamespacedKey LOCK = NamespacedKey.minecraft("lock");
@@ -24,19 +25,36 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
 
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (!supports(held.getType())) return;
+        Material main = held.getType();
+        boolean checklist = main == Material.WRITABLE_BOOK;
+        if (!checklist && !supports(main)) return;
         var offhand = player.getInventory().getItemInOffHand();
         Material type = offhand.getType();
+        if (type != Material.PAPER && (checklist || type != Material.WRITABLE_BOOK)) return;
         ShelfSearch search = null;
-        if (type == Material.WRITABLE_BOOK) {
-            search = ShelfSearch.from(offhand);
+        if (checklist || type == Material.WRITABLE_BOOK) {
+            search = ShelfSearch.from(checklist ? held : offhand);
             if (search == null || search.terms().isEmpty()) return;
-        } else if (type != Material.PAPER) return;
+        }
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
-        var text = preview(held, search);
+        var text = checklist ? checklist(search, player.getInventory()) : preview(held, search);
         if (text != null) labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
+    }
+
+    static Component checklist(ShelfSearch search, PlayerInventory inventory) {
+        long[] counts = search.onHand(inventory);
+        int found = 0;
+        var lines = Component.text();
+        for (int i = 0; i < counts.length; i++) {
+            String term = search.terms().get(i);
+            if (term.codePointCount(0, term.length()) > 24) term = term.substring(0, term.offsetByCodePoints(0, 24)) + "…";
+            if (counts[i] > 0) found++;
+            lines.appendNewline().append(Component.text(term + " × " + counts[i],
+                    counts[i] > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
+        }
+        return Component.text("On hand · " + found + "/" + counts.length, NamedTextColor.GOLD).append(lines.build());
     }
 
     static Component preview(ItemStack held, ShelfSearch search) {
