@@ -87,6 +87,24 @@ class BookPileUpdateTest {
     }
 
     @Test
+    void aLegacyUpgradeDoesNotReplaceANewerPileBuiltByADropCallback() {
+        ItemStack book = book(Material.BOOK);
+        ItemStack extra = book(Material.WRITTEN_BOOK);
+        var legacy = new PlacedStack(List.of(book, book, book, book, extra));
+        var replacement = new PlacedStack(List.of(book(Material.ENCHANTED_BOOK)));
+        assertTrue(items.store(position, legacy));
+        when(world.dropItemNaturally(any(), same(extra))).thenAnswer(call -> {
+            assertTrue(items.store(position, replacement));
+            items.rebuild(position, replacement);
+            return null;
+        });
+        items.rebuild(position, legacy);
+        assertEquals(1, hitboxes.size());
+        assertTrue(items.isHitbox(hitboxes.getFirst()));
+        verify(hitboxes.getFirst()).setInteractionHeight(replacement.height());
+    }
+
+    @Test
     void addingAndRetrievingTheTopBookPreservesLowerDisplays() {
         ItemStack book = book(Material.BOOK);
         PlacedStack three = new PlacedStack(List.of(book, book, book));

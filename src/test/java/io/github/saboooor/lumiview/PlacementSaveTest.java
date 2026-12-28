@@ -20,6 +20,8 @@ import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PlacementSaveTest {
     @TempDir Path folder;
@@ -75,6 +77,61 @@ class PlacementSaveTest {
         when(obstruction.getY()).thenReturn(70);
         when(obstruction.isEmpty()).thenReturn(false);
         return world;
+    }
+
+    @Test
+    void savesAllFourBooksBeforeDroppingLegacyExtras() throws IOException {
+        World world = obstructedWorld();
+        var kept = book(90).top();
+        var extra = book(90).top();
+        var legacy = new PlacedStack(List.of(kept, kept, kept, kept, extra));
+        assertTrue(items.store(position, legacy));
+        Path original = folder.resolve("potions.yml");
+        String saved = Files.readString(original);
+        Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+            items.rebuild(position, legacy);
+            verify(world, never()).dropItemNaturally(any(), any());
+            assertEquals(saved, Files.readString(original));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void interruptedLegacyUpgradePreservesOnlyUndeliveredExtrasWithTheBottomFour(boolean unload) throws IOException {
+        World world = obstructedWorld();
+        var kept = book(90).top();
+        var first = book(90).top();
+        var second = book(90).top();
+        var third = book(90).top();
+        var legacy = new PlacedStack(List.of(kept, kept, kept, kept, first, second, third), 270);
+        assertTrue(items.store(position, legacy));
+        when(world.dropItemNaturally(any(), same(first))).thenAnswer(call -> {
+            if (unload) when(world.isChunkLoaded(0, 0)).thenReturn(false);
+            return null;
+        });
+        if (!unload) {
+            when(world.dropItemNaturally(any(), same(second)))
+                    .thenThrow(new IllegalStateException("cannot spawn")).thenReturn(null);
+        }
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+            items.rebuild(position, legacy);
+            verify(world, never()).dropItemNaturally(any(), same(kept));
+            verify(world, never()).dropItemNaturally(any(), same(third));
+            assertTrue(Files.readString(folder.resolve("potions.yml")).contains("rotation: 270.0"));
+
+            // The support was removed before the next pass. Recover every remaining book once.
+            when(world.isChunkLoaded(0, 0)).thenReturn(true);
+            items.validate();
+            items.validate();
+            verify(world, times(4)).dropItemNaturally(any(), same(kept));
+            verify(world).dropItemNaturally(any(), same(first));
+            verify(world, times(unload ? 1 : 2)).dropItemNaturally(any(), same(second));
+            verify(world).dropItemNaturally(any(), same(third));
+            assertFalse(Files.readString(folder.resolve("potions.yml")).contains("rotation"));
+        }
     }
 
     @Test

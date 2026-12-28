@@ -396,14 +396,12 @@ final class PlacedItems implements Listener {
         }
     }
 
-    private PlacedStack normalize(Position position, PlacedStack stack) {
-        if (stack.overflow().isEmpty()) return stack;
+    private PlacedStack normalize(Position position, Location base, PlacedStack stack) {
         PlacedStack limited = stack.limited();
+        if (limited == stack) return stack;
         if (!store(position, limited)) return null;
-        removeModel(position);
-        Location location = position.location().add(.5, .2, .5);
-        for (ItemStack item : stack.overflow()) location.getWorld().dropItemNaturally(location, item.clone());
-        return limited;
+        if (dropSavedItems(new Displaced(position, base, stack), limited)) persist();
+        return placements.get(position) == limited && loaded(base) ? limited : null;
     }
 
     private record Displaced(Position position, Location location, PlacedStack stack) {}
@@ -442,26 +440,36 @@ final class PlacedItems implements Listener {
         }
         boolean restored = false;
         for (Displaced entry : displaced) {
-            List<ItemStack> drops = entry.stack().items();
-            int next = 0;
-            try {
-                if (placements.get(entry.position()) == null) removeModel(entry.position());
-                for (; next < drops.size() && loaded(entry.location()); next++) {
-                    dropNearby(entry.location(), drops.get(next).clone());
-                }
-            } catch (RuntimeException exception) {
-                plugin.getLogger().severe("Cannot drop placed items at " + entry.position() + ": " + exception.getMessage());
-            }
-            // A spawn callback can unload the chunk. Preserve only the undelivered items,
-            // and never overwrite a new placement made by the callback.
-            if (next < drops.size() && placements.get(entry.position()) == null) {
-                placements.set(entry.position(), next == 0 ? entry.stack()
-                        : new PlacedStack(drops.subList(next, drops.size()), entry.stack().rotation()));
-                restored = true;
-            }
+            if (dropSavedItems(entry, null)) restored = true;
         }
         // If this recovery write fails, keep the pending items in memory for the next validation.
         if (restored) persist();
+    }
+
+    // The saved pile is empty after displacement, or contains the bottom four books after an upgrade.
+    // Return true only when a recovery write is needed.
+    private boolean dropSavedItems(Displaced entry, PlacedStack kept) {
+        List<ItemStack> drops = kept == null ? entry.stack().items() : entry.stack().overflow();
+        int next = 0;
+        try {
+            if (placements.get(entry.position()) == kept) removeModel(entry.position());
+            for (; next < drops.size() && loaded(entry.location()); next++) {
+                dropNearby(entry.location(), drops.get(next).clone());
+            }
+        } catch (RuntimeException exception) {
+            plugin.getLogger().severe("Cannot drop placed items at " + entry.position() + ": " + exception.getMessage());
+        }
+        // Spawn callbacks can unload the chunk or replace the pile. Never overwrite a newer placement.
+        if (next == drops.size() || placements.get(entry.position()) != kept) return false;
+        PlacedStack pending = entry.stack();
+        if (next > 0) {
+            List<ItemStack> remaining = new ArrayList<>();
+            if (kept != null) remaining.addAll(kept.items());
+            remaining.addAll(drops.subList(next, drops.size()));
+            pending = new PlacedStack(remaining, entry.stack().rotation());
+        }
+        placements.set(entry.position(), pending);
+        return true;
     }
 
     @EventHandler
@@ -546,7 +554,7 @@ final class PlacedItems implements Listener {
             removeModel(position);
             return;
         }
-        PlacedStack effective = normalize(position, stack);
+        PlacedStack effective = normalize(position, base, stack);
         if (effective == null) return;
         base.add(.5, 0, .5);
         Model model = models.get(position);
