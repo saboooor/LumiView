@@ -1,0 +1,56 @@
+package io.github.saboooor.lumiview;
+
+import java.util.regex.Pattern;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.inventory.ItemStack;
+
+/** Item details for private notes. Leave custom names, lore and interactive components out of chat. */
+final class NoteItems {
+    private static final Pattern ENCHANTMENT_KEY = Pattern.compile("enchantment\\.[a-z0-9._/-]{1,120}");
+
+    private NoteItems() {}
+
+    static boolean visible(ItemStack item) {
+        return item != null && !item.isEmpty() && !ItemComponents.hidesName(item);
+    }
+
+    static Component amount(ItemStack item) {
+        return Component.text(item.getAmount() + " × ", NamedTextColor.WHITE)
+                .append(Component.translatable(item.getType()));
+    }
+
+    static Component describe(ItemStack result) {
+        Component text = amount(result);
+        var data = ItemComponents.visibleEnchantments(result);
+        if (data == null) return text;
+        var effects = data.enchantments();
+        int shown = 0;
+        for (var entry : effects.entrySet()) {
+            if (shown == 2) return text.append(Component.text(" +" + (effects.size() - shown) + " more", NamedTextColor.GRAY));
+            var enchantment = entry.getKey();
+            var name = effect(enchantment.description(), entry.getValue(), enchantment.getMaxLevel());
+            if (name == null) continue;
+            text = text.append(Component.text(shown++ == 0 ? " · " : ", ", NamedTextColor.GRAY)).append(name);
+        }
+        return text;
+    }
+
+    // Preserve client translation without carrying interactive styles or custom child components into chat.
+    static Component effect(Component description, int level, int maximum) {
+        Component name;
+        if (description instanceof TranslatableComponent translated && translated.arguments().isEmpty()
+                && ENCHANTMENT_KEY.matcher(translated.key()).matches()) {
+            name = Component.translatable(translated.key(), NamedTextColor.LIGHT_PURPLE);
+        } else {
+            String caption = ActivityLabels.caption(description);
+            if (caption == null) return null;
+            name = Component.text(caption, NamedTextColor.LIGHT_PURPLE);
+        }
+        if (level == 1 && maximum == 1) return name;
+        Component rank = level >= 1 && level <= 10 ? Component.translatable("enchantment.level." + level)
+                : Component.text(level);
+        return name.appendSpace().append(rank);
+    }
+}

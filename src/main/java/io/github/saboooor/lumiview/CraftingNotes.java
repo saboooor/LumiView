@@ -45,17 +45,13 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies) implements L
         if (text != null) player.sendMessage(text);
     }
 
-    private static boolean visible(ItemStack stack) {
-        return stack != null && !stack.isEmpty() && !ItemComponents.hidesName(stack);
-    }
-
     private Component smith(Player player, Location site, SmithingInventory table) {
         var result = table.getResult();
-        if (!visible(result)) return null;
+        if (!NoteItems.visible(result)) return null;
         var template = table.getInputTemplate();
         var gear = table.getInputEquipment();
         var mineral = table.getInputMineral();
-        if (!visible(template) || !visible(gear) || !visible(mineral)) return null;
+        if (!NoteItems.visible(template) || !NoteItems.visible(gear) || !NoteItems.visible(mineral)) return null;
         var costs = new LinkedHashMap<Material, Long>();
         costs.put(template.getType(), 1L);
         costs.merge(gear.getType(), 1L, Long::sum);
@@ -80,9 +76,9 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies) implements L
 
     private Component cut(Player player, StonecutterInventory cutter) {
         var result = cutter.getResult();
-        if (!visible(result)) return null;
+        if (!NoteItems.visible(result)) return null;
         var input = cutter.getInputItem();
-        if (!visible(input)) return null;
+        if (!NoteItems.visible(input)) return null;
         long count = input.getAmount();
         var copy = RequestPlan.copyList(Map.of(input.getType(), count));
         if (copy == null) return null;
@@ -95,7 +91,7 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies) implements L
 
     private Component recipe(Player player, CraftingInventory table) {
         var result = table.getResult();
-        if (!visible(result)) return null;
+        if (!NoteItems.visible(result)) return null;
         var matrix = table.getMatrix();
         if (matrix.length != 9) return null;
         var amounts = new LinkedHashMap<Material, Long>();
