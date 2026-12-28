@@ -29,7 +29,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Artifacts](#tabletop-artifacts) · [Arrows](#tabletop-arrows) · [Dyes](#tabletop-dye-palettes) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Lay out a route | [Stairs](#plan-stairs) · [Tracks](#plan-a-minecart-track) · [Wiring](#plan-a-redstone-wire) · [Recall a plan](#recall-a-measurement) |
-| Explore | [Fireworks](#check-a-rocket-before-flight) · [Bows and crossbows](#check-a-crossbow) · [Targets](#target-practice) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
+| Explore | [Fireworks](#check-a-rocket-before-flight) · [Bows and crossbows](#check-a-crossbow) · [Tipped arrows](#preview-tipped-arrows) · [Targets](#target-practice) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
 | Check a workstation | [Recipes](#take-crafting-notes) · [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) · [Mending](#plan-a-mending-repair) |
@@ -512,6 +512,12 @@ Look for **No explosive stars** before boosting with elytra. Rockets with stars 
 **Check elytra before takeoff.** Wear them while checking a rocket, or hold them in your main hand with paper in the offhand. Aim at a surface and press sneak to see remaining durability and base glide time. Fresh elytra give **7m 11s** at one point per second. Gliding stops with one point left, so look for **Repair before flight**. The estimate assumes continuous flight from takeoff at 20 ticks per second. Unbreaking, repairs and other damage can change it. Hidden or unbreakable gear gives no estimate.
 
 The check leaves both items in hand, skips hidden firework details and never launches a rocket. Set `firework-readings: false` to turn it off. It also requires `world-displays`.
+
+## Preview tipped arrows
+
+Hold a **lingering potion with ordinary arrows in your offhand**, aim at a crafting table and press sneak. Check the listed effects and durations on the arrows before you commit the potion. Try one arrow, then bring seven more. Only arrows matching your offhand stack count toward the eight around the potion.
+
+LumiView checks the recipe in your world and respects limited crafting. It skips hidden ingredients and unsupported recipes. It never opens the table or consumes supplies. This uses `projectile-readings` and `world-displays`.
 
 ## Target practice
 

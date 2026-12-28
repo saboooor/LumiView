@@ -910,13 +910,18 @@ enum PlayerGuide {
                                 "Hold a lowered spyglass with paper in your offhand. Aim at a player sharing a marker within five blocks and press sneak to copy it.");
                     }
                 }
-                if (tips.includes(GuideTarget.TARGET) && config.getBoolean("projectile-readings", true)) {
+                boolean projectiles = config.getBoolean("projectile-readings", true);
+                if (projectiles && tips.includes(GuideTarget.CRAFTING)) {
+                    tips.pair(Material.ARROW, Material.LINGERING_POTION,
+                            "Hold a lingering potion with ordinary arrows in your offhand. Aim at a crafting table and press sneak to preview tipped arrows and check supplies.");
+                }
+                if (projectiles && tips.includes(GuideTarget.TARGET)) {
                     tips.either(item -> item.getType() == Material.TARGET || TargetScores.practiceTool(item),
                             "Hit a target block with a projectile to check your score and range. Aim for a 15/15 bullseye.");
                     tips.pair(Material.WRITABLE_BOOK, TargetScores::practiceTool,
                             "Keep a book and quill in your offhand for five target hits in one minute. Click Copy score for your private scorecard.");
                 }
-                if (tips.targets() == null && config.getBoolean("projectile-readings", true)) {
+                if (projectiles && tips.targets() == null) {
                     tips.pair(Material.PAPER, Material.BOW,
                             "Hold a bow with paper in your offhand and press sneak for your next arrow stack and its slot. An unloaded crossbow works too.");
                     tips.pair(Material.PAPER, Material.CROSSBOW,

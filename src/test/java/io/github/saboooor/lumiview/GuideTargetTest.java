@@ -272,7 +272,7 @@ class GuideTargetTest extends ItemComponentFixture {
             "COMPOSTER,fill chance", "BEACON,next full layer", "CONDUIT,starter ring",
             "BEEHIVE,clear exit", "BEE_NEST,glass bottle",
             "CHIPPED_ANVIL,damaged gear", "GRINDSTONE,non-curse enchantments", "CARTOGRAPHY_TABLE,empty map",
-            "CRAFTING_TABLE,dye slots", "CRAFTING_TABLE,smithing template", "CRAFTING_TABLE,private recipe notes",
+            "CRAFTING_TABLE,tipped arrows", "CRAFTING_TABLE,dye slots", "CRAFTING_TABLE,smithing template", "CRAFTING_TABLE,private recipe notes",
             "STONECUTTER,private cut list",
             "SMITHING_TABLE,private smithing note",
             "ANVIL,private anvil quote", "CHIPPED_ANVIL,private anvil quote", "DAMAGED_ANVIL,private anvil quote",

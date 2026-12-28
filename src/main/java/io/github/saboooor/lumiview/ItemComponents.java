@@ -500,9 +500,14 @@ final class ItemComponents {
     }
 
     static Brew brew(ItemStack item) {
-        var contents = item.getData(DataComponentTypes.POTION_CONTENTS);
-        if (contents == null || hidesBrew(item)) return null;
-        float scale = item.getDataOrDefault(DataComponentTypes.POTION_DURATION_SCALE, 1f);
+        return brew(item, item);
+    }
+
+    // Imbuing copies the source effects, but duration scaling belongs to the result.
+    static Brew brew(ItemStack source, ItemStack result) {
+        var contents = source.getData(DataComponentTypes.POTION_CONTENTS);
+        if (contents == null || hidesBrew(source) || source != result && hidesBrew(result)) return null;
+        float scale = result.getDataOrDefault(DataComponentTypes.POTION_DURATION_SCALE, 1f);
         return Float.isFinite(scale) && scale >= 0 ? new Brew(contents.allEffects(), scale) : null;
     }
 

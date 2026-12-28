@@ -106,6 +106,7 @@ moon-calendar: true
 # Hold gunpowder at a crafting table to compare standard rocket batches and fuse times.
 firework-readings: true
 # Press sneak with offhand paper to check a trident, a loaded crossbow or the next arrow stack.
+# Aim at a crafting table with a lingering potion and offhand arrows to preview tipped arrows.
 # Show private target scores and range. Offhand book and quill records a five-hit card.
 projectile-readings: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.

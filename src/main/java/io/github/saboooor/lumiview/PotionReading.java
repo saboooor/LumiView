@@ -57,7 +57,7 @@ final class PotionReading {
         return result;
     }
 
-    private static Component effects(Component result, ItemComponents.Brew brew) {
+    static Component effects(Component result, ItemComponents.Brew brew) {
         var effects = brew.effects();
         if (effects.isEmpty()) return result.append(Component.translatable("effect.none", NamedTextColor.GRAY));
         // Include both effects of Turtle Master, but keep custom brews bounded.
