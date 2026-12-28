@@ -129,7 +129,9 @@ Your choices survive reconnects and server restarts. The global `/lumiview hide`
 
 Hold **string in your main hand**, aim at a block within 12 blocks and press sneak. Release sneak, aim at the opposite corner and press sneak again within 30 seconds. You can walk between marks. Only you see the result. It shows the X, Y and Z dimensions and how many blocks would fill the entire box, including both corners. A 5 × 3 × 4 box shows **60 blocks**, even if the interior is empty.
 
-Press sneak while aiming at open sky with the string to reset. The tool uses no string, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
+**Hold a sample block in your offhand when marking the second corner** to see the number of full stacks and spare blocks. An 8 × 5 × 4 box takes 160 blocks, or **2×64 + 32** with stone. Its hollow shell takes 124 blocks, including the floor and roof. Thin walls and floors skip the shell line. The estimate assumes one item per block and uses the sample's stack limit.
+
+Press sneak while aiming at open sky with the string to reset. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
 
 ## Spyglass markers
 

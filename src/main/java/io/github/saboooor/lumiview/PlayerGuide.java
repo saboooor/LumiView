@@ -194,6 +194,7 @@ enum PlayerGuide {
                 if (!displays) break;
                 if (config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
+                    tips.add(Material.STRING, "Put a block in your offhand for stack and hollow shell estimates.");
                 }
                 if (config.getBoolean("spyglass-pins", true)) {
                     tips.add(Material.SPYGLASS, "Press sneak while zoomed with a spyglass. Follow your distance marker for 30 seconds.");

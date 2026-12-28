@@ -26,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 class BlockMeasurementsTest {
@@ -36,6 +37,7 @@ class BlockMeasurementsTest {
     private final Player player = mock(Player.class);
     private final UUID id = UUID.randomUUID();
     private final ItemStack string = mock(ItemStack.class);
+    private final ItemStack sample = mock(ItemStack.class);
     private final PlayerToggleSneakEvent sneak = new PlayerToggleSneakEvent(player, true);
     private final Block target = mock(Block.class);
     private final Location first = new Location(world, 2, 66, 7);
@@ -47,6 +49,8 @@ class BlockMeasurementsTest {
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInMainHand()).thenReturn(string);
+        when(inventory.getItemInOffHand()).thenReturn(sample);
+        when(sample.isEmpty()).thenReturn(true);
         when(string.getType()).thenReturn(Material.STRING);
         when(player.getUniqueId()).thenReturn(id);
         when(player.getEyeLocation()).thenAnswer(call -> new Location(world, 2, 66, 1));
@@ -92,13 +96,62 @@ class BlockMeasurementsTest {
     }
 
     @Test
+    void usesTheOffhandBlockAtTheSecondCornerForFillAndShellCosts() {
+        tool.onSneak(sneak);
+        verifyNoInteractions(sample);
+        var material = mock(Material.class);
+        when(sample.isEmpty()).thenReturn(false);
+        when(sample.getType()).thenReturn(material);
+        when(material.isBlock()).thenReturn(true);
+        when(sample.getMaxStackSize()).thenReturn(16);
+        tool.onSneak(sneak);
+        var result = ArgumentCaptor.forClass(Component.class);
+        verify(sender).spawnText(same(player), eq(13), any(), any(), result.capture(), anyInt(), anyFloat(), anyFloat(), any());
+        assertEquals("X 5 · Y 3 · Z 4\n60 blocks · 3×16 + 12\nShell 54 · 3×16 + 6",
+                PlainTextComponentSerializer.plainText().serialize(result.getValue()));
+        verify(sample, never()).setAmount(anyInt());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
     void orderDoesNotMatterAndTheSameBlockCountsOnce() {
-        assertEquals(BlockMeasurements.dimensions(first, second), BlockMeasurements.dimensions(second, first));
+        assertEquals(BlockMeasurements.dimensions(first, second, sample), BlockMeasurements.dimensions(second, first, sample));
         var plain = PlainTextComponentSerializer.plainText();
-        assertEquals("X 1 · Y 1 · Z 1\n1 block", plain.serialize(BlockMeasurements.dimensions(first, first)));
+        assertEquals("X 1 · Y 1 · Z 1\n1 block", plain.serialize(BlockMeasurements.dimensions(first, first, sample)));
         var min = new Location(world, -29999999, -2032, -29999999);
         var max = new Location(world, 29999999, 2031, 29999999);
-        assertTrue(plain.serialize(BlockMeasurements.dimensions(min, max)).endsWith("14630399512320004064 blocks"));
+        assertTrue(plain.serialize(BlockMeasurements.dimensions(min, max, sample)).endsWith("14630399512320004064 blocks"));
+    }
+
+    @Test
+    void exactStacksAndThinWallsAvoidRedundantRemaindersAndShells() {
+        var material = mock(Material.class);
+        when(sample.isEmpty()).thenReturn(false);
+        when(sample.getType()).thenReturn(material);
+        when(material.isBlock()).thenReturn(true);
+        when(sample.getMaxStackSize()).thenReturn(64);
+        var wall = first.clone().add(7, 7, 0);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("X 8 · Y 8 · Z 1\n64 blocks · 1×64", plain.serialize(BlockMeasurements.dimensions(first, wall, sample)));
+        assertEquals("X 5 · Y 3 · Z 4\n60 blocks\nShell 54", plain.serialize(BlockMeasurements.dimensions(first, second, sample)));
+        when(sample.getMaxStackSize()).thenReturn(1);
+        assertEquals("X 8 · Y 8 · Z 1\n64 blocks", plain.serialize(BlockMeasurements.dimensions(first, wall, sample)));
+    }
+
+    @Test
+    void nonBlocksAndHiddenItemsGiveTheOrdinaryMeasurement() {
+        Component ordinary = BlockMeasurements.dimensions(first, second, sample);
+        var material = mock(Material.class);
+        when(sample.isEmpty()).thenReturn(false);
+        when(sample.getType()).thenReturn(material);
+        assertEquals(ordinary, BlockMeasurements.dimensions(first, second, sample));
+        when(material.isBlock()).thenReturn(true);
+        var meta = mock(org.bukkit.inventory.meta.ItemMeta.class);
+        when(sample.hasItemMeta()).thenReturn(true);
+        when(sample.getItemMeta()).thenReturn(meta);
+        when(meta.isHideTooltip()).thenReturn(true);
+        assertEquals(ordinary, BlockMeasurements.dimensions(first, second, sample));
+        verify(sample, never()).getMaxStackSize();
     }
 
     @ParameterizedTest

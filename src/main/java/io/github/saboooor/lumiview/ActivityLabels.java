@@ -595,7 +595,8 @@ final class ActivityLabels implements Listener {
     void measure(Player player, Location point, Location block) {
         if (measurements.get(player.getUniqueId()) instanceof Corner first
                 && first.start.getWorld() == block.getWorld()) {
-            showPrivate(measurements, player, point, BlockMeasurements.dimensions(first.start, block),
+            var sample = player.getInventory().getItemInOffHand();
+            showPrivate(measurements, player, point, BlockMeasurements.dimensions(first.start, block, sample),
                     new Transient(sender.nextEntityId(), tick + 100));
         } else {
             showPrivate(measurements, player, point, Component.text("◆ First corner", NamedTextColor.AQUA),
