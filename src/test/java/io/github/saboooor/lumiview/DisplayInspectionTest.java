@@ -22,7 +22,7 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 
-class DisplayInspectionTest {
+class DisplayInspectionTest extends ItemComponentFixture {
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final ItemStack wool = mock(ItemStack.class);
     private final ItemStack hidden = mock(ItemStack.class);
@@ -71,21 +71,19 @@ class DisplayInspectionTest {
         when(golden.saturation()).thenReturn(14.400001f);
         when(loaf.nutrition()).thenReturn(5);
         when(loaf.saturation()).thenReturn(6f);
-        try (var components = mockStatic(ItemComponents.class)) {
-            components.when(() -> ItemComponents.food(carrot)).thenReturn(golden);
-            components.when(() -> ItemComponents.food(bread)).thenReturn(loaf);
-            assertNull(DisplayInspection.menu(List.of(hidden)));
-            var expected = Component.text("Per item · Food · Saturation", NamedTextColor.GOLD);
-            for (var dish : List.of(carrot, bread, carrot)) {
-                expected = expected.appendNewline().append(dish.effectiveName())
-                        .append(Component.text(dish == carrot ? " · 6" : " · 5", NamedTextColor.GREEN))
-                        .append(Component.text(dish == carrot ? " · 14.4" : " · 6.0", NamedTextColor.AQUA));
-            }
-            assertEquals(expected, DisplayInspection.menu(List.of(carrot, hidden, bread, carrot)));
-            verifyNoInteractions(hidden);
-            verify(carrot, never()).getItemMeta();
-            verify(bread, never()).getAmount();
+        components.when(() -> ItemComponents.food(carrot)).thenReturn(golden);
+        components.when(() -> ItemComponents.food(bread)).thenReturn(loaf);
+        assertNull(DisplayInspection.menu(List.of(hidden)));
+        var expected = Component.text("Per item · Food · Saturation", NamedTextColor.GOLD);
+        for (var dish : List.of(carrot, bread, carrot)) {
+            expected = expected.appendNewline().append(dish.effectiveName())
+                    .append(Component.text(dish == carrot ? " · 6" : " · 5", NamedTextColor.GREEN))
+                    .append(Component.text(dish == carrot ? " · 14.4" : " · 6.0", NamedTextColor.AQUA));
         }
+        assertEquals(expected, DisplayInspection.menu(List.of(carrot, hidden, bread, carrot)));
+        verifyNoInteractions(hidden);
+        verify(carrot, never()).getItemMeta();
+        verify(bread, never()).getAmount();
     }
 
     @Test
@@ -106,7 +104,7 @@ class DisplayInspectionTest {
         when(group.items()).thenReturn(List.of(item));
         when(item.effectiveName()).thenReturn(Component.text("Apple"));
         var tool = new DisplayInspection(placed, labels, false, false, true);
-        try (var sight = mockStatic(Sightline.class); var components = mockStatic(ItemComponents.class)) {
+        try (var sight = mockStatic(Sightline.class)) {
             sight.when(() -> Sightline.entity(viewer, Interaction.class, 6)).thenReturn(null, box);
             tool.inspect(viewer, paper);
             tool.inspect(viewer, paper);
@@ -129,22 +127,20 @@ class DisplayInspectionTest {
         var last = mock(ItemStack.class);
         var a = new ItemComponents.Disc(Component.translatable("jukebox_song.minecraft.cat"), 1291, 2);
         var b = new ItemComponents.Disc(Component.text("Custom track"), 600, 15);
-        try (var components = mockStatic(ItemComponents.class)) {
-            components.when(() -> ItemComponents.disc(first)).thenReturn(a);
-            components.when(() -> ItemComponents.disc(last)).thenReturn(b);
-            assertNull(DisplayInspection.tracks(List.of(hidden)));
-            Component expected = Component.text("Track · Length · Signal", NamedTextColor.GOLD);
-            for (var song : List.of(a, a, b)) {
-                expected = expected.appendNewline().append(song.description())
-                        .append(Component.text(song == a ? " · 1m 5s" : " · 30s", NamedTextColor.AQUA))
-                        .append(Component.text(song == a ? " · 2/15" : " · 15/15", NamedTextColor.RED));
-            }
-            assertEquals(expected, DisplayInspection.tracks(List.of(first, hidden, first, last)));
-            assertEquals(Component.text("Disc length · 1m 5s\nComparator output · 2/15", NamedTextColor.RED),
-                    RedstoneLabels.discSignal(first));
-            assertNull(RedstoneLabels.discSignal(hidden));
-            verifyNoInteractions(first, last, hidden);
+        components.when(() -> ItemComponents.disc(first)).thenReturn(a);
+        components.when(() -> ItemComponents.disc(last)).thenReturn(b);
+        assertNull(DisplayInspection.tracks(List.of(hidden)));
+        Component expected = Component.text("Track · Length · Signal", NamedTextColor.GOLD);
+        for (var song : List.of(a, a, b)) {
+            expected = expected.appendNewline().append(song.description())
+                    .append(Component.text(song == a ? " · 1m 5s" : " · 30s", NamedTextColor.AQUA))
+                    .append(Component.text(song == a ? " · 2/15" : " · 15/15", NamedTextColor.RED));
         }
+        assertEquals(expected, DisplayInspection.tracks(List.of(first, hidden, first, last)));
+        assertEquals(Component.text("Disc length · 1m 5s\nComparator output · 2/15", NamedTextColor.RED),
+                RedstoneLabels.discSignal(first));
+        assertNull(RedstoneLabels.discSignal(hidden));
+        verifyNoInteractions(first, last, hidden);
     }
 
     @Test
@@ -162,7 +158,7 @@ class DisplayInspectionTest {
         when(placed.displayAt(hit)).thenReturn(group);
         when(group.discs()).thenReturn(true);
         when(group.items()).thenReturn(List.of(disc));
-        try (var sight = mockStatic(Sightline.class); var components = mockStatic(ItemComponents.class)) {
+        try (var sight = mockStatic(Sightline.class)) {
             sight.when(() -> Sightline.entity(player, Interaction.class, 6)).thenReturn(hit);
             new DisplayInspection(placed, labels, false, false, true).inspect(player, paper);
             verify(group, never()).items();
