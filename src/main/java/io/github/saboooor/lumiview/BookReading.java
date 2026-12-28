@@ -1,0 +1,69 @@
+package io.github.saboooor.lumiview;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Chunk;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.ChiseledBookshelf;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.RayTraceResult;
+
+/** Optional in-place reading. A feather click must never remove the selected book. */
+final class BookReading implements Listener {
+    record Slot(int index, ItemStack book) {}
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onRead(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
+                || event.getMaterial() != Material.FEATHER || event.useInteractedBlock() == Event.Result.DENY
+                || event.useItemInHand() == Event.Result.DENY) return;
+        Block block = event.getClickedBlock();
+        Player player = event.getPlayer();
+        if (block == null || block.getType() != Material.CHISELED_BOOKSHELF || !player.isSneaking()
+                || player.getInventory().getItemInMainHand().getType() != Material.FEATHER
+                || !player.getInventory().getItemInOffHand().isEmpty()) return;
+
+        event.setUseInteractedBlock(Event.Result.DENY);
+        event.setUseItemInHand(Event.Result.DENY);
+        Location click = event.getInteractionPoint();
+        if (click == null || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) return;
+        var hit = Sightline.block(player, player.getEyeLocation(), HoverLabels.RANGE);
+        if (hit == null || !block.equals(hit.getHitBlock()) || hit.getHitBlockFace() != event.getBlockFace()) return;
+        Slot slot = slot(player, block, hit, click);
+        if (slot != null && slot.book().getType() == Material.WRITTEN_BOOK) open(player, slot.book());
+    }
+
+    static Slot slot(Player player, Block block, RayTraceResult hit, Location click) {
+        if (!player.isChunkSent(Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4))
+                || !(block.getBlockData() instanceof org.bukkit.block.data.type.ChiseledBookshelf data)
+                || hit.getHitBlockFace() != data.getFacing()
+                || !(block.getState(false) instanceof ChiseledBookshelf shelf)) return null;
+        var base = block.getLocation().toVector();
+        int index = shelf.getSlot(hit.getHitPosition().subtract(base));
+        if (index < 0 || index >= 6 || !data.isSlotOccupied(index)) return null;
+        // Opening pages requires the authorized click and the viewer's current aim to agree.
+        if (click != null && shelf.getSlot(click.toVector().subtract(base)) != index) return null;
+        ItemStack book = shelf.getInventory().getItem(index);
+        return book == null || book.isEmpty() ? null : new Slot(index, book);
+    }
+
+    static void open(Player player, ItemStack book) {
+        if (PacketHolograms.tooltipItem(book) == null) return;
+        try {
+            player.openBook(book.clone());
+        } catch (IllegalArgumentException missingContent) {
+            player.sendMessage(Component.text("This book has no readable content.", NamedTextColor.RED));
+        }
+    }
+}

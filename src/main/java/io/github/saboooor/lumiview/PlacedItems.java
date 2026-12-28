@@ -11,8 +11,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -362,11 +360,7 @@ final class PlacedItems implements Listener {
         if (target == null) return true;
         if (target.item().getType() != Material.WRITTEN_BOOK) return false;
         // A failed read must never fall through to retrieving the book.
-        try {
-            player.openBook(target.item().clone());
-        } catch (IllegalArgumentException missingContent) {
-            player.sendMessage(Component.text("This book has no readable content.", NamedTextColor.RED));
-        }
+        BookReading.open(player, target.item());
         return true;
     }
 

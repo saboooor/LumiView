@@ -139,6 +139,8 @@ Only the angler sees these hints. Use `/lumiview hide activity` to hide them alo
 
 Aim at one of the six slots on the front of a **chiseled bookshelf** to read the book’s tooltip. Looking at a book leaves it in place and preserves the shelf’s comparator output.
 
+For a public library, enable `read-chiseled-books: true` and restart. With a feather in your main hand and your offhand empty, **sneak-right-click the front of a signed book** within five blocks to open a copy. The book stays on the shelf, and its comparator output stays unchanged. Ordinary clicks still take books. This option is independent of placed piles and container previews. Leave it off for private collections. Both reading options skip books with hidden tooltips.
+
 Aim your crosshair at an item in a shelf or at a placed item from up to five blocks away to see a floating tooltip. Shelf labels follow the individual slot, including real stored items and container preview items. Names, enchantments, lore, and potion effects use the normal item tooltip, capped at six lines with an ellipsis for longer descriptions.
 
 Damaged gear also shows its remaining and maximum durability in your client’s language. This works on shelves, placed tools, item frames and armor stands. Unbreakable items and items that hide damage skip the durability line.

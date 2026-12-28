@@ -64,6 +64,7 @@ class PluginResourcesTest {
         }
         assertFalse(config.getBoolean("shelf-stock-counts", true));
         assertFalse(config.getBoolean("read-placed-books", true));
+        assertFalse(config.getBoolean("read-chiseled-books", true));
         assertTrue(config.getBoolean("place-treasures"));
         assertTrue(config.getBoolean("place-tools"));
         assertTrue(config.getBoolean("shelf-finder"));
@@ -86,6 +87,7 @@ class PluginResourcesTest {
             bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             plugin.onEnable();
+            verify(manager, never()).registerEvents(isA(BookReading.class), any());
             verify(manager).registerEvents(isA(ShelfUpdates.class), same(plugin));
             verify(manager).registerEvents(isA(PlacedItems.class), same(plugin));
             verify(manager).registerEvents(isA(ProcessingTimers.class), same(plugin));
@@ -95,6 +97,13 @@ class PluginResourcesTest {
             var tasks = ArgumentCaptor.forClass(Runnable.class);
             verify(scheduler, atLeastOnce()).runTaskTimer(same(plugin), tasks.capture(), anyLong(), anyLong());
             tasks.getAllValues().forEach(Runnable::run);
+            plugin.onDisable();
+            config.set("read-chiseled-books", true);
+            config.set("placed-items", false);
+            config.set("shelves", false);
+            config.set("hover-labels", false);
+            plugin.onEnable();
+            verify(manager).registerEvents(isA(BookReading.class), same(plugin));
             plugin.onDisable();
             verifyNoInteractions(logger);
         }

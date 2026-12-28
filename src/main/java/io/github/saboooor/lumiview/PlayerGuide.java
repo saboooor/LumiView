@@ -80,6 +80,9 @@ enum PlayerGuide {
         boolean placed = config.getBoolean("placed-items", true);
         switch (this) {
             case SHELVES -> {
+                if (config.getBoolean("read-chiseled-books", false)) {
+                    lines.add("Sneak-right-click a signed book on a chiseled bookshelf with a feather. Empty your offhand first.");
+                }
                 if (!config.getBoolean("shelves", true)) break;
                 lines.add("Face an empty shelf away from the container behind it. Match the front of a chest.");
                 lines.add("Right-click the shelf to open storage. Pair shelves on a double chest for six slots.");

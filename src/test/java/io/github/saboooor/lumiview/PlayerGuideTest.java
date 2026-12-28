@@ -71,12 +71,18 @@ class PlayerGuideTest {
     void listsOnlyAvailableGesturesAndHonorsDefaultOffOptions() {
         assertFalse(page("edit").contains("signed book"));
         assertFalse(page("shelves").contains("next page"));
+        assertFalse(page("shelves").contains("signed book"));
         config.set("read-placed-books", true);
         config.set("shelf-page-seconds", 2);
         config.set("place-tools", false);
         config.set("shelf-finder", false);
         assertTrue(page("edit").contains("signed book"));
         assertTrue(page("shelves").contains("next page"));
+        config.set("read-chiseled-books", true);
+        config.set("shelves", false);
+        assertTrue(page("shelves").contains("signed book"));
+        assertFalse(page("shelves").contains("open storage"));
+        config.set("shelves", true);
         assertFalse(page("shelves").contains("compass"));
         assertTrue(page("explore").contains("string"));
         config.set("block-measurements", false);

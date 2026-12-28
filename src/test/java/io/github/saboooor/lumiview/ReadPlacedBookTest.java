@@ -87,6 +87,18 @@ class ReadPlacedBookTest {
     }
 
     @Test
+    void aHiddenSignedBookCannotBeReadOrAccidentallyPickedUp() {
+        config.set("read-placed-books", true);
+        var meta = mock(org.bukkit.inventory.meta.ItemMeta.class);
+        when(book.hasItemMeta()).thenReturn(true);
+        when(book.getItemMeta()).thenReturn(meta);
+        when(meta.isHideTooltip()).thenReturn(true);
+        assertTrue(items.tryRead(main, empty));
+        verify(reader, never()).openBook(any(ItemStack.class));
+        verify(hitbox, never()).remove();
+    }
+
+    @Test
     void missingWrittenContentCannotRemoveTheBook() {
         config.set("read-placed-books", true);
         doThrow(new IllegalArgumentException("missing content")).when(reader).openBook(copy);
