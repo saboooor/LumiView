@@ -89,7 +89,7 @@ Add a group name to any of the four commands to adjust just that group. For exam
 
 | Group | What it controls |
 | --- | --- |
-| `hover` | Tooltips on shelves, chiseled bookshelves, placed items and item frames |
+| `hover` | Tooltips on shelves, chiseled bookshelves, placed items, item frames and armor stands |
 | `drops` | Floating item names, counts and despawn timers |
 | `blocks` | Furnace, brewing stand, beacon, hive, jukebox, lectern and campfire displays |
 | `workstations` | Item previews and status text above open menus |
@@ -114,6 +114,8 @@ Set `shelf-stock-counts: true` in `plugins/LumiView/config.yml` and restart to a
 Each hologram is visible only to the player looking at it. Looking away, targeting an empty slot, moving out of range, or disconnecting removes it. Walls block targeting, and locked/unopened-loot containers cannot expose items through hover labels. Labels update as displayed items change.
 
 **Sneak while aiming at an item frame or glow item frame** to read its item tooltip without rotating the item. Release sneak to dismiss it. This works on walls, floors and ceilings, even with `placed-items` disabled. Invisible frames and items with hidden tooltips stay private.
+
+**Sneak and aim at an armor stand’s gear** to inspect the helmet, chestplate, leggings or boots without swapping anything. Aim at an empty spot to inspect a held item on a stand with arms. The main hand takes priority. Only you see the tooltip. Invisible stands, markers and items with hidden tooltips stay private.
 
 ## Dropped item labels
 

@@ -17,6 +17,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.ChiseledBookshelf;
 import org.bukkit.block.Shelf;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
@@ -25,6 +26,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -70,13 +72,16 @@ final class HoverLabels implements Listener {
         RayTraceResult blockHit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false);
         double obstruction = blockHit == null ? range : blockHit.getHitPosition().distance(start);
         Target nearest = null;
-        boolean inspectFrames = player.isSneaking();
-        boolean traceEntities = inspectFrames || placedItems != null && placedItems.hasNearbyHitboxes(eye, range);
+        boolean inspect = player.isSneaking();
+        boolean traceEntities = inspect || placedItems != null && placedItems.hasNearbyHitboxes(eye, range);
         RayTraceResult entityHit = !traceEntities ? null
                 : eye.getWorld().rayTraceEntities(eye, direction, range, 0, entity -> {
-                    boolean target = entity instanceof ItemFrame frame
-                            ? inspectFrames && frame.isVisible()
-                            : entity instanceof Interaction && placedItems != null && placedItems.isHitbox(entity);
+                    boolean target = switch (entity) {
+                        case ItemFrame frame -> inspect && frame.isVisible();
+                        case ArmorStand stand -> inspect && !stand.isMarker() && stand.isVisible() && stand.isValid();
+                        case Interaction hitbox -> placedItems != null && placedItems.isHitbox(hitbox);
+                        default -> false;
+                    };
                     return target && entity.isTrackedBy(player) && player.canSee(entity);
                 });
         if (entityHit != null && entityHit.getHitEntity() != null) {
@@ -84,6 +89,8 @@ final class HoverLabels implements Listener {
             if (visible(distance, obstruction)) {
                 if (entityHit.getHitEntity() instanceof ItemFrame frame) {
                     nearest = frameTarget(frame, distance);
+                } else if (entityHit.getHitEntity() instanceof ArmorStand stand) {
+                    nearest = standTarget(stand, entityHit.getHitPosition().getY(), distance);
                 } else if (placedItems != null) {
                     PlacedItems.HoverTarget placed = placedItems.hoverTarget(entityHit.getHitEntity());
                     if (placed != null) nearest = new Target(placed.location(), placed.item(), distance, placed.books());
@@ -172,6 +179,40 @@ final class HoverLabels implements Listener {
         Location anchor = frame.getLocation().add(face.getDirection().multiply(.3));
         if (face.getModY() == 0) anchor.add(0, .45, 0);
         return new Target(anchor, item, distance);
+    }
+
+    private static Target standTarget(ArmorStand stand, double hitY, double distance) {
+        Location base = stand.getLocation();
+        double height = stand.getHeight();
+        if (height <= 0) return null;
+        // Normalize to the vanilla stand height so both age and attribute scaling apply.
+        double y = (hitY - base.getY()) * 1.975f / height;
+        ItemStack item = equipmentAt(stand, y);
+        return item == null || item.isEmpty() ? null : new Target(base.add(0, height + .18, 0), item, distance);
+    }
+
+    private static ItemStack equipmentAt(ArmorStand stand, double y) {
+        // Vanilla hit regions overlap. An occupied foot or chest slot wins over leggings.
+        boolean small = stand.isSmall();
+        if (y >= .1 && y < (small ? .9 : .55)) {
+            ItemStack boots = stand.getItem(EquipmentSlot.FEET);
+            if (!boots.isEmpty()) return boots;
+        }
+        if (y >= (small ? 1.2 : .9) && y < (small ? 1.9 : 1.6)) {
+            ItemStack chest = stand.getItem(EquipmentSlot.CHEST);
+            if (!chest.isEmpty()) return chest;
+        }
+        if (y >= .4 && y < (small ? 1.4 : 1.2)) {
+            ItemStack legs = stand.getItem(EquipmentSlot.LEGS);
+            if (!legs.isEmpty()) return legs;
+        }
+        if (y >= 1.6) {
+            ItemStack head = stand.getItem(EquipmentSlot.HEAD);
+            if (!head.isEmpty()) return head;
+        }
+        if (!stand.hasArms()) return null;
+        ItemStack item = stand.getItem(EquipmentSlot.HAND);
+        return item.isEmpty() ? stand.getItem(EquipmentSlot.OFF_HAND) : item;
     }
 
     static int shelfSlot(BlockFace facing, Vector hit) {
