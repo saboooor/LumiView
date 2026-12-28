@@ -1,6 +1,8 @@
 package io.github.saboooor.lumiview;
 
+import java.math.BigInteger;
 import java.util.Locale;
+import java.util.Map;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -73,6 +75,37 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         return panel.text();
     }
 
+    private static int panelSize(int scale) {
+        return 128 << scale;
+    }
+
+    // This plan uses only the dimensions of the backing wall. It doesn't need a map ID or world coordinates.
+    static Component wallPlan(Player player, Location first, Location last, BlockMeasurements.Size span, Material frame,
+                              Map<Material, Long> parts) {
+        if (span.x() > 1 && span.z() > 1) {
+            return Component.text("Map wall · mark one vertical wall", NamedTextColor.GOLD);
+        }
+        long width = Math.max(span.x(), span.z()), height = span.y();
+        var held = player.getInventory().getItemInMainHand();
+        int scale = held.getType() == Material.PAPER && NoteItems.visible(held) ? Math.min(held.getAmount(), 4) : 0;
+        int size = panelSize(scale);
+        var panels = span.fill();
+        var paper = panels.multiply(BigInteger.valueOf(scale));
+        if (parts != null && panels.max(paper).compareTo(BigInteger.valueOf(RequestPlan.MAX_QUANTITY)) <= 0) {
+            parts.put(frame, panels.longValue());
+            parts.put(Material.MAP, panels.longValue());
+            if (scale > 0) parts.put(Material.PAPER, paper.longValue());
+        }
+        span.draw(player, first, last);
+        String frames = frame == Material.GLOW_ITEM_FRAME ? "glow frame" : "frame";
+        String suffix = panels.equals(BigInteger.ONE) ? "" : "s";
+        String cost = panels + " " + frames + suffix + " · " + panels + " empty map" + suffix;
+        if (scale > 0) cost += " · " + paper + " paper";
+        return Component.text("Map wall · " + width + " × " + height + " · " + scale + "/4", NamedTextColor.GOLD)
+                .appendNewline().append(Component.text(width * size + " × " + height * size + " blocks", NamedTextColor.AQUA))
+                .appendNewline().append(Component.text(cost, NamedTextColor.WHITE));
+    }
+
     private static int scale(MapView map) {
         return switch (map.getScale()) {
             case CLOSEST -> 0;
@@ -112,7 +145,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
             String scales = (framed ? "Frame " : "Main ") + level + "/4 · " + (framed ? "Held " : "Offhand ") + other + "/4";
             return new Panel(title.append(Component.text("Match scales · " + scales, NamedTextColor.GOLD)));
         }
-        int size = 128 << level;
+        int size = panelSize(level);
         long x = (long) off.getCenterX() - main.getCenterX(), z = (long) off.getCenterZ() - main.getCenterZ();
         if (x % size != 0 || z % size != 0) {
             return new Panel(title.append(Component.text("Map edges don’t line up", NamedTextColor.GOLD)));
@@ -140,7 +173,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
     }
 
     static Component adjacent(MapView map, Player player, Location feet) {
-        int level = scale(map), size = 128 << level;
+        int level = scale(map), size = panelSize(level);
         var face = player.getFacing();
         long west = (long) map.getCenterX() - size / 2 + face.getModX() * size;
         long north = (long) map.getCenterZ() - size / 2 + face.getModZ() * size;
@@ -165,7 +198,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
     }
 
     static Component coverage(MapView map, int x, int z) {
-        int level = scale(map), size = 128 << level;
+        int level = scale(map), size = panelSize(level);
         long dx = (long) x - map.getCenterX() + size / 2, dz = (long) z - map.getCenterZ() + size / 2;
         Component title = Component.text("Map " + level + "/4 · " + size + " × " + size
                 + (map.isLocked() ? " · Locked" : ""), NamedTextColor.AQUA);
@@ -180,7 +213,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
     }
 
     static Component reading(int x, int z, int scale) {
-        int size = 128 << scale;
+        int size = panelSize(scale);
         // Every vanilla zoom level starts its grid at -64. Count the first block in the adjacent map.
         int dx = Math.floorMod(x + 64L, size), dz = Math.floorMod(z + 64L, size);
         long centerX = (long) x - dx + size / 2, centerZ = (long) z - dz + size / 2;

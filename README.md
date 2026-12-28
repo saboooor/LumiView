@@ -413,6 +413,10 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 **Use glowstone dust in your offhand to find the center.** An orange outline marks the middle blocks. The text gives directions from your second mark. For an 8 × 5 floor marked from northwest to southeast, look **3–4 west · 2 north** from the second corner. An even span has two middle blocks. The directions still work if the center is too far away to see.
 
+**Size a map wall with an item frame or glow item frame in your offhand.** Mark opposite corners of one vertical wall. Each backing block needs a frame and an empty map. The outline shows the wall and the reading shows how much ground the maps can cover. Keep the frame in your offhand, hold one to four paper in your main hand and run `/lv measure list` to budget for zooming every map at a cartography table.
+
+For a three-wide, two-high wall at zoom 2, you'll need six frames, six empty maps and twelve paper. That covers 1,536 × 1,024 blocks with adjacent, unrotated panels. See [Plan a map wall](#plan-a-map-wall) to find the next panel.
+
 **Use a lead in your offhand to trace a circle or oval.** Mark opposite corners of a flat wall, floor or ceiling, 3–31 blocks per side. A dot marks each block of the rim. A 9 × 9 square gives a circle with a **24-block rim** or **69 blocks filled**. On a wall, lime dots mark the upper arch, including the middle row for odd heights. Follow just those 13 dots for a rounded doorway.
 
 **Space posts or lamps with sticks in your offhand.** Mark a straight row or vertical column. Hold one stick per post, from 2 to 64, including both ends. Yellow dots show the positions, and the reading counts empty blocks between posts. With **5 sticks across 18 blocks**, place posts at **1, 5, 10, 14 and 18**. Count from the west, north or bottom end. Reversing the marks gives the same layout. For up to ten posts across 999 blocks, you’ll also see the numbered positions.

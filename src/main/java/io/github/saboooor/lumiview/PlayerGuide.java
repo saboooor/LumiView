@@ -885,6 +885,10 @@ enum PlayerGuide {
                     tips.pair(Material.STRING, Material.GLOW_INK_SAC, "Press sneak with a glow ink sac and offhand string to redraw your last box for up to a minute.");
                     tips.pair(Material.GLOWSTONE_DUST, Material.STRING, "Measure with string and glowstone dust in your offhand for an orange outline and directions to the center from your second mark.");
                     tips.pair(Material.LEAD, Material.STRING, "Measure a flat wall or floor with string and a lead in your offhand. Trace a circle or oval 3–31 blocks per side. Lime dots mark the arch on a wall.");
+                    tips.combination(item -> item.getType() == Material.STRING || item.getType() == Material.PAPER,
+                            item -> item.getType() == Material.ITEM_FRAME || item.getType() == Material.GLOW_ITEM_FRAME,
+                            "Measure a map wall with string and an offhand item frame or glow item frame. Hold 1–4 paper and run /"
+                                    + label + " measure list to plan the zoom and check supplies.");
                     tips.pair(Material.SNOWBALL, Material.STRING,
                             "Mark a level floor 3–31 blocks per side with string. The snowball count in your offhand selects a dome layer. Lime marks the top of each column.");
                     tips.combination(BlockMeasurements::sampleBlock, item -> switch (item.getType()) {

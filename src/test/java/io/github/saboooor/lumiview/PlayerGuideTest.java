@@ -435,6 +435,22 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void mapWallMeasurementWorksWithEitherFrameAndNeedsNoMapData() {
+        config.set("map-planning", false);
+        for (var frame : List.of(Material.ITEM_FRAME, Material.GLOW_ITEM_FRAME)) {
+            when(secondary.getType()).thenReturn(frame);
+            when(held.getType()).thenReturn(Material.STRING);
+            assertTrue(page("hands").contains("map wall"));
+            when(held.getType()).thenReturn(Material.PAPER);
+            assertTrue(page("hands").contains("zoom"));
+            when(held.getType()).thenReturn(Material.MAP);
+            assertFalse(page("hands").contains("map wall"));
+        }
+        config.set("block-measurements", false);
+        assertFalse(page("offhand").contains("map wall"));
+    }
+
+    @Test
     void snowballLayersAndMaterialChecksAreSeparateFromTheGhastlingTool() {
         when(held.getType()).thenReturn(Material.STRING);
         when(secondary.getType()).thenReturn(Material.SNOWBALL);

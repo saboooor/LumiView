@@ -84,6 +84,7 @@ spyglass-pins: true
 # A lowered spyglass and offhand paper can copy an offer with the same permission as /lumiview pin copy.
 pin-sharing: true
 # With string in hand, press sneak at two corners to measure their inclusive dimensions and volume.
+# An offhand item frame sizes a map wall. Hold paper during a chat refresh to plan the zoom.
 # An offhand block estimates supplies. Glow ink outlines the box and glowstone dust marks the center.
 # Regular, soul and copper torches in the offhand mark a lighting grid for a clear, level floor.
 # An offhand water bucket marks a centered irrigation grid on a level field.

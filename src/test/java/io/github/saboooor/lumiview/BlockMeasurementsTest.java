@@ -481,6 +481,68 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aMapWallPricesTheCurrentPanelsAndCartographyTableZoomWithoutOpeningAMap() {
+        loadWorld();
+        when(target.getLocation()).thenReturn(first, first.clone().add(-2, -1, 0));
+        when(sample.isEmpty()).thenReturn(false);
+        when(sample.getType()).thenReturn(Material.ITEM_FRAME);
+        assertTrue(BlockMeasurements.planningTool(sample));
+        tool.onSneak(sneak);
+        tool.onSneak(sneak);
+        var plain = PlainTextComponentSerializer.plainText();
+        var initial = labels.recallMeasurement(player, "lv");
+        assertTrue(plain.serialize(initial).endsWith("Map wall · 3 × 2 · 0/4\n384 × 256 blocks\n6 frames · 6 empty maps"));
+        assertTrue(initial.children().stream().anyMatch(c -> ClickEvent.copyToClipboard(
+                "?6x =item_frame\n?6x =map").equals(c.clickEvent())));
+        when(sample.getType()).thenReturn(Material.GLOW_ITEM_FRAME);
+        when(string.getType()).thenReturn(Material.PAPER);
+        when(string.getAmount()).thenReturn(2, 64);
+        var zoomed = labels.recallMeasurement(player, "lv");
+        assertTrue(plain.serialize(zoomed).endsWith("Map wall · 3 × 2 · 2/4\n1536 × 1024 blocks\n6 glow frames · 6 empty maps · 12 paper"));
+        assertTrue(zoomed.children().stream().anyMatch(c -> ClickEvent.copyToClipboard(
+                "?6x =glow_item_frame\n?6x =map\n?12x =paper").equals(c.clickEvent())));
+        assertTrue(plain.serialize(labels.recallMeasurement(player, "lv")).contains("6144 × 4096 blocks"));
+        components.when(() -> ItemComponents.hidesName(string)).thenReturn(true);
+        assertTrue(plain.serialize(labels.recallMeasurement(player, "lv")).contains("384 × 256 blocks"));
+        components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
+        assertFalse(BlockMeasurements.planningTool(sample));
+        assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("Map wall"));
+        verify(player, never()).getServer();
+        verify(string, never()).setAmount(anyInt());
+        verify(sample, never()).setAmount(anyInt());
+        assertFalse(sneak.isCancelled());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,0,0,1 × 1,1", "0,4,0,1 × 5,5", "0,0,-3,4 × 1,4", "0,-2,6,7 × 3,21", "4,1,0,5 × 2,10"})
+    void mapRowsAndColumnsWorkOnEitherAxis(int x, int y, int z, String dimensions, long panels) {
+        when(sample.getType()).thenReturn(Material.ITEM_FRAME);
+        var parts = new java.util.LinkedHashMap<Material, Long>();
+        var result = BlockMeasurements.measure(first.clone().add(x, y, z), first, player, parts);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(result).contains("Map wall · " + dimensions + " · 0/4"));
+        assertEquals(java.util.Map.of(Material.ITEM_FRAME, panels, Material.MAP, panels), parts);
+    }
+
+    @Test
+    void mapWallsRequireASingleVerticalPlaneAndSkipUncopyableTotals() {
+        when(sample.getType()).thenReturn(Material.ITEM_FRAME);
+        var parts = new java.util.LinkedHashMap<Material, Long>();
+        var plain = PlainTextComponentSerializer.plainText();
+        for (int y : List.of(0, 1)) {
+            var report = BlockMeasurements.measure(first, first.clone().add(2, y, 2), player, parts);
+            assertTrue(plain.serialize(report).endsWith("Map wall · mark one vertical wall"));
+            assertTrue(parts.isEmpty());
+        }
+        verify(player, never()).spawnParticle(eq(Particle.DUST), any(Location.class), anyInt(), any(Particle.DustOptions.class));
+        var low = new Location(world, Integer.MIN_VALUE, Integer.MIN_VALUE, 0);
+        var high = new Location(world, Integer.MAX_VALUE, Integer.MAX_VALUE, 0);
+        var huge = BlockMeasurements.measure(low, high, player, parts);
+        assertTrue(plain.serialize(huge).contains("18446744073709551616 frames"));
+        assertTrue(parts.isEmpty());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
     void snowballsSelectOneDomeLayerAndPriceAllLayersWithTheCurrentSample() {
         loadWorld();
         when(world.getMaxHeight()).thenReturn(320);
