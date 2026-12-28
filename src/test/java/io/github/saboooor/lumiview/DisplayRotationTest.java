@@ -14,6 +14,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
 import org.bukkit.block.Block;
@@ -150,6 +151,74 @@ class DisplayRotationTest {
         verify(manager, times(4)).callEvent(any(BlockPlaceEvent.class));
         verify(stick, never()).setAmount(anyInt());
         verify(player, times(4)).swingHand(EquipmentSlot.HAND);
+    }
+
+    @Test
+    void featherBrowsesThePileInOrderWithoutChangingItsFacingOrTakingAnyBooks() throws IOException {
+        place(Material.WRITTEN_BOOK);
+        var bottom = items.hoverTarget(hitbox).item();
+        place(Material.ENCHANTED_BOOK);
+        var middle = items.hoverTarget(hitbox).item();
+        place(Material.WRITTEN_BOOK);
+        var top = items.hoverTarget(hitbox).item();
+        turn();
+        var feather = item(Material.FEATHER);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(feather);
+        clearInvocations(manager);
+        for (var next : List.of(middle, bottom, top)) {
+            var previous = hitbox;
+            turn();
+            assertFalse(items.isHitbox(previous));
+            assertSame(next, items.hoverTarget(hitbox).item());
+            assertEquals(3, items.hoverTarget(hitbox).books());
+            assertTrue(Files.readString(folder.resolve("potions.yml")).contains("rotation: 90.0"));
+        }
+        verify(manager, times(3)).callEvent(argThat(event -> event instanceof BlockPlaceEvent change
+                && change.getItemInHand().getType() == Material.FEATHER));
+        verify(feather, never()).setAmount(anyInt());
+        verify(player, times(3)).playSound(target.getLocation(), "minecraft:item.book.page_turn",
+                SoundCategory.BLOCKS, .6f, 1f);
+        verify(inventory, never()).addItem(any(ItemStack.class));
+    }
+
+    @Test
+    void interruptedBrowsingPreservesTheOriginalTopBook() throws IOException {
+        place(Material.BOOK);
+        place(Material.WRITTEN_BOOK);
+        var feather = item(Material.FEATHER);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(feather);
+        var original = hitbox;
+        var saved = Files.readString(folder.resolve("potions.yml"));
+        doAnswer(call -> {
+            call.<BlockPlaceEvent>getArgument(0).setCancelled(true);
+            return null;
+        }).doAnswer(call -> {
+            when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(stick);
+            return null;
+        }).doNothing().when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        turn();
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(feather);
+        Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        turn();
+        assertSame(original, hitbox);
+        assertEquals(Material.WRITTEN_BOOK, items.hoverTarget(hitbox).item().getType());
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(manager, times(3)).callEvent(any(BlockPlaceEvent.class));
+        verify(player, never()).swingHand(any());
+        verify(player, never()).playSound(any(Location.class), anyString(), any(), anyFloat(), anyFloat());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"WRITTEN_BOOK", "GLASS_BOTTLE", "APPLE"})
+    void featherDoesNotRetrieveASingleItem(Material type) {
+        place(type);
+        var feather = item(Material.FEATHER);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(feather);
+        turn();
+        verifyNoInteractions(manager);
+        assertEquals(type, items.hoverTarget(hitbox).item().getType());
+        verify(player, never()).swingHand(any());
     }
 
     @Test

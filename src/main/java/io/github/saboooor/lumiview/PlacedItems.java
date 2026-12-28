@@ -19,6 +19,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
@@ -242,8 +243,9 @@ final class PlacedItems implements Listener {
             ItemStack offhand = player.getInventory().getItemInOffHand();
             if (addingGesture(player, offhand)) {
                 addItem(player, position, EquipmentSlot.OFF_HAND, offhand);
-            } else if (player.isSneaking() && held != null && held.getType() == Material.STICK) {
-                rotate(player, position, held);
+            } else if (player.isSneaking() && held != null
+                    && (held.getType() == Material.STICK || held.getType() == Material.FEATHER)) {
+                rearrange(player, position, held);
             } else {
                 retrieve(player, position, hit.index());
             }
@@ -281,28 +283,33 @@ final class PlacedItems implements Listener {
         location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover);
     }
 
-    private void rotate(Player player, Position position, ItemStack stick) {
+    private void rearrange(Player player, Position position, ItemStack tool) {
         PlacedStack stack = placements.get(position);
         GameMode mode = player.getGameMode();
-        if (stack == null || !(stack.books() || stack.foods())
-                || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE || !player.isOnline() || player.isDead()) return;
-        Block target = rotationTarget(player, position, stack);
+        if (stack == null || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
+                || !player.isOnline() || player.isDead()) return;
+        Material type = tool.getType();
+        boolean browse = type == Material.FEATHER;
+        if (browse && (!stack.books() || stack.items().size() < 2)) return;
+        if (!browse && !stack.books() && !stack.foods()) return;
+        Block target = editTarget(player, position, stack, type);
         if (target == null) return;
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
-                stick.clone(), player, true, EquipmentSlot.HAND);
+                tool.clone(), player, true, EquipmentSlot.HAND);
         if (!authorized(change, player, mode, target.getLocation()) || !change.canBuild()
-                || rotationTarget(player, position, stack) == null) return;
-        PlacedStack turned = stack.quarterTurn();
-        if (!store(position, turned)) return;
-        rebuild(position, turned);
+                || editTarget(player, position, stack, type) == null) return;
+        PlacedStack updated = browse ? stack.nextBook() : stack.quarterTurn();
+        if (!store(position, updated)) return;
+        rebuild(position, updated);
+        if (browse) player.playSound(target.getLocation(), "minecraft:item.book.page_turn", SoundCategory.BLOCKS, .6f, 1f);
         player.swingHand(EquipmentSlot.HAND);
     }
 
-    private Block rotationTarget(Player player, Position position, PlacedStack stack) {
+    private Block editTarget(Player player, Position position, PlacedStack stack, Material tool) {
         if (!player.isSneaking() || placements.get(position) != stack
                 || !player.getInventory().getItemInOffHand().isEmpty()) return null;
         ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
-        if (held == null || held.getType() != Material.STICK) return null;
+        if (held == null || held.isEmpty() || held.getType() != tool) return null;
         Location location = position.location();
         if (location == null || !player.getWorld().equals(location.getWorld())
                 || !location.getWorld().getWorldBorder().isInside(location)) return null;
