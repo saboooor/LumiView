@@ -207,7 +207,9 @@ final class HoverLabels implements Listener {
             case WEST -> hit.getZ();
             default -> -1;
         };
-        return horizontal < 0 || horizontal > 1 ? -1 : Math.min(2, (int) (horizontal * 3));
+        // Paper converts the face coordinate to a float before dividing it into thirds.
+        // A double just below a divider can therefore belong to the slot on the right.
+        return horizontal < 0 || horizontal > 1 ? -1 : Math.min(2, (int) ((float) horizontal / (1f / 3)));
     }
 
     private static Target bookshelfTarget(Player player, Block block, RayTraceResult hit, double distance) {

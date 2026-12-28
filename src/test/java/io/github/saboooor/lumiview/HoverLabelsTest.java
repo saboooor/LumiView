@@ -73,6 +73,16 @@ class HoverLabelsTest {
     }
 
     @Test
+    void slotBoundariesRoundInTheSamePrecisionAsVanillaClicks() {
+        assertEquals(1, HoverLabels.shelfSlot(BlockFace.SOUTH, new Vector(Math.nextDown(1.0 / 3), .5, 1)));
+        assertEquals(2, HoverLabels.shelfSlot(BlockFace.WEST, new Vector(0, .5, Math.nextDown(2.0 / 3))));
+        assertEquals(1, HoverLabels.shelfSlot(BlockFace.NORTH, new Vector(Math.nextUp(2.0 / 3), .5, 0)));
+        assertEquals(1, HoverLabels.shelfSlot(BlockFace.EAST, new Vector(1, .5, Math.nextUp(2.0 / 3))));
+        assertEquals(0, HoverLabels.shelfSlot(BlockFace.SOUTH, new Vector(1.0 / 3 - .000001, .5, 1)));
+        assertEquals(1, HoverLabels.shelfSlot(BlockFace.WEST, new Vector(0, .5, 2.0 / 3 - .000001)));
+    }
+
+    @Test
     void readsShelfStockOnlyWhileTheViewerHasTheShelfChunk() {
         var plugin = mock(LumiViewPlugin.class);
         var sender = mock(PacketHolograms.Sender.class);
