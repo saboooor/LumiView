@@ -14,6 +14,7 @@ import io.papermc.paper.inventory.tooltip.TooltipContext;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.keys.tags.BannerPatternTagKeys;
+import io.papermc.paper.registry.keys.tags.InstrumentTagKeys;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -325,6 +326,21 @@ final class ItemComponents {
 
     static boolean arrow(Material type) {
         return Tag.ITEMS_ARROWS != null && Tag.ITEMS_ARROWS.isTagged(type);
+    }
+
+    record Horn(Component name, boolean sameGroup) {}
+
+    static Horn horn(ItemStack item, boolean screaming) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.INSTRUMENT)) return null;
+        var instrument = item.getData(DataComponentTypes.INSTRUMENT);
+        if (instrument == null) return null;
+        var registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.INSTRUMENT);
+        var group = screaming ? InstrumentTagKeys.SCREAMING_GOAT_HORNS : InstrumentTagKeys.REGULAR_GOAT_HORNS;
+        var key = registry.getKey(instrument);
+        if (key == null || !registry.hasTag(group)) return null;
+        boolean matches = registry.getTag(group).contains(RegistryKey.INSTRUMENT.typedKey(key));
+        return new Horn(instrument.description(), matches);
     }
 
     static List<ItemStack> charged(ItemStack item) {

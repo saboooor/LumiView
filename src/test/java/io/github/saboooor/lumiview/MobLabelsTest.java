@@ -381,6 +381,56 @@ class MobLabelsTest {
         verify(clock, never()).setAmount(anyInt());
     }
 
+    @ParameterizedTest
+    @CsvSource({"false,true,true,Regular goat,Horns 2/2,Same group", "true,true,false,Screaming goat,Horns 1/2,Other group",
+            "true,false,true,Screaming goat,Horns 1/2,Same group", "false,false,false,Regular goat,Horns 0/2,Other group"})
+    void aHeldHornChecksGoatFamilyAndRemainingHorns(boolean screaming, boolean left, boolean right, String family,
+                                                    String count, String group) {
+        var goat = aimedAnimal(mock(Goat.class), Material.GOAT_HORN);
+        when(goat.isScreaming()).thenReturn(screaming);
+        when(goat.hasLeftHorn()).thenReturn(left);
+        when(goat.hasRightHorn()).thenReturn(right);
+        var horn = new ItemComponents.Horn(Component.text("Signal"), group.equals("Same group"));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.horn(clock, screaming)).thenReturn(horn);
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text(family + " · " + count + " · ", NamedTextColor.GOLD)
+                    .append(horn.name()).append(Component.text(" · " + group,
+                            horn.sameGroup() ? NamedTextColor.GREEN : NamedTextColor.YELLOW)));
+        }
+        verify(goat, never()).ram(any());
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void youngGoatsShowTheHornGroupWithoutCheckingForAdultHorns() {
+        var goat = aimedAnimal(mock(Goat.class), Material.GOAT_HORN);
+        when(goat.getAge()).thenReturn(-10);
+        var horn = new ItemComponents.Horn(Component.text("Sample"), true);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.horn(clock, false)).thenReturn(horn);
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Regular goat · Growing · ", NamedTextColor.GOLD)
+                    .append(horn.name()).append(Component.text(" · Same group", NamedTextColor.GREEN)));
+        }
+        verify(goat, never()).hasLeftHorn();
+        verify(goat, never()).hasRightHorn();
+    }
+
+    @Test
+    void hiddenHornsAndDisabledAnimalChecksStaySilent() {
+        var goat = aimedAnimal(mock(Goat.class), Material.GOAT_HORN);
+        try (var components = mockStatic(ItemComponents.class)) {
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            when(goat.isInvisible()).thenReturn(true, false);
+            labels.inspect(viewer, clock);
+            components.verifyNoInteractions();
+            labels.inspect(viewer, clock);
+            components.verify(() -> ItemComponents.horn(clock, false));
+            verify(viewer, never()).sendActionBar(any(Component.class));
+        }
+    }
+
     @Test
     void pitcherPodInspectsOnlyVisibleSniffersAndNeverAsksForANewDigLocation() {
         var sniffer = aimedAnimal(mock(Sniffer.class), Material.PITCHER_POD);

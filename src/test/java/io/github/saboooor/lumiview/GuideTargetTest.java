@@ -23,6 +23,7 @@ import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
@@ -133,6 +134,18 @@ class GuideTargetTest extends ItemComponentFixture {
         assertTrue(match().contains("compare variants"));
         config.set("animal-inspection", false);
         assertFalse(here().contains("compare variants"));
+    }
+
+    @Test
+    void goatHornTipsNeverReadTheAnimalsDrops() {
+        var goat = lookAt(Goat.class);
+        holding(Material.GOAT_HORN, Material.AIR);
+        assertTrue(here().contains("horn group"));
+        assertTrue(match().contains("horn group"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("horn group"));
+        verify(goat, never()).isScreaming();
+        verify(goat, never()).hasLeftHorn();
     }
 
     @Test

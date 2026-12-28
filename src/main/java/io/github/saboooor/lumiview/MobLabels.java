@@ -134,6 +134,11 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             else leads.put(player.getUniqueId(), gauge);
             return;
         }
+        if (animals && held == Material.GOAT_HORN) {
+            var goat = Sightline.entity(player, Goat.class, 6);
+            if (goat != null && visiblePoint(player, goat) != null) compareHorn(player, goat, item);
+            return;
+        }
         if (animals && held == Material.PITCHER_POD) {
             var sniffer = Sightline.entity(player, Sniffer.class, 6);
             if (sniffer != null && visiblePoint(player, sniffer) != null) player.sendActionBar(SnifferTrail.show(player, sniffer));
@@ -362,11 +367,26 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             case MushroomCow cow when cow.hasEffectsForNextStew() -> "Suspicious stew ready";
             case Bee bee when bee.hasNectar() -> "Carrying nectar";
             case Turtle turtle when turtle.hasEgg() -> turtle.isLayingEgg() ? "Laying eggs" : "Carrying eggs";
-            case Goat goat -> "Horns " + ((goat.hasLeftHorn() ? 1 : 0) + (goat.hasRightHorn() ? 1 : 0)) + "/2";
+            case Goat goat -> horns(goat);
             default -> null;
         };
         if (detail == null) return status;
         return status.append(Component.newline()).append(Component.text(detail, NamedTextColor.AQUA));
+    }
+
+    private static String horns(Goat goat) {
+        return "Horns " + ((goat.hasLeftHorn() ? 1 : 0) + (goat.hasRightHorn() ? 1 : 0)) + "/2";
+    }
+
+    private static void compareHorn(Player player, Goat goat, ItemStack held) {
+        boolean screaming = goat.isScreaming();
+        var horn = ItemComponents.horn(held, screaming);
+        if (horn == null) return;
+        String family = screaming ? "Screaming goat" : "Regular goat";
+        String detail = goat.getAge() < 0 ? "Growing" : horns(goat);
+        player.sendActionBar(Component.text(family + " · " + detail + " · ", NamedTextColor.GOLD)
+                .append(horn.name()).append(horn.sameGroup() ? Component.text(" · Same group", NamedTextColor.GREEN)
+                        : Component.text(" · Other group", NamedTextColor.YELLOW)));
     }
 
     private static String temper(AbstractHorse horse) {
