@@ -172,6 +172,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (config.getBoolean("light-readings", true)) {
                 inspections.add(new LightReading(activityLabels));
             }
+            if (config.getBoolean("golem-sorting", true)) inspections.add(new GolemSorting());
             if (config.getBoolean("wax-inspection", true)) {
                 inspections.add(new WaxInspection(activityLabels));
             }

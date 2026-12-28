@@ -725,6 +725,12 @@ Hold **honeycomb** in your main hand, aim within six blocks and **press sneak wi
 
 Only you see the reading. It respects `/lumiview hide activity` and requires `world-displays`. Set `wax-inspection: false` to disable it.
 
+## Copper golem sorting
+
+Hold a **copper ingot**, aim within six blocks and **press sneak without clicking**. Point at a copper golem to see what it’s doing and the type and count of its visible load. Hold a sample in your offhand to compare materials. A renamed stone still matches stone for choosing a chest, though the two stacks may need separate slots.
+
+Point at a chest instead to check its role without opening it. Golems normally pick up at most 16 items from a copper chest per trip. Regular and trapped chests can receive items if empty or already holding the same material. Access, space and server rules still matter. The private check requires `world-displays` and `golem-sorting` and respects `/lv hide activity`.
+
 ## Armor designs
 
 **Hold a brush, aim at a visible armor stand within six blocks and press sneak.** A private list shows each decorated piece from head to feet. Trim patterns and materials use their in-game names. Dyed pieces show a color swatch and the exact hex color, including leading zeros.

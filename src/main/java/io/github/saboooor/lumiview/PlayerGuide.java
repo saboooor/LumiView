@@ -707,6 +707,14 @@ enum PlayerGuide {
                                 "Hold a decorated shield or banner with a brush in your offhand. Aim at a surface and press sneak to see the banner design.");
                     }
                 }
+                if (displays && config.getBoolean("golem-sorting", true)) {
+                    if (tips.includes(GuideTarget.COPPER_GOLEM)) {
+                        tips.add(Material.COPPER_INGOT, "Aim a copper ingot at a copper golem and press sneak to see its job and load. Compare an offhand sample by material.");
+                    }
+                    if (tips.includes(GuideTarget.SORT_CHEST)) {
+                        tips.add(Material.COPPER_INGOT, "Aim a copper ingot at a chest and press sneak to check its sorting role without opening it.");
+                    }
+                }
                 if (displays && tips.includes(GuideTarget.WAX) && config.getBoolean("wax-inspection", true)) {
                     tips.add(Material.HONEYCOMB, "Hold honeycomb and press sneak to check wax on copper blocks, copper golems or signs.");
                 }

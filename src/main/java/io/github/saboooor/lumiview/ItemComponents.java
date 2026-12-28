@@ -207,6 +207,10 @@ final class ItemComponents {
         return Tag.SNAPS_GOAT_HORN != null && Tag.SNAPS_GOAT_HORN.isTagged(type);
     }
 
+    static boolean copperChest(Material type) {
+        return Tag.COPPER_CHESTS != null && Tag.COPPER_CHESTS.isTagged(type);
+    }
+
     static boolean snifferSoil(Material type) {
         return Tag.SNIFFER_DIGGABLE_BLOCK != null && Tag.SNIFFER_DIGGABLE_BLOCK.isTagged(type);
     }

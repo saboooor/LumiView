@@ -207,6 +207,8 @@ armor-designs: true
 template-copies: true
 # Hold honeycomb and press sneak to check wax on copper blocks, copper golems and signs.
 wax-inspection: true
+# Check a copper golem's job and load or a chest's sorting role with a copper ingot.
+golem-sorting: true
 # Privately show remaining charges after adding glowstone or respawning at an anchor.
 anchor-charge-hints: true
 transfer-labels: true

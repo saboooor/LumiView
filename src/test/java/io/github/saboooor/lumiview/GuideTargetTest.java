@@ -23,6 +23,7 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Cat;
+import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Goat;
@@ -102,6 +103,23 @@ class GuideTargetTest extends ItemComponentFixture {
         when(inventory.getItemInOffHand()).thenReturn(offhand);
         when(viewer.getInventory()).thenReturn(inventory);
         return inventory;
+    }
+
+    @Test
+    void golemAndChestHintsFollowTheSortingSwitchIndependentlyOfWax() {
+        holding(Material.COPPER_INGOT, Material.AIR);
+        when(block.getType()).thenReturn(Material.TRAPPED_CHEST);
+        assertTrue(match().contains("sorting role"));
+        when(block.getType()).thenReturn(Material.COPPER_CHEST);
+        components.when(() -> ItemComponents.copperChest(Material.COPPER_CHEST)).thenReturn(true);
+        assertTrue(match().contains("sorting role"));
+        var golem = lookAt(CopperGolem.class);
+        assertTrue(match().contains("job and load"));
+        assertFalse(match().contains("sorting role"));
+        config.set("golem-sorting", false);
+        assertFalse(match().contains("job and load"));
+        assertTrue(here().contains("honeycomb"));
+        verify(golem, never()).getEquipment();
     }
 
     @Test
