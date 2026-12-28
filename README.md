@@ -227,9 +227,11 @@ Your choices survive reconnects and server restarts. The global `/lumiview hide`
 
 Hold **string in your main hand**, aim at a block within 12 blocks and press sneak. Release sneak, aim at the opposite corner and press sneak again within 30 seconds. You can walk between marks. Only you see the result. It shows the X, Y and Z dimensions and how many blocks would fill the entire box, including both corners. A 5 × 3 × 4 box shows **60 blocks**, even if the interior is empty.
 
-**Hold a sample block in your offhand when marking the second corner** to see the number of full stacks and spare blocks. An 8 × 5 × 4 box takes 160 blocks, or **2×64 + 32** with stone. Its hollow shell takes 124 blocks, including the floor and roof. Thin walls and floors skip the shell line. The estimate assumes one item per block and uses the sample's stack limit.
+**Hold a sample block in your offhand when marking the second corner** to see the number of full stacks and spare blocks. An 8 × 5 × 4 box takes 160 blocks, or **2×64 + 32** with stone. Its hollow shell takes 124 blocks, including the floor and roof. The estimate assumes one item per block and uses the sample's stack limit.
 
 The last line counts matching blocks in your inventory, hotbar and offhand. With 128 stone in this example, you'll see **Have 128 · Fill needs 32 · Shell ready**. Named blocks and other custom items count only when they match the sample. Blocks inside bundles, shulker boxes or nearby storage stay out of the count.
+
+For a **flat wall or floor one block thick**, mark the opposite corners to price just the border. An 8 × 6 floor needs 48 blocks to fill, or **24** around the edge. Each corner counts once. You only see the border or shell estimate when it saves blocks.
 
 **Put a glow ink sac in your offhand for the second mark** to see a brief dotted outline of the box. Larger aqua dots mark its eight corners. Long edges use wider spacing. Only you see the particles, and your client particle settings can limit them.
 

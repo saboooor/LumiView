@@ -46,10 +46,14 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         if (!estimate) return result;
         BigInteger have = BigInteger.valueOf(MatchingStacks.carried(inventory.getStorageContents(), sample, sample));
         String supply = "Have " + have + " · Fill " + needs(volume, have);
-        if (x > 2 && y > 2 && z > 2) {
-            BigInteger shell = volume.subtract(volume(x - 2, y - 2, z - 2));
-            result = result.append(Component.newline()).append(Component.text("Shell " + shell + stacks(shell, size), NamedTextColor.GOLD));
-            if (have.compareTo(volume) < 0) supply += " · Shell " + needs(shell, have);
+        boolean border = x == 1 && y > 2 && z > 2 || y == 1 && x > 2 && z > 2 || z == 1 && x > 2 && y > 2;
+        if (border || x > 2 && y > 2 && z > 2) {
+            // Keep the thickness of a one-block plane while trimming its other two axes.
+            BigInteger inside = volume(Math.max(1, x - 2), Math.max(1, y - 2), Math.max(1, z - 2));
+            BigInteger outer = volume.subtract(inside);
+            String shape = border ? "Border " : "Shell ";
+            result = result.append(Component.newline()).append(Component.text(shape + outer + stacks(outer, size), NamedTextColor.GOLD));
+            if (have.compareTo(volume) < 0) supply += " · " + shape + needs(outer, have);
         }
         return result.append(Component.newline()).append(Component.text(supply, NamedTextColor.WHITE));
     }

@@ -28,6 +28,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -201,7 +202,7 @@ class BlockMeasurementsTest {
     }
 
     @Test
-    void exactStacksAndThinWallsAvoidRedundantRemaindersAndShells() {
+    void flatWallsShowBordersUsingTheSampleStackLimitAndNoRedundantRemainders() {
         var material = mock(Material.class);
         when(sample.isEmpty()).thenReturn(false);
         when(sample.getType()).thenReturn(material);
@@ -210,14 +211,49 @@ class BlockMeasurementsTest {
         when(sample.getAmount()).thenReturn(64);
         var wall = first.clone().add(7, 7, 0);
         var plain = PlainTextComponentSerializer.plainText();
-        assertEquals("X 8 · Y 8 · Z 1\n64 blocks · 1×64\nHave 64 · Fill ready",
+        assertEquals("X 8 · Y 8 · Z 1\n64 blocks · 1×64\nBorder 28\nHave 64 · Fill ready",
                 plain.serialize(BlockMeasurements.measure(first, wall, player)));
         assertEquals("X 5 · Y 3 · Z 4\n60 blocks\nShell 54\nHave 64 · Fill ready",
                 plain.serialize(BlockMeasurements.measure(first, second, player)));
         when(sample.getMaxStackSize()).thenReturn(1);
         when(sample.getAmount()).thenReturn(1);
-        assertEquals("X 8 · Y 8 · Z 1\n64 blocks\nHave 1 · Fill needs 63",
+        assertEquals("X 8 · Y 8 · Z 1\n64 blocks\nBorder 28\nHave 1 · Fill needs 63 · Border needs 27",
                 plain.serialize(BlockMeasurements.measure(first, wall, player)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"8,1,6", "1,8,6", "6,8,1"})
+    void bordersCountCornersOnceAndUseTheSameSupplyCheckInEveryPlane(int x, int y, int z) {
+        var material = mock(Material.class);
+        when(material.isBlock()).thenReturn(true);
+        when(sample.getType()).thenReturn(material);
+        when(sample.isEmpty()).thenReturn(false);
+        when(sample.getMaxStackSize()).thenReturn(16);
+        when(sample.getAmount()).thenReturn(8);
+        var stack = mock(ItemStack.class);
+        when(sample.isSimilar(stack)).thenReturn(true);
+        when(stack.getAmount()).thenReturn(16);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{stack});
+        var end = first.clone().subtract(x - 1, y - 1, z - 1);
+        var result = BlockMeasurements.measure(first, end, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(result).endsWith(
+                "48 blocks · 3×16\nBorder 24 · 1×16 + 8\nHave 24 · Fill needs 24 · Border ready"));
+        assertEquals(result, BlockMeasurements.measure(end, first, player));
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,1,1", "1,1,8", "1,8,1", "8,1,1", "1,8,2", "2,1,8", "8,2,1", "2,8,8"})
+    void selectionsWithoutAnInteriorOnlyNeedTheFillCount(int x, int y, int z) {
+        var material = mock(Material.class);
+        when(material.isBlock()).thenReturn(true);
+        when(sample.getType()).thenReturn(material);
+        when(sample.isEmpty()).thenReturn(false);
+        var end = first.clone().add(x - 1, y - 1, z - 1);
+        var result = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(first, end, player));
+        assertEquals(3, result.lines().count());
+        assertFalse(result.contains("Border"));
+        assertFalse(result.contains("Shell"));
     }
 
     @Test
