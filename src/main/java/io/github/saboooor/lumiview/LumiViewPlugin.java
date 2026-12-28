@@ -45,8 +45,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
             "locate", "privacy", "measure");
-    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed", "time");
-    private static final List<String> MEASURE_VIEW_OPTIONS = List.of("list", "packed", "time");
+    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed", "time", "group");
+    private static final List<String> MEASURE_VIEW_OPTIONS = List.of("list", "packed", "time", "group");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -347,13 +347,13 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (action.equals("measure")) {
             String option = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
             boolean guest = option.equals("view");
-            boolean shared = guest || option.equals("share") || option.equals("stop");
+            boolean shared = guest || option.equals("share") || option.equals("stop") || option.equals("group");
             String mode = args.length == 3 ? args[2].toLowerCase(Locale.ROOT) : option;
             boolean time = option.equals("time");
             if (args.length > 3 || args.length == 3 && !(guest && MEASURE_VIEW_OPTIONS.contains(mode) || time && mode.equals("stop"))
                     || args.length == 2 && !MEASURE_OPTIONS.contains(option)) {
                 player.sendMessage(Component.text("/" + label + " measure [" + String.join("|", MEASURE_OPTIONS) + "]",
-                        NamedTextColor.GRAY).appendNewline().append(Component.text("/" + label + " measure view [list|packed|time]"))
+                        NamedTextColor.GRAY).appendNewline().append(Component.text("/" + label + " measure view [list|packed|time|group]"))
                         .appendNewline().append(Component.text("/" + label + " measure time [stop]")));
             } else if (activityLabels == null || !getConfig().getBoolean("block-measurements", true)) {
                 player.sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
@@ -367,7 +367,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             } else if (shared && !getConfig().getBoolean("measurement-sharing", true)) {
                 player.sendMessage(Component.text("Measurement sharing is disabled on this server.", NamedTextColor.GRAY));
             } else if (mode.equals("time")) {
-                player.sendMessage(activityLabels.timeMeasurement(player, label, guest));
+                player.sendMessage(activityLabels.timeMeasurement(player, label, guest ? TimeTrial.Mode.GUEST : TimeTrial.Mode.SOLO));
+            } else if (mode.equals("group")) {
+                player.sendMessage(activityLabels.timeMeasurement(player, label, guest ? TimeTrial.Mode.JOIN : TimeTrial.Mode.HOST));
             } else if (mode.equals("list") || mode.equals("packed")) {
                 boolean packed = mode.equals("packed");
                 player.sendMessage(packed && !storageEnabled()

@@ -3,6 +3,8 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.github.saboooor.lumiview.TimeTrial.Mode;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -82,7 +84,7 @@ class TimeTrialTest extends ItemComponentFixture {
     }
 
     private String start() {
-        return plain.serialize(labels.timeMeasurement(player, "lv", false));
+        return plain.serialize(labels.timeMeasurement(player, "lv", Mode.SOLO));
     }
 
     private Player guest() {
@@ -111,14 +113,14 @@ class TimeTrialTest extends ItemComponentFixture {
     void onlyAnOptedInCourseCanBeRunAndStartInstructionsOmitTheBuildersCoordinates() {
         mark();
         var friend = guest();
-        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", true)).contains("Aim at a player"));
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", Mode.GUEST)).contains("Aim at a player"));
         labels.shareMeasurement(player, "lv", true);
         feet.setX(10);
-        var text = labels.timeMeasurement(friend, "alias", true);
+        var text = labels.timeMeasurement(friend, "alias", Mode.GUEST);
         assertEquals("Stand in the aqua start and aim at the builder. [Start]", plain.serialize(text));
         assertEquals(ClickEvent.runCommand("/alias measure view time"), text.children().getLast().clickEvent());
         when(player.isTrackedBy(friend)).thenReturn(false);
-        assertTrue(plain.serialize(labels.timeMeasurement(friend, "alias", true)).contains("Aim at a player"));
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "alias", Mode.GUEST)).contains("Aim at a player"));
     }
 
     @Test
@@ -127,7 +129,7 @@ class TimeTrialTest extends ItemComponentFixture {
         labels.shareMeasurement(player, "lv", true);
         var friend = guest();
         clearInvocations(player);
-        var text = labels.timeMeasurement(friend, "alias", true);
+        var text = labels.timeMeasurement(friend, "alias", Mode.GUEST);
         assertEquals(ClickEvent.runCommand("/alias measure time stop"), text.children().getLast().clickEvent());
         labels.shareMeasurement(player, "lv", true);
         advance(60);
@@ -160,7 +162,7 @@ class TimeTrialTest extends ItemComponentFixture {
         assertNotNull(own);
         labels.measure(friend, first, first);
         assertTrue(start().contains("Stay in aqua"));
-        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", true)).contains("Stay in aqua"));
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", Mode.GUEST)).contains("Stay in aqua"));
         assertEquals("Time trial cancelled.", plain.serialize(labels.stopTrial(friend)));
         assertEquals(own, labels.lastSize(friend));
         labels.measure(friend, last, last);
@@ -180,7 +182,7 @@ class TimeTrialTest extends ItemComponentFixture {
         mark();
         labels.shareMeasurement(player, "lv", true);
         var friend = guest();
-        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", true)).contains("Stay in aqua"));
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", Mode.GUEST)).contains("Stay in aqua"));
         advance(60);
         switch (reason) {
             case "stop" -> labels.shareMeasurement(player, "lv", false);
@@ -218,6 +220,94 @@ class TimeTrialTest extends ItemComponentFixture {
     }
 
     @Test
+    void staggeredGroupJoinsGetTheSameLaunchTickAndPrivateResults() {
+        mark();
+        var friend = guest();
+        var other = guest();
+        labels.shareMeasurement(player, "lv", true);
+        var host = labels.timeMeasurement(player, "host", Mode.HOST);
+        assertTrue(plain.serialize(host).contains("/host measure view group"));
+        verify(player).sendActionBar(Component.text("Ready · 15", NamedTextColor.GOLD));
+        advance(122);
+        clock(friend);
+        var preview = labels.viewMeasurement(friend, "alias");
+        assertTrue(preview.children().stream().anyMatch(part ->
+                ClickEvent.runCommand("/alias measure view group").equals(part.clickEvent())));
+        var join = labels.timeMeasurement(friend, "alias", Mode.JOIN);
+        assertTrue(plain.serialize(join).contains("Joined the group countdown"));
+        verify(friend).sendActionBar(Component.text("Ready · 9", NamedTextColor.GOLD));
+        assertFalse(plain.serialize(labels.viewMeasurement(friend, "alias")).contains("[Join group]"));
+        advance(118);
+        assertTrue(plain.serialize(labels.timeMeasurement(other, "lv", Mode.JOIN)).contains("Joined"));
+        advance(58);
+        var go = Component.text("Go!", NamedTextColor.GREEN);
+        for (var runner : List.of(player, friend, other)) verify(runner, never()).sendActionBar(go);
+        advance(2);
+        for (var runner : List.of(player, friend, other)) verify(runner).sendActionBar(go);
+        when(friend.getLocation()).thenReturn(last.clone().add(.5, 1, .5));
+        advance(6);
+        var finish = ArgumentCaptor.forClass(Component.class);
+        verify(friend).sendMessage(finish.capture());
+        assertEquals("Finish · 0.1s [Again]", plain.serialize(finish.getValue()));
+        assertEquals(ClickEvent.runCommand("/alias measure view group"), finish.getValue().children().getLast().clickEvent());
+        verify(player, never()).sendMessage(any(Component.class));
+        verify(other, never()).sendMessage(any(Component.class));
+        feet.setX(22);
+        advance(2);
+        verify(player).sendMessage(finish.capture());
+        assertEquals("Finish · 0.4s [Again]", plain.serialize(finish.getValue()));
+        assertEquals(ClickEvent.runCommand("/host measure group"), finish.getValue().children().getLast().clickEvent());
+        verify(other).sendMessage(finish.capture());
+        assertEquals("Finish · 0.4s [Again]", plain.serialize(finish.getValue()));
+        assertEquals(ClickEvent.runCommand("/lv measure view group"), finish.getValue().children().getLast().clickEvent());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"late", "new-share", "solo", "withdrawn", "different-course"})
+    void aGuestCannotJoinAnExpiredOrUnrelatedCountdown(String reason) {
+        mark();
+        var friend = guest();
+        clock(friend);
+        assertTrue(plain.serialize(labels.timeMeasurement(player, "lv", Mode.HOST)).contains("measure share"));
+        labels.shareMeasurement(player, "lv", true);
+        labels.timeMeasurement(player, "lv", reason.equals("solo") ? Mode.SOLO : Mode.HOST);
+        switch (reason) {
+            case "late" -> advance(242);
+            case "new-share" -> {
+                labels.shareMeasurement(player, "lv", false);
+                labels.shareMeasurement(player, "lv", true);
+            }
+            case "withdrawn" -> labels.stopTrial(player);
+            case "different-course" -> {
+                mark();
+                labels.shareMeasurement(player, "lv", true);
+            }
+        }
+        assertFalse(plain.serialize(labels.viewMeasurement(friend, "lv")).contains("[Join group]"));
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", Mode.JOIN)).contains("at least 3s left"));
+        assertEquals("No active time trial.", plain.serialize(labels.stopTrial(friend)));
+        verify(friend, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void groupMembersCanStopIndependentlyButGuestsStillNeedAnActiveShare() {
+        mark();
+        labels.shareMeasurement(player, "lv", true);
+        var friend = guest();
+        labels.timeMeasurement(player, "lv", Mode.HOST);
+        labels.timeMeasurement(friend, "lv", Mode.JOIN);
+        labels.stopTrial(player);
+        advance(300);
+        verify(friend).sendActionBar(Component.text("Go!", NamedTextColor.GREEN));
+        verify(player, never()).sendActionBar(Component.text("Go!", NamedTextColor.GREEN));
+        labels.shareMeasurement(player, "lv", false);
+        feet.setX(22);
+        advance(2);
+        verify(friend).sendActionBar(Component.text("Time trial cancelled · Sharing ended", NamedTextColor.GRAY));
+        verify(friend, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
     void anOffhandClockPreviewsBothZonesAndTheDirectionOfTravelBeforeStarting() {
         clock(player);
         last.setY(67);
@@ -248,7 +338,7 @@ class TimeTrialTest extends ItemComponentFixture {
         var list = labels.measurementSupplies(friend, "alias", true, new RequestPlan(false, false));
         assertFalse(plain.serialize(list).contains("[Time run]"));
         labels.shareMeasurement(player, "lv", false);
-        assertTrue(plain.serialize(labels.timeMeasurement(friend, "alias", true)).contains("Aim at a player"));
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "alias", Mode.GUEST)).contains("Aim at a player"));
         verify(player, never()).getInventory();
     }
 
@@ -268,7 +358,7 @@ class TimeTrialTest extends ItemComponentFixture {
     @Test
     void startsOnGoAndTimesAFastFinishBetweenSamplesOnlyOnce() {
         mark();
-        var text = labels.timeMeasurement(player, "lv", false);
+        var text = labels.timeMeasurement(player, "lv", Mode.SOLO);
         assertEquals(ClickEvent.runCommand("/lv measure time stop"), text.children().getLast().clickEvent());
         assertTrue(start().contains("already active"));
         advance(60);
@@ -293,7 +383,7 @@ class TimeTrialTest extends ItemComponentFixture {
     private String run(Player runner, boolean shared, int ticks) {
         feet.setX(-4.5);
         clearInvocations(runner);
-        var prompt = plain.serialize(labels.timeMeasurement(runner, "lv", shared));
+        var prompt = plain.serialize(labels.timeMeasurement(runner, "lv", shared ? Mode.GUEST : Mode.SOLO));
         assertTrue(prompt.contains("Stay in aqua"));
         advance(60 + ticks - 2);
         feet.setX(20.5);
@@ -335,7 +425,7 @@ class TimeTrialTest extends ItemComponentFixture {
         assertEquals("Finish · 0.5s · 0.1s behind your best [Again]", run(player, false, 10));
         labels.shareMeasurement(player, "lv", true);
         feet.setX(-4.5);
-        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", true)).contains("Your best · 1.5s"));
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", Mode.GUEST)).contains("Your best · 1.5s"));
     }
 
     @Test

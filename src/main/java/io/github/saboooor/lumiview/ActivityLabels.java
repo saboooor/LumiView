@@ -748,7 +748,13 @@ final class ActivityLabels implements Listener {
         return cancelled;
     }
 
-    Component timeMeasurement(Player player, String label, boolean guest) {
+    private TimeTrial.Countdown openStart(Survey course) {
+        var host = trials.get(course.owner);
+        return host == null ? null : host.openStart(course, tick);
+    }
+
+    Component timeMeasurement(Player player, String label, TimeTrial.Mode mode) {
+        boolean guest = mode == TimeTrial.Mode.GUEST || mode == TimeTrial.Mode.JOIN;
         var id = player.getUniqueId();
         if (trials.containsKey(id)) return Component.text("Time trial already active. Use /" + label
                 + " measure time stop to cancel.", NamedTextColor.GRAY);
@@ -759,12 +765,21 @@ final class ActivityLabels implements Listener {
         if (survey == null) return Component.text(guest
                 ? "Aim at a player within five blocks who is sharing a measurement."
                 : "Mark a start and finish with string first.", NamedTextColor.GRAY);
-        var trial = new TimeTrial(survey, tick, label,
-                guest ? runner -> mayContinue(runner, survey) : null);
+        if (mode == TimeTrial.Mode.HOST && (!survey.shared || !Sightline.visiblePlayer(player))) {
+            return Component.text("Be visible and use /" + label + " measure share before starting a group run.",
+                    NamedTextColor.GRAY);
+        }
+        var countdown = mode == TimeTrial.Mode.JOIN ? openStart(survey)
+                : TimeTrial.Countdown.start(tick, mode == TimeTrial.Mode.HOST);
+        if (countdown == null) {
+            return Component.text("Ask the builder to use /" + label + " measure group. Join with at least 3s left.",
+                    NamedTextColor.GRAY);
+        }
+        var trial = new TimeTrial(survey, countdown, label, guest ? runner -> mayContinue(runner, survey) : null);
         var problem = trial.checkStart(player);
         if (problem != null) return problem;
         trials.put(id, trial);
-        return trial.begin(player);
+        return trial.begin(player, tick);
     }
 
     private boolean mayContinue(Player runner, Survey course) {
@@ -842,6 +857,10 @@ final class ActivityLabels implements Listener {
         Component text = Component.text(title + " · " + duration(survey.expiresAt - tick) + " left ", NamedTextColor.AQUA)
                 .append(Component.text("[Refresh]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(refresh)));
         if (!guest && survey.shared) text = text.appendSpace().append(stopSharing(label));
+        if (guest && plan == null && openStart(survey) != null && !trials.containsKey(viewer.getUniqueId())) {
+            text = text.appendSpace().append(Component.text("[Join group]", NamedTextColor.GOLD)
+                    .clickEvent(ClickEvent.runCommand(refresh + " group")));
+        }
         var parts = new LinkedHashMap<Material, Long>();
         var report = BlockMeasurements.measure(survey.first, survey.last, viewer, parts, plan == null ? refresh : null);
         var copy = RequestPlan.copyList(parts);

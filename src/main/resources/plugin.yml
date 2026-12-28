@@ -10,8 +10,8 @@ commands:
     aliases: [lv]
     description: Browse controls, recall measurements, locate shelf items, share markers, present items and manage holograms and inventory privacy.
     usage: |-
-      /lumiview measure [share|view|stop|clear|list|packed|time]
-      /lumiview measure view [list|packed|time]
+      /lumiview measure [share|view|stop|clear|list|packed|time|group]
+      /lumiview measure view [list|packed|time|group]
       /lumiview measure time [stop]
       /lumiview locate [missing|request]
       /lumiview locate find <words...>

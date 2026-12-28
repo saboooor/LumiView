@@ -503,6 +503,10 @@ The timer uses server ticks and checks your path every tenth of a game second. T
 
 Each runner gets their own countdown and private time. Your markers stay intact. Both players must stay visible to each other in the same world with activity hints enabled. If the builder stops sharing, replaces the course or leaves, the guest run ends.
 
+**Start together.** After `/lv measure share`, stand in the aqua square and use **`/lv measure group`** for a 15-second countdown. Friends stand in the same square, aim at you and use **`/lv measure view group`** or click **Join group** in `/lv measure view`. Join with at least three seconds left. Everyone gets **Go!** on the same server tick and a private time.
+
+Each runner can stop with `/lv measure time stop` or make a false start independently. If the builder stops running, friends who already joined can continue while sharing stays on. Stopping the share cancels guest runs. To run together again, the builder starts a fresh group countdown on the same course before it expires.
+
 ### Share a measurement
 
 After marking both corners, use **`/lv measure share`**. Other players within five blocks can aim at you and run **`/lv measure view`**. You must both be visible to each other with activity hints enabled.

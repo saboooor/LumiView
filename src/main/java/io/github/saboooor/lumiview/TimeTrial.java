@@ -14,24 +14,34 @@ import org.bukkit.util.Vector;
 /** One private run on a measured course, sampled every two server ticks. */
 final class TimeTrial {
     private static final int COUNTDOWN = 60;
+    private static final int GROUP_COUNTDOWN = 300;
+
+    enum Mode { SOLO, GUEST, HOST, JOIN }
+
+    // Share just the instant of departure. Each runner still owns a separate path, result and retry.
+    record Countdown(long go, boolean group) {
+        static Countdown start(long now, boolean group) {
+            return new Countdown(now + (group ? GROUP_COUNTDOWN : COUNTDOWN), group);
+        }
+    }
 
     private final Location start;
     private final Location finish;
     private final BoundingBox launch;
     private final BoundingBox goal;
-    private final long go;
+    private final Countdown countdown;
     private final ActivityLabels.Survey course;
     private final String label;
     private final Predicate<Player> sharedAccess;
     private Vector previous;
 
-    TimeTrial(ActivityLabels.Survey course, long now, String label, Predicate<Player> sharedAccess) {
+    TimeTrial(ActivityLabels.Survey course, Countdown countdown, String label, Predicate<Player> sharedAccess) {
         this.course = course;
         this.start = course.first();
         this.finish = course.last();
         this.launch = zone(start);
         this.goal = zone(finish);
-        this.go = now + COUNTDOWN;
+        this.countdown = countdown;
         this.label = label;
         this.sharedAccess = sharedAccess;
     }
@@ -66,11 +76,16 @@ final class TimeTrial {
         return Component.text("Mark two floor blocks at least 5 blocks apart horizontally.", NamedTextColor.GRAY);
     }
 
+    Countdown openStart(ActivityLabels.Survey survey, long now) {
+        return course == survey && sharedAccess == null && countdown.group && countdown.go - now >= COUNTDOWN
+                ? countdown : null;
+    }
+
     Component checkStart(Player player) {
         if (player.getGameMode() == GameMode.SPECTATOR) {
             return Component.text("Leave spectator mode to run.", NamedTextColor.GRAY);
         }
-        if (course.expiresAt() <= go + 2) return Component.text("Re-mark the course for more time.", NamedTextColor.GRAY);
+        if (course.expiresAt() <= countdown.go + 2) return Component.text("Re-mark the course for more time.", NamedTextColor.GRAY);
         if (tooClose(start, finish)) return separationHint();
         if (!launch.contains(player.getLocation().toVector())) {
             outline(player, start, Color.AQUA);
@@ -84,11 +99,17 @@ final class TimeTrial {
         return null;
     }
 
-    Component begin(Player player) {
+    Component begin(Player player, long now) {
         outline(player, start, Color.AQUA);
         outline(player, finish, Color.LIME);
-        player.sendActionBar(Component.text("Ready · 3", NamedTextColor.GOLD));
+        player.sendActionBar(Component.text("Ready · " + Math.ceilDiv(countdown.go - now, 20), NamedTextColor.GOLD));
         var prompt = Component.text("Stay in aqua until Go, then cross the lime finish. ", NamedTextColor.AQUA);
+        if (countdown.group) {
+            String hint = sharedAccess == null ? "Friends can aim at you and use /" + label + " measure view group for "
+                    + ActivityLabels.duration(GROUP_COUNTDOWN - COUNTDOWN) + ". "
+                    : "Joined the group countdown. ";
+            prompt = prompt.append(Component.text(hint, NamedTextColor.GRAY));
+        }
         var best = course.bests().get(player.getUniqueId());
         if (best != null) prompt = prompt.append(Component.text("Your best · " + time(best) + " ", NamedTextColor.GREEN));
         return prompt.append(Component.text("[Cancel]", NamedTextColor.GOLD)
@@ -96,7 +117,8 @@ final class TimeTrial {
     }
 
     private Component button(String caption) {
-        String command = "/" + label + (sharedAccess == null ? " measure time" : " measure view time");
+        String command = "/" + label + (sharedAccess == null ? " measure " : " measure view ")
+                + (countdown.group ? "group" : "time");
         return Component.text("[" + caption + "]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(command));
     }
 
@@ -112,7 +134,7 @@ final class TimeTrial {
             return false;
         }
         var feet = player.getLocation().toVector();
-        long elapsed = tick - go;
+        long elapsed = tick - countdown.go;
         if (elapsed <= 0) {
             if (!launch.contains(feet)) {
                 var early = Component.text("Early start.", NamedTextColor.YELLOW);
