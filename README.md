@@ -235,6 +235,8 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 **Put a glow ink sac in your offhand for the second mark** to see a brief dotted outline of the box. Larger aqua dots mark its eight corners. Long edges use wider spacing. Only you see the particles, and your client particle settings can limit them.
 
+**Use glowstone dust in your offhand to find the center.** An orange outline marks the middle blocks. The text gives directions from your second mark. For an 8 × 5 floor marked from northwest to southeast, look **3–4 west · 2 north** from the second corner. An even span has two middle blocks. The directions still work if the center is too far away to see.
+
 Press sneak while aiming at open sky with the string to reset. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
 
 ## Check the lighting

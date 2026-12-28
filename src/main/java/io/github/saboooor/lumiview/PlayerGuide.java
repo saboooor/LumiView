@@ -343,6 +343,7 @@ enum PlayerGuide {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
                     tips.add(Material.STRING, "Put a block in your offhand to check fill and shell costs. Flat walls and floors show the border cost.");
                     tips.add(Material.STRING, "Mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
+                    tips.add(Material.STRING, "Use glowstone dust in your offhand for an orange outline and directions to the center from your second mark.");
                 }
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("spyglass-pins", true)) {
                     if (tips.targets() == null) {

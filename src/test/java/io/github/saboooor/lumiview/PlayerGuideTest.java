@@ -212,6 +212,7 @@ class PlayerGuideTest {
         assertFalse(page("shelves").contains("?iron"));
         assertTrue(page("explore").contains("string"));
         assertTrue(page("explore").contains("glow ink sac"));
+        assertTrue(page("explore").contains("glowstone dust"));
         assertTrue(page("explore").contains("border"));
         assertTrue(page("explore").contains("/lv pin share"));
         assertTrue(page("explore").contains("/lv pin copy"));
@@ -231,6 +232,7 @@ class PlayerGuideTest {
         config.set("block-measurements", false);
         assertFalse(page("explore").contains("string"));
         assertFalse(page("explore").contains("glow ink sac"));
+        assertFalse(page("explore").contains("glowstone dust"));
         assertFalse(page("explore").contains("border"));
         assertTrue(page("farm").contains("bone meal"));
         assertTrue(page("farm").contains("water bucket"));

@@ -11,11 +11,21 @@ final class BlockOutline {
     private BlockOutline() {}
 
     static void draw(Player player, Location min, long x, long y, long z) {
+        draw(player, min, x, y, z, Color.AQUA);
+    }
+
+    static void center(Player player, Location min, long x, long y, long z) {
+        // Trim equal margins on both sides. Even spans keep both middle blocks.
+        long dx = (x - 1) / 2, dy = (y - 1) / 2, dz = (z - 1) / 2;
+        draw(player, min.clone().add(dx, dy, dz), x - 2 * dx, y - 2 * dy, z - 2 * dz, Color.ORANGE);
+    }
+
+    private static void draw(Player player, Location min, long x, long y, long z, Color color) {
         // At most 36 dots around a rectangle or 68 around a box.
         int limit = y == 0 ? 9 : 6;
         int nx = (int) Math.min(x, limit), ny = (int) Math.min(y, limit), nz = (int) Math.min(z, limit);
-        var corner = new Particle.DustOptions(Color.AQUA, 1.6f);
-        var edge = new Particle.DustOptions(Color.AQUA, 1f);
+        var corner = new Particle.DustOptions(color, 1.6f);
+        var edge = new Particle.DustOptions(color, 1f);
         for (int i = 0; i <= nx; i++) {
             for (int j = 0; j <= ny; j++) {
                 for (int k = 0; k <= nz; k++) {

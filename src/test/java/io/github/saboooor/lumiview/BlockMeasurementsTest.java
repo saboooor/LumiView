@@ -10,6 +10,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -126,6 +127,58 @@ class BlockMeasurementsTest {
         verify(inventory, never()).getStorageContents();
         verify(sample, never()).setAmount(anyInt());
         verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void glowstoneDustOnTheSecondMarkOutlinesOnlyTheMiddleAndReportsOffsetsFromThatMark() {
+        tool.onSneak(sneak);
+        verifyNoInteractions(sample);
+        when(sample.getType()).thenReturn(Material.GLOWSTONE_DUST);
+        when(sample.isEmpty()).thenReturn(false);
+        tool.onSneak(sneak);
+        var result = ArgumentCaptor.forClass(Component.class);
+        verify(sender).spawnText(same(player), eq(13), any(), any(), result.capture(), anyInt(), anyFloat(), anyFloat(), any());
+        assertEquals("X 5 · Y 3 · Z 4\n60 blocks\nCenter from second mark\n2 east · 1 up · 1–2 south",
+                PlainTextComponentSerializer.plainText().serialize(result.getValue()));
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(12)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d),
+                eq(0d), eq(0d), eq(0d), dust.capture());
+        assertEquals(12, points.getAllValues().stream().distinct().count());
+        assertTrue(points.getAllValues().contains(new Location(world, 0, 65, 5)));
+        assertTrue(points.getAllValues().contains(new Location(world, 1, 66, 7)));
+        assertTrue(dust.getAllValues().stream().allMatch(d -> d.getColor().equals(Color.ORANGE)));
+        verify(inventory, never()).getStorageContents();
+        verify(sample, never()).setAmount(anyInt());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        assertEquals(new Location(world, 2, 66, 7), first);
+        assertEquals(new Location(world, -2, 64, 4), second);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,0,0,Here,8", "0,0,1,0–1 north,12", "5,0,7,2–3 west · 3–4 north,16",
+            "1,1,1,0–1 west · 0–1 down · 0–1 north,20", "-4,-8,-10,2 east · 4 up · 5 south,8"})
+    void centersIncludeTiesAndSkipAxesThatStayInPlace(int x, int y, int z, String offset, int dots) {
+        when(sample.getType()).thenReturn(Material.GLOWSTONE_DUST);
+        var end = first.clone().add(x, y, z);
+        var result = BlockMeasurements.measure(first, end, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(result).endsWith("Center from second mark\n" + offset));
+        verify(player, times(dots)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d), eq(0d),
+                eq(0d), any(Particle.DustOptions.class));
+    }
+
+    @Test
+    void anUnsentCenterGivesDirectionsWithoutLoadingTheChunkOrSendingParticles() {
+        when(sample.getType()).thenReturn(Material.GLOWSTONE_DUST);
+        when(player.isChunkSent(anyLong())).thenReturn(false);
+        var a = new Location(world, -29999999, -2032, -29999999);
+        var b = new Location(world, 29999999, 2031, 29999999);
+        var result = BlockMeasurements.measure(a, b, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(result)
+                .endsWith("29999999 west · 2031–2032 down · 29999999 north"));
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(),
+                anyDouble(), anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
     }
 
     @Test

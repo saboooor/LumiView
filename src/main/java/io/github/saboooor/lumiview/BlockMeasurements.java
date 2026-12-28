@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import java.math.BigInteger;
+import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -32,17 +33,30 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         BigInteger volume = volume(x, y, z);
         var inventory = player.getInventory();
         ItemStack sample = inventory.getItemInOffHand();
-        boolean ink = sample.getType() == Material.GLOW_INK_SAC;
-        if (ink) {
-            var min = new Location(last.getWorld(), Math.min(first.getBlockX(), last.getBlockX()),
-                    Math.min(first.getBlockY(), last.getBlockY()), Math.min(first.getBlockZ(), last.getBlockZ()));
-            BlockOutline.draw(player, min, x, y, z);
-        }
-        boolean estimate = !ink && !sample.isEmpty() && sample.getType().isBlock() && PacketHolograms.tooltipItem(sample) != null;
+        Material type = sample.getType();
+        boolean ink = type == Material.GLOW_INK_SAC;
+        boolean center = type == Material.GLOWSTONE_DUST;
+        boolean estimate = !ink && !center && !sample.isEmpty() && type.isBlock()
+                && PacketHolograms.tooltipItem(sample) != null;
         int size = estimate ? sample.getMaxStackSize() : 0;
         String units = volume.equals(BigInteger.ONE) ? " block" : " blocks";
         Component result = Component.text("X " + x + " · Y " + y + " · Z " + z, NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text(volume + units + stacks(volume, size), NamedTextColor.GREEN));
+        if (ink || center) {
+            var min = new Location(last.getWorld(), Math.min(first.getBlockX(), last.getBlockX()),
+                    Math.min(first.getBlockY(), last.getBlockY()), Math.min(first.getBlockZ(), last.getBlockZ()));
+            if (ink) {
+                BlockOutline.draw(player, min, x, y, z);
+                return result;
+            }
+            BlockOutline.center(player, min, x, y, z);
+            var offsets = new StringJoiner(" · ").setEmptyValue("Here");
+            offset(offsets, x, first.getBlockX() > last.getBlockX() ? "east" : "west");
+            offset(offsets, y, first.getBlockY() > last.getBlockY() ? "up" : "down");
+            offset(offsets, z, first.getBlockZ() > last.getBlockZ() ? "south" : "north");
+            return result.appendNewline().append(Component.text("Center from second mark", NamedTextColor.GOLD))
+                    .appendNewline().append(Component.text(offsets.toString(), NamedTextColor.WHITE));
+        }
         if (!estimate) return result;
         BigInteger have = BigInteger.valueOf(MatchingStacks.carried(inventory.getStorageContents(), sample, sample));
         String supply = "Have " + have + " · Fill " + needs(volume, have);
@@ -56,6 +70,12 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
             if (have.compareTo(volume) < 0) supply += " · " + shape + needs(outer, have);
         }
         return result.append(Component.newline()).append(Component.text(supply, NamedTextColor.WHITE));
+    }
+
+    private static void offset(StringJoiner offsets, long length, String direction) {
+        if (length == 1) return;
+        long near = (length - 1) / 2;
+        offsets.add(near + (length % 2 == 0 ? "–" + (near + 1) : "") + " " + direction);
     }
 
     private static String needs(BigInteger required, BigInteger have) {
