@@ -54,6 +54,7 @@ import org.mockito.MockedStatic;
 
 class DisplayRotationTest {
     @TempDir Path folder;
+    private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final PluginManager manager = mock(PluginManager.class);
     private final Player player = mock(Player.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
@@ -77,7 +78,6 @@ class DisplayRotationTest {
 
     @BeforeEach
     void setUp() {
-        LumiViewPlugin plugin = mock(LumiViewPlugin.class);
         when(plugin.namespace()).thenReturn("lumiview");
         when(plugin.getDataFolder()).thenReturn(folder.toFile());
         when(plugin.getLogger()).thenReturn(mock(Logger.class));
@@ -424,6 +424,142 @@ class DisplayRotationTest {
         verify(tool, never()).setAmount(anyInt());
         verify(inventory, never()).addItem(any(ItemStack.class));
         verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    @Test
+    void repeatUsesACompleteSetFromStorageAndKeepsTheOriginalDisplayInPlace() throws IOException {
+        place(Material.EMERALD);
+        place(Material.IRON_INGOT);
+        turn();
+        var source = hitbox;
+        var original = items.displayAt(source);
+        var destination = preparePull(BlockFace.EAST);
+        var table = item(Material.CRAFTING_TABLE);
+        var iron = item(Material.IRON_INGOT);
+        var gem = item(Material.EMERALD);
+        when(inventory.getItemInOffHand()).thenReturn(table);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{null, iron, gem});
+        when(inventory.getItem(1)).thenReturn(iron);
+        when(inventory.getItem(2)).thenReturn(gem);
+        when(original.items().getFirst().isSimilar(gem)).thenReturn(true);
+        when(original.top().isSimilar(iron)).thenReturn(true);
+        clearInvocations(manager, player);
+        try (var components = mockStatic(ItemComponents.class)) {
+            turn();
+            components.verify(() -> ItemComponents.hidesName(original.top()));
+        }
+        assertSame(original, items.displayAt(source));
+        assertNotSame(source, hitbox);
+        assertEquals(List.of(gem, iron), items.displayAt(hitbox).items());
+        assertEquals(original.rotation(), items.displayAt(hitbox).rotation());
+        var events = inOrder(manager, inventory);
+        events.verify(manager).callEvent(argThat(e -> e instanceof BlockPlaceEvent p
+                && p.getBlock() == destination && p.getItemInHand() == gem));
+        events.verify(manager).callEvent(argThat(e -> e instanceof BlockPlaceEvent p
+                && p.getBlock() == destination && p.getItemInHand() == iron));
+        verify(manager, never()).callEvent(any(BlockBreakEvent.class));
+        events.verify(inventory).setItem(1, null);
+        events.verify(inventory).setItem(2, null);
+        verify(source, never()).remove();
+        verify(table, never()).setAmount(anyInt());
+        verify(player).swingHand(EquipmentSlot.HAND);
+        assertEquals(2, Files.readString(folder.resolve("potions.yml")).lines().filter(s -> s.contains("world:")).count());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"disabled", "short", "hidden", "book", "occupied", "denied", "build", "supplies",
+            "tool", "table", "support", "turn", "world", "death", "save"})
+    void aRepeatChecksEachPieceBeforeChangingEitherInventoryOrDisplay(String failure) throws IOException {
+        if (failure.equals("disabled")) {
+            var config = plugin.getConfig();
+            config.set("repeat-displays", false);
+            items = new PlacedItems(plugin, config);
+        }
+        Material material = failure.equals("book") ? Material.BOOK : Material.EMERALD;
+        place(material);
+        place(material);
+        var original = hitbox;
+        var group = items.displayAt(original);
+        var destination = prepareMove(BlockFace.NORTH, Material.STICKY_PISTON, 0, -1);
+        var table = item(Material.CRAFTING_TABLE);
+        when(inventory.getItemInOffHand()).thenReturn(table);
+        var stock = item(material);
+        when(stock.getAmount()).thenReturn(failure.equals("short") ? 1 : 2);
+        for (var piece : group.items()) when(piece.isSimilar(stock)).thenReturn(true);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{null, stock});
+        when(inventory.getItem(1)).thenReturn(stock);
+        if (failure.equals("occupied")) assertTrue(items.store(PlacedItems.Position.at(destination), group));
+        if (failure.equals("save")) Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        String before = Files.readString(folder.resolve("potions.yml"));
+        // Simulate a listener changing conditions on the second placement check.
+        doNothing().doAnswer(call -> {
+            switch (failure) {
+                case "denied" -> call.<BlockPlaceEvent>getArgument(0).setCancelled(true);
+                case "build" -> call.<BlockPlaceEvent>getArgument(0).setBuild(false);
+                case "supplies" -> when(inventory.getItem(1)).thenReturn(null);
+                case "tool" -> when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(stick);
+                case "table" -> when(inventory.getItemInOffHand()).thenReturn(stick);
+                case "support" -> when(destination.isEmpty()).thenReturn(false);
+                case "turn" -> when(player.getFacing()).thenReturn(BlockFace.SOUTH);
+                case "world" -> when(player.getWorld()).thenReturn(mock(World.class));
+                case "death" -> when(player.isDead()).thenReturn(true);
+                case "save" -> { }
+                default -> fail(failure);
+            }
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesName(group.top())).thenReturn(failure.equals("hidden"));
+            turn();
+        }
+        int checks = switch (failure) {
+            case "disabled", "short", "hidden", "book", "occupied" -> 0;
+            default -> 2;
+        };
+        verify(manager, times(checks)).callEvent(any(BlockPlaceEvent.class));
+        assertSame(original, hitbox);
+        assertSame(group, items.displayAt(original));
+        assertEquals(before, Files.readString(folder.resolve("potions.yml")));
+        verify(player, never()).swingHand(any());
+        verify(inventory, never()).setItem(anyInt(), any());
+        verify(stock, never()).setAmount(0);
+        if (failure.equals("short")) verify(player).sendActionBar(any(Component.class));
+        if (failure.equals("save")) {
+            Files.delete(folder.resolve("potions.yml.tmp"));
+            try (var components = mockStatic(ItemComponents.class)) {
+                turn();
+                components.verify(() -> ItemComponents.hidesName(group.top()));
+            }
+            verify(inventory).setItem(1, null);
+            assertNotSame(original, hitbox);
+            assertSame(group, items.displayAt(original));
+        }
+    }
+
+    @Test
+    void creativeRepeatRequiresTheActualMatchingItemsWithoutConsumingThem() {
+        place(Material.DIAMOND);
+        var original = hitbox;
+        var pattern = items.displayAt(original);
+        prepareMove(BlockFace.WEST, Material.PISTON, -1, 0);
+        when(player.getGameMode()).thenReturn(GameMode.CREATIVE);
+        var table = item(Material.CRAFTING_TABLE);
+        when(inventory.getItemInOffHand()).thenReturn(table);
+        var diamond = item(Material.DIAMOND);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{null, diamond});
+        when(inventory.getItem(1)).thenReturn(diamond);
+        when(pattern.top().isSimilar(diamond)).thenReturn(false, true);
+        try (var components = mockStatic(ItemComponents.class)) {
+            turn();
+            verifyNoInteractions(manager);
+            assertSame(original, hitbox);
+            turn();
+            components.verify(() -> ItemComponents.hidesName(pattern.top()), times(2));
+        }
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        verify(inventory, never()).setItem(anyInt(), any());
+        assertSame(pattern, items.displayAt(original));
+        assertSame(diamond, items.displayAt(hitbox).top());
     }
 
     @Test

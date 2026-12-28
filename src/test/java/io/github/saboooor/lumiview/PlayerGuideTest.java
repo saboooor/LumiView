@@ -52,6 +52,18 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void theGuideOnlySuggestsRepeatingWhenSomeRepeatableCategoryIsEnabled() {
+        when(secondary.getType()).thenReturn(Material.CRAFTING_TABLE);
+        assertTrue(page("offhand").contains("repeat a display"));
+        for (var category : List.of("plants", "treasures", "lanterns", "samples")) config.set("place-" + category, false);
+        assertFalse(page("offhand").contains("repeat a display"));
+        config.set("place-plants", true);
+        assertTrue(page("offhand").contains("repeat a display"));
+        config.set("repeat-displays", false);
+        assertFalse(page("offhand").contains("repeat a display"));
+    }
+
+    @Test
     void theServingPreviewIsIndependentOfTabletopPlacement() {
         when(held.getType()).thenReturn(Material.HONEY_BOTTLE);
         config.set("placed-items", false);
@@ -165,6 +177,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "CHEST,loose supplies", "BRUSH,trim and dye color", "REDSTONE,repeater positions", "PAPER,batch time",
             "PAPER,firework", "LEAD,circle", "COMPASS,locate request",
             "LEATHER_HORSE_ARMOR,dye slots", "WOLF_ARMOR,dye slots", "HOPPER,move one piece",
+            "CRAFTING_TABLE,repeat a display",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})
     void offhandTipsShowTheMatchingPartner(Material material, String tip) {
         when(secondary.getType()).thenReturn(material);
@@ -216,6 +229,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "STICK,offhand to reverse", "FEATHER,offhand to go back", "BRUSH,counterclockwise",
             "LEAD,pull a display", "LEAD,circle", "STRING,arch", "WATER_BUCKET,9 × 9", "BUCKET,existing water",
             "PISTON,push a display", "STICKY_PISTON,push a display",
+            "LEAD,repeat a display", "PISTON,repeat a display", "STICKY_PISTON,repeat a display",
             "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",

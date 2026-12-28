@@ -102,6 +102,7 @@ final class PlacedItems implements Listener {
     private final LumiViewPlugin plugin;
     private final Categories categories;
     private final boolean compactModels;
+    private final boolean repeatDisplays;
     private final File file;
     private final NamespacedKey modelKey;
     private final PlacementIndex placements = new PlacementIndex();
@@ -125,6 +126,7 @@ final class PlacedItems implements Listener {
         this.plugin = plugin;
         categories = new Categories(config);
         compactModels = config.getBoolean("compact-models", false);
+        repeatDisplays = config.getBoolean("repeat-displays", true);
         file = new File(plugin.getDataFolder(), "potions.yml");
         modelKey = new NamespacedKey(plugin, "potion_model");
     }
@@ -299,7 +301,7 @@ final class PlacedItems implements Listener {
             } else if (player.isSneaking() && held != null
                     && (held.getType() == Material.STICK || held.getType() == Material.FEATHER
                     || held.getType() == Material.BRUSH || moveTool(held.getType()))) {
-                rearrange(player, hit, held, !offhand.isEmpty());
+                rearrange(player, hit, held, offhand);
             } else {
                 retrieve(player, position, hit.index());
             }
@@ -343,24 +345,31 @@ final class PlacedItems implements Listener {
                 || drop.getItemStack().isEmpty());
     }
 
-    private void rearrange(Player player, Hit hit, ItemStack tool, boolean modified) {
+    private void rearrange(Player player, Hit hit, ItemStack tool, ItemStack offhand) {
         Position position = hit.position();
         PlacedStack stack = placements.get(position);
         GameMode mode = player.getGameMode();
         if (stack == null || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
                 || !player.isOnline() || player.isDead()) return;
         Material type = tool.getType();
-        if (moveTool(type) ? !canMove(stack) : !stack.canEdit(type)) return;
-        Block target = editTarget(player, position, stack, type, modified);
+        Material modifier = offhand.isEmpty() ? Material.AIR : offhand.getType();
+        if (moveTool(type)) {
+            if (!canMove(stack)) return;
+            if (modifier == Material.CRAFTING_TABLE) {
+                if (!repeatDisplays || !stack.showsSupplies() || stack.items().stream().anyMatch(ItemComponents::hidesName)) return;
+            } else if (modifier != Material.AIR && modifier != Material.HOPPER) return;
+        } else if (!stack.canEdit(type) || modifier != Material.AIR && modifier != Material.PAPER) return;
+        Block target = editTarget(player, position, stack, type, modifier);
         if (target == null) return;
         if (moveTool(type)) {
-            move(player, mode, hit, stack, target, tool, modified);
+            move(player, mode, hit, stack, target, tool, modifier);
             return;
         }
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                 tool.clone(), player, true, EquipmentSlot.HAND);
         if (!authorized(change, player, mode, target.getLocation()) || !change.canBuild()
-                || editTarget(player, position, stack, type, modified) == null) return;
+                || editTarget(player, position, stack, type, modifier) == null) return;
+        boolean modified = modifier == Material.PAPER;
         PlacedStack updated = switch (type) {
             case FEATHER -> stack.cycleBooks(modified);
             case BRUSH -> stack.brush(hit.index(), modified);
@@ -464,11 +473,11 @@ final class PlacedItems implements Listener {
         return type == Material.PISTON || type == Material.STICKY_PISTON;
     }
 
-    private static boolean moveTool(Material type) {
+    static boolean moveTool(Material type) {
         return type == Material.LEAD || piston(type);
     }
 
-    private void move(Player player, GameMode mode, Hit hit, PlacedStack stack, Block source, ItemStack tool, boolean single) {
+    private void move(Player player, GameMode mode, Hit hit, PlacedStack stack, Block source, ItemStack tool, Material modifier) {
         Position from = hit.position();
         Material type = tool.getType();
         BlockFace facing = player.getFacing();
@@ -476,6 +485,7 @@ final class PlacedItems implements Listener {
         Position to = new Position(from.world(), from.x() + step.getModX(), from.y(), from.z() + step.getModZ());
         if (reserved.contains(to)) return;
         PlacedStack neighbor = placements.get(to);
+        boolean single = modifier == Material.HOPPER;
         if (!single && neighbor != null) return;
         PlacedStack remaining = null;
         PlacedStack placed = stack;
@@ -486,20 +496,25 @@ final class PlacedItems implements Listener {
             if (neighbor != null) placed = neighbor.add(piece);
             else if (remaining != null) placed = new PlacedStack(List.of(piece), stack.rotation());
         }
-        if (destination(player, to, neighbor, placed) == null) return;
+        Block site = destination(player, to, neighbor, placed);
+        if (site == null) return;
         reserved.add(from);
         reserved.add(to);
         try {
+            if (modifier == Material.CRAFTING_TABLE) {
+                repeat(player, mode, from, stack, type, facing, to, site);
+                return;
+            }
             var breaking = new BlockBreakEvent(source, player);
             breaking.setDropItems(false);
             if (!authorized(breaking, player, mode, source.getLocation()) || player.getFacing() != facing
-                    || editTarget(player, from, stack, type, single) == null) return;
+                    || editTarget(player, from, stack, type, modifier) == null) return;
             Block target = destination(player, to, neighbor, placed);
             if (target == null) return;
             var placing = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                     tool.clone(), player, true, EquipmentSlot.HAND);
             if (!authorized(placing, player, mode, target.getLocation()) || !placing.canBuild()
-                    || player.getFacing() != facing || editTarget(player, from, stack, type, single) == null
+                    || player.getFacing() != facing || editTarget(player, from, stack, type, modifier) == null
                     || destination(player, to, neighbor, placed) == null) return;
 
             // Write both changes in one replacement file. Do not touch either model until it succeeds.
@@ -518,6 +533,27 @@ final class PlacedItems implements Listener {
         }
     }
 
+    private void repeat(Player player, GameMode mode, Position from, PlacedStack pattern, Material tool,
+                        BlockFace facing, Position to, Block site) {
+        var supplies = DisplaySupplies.plan(pattern, player.getInventory());
+        if (supplies == null) {
+            player.sendActionBar(Component.text("Carry a matching set to repeat this display.", NamedTextColor.YELLOW));
+            return;
+        }
+        // Nothing leaves the original. Test each proposed placement before saving or spending anything.
+        for (var item : supplies.display().items()) {
+            var placing = new BlockPlaceEvent(site, site.getState(), site.getRelative(BlockFace.DOWN),
+                    item.clone(), player, true, EquipmentSlot.HAND);
+            if (!authorized(placing, player, mode, site.getLocation()) || !placing.canBuild()
+                    || player.getFacing() != facing || editTarget(player, from, pattern, tool, Material.CRAFTING_TABLE) == null
+                    || destination(player, to, null, supplies.display()) == null || !supplies.available(player.getInventory())) return;
+        }
+        if (!store(to, supplies.display())) return;
+        if (mode == GameMode.SURVIVAL) supplies.spend(player.getInventory());
+        rebuild(to, supplies.display());
+        player.swingHand(EquipmentSlot.HAND);
+    }
+
     private static boolean inMoveRange(Player player, Location location) {
         return player.isChunkSent(Chunk.getChunkKey(location))
                 && player.getEyeLocation().distanceSquared(location.clone().add(.5, .5, .5)) <= 6 * 6;
@@ -530,10 +566,9 @@ final class PlacedItems implements Listener {
         return supportedSpace(location, stack);
     }
 
-    private Block editTarget(Player player, Position position, PlacedStack stack, Material tool, boolean modified) {
+    private Block editTarget(Player player, Position position, PlacedStack stack, Material tool, Material modifier) {
         var offhand = player.getInventory().getItemInOffHand();
-        var modifier = moveTool(tool) ? Material.HOPPER : Material.PAPER;
-        if (modified ? offhand.getType() != modifier : !offhand.isEmpty()) return null;
+        if (modifier == Material.AIR ? !offhand.isEmpty() : offhand.getType() != modifier) return null;
         ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
         if (held == null || held.isEmpty() || held.getType() != tool) return null;
         return editableBlock(player, position, stack, moveTool(tool));

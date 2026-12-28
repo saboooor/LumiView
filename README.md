@@ -148,6 +148,10 @@ In Survival only one replacement is used. The old piece joins a matching stack o
 
 Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the items. Whole groups need an empty destination. Both the removal and the placement must pass protection checks, and the category must allow placement. A denied move leaves both spots unchanged.
 
+**Repeat an arrangement with a crafting table in your offhand.** Sneak-right-click a group of building samples, plants, lanterns or treasures with a lead to build a second group one block toward you. Use a piston to build one block away. The original stays put, and the second group keeps its order and facing.
+
+Carry one complete set in your hotbar or inventory, including matching names and other item details. Aim at the original and press sneak with paper in your main hand to count sets first. Survival spends one set only after every piece passes placement checks and the new group saves. Creative requires the set and keeps it. Both tools stay in your hands. Set `repeat-displays: false` to turn this off.
+
 **Sneak-right-click a bottle, food item, disc, miniature plant, lantern, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
 
 The brush takes no damage. Names, effects, facing and the new order survive restarts. A soft brushing sound confirms the swap. Use a feather on a book pile instead.
@@ -186,7 +190,7 @@ For a stone wall, line up **stone, cobblestone, polished andesite and deepslate 
 
 Use the brush to swap positions or a main-hand stick with an empty offhand to turn the patterns. Right-click with empty hands to take one, or sneak-punch with an empty main hand in Survival to take the palette. Each sample costs one block in Survival. The stick stays with you. Named blocks keep their names across restarts.
 
-**Hold paper, aim at any miniature and press sneak without clicking** to compare a palette, garden or treasure group with your supplies. The private list shows each distinct item once and counts how many complete sets you can make. Repeated pieces show the number needed per set. Green means enough for one set, yellow means short and red means none left.
+**Hold paper, aim at any miniature and press sneak without clicking** to compare a palette, garden, lantern or treasure group with your supplies. The private list shows each distinct item once and counts how many complete sets you can make. Repeated pieces show the number needed per set. Green means enough for one set, yellow means short and red means none left.
 
 Counts include matching stacks in your inventory, hotbar and offhand. Names and other item details must match. Hidden pieces are skipped and suppress the set total. Single pieces show their count alone. This requires `world-displays` and respects `/lumiview hide activity`.
 

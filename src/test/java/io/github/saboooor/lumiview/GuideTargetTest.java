@@ -291,6 +291,7 @@ class GuideTargetTest {
         assertFalse(before.contains("pull a display"));
         assertFalse(before.contains("push a display"));
         assertFalse(before.contains("one replacement"));
+        assertFalse(before.contains("repeat a display"));
         when(placed.canMove(stack)).thenReturn(true);
         config.set("read-placed-books", true);
         assertFalse(here().contains("pile index"));
@@ -300,6 +301,9 @@ class GuideTargetTest {
         assertTrue(page.contains("pull a display"));
         assertTrue(page.contains("push a display"));
         assertTrue(page.contains("one replacement"));
+        assertEquals(stack.showsSupplies(), page.contains("repeat a display"));
+        config.set("repeat-displays", false);
+        assertFalse(here().contains("repeat a display"));
         assertEquals(count > 1, page.contains("sneak-punch"));
         assertEquals(turn, page.contains("stick"));
         assertEquals(cycle, page.contains("feather"));
