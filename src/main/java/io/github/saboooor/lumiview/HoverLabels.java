@@ -121,9 +121,7 @@ final class HoverLabels implements Listener {
             if (step > 0 && x == location.getX() && y == location.getY() && z == location.getZ()) continue;
             location.set(x, y, z);
             var block = location.getBlock();
-            // Material lookup avoids constructing CraftBlockState for water, plants and walls.
-            Material type = block.getType();
-            if (type == null || !type.name().endsWith("_SHELF")
+            if (!ShelfUpdates.isShelf(block.getType())
                     || !player.isChunkSent(Chunk.getChunkKey(x >> 4, z >> 4))
                     || !(block.getState(false) instanceof Shelf shelf)
                     || !(shelf.getBlockData() instanceof org.bukkit.block.data.type.Shelf data)) continue;

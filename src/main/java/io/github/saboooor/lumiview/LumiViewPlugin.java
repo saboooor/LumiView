@@ -412,6 +412,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent event) {
         if (shelves == null || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
+                || !ShelfUpdates.isShelf(event.getClickedBlock().getType())
                 || !(event.getClickedBlock().getState(false) instanceof Shelf shelf)) return;
         Container container = containerBehind(shelf);
         if (container == null || !empty(shelf)) return;

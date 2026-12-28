@@ -28,7 +28,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class ShelfInteractionTest {
-    enum Change { NONE, BOOK, DENY, LOCK, LOOT, REPLACE, FILL_SHELF, UNLOAD, DISCONNECT, TELEPORT, DEATH }
+    enum Change { NONE, BARREL, BOOK, DENY, LOCK, LOOT, REPLACE, FILL_SHELF, UNLOAD, DISCONNECT, TELEPORT, DEATH }
 
     @ParameterizedTest
     @EnumSource(Change.class)
@@ -47,8 +47,10 @@ class ShelfInteractionTest {
         when(player.isOnline()).thenReturn(true);
         when(player.getWorld()).thenReturn(world);
         Block front = mock(Block.class), behind = mock(Block.class);
+        when(front.getType()).thenReturn(Material.SPRUCE_SHELF);
         when(front.getWorld()).thenReturn(world);
         when(behind.getWorld()).thenReturn(world);
+        when(behind.getType()).thenReturn(Material.BARREL);
         when(front.getRelative(BlockFace.SOUTH)).thenReturn(behind);
         Shelf shelf = mock(Shelf.class);
         var data = mock(org.bukkit.block.data.type.Shelf.class);
@@ -110,6 +112,14 @@ class ShelfInteractionTest {
             bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
             bukkit.when(Bukkit::getScheduler).thenReturn(mock(BukkitScheduler.class));
             plugin.onEnable();
+            if (change == Change.BARREL) {
+                var normal = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null,
+                        behind, BlockFace.UP, EquipmentSlot.HAND);
+                plugin.onInteract(normal);
+                verify(behind, never()).getState(false);
+                assertNotEquals(Event.Result.DENY, normal.useInteractedBlock());
+                return;
+            }
             var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
                     change == Change.BOOK ? book : null, front,
                     change == Change.BOOK ? BlockFace.UP : BlockFace.NORTH, EquipmentSlot.HAND);

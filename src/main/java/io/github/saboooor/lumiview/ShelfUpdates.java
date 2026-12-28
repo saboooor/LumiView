@@ -56,6 +56,11 @@ final class ShelfUpdates implements Listener {
     private final boolean finder;
     private long pass;
 
+    // Ordinary clicks and aim samples should not construct a CraftBlockState.
+    static boolean isShelf(Material type) {
+        return type != null && type.name().endsWith("_SHELF");
+    }
+
     ShelfUpdates(LumiViewPlugin plugin, int pageSeconds, boolean finder) {
         this.plugin = plugin;
         passesPerPage = 2L * pageSeconds;
