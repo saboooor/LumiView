@@ -526,8 +526,8 @@ An offer replaces your previous presentation. It ends with the original request,
 **Draft requests from a shopping list.** Hold a book and quill with lines such as `?64x oak_log` and `?16x iron_ingot` on page one and run `/lv present list`. Only you see the results. With 12 oak logs in storage and three in your offhand, the oak row offers a request for 49.
 
 1. Check the missing amounts and put the book away. Select an empty hotbar slot.
-2. Open chat and click **Draft** beside a missing item. Review or edit the suggested command.
-3. Send the command to ask for that one material. Rerun the list after your supplies change.
+2. Choose **Nearby** to ask everyone in range. To ask one person, aim at them before opening chat and choose **Private**. Both buttons put a draft in your chat box.
+3. Review the command and send it when ready. For example, **Private** prepares `/lv present private 49 oak_log`. The game checks who you’re aiming at when you send it. Rerun the list after your supplies change.
 
 The plan uses the first quantity for each exact item ID among your [shopping list entries](#search-with-a-shopping-list). Partial names and ordinary notes stay out of the draft. It counts visible loose items by material, including renamed stacks and your offhand. It skips the book itself, packed contents and armor. Drafting leaves any active presentation alone.
 

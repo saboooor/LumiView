@@ -38,6 +38,7 @@ final class RequestPlan {
         count(inventory, needs, packed);
         var text = Component.text().append(Component.text(packed ? "Private list · Loose + packed"
                 : "Private list · Exact item quantities", NamedTextColor.AQUA));
+        String base = "/" + label + " present ";
         boolean missing = false;
         for (var entry : needs.entrySet()) {
             Material type = entry.getKey();
@@ -47,20 +48,24 @@ final class RequestPlan {
                 text.append(Component.text(" · Ready", NamedTextColor.GREEN));
             } else {
                 missing = true;
-                String command = "/" + label + " present " + amount + " " + type.name().toLowerCase(Locale.ROOT);
+                String goal = amount + " " + type.name().toLowerCase(Locale.ROOT);
                 text.append(Component.text(" · Need " + amount + " ", NamedTextColor.YELLOW))
-                        .append(Component.text("[Draft]", NamedTextColor.GOLD)
-                                .hoverEvent(Component.text(command)).clickEvent(ClickEvent.suggestCommand(command)));
+                        .append(draft("[Nearby]", NamedTextColor.GOLD, base + goal)).appendSpace()
+                        .append(draft("[Private]", NamedTextColor.AQUA, base + "private " + goal));
             }
         }
         if (needs.size() < search.terms().size()) {
             text.appendNewline().append(Component.text("Skipped partial names, duplicates or lines without quantities.", NamedTextColor.GRAY));
         }
         if (missing) {
-            text.appendNewline().append(Component.text("Empty your main hand, then click Draft. Review before sending.",
-                    NamedTextColor.AQUA));
+            text.appendNewline().append(Component.text("Empty your main hand and click to draft. Aim at one player for Private. "
+                    + "Review before sending.", NamedTextColor.AQUA));
         }
         return text.build();
+    }
+
+    private static Component draft(String button, NamedTextColor color, String command) {
+        return Component.text(button, color).hoverEvent(Component.text(command)).clickEvent(ClickEvent.suggestCommand(command));
     }
 
     private static void count(PlayerInventory inventory, Map<Material, Integer> needs, boolean packed) {

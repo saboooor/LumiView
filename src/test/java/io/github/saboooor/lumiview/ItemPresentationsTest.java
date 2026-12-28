@@ -447,12 +447,15 @@ class ItemPresentationsTest extends ItemComponentFixture {
         var message = org.mockito.ArgumentCaptor.forClass(Component.class);
         verify(owner).sendMessage(message.capture());
         String plain = PlainTextComponentSerializer.plainText().serialize(message.getValue());
-        assertTrue(plain.contains("oak_log · Need 49 [Draft]"), plain);
+        assertTrue(plain.contains("oak_log · Need 49 [Nearby] [Private]"), plain);
         assertTrue(plain.contains("iron_ingot · Ready"), plain);
         assertFalse(plain.contains("secret") || plain.contains("/help") || plain.contains("private notes"));
-        assertEquals(List.of(ClickEvent.suggestCommand("/lv present 49 oak_log")),
-                message.getValue().children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
+        var options = message.getValue().children().stream().filter(part -> part.clickEvent() != null).toList();
+        assertEquals(List.of(ClickEvent.suggestCommand("/lv present 49 oak_log"),
+                ClickEvent.suggestCommand("/lv present private 49 oak_log")), options.stream().map(Component::clickEvent).toList());
+        assertEquals(Component.text("/lv present private 49 oak_log"), options.getLast().hoverEvent().value());
         assertNull(labels.presentations.offer(owner, viewer));
+        verify(owner, never()).getEyeLocation();
         verify(inventory).getStorageContents();
         verify(held, never()).clone();
         verify(held, never()).computeTooltipLines(any(), any());
@@ -484,9 +487,11 @@ class ItemPresentationsTest extends ItemComponentFixture {
         var args = new String[]{"present", "list", "PACKED"};
         try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
-            plugin.onCommand(owner, command, "lv", args);
-            verify(owner).sendMessage(argThat((Component message) -> message.children().stream()
-                    .anyMatch(part -> ClickEvent.suggestCommand("/lv present 10 oak_log").equals(part.clickEvent()))));
+            plugin.onCommand(owner, command, "lumiview", args);
+            verify(owner).sendMessage(argThat((Component message) -> message.children().stream().map(Component::clickEvent)
+                    .filter(java.util.Objects::nonNull).toList().equals(List.of(
+                            ClickEvent.suggestCommand("/lumiview present 10 oak_log"),
+                            ClickEvent.suggestCommand("/lumiview present private 10 oak_log")))));
             when(loose.getAmount()).thenReturn(24);
             plugin.onCommand(owner, command, "lv", args);
             when(loose.getAmount()).thenReturn(64);

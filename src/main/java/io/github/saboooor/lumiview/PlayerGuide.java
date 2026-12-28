@@ -442,7 +442,7 @@ enum PlayerGuide {
                     }
                     if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("item-presentations", true)) {
                         tips.add(Material.WRITABLE_BOOK, "Write ?64x oak_log in a book and quill. Use /" + label
-                                + " present list to draft private supply requests for missing amounts. Choose which request to send.");
+                                + " present list to draft supply requests for missing amounts. Choose Nearby or aim at one player for Private.");
                         tips.add(ItemStack::isEmpty, "With your main hand empty, use /" + label
                                 + " present 64 oak_log to request supplies for 20 seconds. Aim at one player for /" + label
                                 + " present private 64 oak_log. Keep your hand empty.");
