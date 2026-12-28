@@ -161,7 +161,8 @@ class PlayerGuideTest extends ItemComponentFixture {
     @ParameterizedTest
     @CsvSource({"CLOCK,BOWL,which foods", "LEAD,HOPPER,one piece", "POPPY,FLOWER_POT,tabletop plants",
             "BOOK,CLOCK,full moon", "WRITABLE_BOOK,CHEST,loose supplies", "RED_DYE,LEATHER_HELMET,dye slots",
-            "SPYGLASS,STRING,64 blocks", "FIREWORK_ROCKET,PAPER,explosive rockets", "DIAMOND,BRUSH,one replacement"})
+            "SPYGLASS,STRING,64 blocks", "FIREWORK_ROCKET,PAPER,explosive rockets", "DIAMOND,BRUSH,one replacement",
+            "LEAD,SLIME_BALL,trade places", "STICKY_PISTON,SLIME_BALL,trade places"})
     void suggestsASwapOnlyWhenItWouldEnableACombination(Material main, Material other, String tip) {
         when(held.getType()).thenReturn(other);
         when(secondary.getType()).thenReturn(main);

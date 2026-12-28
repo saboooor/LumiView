@@ -330,6 +330,8 @@ enum PlayerGuide {
                             "Empty your offhand and sneak-right-click with a piston to push a display one block away.");
                     tips.pair(Material.HOPPER, item -> PlacedItems.moveTool(item.getType()),
                             "With a hopper in your offhand, sneak-right-click with a lead or piston to move one piece. Pull or push it into a matching group with room.");
+                    tips.pair(Material.SLIME_BALL, item -> PlacedItems.moveTool(item.getType()),
+                            "With a slimeball in your offhand, sneak-right-click with a lead or piston to make two neighboring displays trade places.");
                     if (tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("repeat-displays", true)
                             && (categories.samples() || categories.plants() || categories.lanterns() || categories.treasures())) {
                         tips.pair(Material.CRAFTING_TABLE, item -> PlacedItems.moveTool(item.getType()),

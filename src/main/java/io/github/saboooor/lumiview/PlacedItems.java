@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -356,7 +357,7 @@ final class PlacedItems implements Listener {
             if (!canMove(stack)) return;
             if (modifier == Material.CRAFTING_TABLE) {
                 if (!repeatDisplays || !DisplaySupplies.visible(stack)) return;
-            } else if (modifier != Material.AIR && modifier != Material.HOPPER) return;
+            } else if (modifier != Material.AIR && modifier != Material.HOPPER && modifier != Material.SLIME_BALL) return;
         } else if (!stack.canEdit(type) || modifier != Material.AIR && modifier != Material.PAPER) return;
         Block target = editTarget(player, position, stack, type, modifier);
         if (target == null) return;
@@ -485,8 +486,11 @@ final class PlacedItems implements Listener {
         if (reserved.contains(to)) return;
         PlacedStack neighbor = placements.get(to);
         boolean single = modifier == Material.HOPPER;
-        if (!single && neighbor != null) return;
-        PlacedStack remaining = null;
+        boolean swap = modifier == Material.SLIME_BALL;
+        if (swap) {
+            if (neighbor == null || !canMove(neighbor)) return;
+        } else if (!single && neighbor != null) return;
+        PlacedStack remaining = swap ? neighbor : null;
         PlacedStack placed = stack;
         if (single) {
             ItemStack piece = stack.items().get(hit.index());
@@ -497,6 +501,7 @@ final class PlacedItems implements Listener {
         }
         Block site = destination(player, to, neighbor, placed);
         if (site == null) return;
+        if (swap && !swappable(to, neighbor, site, source)) return;
         reserved.add(from);
         reserved.add(to);
         try {
@@ -504,17 +509,13 @@ final class PlacedItems implements Listener {
                 repeat(player, mode, from, stack, type, facing, to, site);
                 return;
             }
-            var breaking = new BlockBreakEvent(source, player);
-            breaking.setDropItems(false);
-            if (!authorized(breaking, player, mode, source.getLocation()) || player.getFacing() != facing
-                    || editTarget(player, from, stack, type, modifier) == null) return;
-            Block target = destination(player, to, neighbor, placed);
-            if (target == null) return;
-            var placing = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
-                    tool.clone(), player, true, EquipmentSlot.HAND);
-            if (!authorized(placing, player, mode, target.getLocation()) || !placing.canBuild()
-                    || player.getFacing() != facing || editTarget(player, from, stack, type, modifier) == null
-                    || destination(player, to, neighbor, placed) == null) return;
+            PlacedStack incoming = placed;
+            BooleanSupplier ready = () -> player.getFacing() == facing
+                    && editTarget(player, from, stack, type, modifier) != null
+                    && destination(player, to, neighbor, incoming) != null
+                    && (!swap || swappable(to, neighbor, site, source));
+            if (!authorizeMove(player, mode, source, site, tool, ready)) return;
+            if (swap && !authorizeMove(player, mode, site, source, tool, ready)) return;
 
             // Write both changes in one replacement file. Do not touch either model until it succeeds.
             placements.set(from, remaining);
@@ -530,6 +531,22 @@ final class PlacedItems implements Listener {
             reserved.remove(from);
             reserved.remove(to);
         }
+    }
+
+    private boolean swappable(Position to, PlacedStack neighbor, Block site, Block source) {
+        // Leave saved groups awaiting spawn or drop recovery alone.
+        var model = models.get(to);
+        return model != null && !model.building && fits(site, neighbor) && fits(source, neighbor);
+    }
+
+    private static boolean authorizeMove(Player player, GameMode mode, Block source, Block target, ItemStack tool,
+                                         BooleanSupplier ready) {
+        var breaking = new BlockBreakEvent(source, player);
+        breaking.setDropItems(false);
+        if (!authorized(breaking, player, mode, source.getLocation()) || !ready.getAsBoolean()) return false;
+        var placing = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
+                tool.clone(), player, true, EquipmentSlot.HAND);
+        return authorized(placing, player, mode, target.getLocation()) && placing.canBuild() && ready.getAsBoolean();
     }
 
     private void repeat(Player player, GameMode mode, Position from, PlacedStack pattern, Material tool,

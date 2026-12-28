@@ -615,6 +615,112 @@ class DisplayRotationTest {
         assertEquals(original.rotation(), source.rotation());
     }
 
+    @ParameterizedTest
+    @CsvSource({"LEAD,1,SURVIVAL", "PISTON,-1,SURVIVAL", "STICKY_PISTON,-1,CREATIVE"})
+    void slimeballTradesAdjacentGroupsWithTheirContentsAndOrientation(Material tool, int offset, GameMode mode) throws IOException {
+        place(Material.BOOK);
+        place(Material.WRITTEN_BOOK);
+        var original = hitbox;
+        var books = items.displayAt(original);
+        var neighbor = prepareMove(BlockFace.WEST, tool, offset, 0);
+        var position = PlacedItems.Position.at(neighbor);
+        var gems = new PlacedStack(List.of(item(Material.DIAMOND), item(Material.EMERALD)), 270);
+        assertTrue(items.store(position, gems));
+        items.rebuild(position, gems);
+        var adjacent = hitbox;
+        var slime = item(Material.SLIME_BALL);
+        when(inventory.getItemInOffHand()).thenReturn(slime);
+        when(player.getGameMode()).thenReturn(mode);
+        hitbox = original;
+        turn();
+        assertFalse(items.isHitbox(original));
+        assertFalse(items.isHitbox(adjacent));
+        assertSame(books, items.displayAt(hitbox));
+        assertSame(gems, items.displayAt(spawned.get(spawned.size() - 2)));
+        var events = inOrder(manager);
+        for (var from : List.of(target, neighbor)) {
+            events.verify(manager).callEvent(argThat(event -> event instanceof BlockBreakEvent check
+                    && check.getBlock() == from && !check.isDropItems()));
+            events.verify(manager).callEvent(argThat(event -> event instanceof BlockPlaceEvent check
+                    && check.getBlockPlaced() == (from == target ? neighbor : target)));
+        }
+        assertEquals(2, Files.readString(folder.resolve("potions.yml")).lines().filter(line -> line.contains("world:")).count());
+        verify(player).swingHand(EquipmentSlot.HAND);
+        verify(slime, never()).setAmount(anyInt());
+        verify(inventory.getItem(EquipmentSlot.HAND), never()).setAmount(anyInt());
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    enum SwapFailure { EMPTY, NO_MODEL, DISABLED, BREAK_FIRST, PLACE_FIRST, BREAK_SECOND, PLACE_SECOND, DENY_BUILD,
+        OFFHAND, TURNED, BLOCKED, LOST_CHUNK, FAILED_SAVE }
+
+    @ParameterizedTest
+    @EnumSource(SwapFailure.class)
+    void aFailedSwapCannotMoveEitherGroupOrOverwriteAnEmptySpace(SwapFailure failure) throws IOException {
+        if (failure == SwapFailure.DISABLED) {
+            plugin.getConfig().set("place-treasures", false);
+            items = new PlacedItems(plugin, plugin.getConfig());
+        }
+        place(Material.BOOK);
+        var first = hitbox;
+        var source = items.displayAt(first);
+        var block = preparePull(BlockFace.EAST);
+        var position = PlacedItems.Position.at(block);
+        var gems = new PlacedStack(List.of(item(Material.EMERALD)));
+        if (failure != SwapFailure.EMPTY) {
+            assertTrue(items.store(position, gems));
+            if (failure != SwapFailure.NO_MODEL) items.rebuild(position, gems);
+        }
+        var second = hitbox;
+        var slime = item(Material.SLIME_BALL);
+        when(inventory.getItemInOffHand()).thenReturn(slime);
+        if (failure == SwapFailure.FAILED_SAVE) Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        var saved = Files.readString(folder.resolve("potions.yml"));
+        doAnswer(call -> {
+            var event = call.getArgument(0);
+            if (event instanceof BlockBreakEvent check) {
+                if (failure == SwapFailure.BREAK_FIRST && check.getBlock() == target
+                        || failure == SwapFailure.BREAK_SECOND && check.getBlock() == block) check.setCancelled(true);
+            } else if (event instanceof BlockPlaceEvent check) {
+                if (check.getBlockPlaced() == block) {
+                    if (failure == SwapFailure.PLACE_FIRST) check.setCancelled(true);
+                } else {
+                    // Neither end can be picked up during the last callback.
+                    assertNull(items.displayAt(first));
+                    assertNull(items.displayAt(second));
+                    switch (failure) {
+                        case PLACE_SECOND -> check.setCancelled(true);
+                        case DENY_BUILD -> check.setBuild(false);
+                        case OFFHAND -> when(inventory.getItemInOffHand()).thenReturn(stick);
+                        case TURNED -> when(player.getFacing()).thenReturn(BlockFace.NORTH);
+                        case BLOCKED -> when(target.isEmpty()).thenReturn(false);
+                        case LOST_CHUNK -> when(world.isChunkLoaded(-1, 0)).thenReturn(false);
+                        default -> {}
+                    }
+                }
+            }
+            return null;
+        }).when(manager).callEvent(any());
+        hitbox = first;
+        turn();
+        assertSame(source, items.displayAt(first));
+        if (second != first) assertSame(gems, items.displayAt(second));
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(player, never()).swingHand(any());
+        verify(first, never()).remove();
+        verify(second, never()).remove();
+        if (failure == SwapFailure.EMPTY || failure == SwapFailure.NO_MODEL || failure == SwapFailure.DISABLED) {
+            verifyNoInteractions(manager);
+        }
+        if (failure == SwapFailure.FAILED_SAVE) {
+            Files.delete(folder.resolve("potions.yml.tmp"));
+            turn();
+            assertSame(source, items.displayAt(hitbox));
+            assertFalse(items.isHitbox(first));
+        }
+    }
+
     enum SplitFailure { FULL, WRONG_GROUP, DENIED, LOST_HOPPER, FAILED_SAVE }
 
     @ParameterizedTest

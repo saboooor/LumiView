@@ -152,7 +152,9 @@ In Survival only one replacement is used. The old piece joins a matching stack o
 
 **Move one piece with a hopper in your offhand.** Sneak-right-click with a lead to pull or a piston to push the targeted piece. A new display keeps the original orientation. Move the piece into a matching group with room to add it at the end, keeping that group’s orientation. Books move from the top of one pile to the top of the next. Both tools stay in your hands.
 
-Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the items. Whole groups need an empty destination. Both the removal and the placement must pass protection checks, and the category must allow placement. A denied move leaves both spots unchanged.
+**Trade places with a slimeball in your offhand.** Sneak-right-click a display with a lead to swap it with the group one block toward you. Use a piston to swap with the group one block farther away. Try exchanging a book pile and a set of flowers on a full counter. Each keeps its contents, order and facing. An empty spot leaves the display in place.
+
+Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the items. When your offhand is empty, the destination must also be empty. Each removal and placement must pass protection checks, and both categories must allow placement. A denied move leaves both spots unchanged.
 
 **Repeat an arrangement with a crafting table in your offhand.** Sneak-right-click a group of building samples, plants, lanterns or treasures with a lead to build a second group one block toward you. Use a piston to build one block away. The original stays put, and the second group keeps its order and facing.
 
