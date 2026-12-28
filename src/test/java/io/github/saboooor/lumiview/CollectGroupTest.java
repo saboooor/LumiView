@@ -252,6 +252,54 @@ class CollectGroupTest {
     }
 
     @Test
+    void aDropListenerCannotTakeTheRemainingItemDuringRecovery() {
+        var bottom = place(Material.BOOK);
+        var top = place(Material.WRITTEN_BOOK);
+        when(player.isSneaking()).thenReturn(false);
+        var overflow = new HashMap<Integer, ItemStack>();
+        overflow.put(0, top);
+        when(inventory.addItem(top)).thenReturn(overflow).thenReturn(new HashMap<>());
+        var rejected = mock(Item.class);
+        when(rejected.getItemStack()).thenReturn(top);
+        when(world.dropItemNaturally(any(), same(top))).thenAnswer(call -> {
+            punch(targets.getLast());
+            return rejected;
+        });
+        punch(targets.getFirst());
+        verify(inventory, never()).addItem(bottom);
+        assertEquals(2, items.hoverTarget(targets.getLast()).books());
+        punch(targets.getLast());
+        assertSame(bottom, items.hoverTarget(targets.getLast()).item());
+    }
+
+    @Test
+    void aReentrantPlacementCannotClaimTheSpaceOfARejectedPickup() {
+        ItemStack original = place(Material.WRITTEN_BOOK);
+        var overflow = new HashMap<Integer, ItemStack>();
+        overflow.put(0, original);
+        when(inventory.addItem(original)).thenReturn(overflow);
+        ItemStack offered = mock(ItemStack.class);
+        when(offered.getType()).thenReturn(Material.BOOK);
+        when(offered.getAmount()).thenReturn(1);
+        when(offered.clone()).thenReturn(offered);
+        when(offered.isSimilar(offered)).thenReturn(true);
+        var rejected = mock(Item.class);
+        when(rejected.getItemStack()).thenReturn(original);
+        when(world.dropItemNaturally(any(), same(original))).thenAnswer(call -> {
+            when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(offered);
+            items.place(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, offered, support,
+                    BlockFace.UP, EquipmentSlot.HAND));
+            return rejected;
+        });
+        punch(targets.getFirst());
+        verify(offered, never()).setAmount(anyInt());
+        assertSame(original, items.hoverTarget(targets.getLast()).item());
+        var next = place(Material.BOOK);
+        assertSame(next, items.hoverTarget(targets.getLast()).item());
+        assertEquals(2, items.hoverTarget(targets.getLast()).books());
+    }
+
+    @Test
     void protectionHandChangesAndStorageFailuresLeaveTheWholeGroupInPlace() throws IOException {
         place(Material.BOOK);
         place(Material.WRITTEN_BOOK);

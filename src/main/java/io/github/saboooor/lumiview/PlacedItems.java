@@ -8,8 +8,10 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -96,6 +98,7 @@ final class PlacedItems implements Listener {
     private final PlacementIndex placements = new PlacementIndex();
     private final Map<Position, Model> models = new HashMap<>();
     private final Map<Position, Long> retryDropsAt = new HashMap<>();
+    private final Set<Position> dropping = new HashSet<>();
     private long validationTick;
     private record Hit(Position position, int index) {}
 
@@ -222,6 +225,7 @@ final class PlacedItems implements Listener {
         Location location = target.getLocation();
         if (!available(target, location)) return;
         Position position = Position.at(target);
+        if (dropping.contains(position)) return;
         PlacedStack existing = placements.get(position);
         if (existing != null && !existing.canAdd(offered)) return;
 
@@ -247,6 +251,7 @@ final class PlacedItems implements Listener {
         if (hit == null) return;
         Position position = hit.position();
         event.setCancelled(true);
+        if (dropping.contains(position)) return;
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
         if (tryRead(event, held)) return;
@@ -288,6 +293,7 @@ final class PlacedItems implements Listener {
         Hit hit = hitboxes.get(event.getAttacked().getUniqueId());
         if (hit == null) return;
         event.setCancelled(true);
+        if (dropping.contains(hit.position())) return;
         Player player = event.getPlayer();
         retrieve(player, hit.position(), hit.index(), collectingGroup(player));
     }
@@ -297,12 +303,18 @@ final class PlacedItems implements Listener {
                 && player.getInventory().getItemInMainHand().isEmpty();
     }
 
-    private static boolean dropNearby(Location location, ItemStack leftover) {
-        var drop = location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover);
-        // Paper returns the discarded entity even if ItemSpawnEvent denied its entry.
-        // Explicit removal, pickup or an emptied stack mean a listener handled the item.
-        return drop != null && (drop.isValid() || drop.isInWorld() || drop.getRemoveEventCause() != null
-                || drop.getItemStack().isEmpty());
+    private boolean dropNearby(Position position, Location location, ItemStack leftover) {
+        // A spawn callback can interact with the same support before the drop is accepted.
+        if (!dropping.add(position)) return false;
+        try {
+            var drop = location.getWorld().dropItemNaturally(location.clone().add(.5, .2, .5), leftover);
+            // Paper returns the discarded entity even if ItemSpawnEvent denied its entry.
+            // Explicit removal, pickup or an emptied stack mean a listener handled the item.
+            return drop != null && (drop.isValid() || drop.isInWorld() || drop.getRemoveEventCause() != null
+                    || drop.getItemStack().isEmpty());
+        } finally {
+            dropping.remove(position);
+        }
     }
 
     private void rearrange(Player player, Position position, ItemStack tool) {
@@ -399,7 +411,7 @@ final class PlacedItems implements Listener {
         try {
             while (player.isOnline() && !player.isDead()) {
                 var leftover = player.getInventory().addItem(pending.get(index).clone()).get(0);
-                if (leftover != null && (!loaded(location) || !dropNearby(location, leftover))) break;
+                if (leftover != null && (!loaded(location) || !dropNearby(position, location, leftover))) break;
                 pending.remove(index);
                 if (!group || pending.isEmpty()) return;
                 index = pending.size() - 1;
@@ -499,7 +511,7 @@ final class PlacedItems implements Listener {
         try {
             if (placements.get(entry.position()) == kept) removeModel(entry.position());
             for (; next < drops.size() && loaded(entry.location()); next++) {
-                if (!dropNearby(entry.location(), drops.get(next).clone())) {
+                if (!dropNearby(entry.position(), entry.location(), drops.get(next).clone())) {
                     rejected = true;
                     break;
                 }
