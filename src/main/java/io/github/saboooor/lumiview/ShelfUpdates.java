@@ -44,7 +44,26 @@ final class ShelfUpdates implements Listener {
     }
 
     // PreviewItems returns detached, single-item stacks. Never cache a live shelf or inventory.
-    private record Preview(BlockData state, List<ItemStack> items) {}
+    private static final class Preview {
+        final BlockData state;
+        final List<ItemStack> items;
+        private ShelfSearch.Target[] targets;
+
+        Preview(BlockData state, List<ItemStack> items) {
+            this.state = state;
+            this.items = items;
+        }
+
+        boolean matches(ShelfSearch search, int slot) {
+            if (search.terms().isEmpty()) return search.matches(items.get(slot));
+            // Only a text search needs plain names. A hidden slot stays null for the life of the page.
+            if (targets == null) {
+                targets = new ShelfSearch.Target[items.size()];
+                for (int i = 0; i < targets.length; i++) targets[i] = ShelfSearch.target(items.get(i));
+            }
+            return search.matchesText(targets[slot]);
+        }
+    }
 
     private record Match(Location point, int slot, double distanceSquared) {}
     private static final Comparator<Match> NEAREST = Comparator.comparingDouble(Match::distanceSquared)
@@ -88,9 +107,9 @@ final class ShelfUpdates implements Listener {
         Group group = chunks.get(new Key(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4));
         if (group == null || !group.viewers.contains(viewer.getUniqueId())) return null;
         Preview preview = group.shelves.get(location);
-        if (preview == null || slot < 0 || slot >= preview.items().size()
-                || !preview.state().equals(shelf.getBlockData())) return null;
-        return preview.items().get(slot);
+        if (preview == null || slot < 0 || slot >= preview.items.size()
+                || !preview.state.equals(shelf.getBlockData())) return null;
+        return preview.items.get(slot);
     }
 
     void track(Location location) {
@@ -233,7 +252,7 @@ final class ShelfUpdates implements Listener {
         for (var entry : group.shelves.entrySet()) {
             Location base = entry.getKey();
             Preview preview = entry.getValue();
-            if (preview == null || !(preview.state() instanceof org.bukkit.block.data.type.Shelf data)) continue;
+            if (preview == null || !(preview.state instanceof org.bukkit.block.data.type.Shelf data)) continue;
             if (eye.distanceSquared(base) > (SEARCH_RANGE + 2) * (SEARCH_RANGE + 2)) continue;
             // All three slots lie on the same plane. Reject the back row before reading any item metadata.
             BlockFace face = data.getFacing();
@@ -241,8 +260,8 @@ final class ShelfUpdates implements Listener {
             double dx = eye.getX() - (base.getX() + .5 + x * SLOT_DEPTH);
             double dz = eye.getZ() - (base.getZ() + .5 + z * SLOT_DEPTH);
             if (dx * x + dz * z <= 0) continue;
-            for (int slot = 0; slot < preview.items().size(); slot++) {
-                if (!search.matches(preview.items().get(slot))) continue;
+            for (int slot = 0; slot < preview.items.size(); slot++) {
+                if (!preview.matches(search, slot)) continue;
                 Location point = slotAnchor(base, face, slot);
                 double distance = eye.distanceSquared(point);
                 if (distance <= SEARCH_RANGE * SEARCH_RANGE
@@ -286,6 +305,7 @@ final class ShelfUpdates implements Listener {
             var entry = iterator.next();
             Location location = entry.getKey();
             Block block = location.getBlock();
+            Preview previous = entry.getValue();
             Preview next = REAL;
             if (previews) {
                 if (!(block.getState(false) instanceof Shelf live)) {
@@ -293,20 +313,24 @@ final class ShelfUpdates implements Listener {
                     continue;
                 }
                 List<ItemStack> items = plugin.shelfPreview(live);
-                if (!items.isEmpty()) next = new Preview(live.getBlockData(), items);
+                if (!items.isEmpty()) {
+                    BlockData state = live.getBlockData();
+                    next = previous != null && state.equals(previous.state) && items.equals(previous.items)
+                            ? previous : new Preview(state, items);
+                }
             }
             boolean repair = next != REAL && Math.floorMod(location.hashCode(), RESEND_PASSES) == pass % RESEND_PASSES;
-            List<Player> recipients = !previews || repair || !next.equals(entry.getValue()) ? all : arrivals;
+            List<Player> recipients = !previews || repair || next != previous ? all : arrivals;
             if (recipients.isEmpty()) continue;
             // Only ever edit the detached state used for the outgoing block update.
             if (!(block.getState() instanceof Shelf outgoing)) {
                 iterator.remove();
                 continue;
             }
-            if (!next.items().isEmpty()) {
+            if (!next.items.isEmpty()) {
                 var snapshot = outgoing.getSnapshotInventory();
-                for (int slot = 0; slot < next.items().size(); slot++) {
-                    snapshot.setItem(slot, PacketHolograms.modelItem(next.items().get(slot)));
+                for (int slot = 0; slot < next.items.size(); slot++) {
+                    snapshot.setItem(slot, PacketHolograms.modelItem(next.items.get(slot)));
                 }
             }
             for (Player viewer : recipients) viewer.sendBlockUpdate(location, outgoing);

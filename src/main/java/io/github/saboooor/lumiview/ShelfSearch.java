@@ -67,10 +67,12 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
     }
 
     boolean matches(ItemStack preview) {
-        if (terms.isEmpty()) return sample.isSimilar(preview);
-        var target = target(preview);
+        return terms.isEmpty() ? sample.isSimilar(preview) : matchesText(target(preview));
+    }
+
+    boolean matchesText(Target target) {
         if (target == null) return false;
-        for (Term term : terms) if (target.matches(term.phrase())) return true;
+        for (int i = 0; i < terms.size(); i++) if (target.matches(terms.get(i).phrase())) return true;
         return false;
     }
 
@@ -115,11 +117,11 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
         return counts;
     }
 
-    private record Target(String material, String name) {
+    record Target(String material, String name) {
         boolean matches(String term) { return material.contains(term) || name.contains(term); }
     }
 
-    private static Target target(ItemStack item) {
+    static Target target(ItemStack item) {
         if (ItemComponents.hidesName(item)) return null;
         var plain = MATERIALS.computeIfAbsent(item.getType(), type -> new Target(normalize(type.name()), ""));
         var name = ItemComponents.customName(item);

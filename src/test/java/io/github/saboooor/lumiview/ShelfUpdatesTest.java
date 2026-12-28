@@ -341,6 +341,48 @@ class ShelfUpdatesTest extends ItemComponentFixture {
     }
 
     @Test
+    void searchesReuseOnlyTheCurrentDetachedPageAcrossPlayersAndRepairResends() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var sample = searchWithCompass();
+        when(waiting.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(true);
+        when(waiting.getInventory()).thenAnswer(call -> viewer.getInventory());
+        when(waiting.isSneaking()).thenReturn(true);
+        when(waiting.getEyeLocation()).thenAnswer(call -> viewer.getEyeLocation());
+        when(display.getType()).thenReturn(Material.PAPER);
+        components.when(() -> ItemComponents.customName(display)).thenReturn(Component.text("Backup plan"));
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(sample)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?backup", null)));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer, waiting));
+            search.refresh(); // Exact samples should never need plain-text names.
+            components.verify(() -> ItemComponents.customName(display), never());
+            when(sample.getType()).thenReturn(Material.WRITABLE_BOOK);
+            for (int i = 0; i < 21; i++) search.refresh();
+            components.verify(() -> ItemComponents.customName(display));
+            var point = ShelfUpdates.slotAnchor(first, BlockFace.NORTH, 0);
+            for (var builder : List.of(viewer, waiting)) {
+                verify(builder, times(22)).spawnParticle(Particle.HAPPY_VILLAGER, point, 2, .04, .04, .04, 0);
+            }
+            var replacement = mock(ItemStack.class);
+            when(replacement.getType()).thenReturn(Material.PAPER);
+            components.when(() -> ItemComponents.customName(replacement)).thenReturn(Component.text("Plans"));
+            when(plugin.shelfPreview(live)).thenReturn(List.of(replacement));
+            search.refresh();
+            components.verify(() -> ItemComponents.customName(replacement));
+            search.invalidate(block);
+            components.when(() -> ItemComponents.hidesName(replacement)).thenReturn(true);
+            when(draft.pages()).thenReturn(List.of(Filtered.of("?plans", null)));
+            search.refresh();
+            search.refresh();
+            components.verify(() -> ItemComponents.customName(replacement));
+            components.verify(() -> ItemComponents.hidesName(replacement), times(2));
+            verify(world, times(44)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+        }
+    }
+
+    @Test
     void aRecoveryCompassTracksOnlyUnfinishedLinesAndUpdatesAsSuppliesChange() {
         var search = new ShelfUpdates(plugin, 0, true);
         search.track(first);
