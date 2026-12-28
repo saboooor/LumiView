@@ -13,7 +13,7 @@ import org.bukkit.inventory.PlayerInventory;
 
 /** Use paper to check a tabletop display without picking up its contents. */
 record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean bookIndex,
-                         boolean discSignals) implements SneakInspections.Tool {
+                         boolean discSignals, boolean foodReadings) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
         if (held.getType() != Material.PAPER) return;
@@ -26,12 +26,28 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean book
             text = counts(group.items(), player.getInventory());
         } else if (discSignals && group.discs()) {
             text = tracks(group.items());
+        } else if (foodReadings && group.foods()) {
+            text = menu(group.items());
         } else if (bookIndex && group.canEdit(Material.FEATHER) && player.getGameMode() != GameMode.SPECTATOR) {
             text = BookReading.index(player, group.items());
         } else {
             return;
         }
         if (text != null) labels.showPrivateText(player, box.getLocation().add(0, 1, 0), text, 100);
+    }
+
+    static Component menu(List<ItemStack> dishes) {
+        Component result = null;
+        for (var item : dishes) {
+            var food = ItemComponents.food(item);
+            if (food == null) continue;
+            if (result == null) result = Component.text("Per item · Food · Saturation", NamedTextColor.GOLD);
+            var name = BookReading.sharedCover(item, ItemComponents.writtenBook(item));
+            result = result.appendNewline().append(name)
+                    .append(Component.text(" · " + food.nutrition(), NamedTextColor.GREEN))
+                    .append(Component.text(" · " + Math.round(food.saturation() * 10.0) / 10.0, NamedTextColor.AQUA));
+        }
+        return result;
     }
 
     static Component tracks(List<ItemStack> discs) {

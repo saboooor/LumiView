@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
@@ -30,7 +31,10 @@ final class ItemComponents {
 
     // A signed title can supply the effective name even without a custom name.
     static boolean hidesName(ItemStack item) {
-        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        return hidesName(item.getData(DataComponentTypes.TOOLTIP_DISPLAY));
+    }
+
+    private static boolean hidesName(TooltipDisplay display) {
         return display != null && hides(display, DataComponentTypes.CUSTOM_NAME,
                 DataComponentTypes.ITEM_NAME, DataComponentTypes.WRITTEN_BOOK_CONTENT, DataComponentTypes.WRITABLE_BOOK_CONTENT);
     }
@@ -53,6 +57,13 @@ final class ItemComponents {
     static WrittenBookContent writtenBook(ItemStack item) { return item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT); }
 
     static WritableBookContent draft(ItemStack item) { return item.getData(DataComponentTypes.WRITABLE_BOOK_CONTENT); }
+
+    static FoodProperties food(ItemStack item) {
+        var food = item.getData(DataComponentTypes.FOOD);
+        if (food == null || !Float.isFinite(food.saturation()) || !item.hasData(DataComponentTypes.CONSUMABLE)) return null;
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        return hidesName(display) || hides(display, DataComponentTypes.FOOD, DataComponentTypes.CONSUMABLE) ? null : food;
+    }
 
     record Disc(Component description, int ticks, int signal) {}
 

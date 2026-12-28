@@ -61,6 +61,8 @@ light-readings: true
 # Hold paper in the offhand and press sneak at a surface to count items in a carried shulker box or bundle.
 # With the same gesture, a book and quill checks first-page shopping list entries against your inventory.
 carried-storage: true
+# Compare the food points and saturation of tabletop dishes with paper.
+food-readings: true
 # Press sneak while aiming at an anvil with damaged gear and its repair material in the offhand.
 anvil-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.

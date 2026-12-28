@@ -287,6 +287,9 @@ enum PlayerGuide {
                 if (displays && placed && tips.includes(GuideTarget.DISCS) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.PAPER, "Aim at a disc collection with paper and press sneak to compare track lengths and comparator outputs.");
                 }
+                if (displays && placed && tips.includes(GuideTarget.MENU) && config.getBoolean("food-readings", true)) {
+                    tips.add(Material.PAPER, "Aim at tabletop food with paper and press sneak to compare food points and saturation per serving.");
+                }
                 if (tips.includes(GuideTarget.FRAME) && config.getBoolean("read-framed-books", false)) {
                     tips.add(Material.FEATHER, "Sneak-right-click a framed signed book with a feather and an empty offhand to read it.");
                 }

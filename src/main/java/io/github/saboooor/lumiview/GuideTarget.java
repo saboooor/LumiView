@@ -16,7 +16,7 @@ import org.bukkit.entity.Wolf;
 
 /** Match the visible target to guide topics without inspecting inventories or block entities. */
 enum GuideTarget {
-    SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, PALETTE, DISCS, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
+    SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, PALETTE, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, ANIMAL, WOLF, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN, ANVIL, BED, ANCHOR, PORTAL;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
@@ -39,6 +39,7 @@ enum GuideTarget {
                 if (display.canEdit(Material.BRUSH)) targets.add(SWAP);
                 if (display.samples()) targets.add(PALETTE);
                 if (display.discs()) targets.add(DISCS);
+                if (display.foods()) targets.add(MENU);
                 if (display.books() && display.top().getType() == Material.WRITTEN_BOOK) targets.add(SIGNED_BOOK);
             }
             case ItemFrame frame when frame.isVisible() -> targets.add(FRAME);

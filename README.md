@@ -163,6 +163,10 @@ Sneak-right-click with a stick in your main hand and your offhand empty to turn 
 
 Sneak-right-click a solid block’s top face with food in either hand to set it down. Place up to four foods together by repeating the gesture on the support or an existing item. Right-click with an empty hand or punch to pick up the targeted item. Set `place-foods: false` if you prefer normal sneak-click actions with foods such as carrots and berries.
 
+**Hold paper, aim at a dish and press sneak** to compare the menu. Each row shows one serving’s food points and saturation, in display order. Try bread, a baked potato and a golden carrot. Two food points fill one hunger icon. These are base values before caps or extra effects. The menu skips concealed items and leaves the meal in place.
+
+The private menu requires `placed-items`, `world-displays` and `food-readings`. Use `/lumiview hide activity` to hide personal readings.
+
 ## Placeable bottles
 
 - Hold a normal, splash, or lingering potion, dragon’s breath, honey bottle, experience bottle, ominous bottle, or empty glass bottle in either hand and **sneak-right-click a block** to place a decorative bottle in the adjacent air space. It needs a block with a full supporting top face beneath it; click the top of a solid block for the usual placement.

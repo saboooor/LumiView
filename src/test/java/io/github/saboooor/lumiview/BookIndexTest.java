@@ -83,11 +83,11 @@ class BookIndexTest {
         when(group.items()).thenReturn(List.of(first, top));
         when(first.effectiveName()).thenReturn(Component.text("Book"));
         when(top.effectiveName()).thenReturn(Component.text("Notes"));
-        var tool = new DisplayInspection(placed, labels, true, true);
+        var tool = new DisplayInspection(placed, labels, true, true, true);
         try (var sight = mockStatic(Sightline.class); var components = mockStatic(ItemComponents.class)) {
             sight.when(() -> Sightline.entity(reader, Interaction.class, 6)).thenReturn(null, box);
             tool.inspect(reader, paper);
-            new DisplayInspection(placed, labels, false, true).inspect(reader, paper);
+            new DisplayInspection(placed, labels, false, true, true).inspect(reader, paper);
             tool.inspect(reader, paper);
             tool.inspect(reader, paper);
             verify(group, never()).items();

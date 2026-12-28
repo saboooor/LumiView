@@ -283,6 +283,9 @@ class GuideTargetTest {
         assertEquals(swap, page.contains("swap pieces clockwise"));
         assertEquals(read, page.contains("read a signed book"));
         assertEquals(type == Material.OAK_PLANKS, page.contains("matching supplies"));
+        assertEquals(type == Material.APPLE, page.contains("saturation per serving"));
+        config.set("food-readings", false);
+        assertFalse(here().contains("saturation per serving"));
         verify(stack.top(), never()).getItemMeta();
         verify(placed, never()).hoverTarget(any());
         verify(viewer, never()).getInventory();

@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.datacomponent.item.FoodProperties;
 import java.util.List;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -59,6 +60,70 @@ class DisplayInspectionTest {
     }
 
     @Test
+    void foodReadingsCompareOneServingPerPositionAndLeaveConcealedDishesOut() {
+        var carrot = mock(ItemStack.class);
+        var bread = mock(ItemStack.class);
+        var golden = mock(FoodProperties.class);
+        var loaf = mock(FoodProperties.class);
+        when(carrot.effectiveName()).thenReturn(Component.translatable("item.minecraft.golden_carrot"));
+        when(bread.effectiveName()).thenReturn(Component.text("Rye"));
+        when(golden.nutrition()).thenReturn(6);
+        when(golden.saturation()).thenReturn(14.400001f);
+        when(loaf.nutrition()).thenReturn(5);
+        when(loaf.saturation()).thenReturn(6f);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.food(carrot)).thenReturn(golden);
+            components.when(() -> ItemComponents.food(bread)).thenReturn(loaf);
+            assertNull(DisplayInspection.menu(List.of(hidden)));
+            var expected = Component.text("Per item · Food · Saturation", NamedTextColor.GOLD);
+            for (var dish : List.of(carrot, bread, carrot)) {
+                expected = expected.appendNewline().append(dish.effectiveName())
+                        .append(Component.text(dish == carrot ? " · 6" : " · 5", NamedTextColor.GREEN))
+                        .append(Component.text(dish == carrot ? " · 14.4" : " · 6.0", NamedTextColor.AQUA));
+            }
+            assertEquals(expected, DisplayInspection.menu(List.of(carrot, hidden, bread, carrot)));
+            verifyNoInteractions(hidden);
+            verify(carrot, never()).getItemMeta();
+            verify(bread, never()).getAmount();
+        }
+    }
+
+    @Test
+    void onlyPaperAtAVisibleTableCanRequestAPrivateMenuWhenEnabled() {
+        var placed = mock(PlacedItems.class);
+        var labels = mock(ActivityLabels.class);
+        var viewer = mock(Player.class);
+        var paper = mock(ItemStack.class);
+        var box = mock(Interaction.class);
+        var group = mock(PlacedStack.class);
+        var item = mock(ItemStack.class);
+        var meal = mock(FoodProperties.class);
+        var point = new Location(null, 4, 63, 1);
+        when(paper.getType()).thenReturn(Material.BOOK, Material.PAPER);
+        when(box.getLocation()).thenAnswer(call -> point.clone());
+        when(placed.displayAt(box)).thenReturn(group);
+        when(group.foods()).thenReturn(true);
+        when(group.items()).thenReturn(List.of(item));
+        when(item.effectiveName()).thenReturn(Component.text("Apple"));
+        var tool = new DisplayInspection(placed, labels, false, false, true);
+        try (var sight = mockStatic(Sightline.class); var components = mockStatic(ItemComponents.class)) {
+            sight.when(() -> Sightline.entity(viewer, Interaction.class, 6)).thenReturn(null, box);
+            tool.inspect(viewer, paper);
+            tool.inspect(viewer, paper);
+            new DisplayInspection(placed, labels, false, false, false).inspect(viewer, paper);
+            verify(group, never()).items();
+            tool.inspect(viewer, paper);
+            verifyNoInteractions(labels);
+            components.when(() -> ItemComponents.food(item)).thenReturn(meal);
+            tool.inspect(viewer, paper);
+            verify(labels).showPrivateText(viewer, point.clone().add(0, 1, 0), DisplayInspection.menu(List.of(item)), 100);
+            verifyNoInteractions(viewer);
+            verify(paper, never()).setAmount(anyInt());
+            verify(box, never()).remove();
+        }
+    }
+
+    @Test
     void theTrackListKeepsOrderAndDuplicateSongsButDoesNotCountConcealedDiscs() {
         var first = mock(ItemStack.class);
         var last = mock(ItemStack.class);
@@ -99,9 +164,9 @@ class DisplayInspectionTest {
         when(group.items()).thenReturn(List.of(disc));
         try (var sight = mockStatic(Sightline.class); var components = mockStatic(ItemComponents.class)) {
             sight.when(() -> Sightline.entity(player, Interaction.class, 6)).thenReturn(hit);
-            new DisplayInspection(placed, labels, false, false).inspect(player, paper);
+            new DisplayInspection(placed, labels, false, false, true).inspect(player, paper);
             verify(group, never()).items();
-            var tool = new DisplayInspection(placed, labels, false, true);
+            var tool = new DisplayInspection(placed, labels, false, true, true);
             tool.inspect(player, paper);
             verifyNoInteractions(labels);
             components.when(() -> ItemComponents.disc(disc)).thenReturn(new ItemComponents.Disc(Component.text("Song"), 1800, 5));
@@ -116,7 +181,7 @@ class DisplayInspectionTest {
     void onlyPaperAndASentVisiblePaletteReadTheViewersInventory() {
         var placed = mock(PlacedItems.class);
         var labels = mock(ActivityLabels.class);
-        var tool = new DisplayInspection(placed, labels, false, true);
+        var tool = new DisplayInspection(placed, labels, false, true, true);
         var player = mock(Player.class);
         var paper = mock(ItemStack.class);
         var world = mock(World.class);

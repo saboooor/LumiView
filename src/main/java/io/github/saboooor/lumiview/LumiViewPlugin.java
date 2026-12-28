@@ -125,7 +125,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean signals = config.getBoolean("redstone-labels", true);
             if (placedItems != null) {
                 inspections.add(new DisplayInspection(placedItems, activityLabels,
-                        config.getBoolean("book-pile-index", false), signals));
+                        config.getBoolean("book-pile-index", false), signals, config.getBoolean("food-readings", true)));
             }
             if (config.getBoolean("carried-storage", true)) inspections.add(new CarriedStorage(activityLabels));
             if (config.getBoolean("farm-inspection", true)) {
