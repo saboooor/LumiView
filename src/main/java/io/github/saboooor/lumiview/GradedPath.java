@@ -10,10 +10,13 @@ import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
 /** Keep both ends and the optional turn level. Each intervening step can rise by one block. */
-record GradedPath(long rise, long run, long landing) {
+record GradedPath(long rise, long run, long landing, Kind kind) {
     private static final int LIMIT = 64;
 
-    static Component preview(Player viewer, Location first, Location last, boolean rails) {
+    enum Kind { STAIRS, TRACK, POWERED_TRACK }
+
+    static Component preview(Player viewer, Location first, Location last, Kind kind) {
+        boolean rails = kind != Kind.STAIRS;
         boolean up = first.getBlockY() <= last.getBlockY();
         Location low = up ? first : last, high = up ? last : first;
         long rise = (long) high.getBlockY() - low.getBlockY();
@@ -22,7 +25,7 @@ record GradedPath(long rise, long run, long landing) {
         long dx = (long) high.getBlockX() - low.getBlockX(), dz = (long) high.getBlockZ() - low.getBlockZ();
         // Travel along X first from the first mark. Reversing the selection chooses the other corner.
         long turn = dx == 0 || dz == 0 ? 0 : Math.abs(up ? dx : dz);
-        var plan = new GradedPath(rise, Math.abs(dx) + Math.abs(dz), turn);
+        var plan = new GradedPath(rise, Math.abs(dx) + Math.abs(dz), turn, kind);
         if (rise == 0 && plan.run == 0) return Component.text("Track · mark two different supports", NamedTextColor.GOLD);
         long missing = rise - plan.slots();
         if (missing > 0) {
@@ -30,7 +33,9 @@ record GradedPath(long rise, long run, long landing) {
                     NamedTextColor.GOLD);
         }
 
-        plan.draw(viewer, low, dx, dz, up, rails);
+        RailPower power = plan.power();
+        plan.draw(viewer, low, dx, dz, up, power);
+        if (power != null) return power.summary();
         if (rise == 0) return Component.text("Track · " + (plan.run + 1) + " rails · Level", NamedTextColor.GOLD);
         String x = dx > 0 ? "east" : "west", z = dz > 0 ? "south" : "north";
         var facing = new StringJoiner(" · ");
@@ -53,6 +58,11 @@ record GradedPath(long rise, long run, long landing) {
 
     private long slots() { return run - 1 - (landing == 0 ? 0 : 1); }
 
+    private RailPower power() {
+        if (kind != Kind.POWERED_TRACK) return null;
+        return landing == 0 ? new RailPower(run + 1, 0) : new RailPower(landing, run - landing);
+    }
+
     private long height(long index) {
         if (index <= 0 || rise == 0) return 0;
         if (index >= run) return rise;
@@ -64,7 +74,7 @@ record GradedPath(long rise, long run, long landing) {
                 .divide(BigInteger.valueOf(count)).longValueExact();
     }
 
-    private void draw(Player viewer, Location low, long dx, long dz, boolean xFirst, boolean rails) {
+    private void draw(Player viewer, Location low, long dx, long dz, boolean xFirst, RailPower power) {
         // Project onto each leg, then follow the closer one as the viewer walks and refreshes.
         var eye = viewer.getEyeLocation();
         long x = ((long) eye.getBlockX() - low.getBlockX()) * Long.signum(dx);
@@ -75,12 +85,14 @@ record GradedPath(long rise, long run, long landing) {
             long a = Math.clamp(along, 0, landing), b = Math.clamp(beyond, 0, run - landing);
             near = Math.hypot(along - a, beyond) <= Math.hypot(along - landing, beyond - b) ? a : landing + b;
         }
+        boolean rails = kind != Kind.STAIRS;
         long first = rails ? 0 : 1, end = rails ? run + 1 : run;
         long start = Math.clamp(near - LIMIT / 2, first, Math.max(first, end - LIMIT));
         var base = low.toBlockLocation().add(.5, 1.12, .5);
         var slope = new Particle.DustOptions(Color.ORANGE, 1.6f);
         var block = new Particle.DustOptions(Color.AQUA, 1.6f);
         var corner = new Particle.DustOptions(Color.LIME, 2f);
+        var input = power == null ? null : new Particle.DustOptions(Color.RED, 2f);
         long previous = height(start - 1);
         for (long i = start; i < Math.min(end, start + LIMIT); i++) {
             long eastWest = xFirst ? Math.min(i, Math.abs(dx)) : Math.max(0, i - Math.abs(dz));
@@ -89,7 +101,10 @@ record GradedPath(long rise, long run, long landing) {
             boolean rising = level > previous;
             double y = rails && rising ? level - .5 : level;
             var point = base.clone().add(Long.signum(dx) * eastWest, y, Long.signum(dz) * (i - eastWest));
-            BlockOutline.dot(viewer, point, landing > 0 && i == landing ? corner : rising ? slope : block);
+            var dust = rising ? slope : block;
+            if (landing > 0 && i == landing) dust = corner;
+            else if (power != null && power.direct(i)) dust = input;
+            BlockOutline.dot(viewer, point, dust);
             previous = level;
         }
     }

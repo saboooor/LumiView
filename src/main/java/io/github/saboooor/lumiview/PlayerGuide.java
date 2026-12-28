@@ -664,6 +664,7 @@ enum PlayerGuide {
                     tips.pair(Material.WATER_BUCKET, Material.STRING, "Measure a level field with string and an offhand water bucket. Aqua dots mark water tiles every nine blocks. Walk and refresh /" + label + " measure for the next rows.");
                     tips.pair(Material.LEATHER_BOOTS, Material.STRING, "Measure between two floors with string and offhand leather boots. Orange marks stairs, aqua marks full blocks and lime marks a landing. Reverse the marks to turn the other way.");
                     tips.pair(Material.MINECART, Material.STRING, "Measure between two supports with string and an offhand minecart. Orange marks slopes, aqua marks flat rails and lime marks a curve. Count both stations.");
+                    tips.pair(Material.FURNACE_MINECART, Material.STRING, "Measure with string and a furnace minecart in your offhand for powered rails. Supply redstone at each red dot. Use an ordinary rail on the lime turn.");
                     if (config.getBoolean("spyglass-pins", true)) {
                         tips.pair(Material.STRING, Material.SPYGLASS,
                                 "Zoom with a spyglass and string in your offhand. Press sneak to measure a corner up to 64 blocks away.");

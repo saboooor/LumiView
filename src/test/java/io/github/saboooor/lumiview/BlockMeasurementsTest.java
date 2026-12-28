@@ -838,6 +838,53 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aFurnaceMinecartSplitsThePowerPlanAtTheOrdinaryRail() {
+        when(sample.getType()).thenReturn(Material.FURNACE_MINECART);
+        assertTrue(BlockMeasurements.planningTool(sample));
+        var high = first.clone().add(4, 5, -3);
+        var plan = BlockMeasurements.measure(first, high, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(plan)
+                .endsWith("7 powered rails · 1 ordinary curve\n2 direct inputs"));
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(8)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        assertEquals(List.of(Color.AQUA, Color.ORANGE, Color.RED, Color.ORANGE, Color.LIME, Color.ORANGE,
+                Color.RED, Color.AQUA), dust.getAllValues().stream().map(Particle.DustOptions::getColor).toList());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2,1", "16,1", "17,1", "18,2", "34,2", "35,3", "51,3", "52,4"})
+    void powerMarkersReachAllRailsWithinEightConnections(int rails, int count) {
+        when(sample.getType()).thenReturn(Material.FURNACE_MINECART);
+        var plan = BlockMeasurements.measure(first, first.clone().add(0, 0, 1 - rails), player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(plan)
+                .endsWith(rails + " powered rails\n" + count + (count == 1 ? " direct input" : " direct inputs")));
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(rails)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        var colors = dust.getAllValues().stream().map(Particle.DustOptions::getColor).toList();
+        assertEquals(count, colors.stream().filter(Color.RED::equals).count());
+        for (int i = 0; i < rails; i++) {
+            assertTrue(colors.subList(Math.max(0, i - 8), Math.min(rails, i + 9)).contains(Color.RED));
+        }
+    }
+
+    @Test
+    void powerMarkersUseGlobalIndicesWhenRefreshingNearTheFarEnd() {
+        when(sample.getType()).thenReturn(Material.FURNACE_MINECART);
+        var high = first.clone().add(0, 1, 169);
+        when(player.getEyeLocation()).thenReturn(high);
+        var plan = BlockMeasurements.measure(first, high, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(plan).endsWith("170 powered rails\n10 direct inputs"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(4)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), argThat((Particle.DustOptions dust) -> dust.getColor().equals(Color.RED)));
+        assertEquals(List.of(110, 127, 144, 161),
+                points.getAllValues().stream().map(p -> p.getBlockZ() - first.getBlockZ()).toList());
+    }
+
+    @Test
     void waterTilesAreCenteredEveryNineBlocksRegardlessOfCornerOrder() {
         when(sample.getType()).thenReturn(Material.WATER_BUCKET);
         var far = first.clone().add(17, 0, 17);

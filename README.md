@@ -385,6 +385,8 @@ Long staircases show up to 64 nearby positions. Walk and refresh `/lv measure` f
 
 Try the staircase example above. You need **8 rails**, including 5 slopes. The track climbs east three times, turns north on level ground and climbs twice more. Walk and refresh `/lv measure` to see up to 64 nearby rails. You can also plan from a spyglass marker. Check support, clearance, power and nearby junctions as you build.
 
+**Switch to a furnace minecart** in your offhand and refresh for a powered track. Use powered rails everywhere except the lime curve. Supply redstone directly at each red dot, for example with a redstone block under the rail. One input reaches eight more powered rails in each direction. Try 17 rails in a straight line, then 18. The second line needs two inputs. A curve breaks the signal, so the plan starts a fresh count after the turn.
+
 **Use redstone dust in your offhand to plan a wire.** Mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
 
 The plan assumes power 15 at the first dust, default repeater delays and no side inputs. A 32-block row takes **30 dust and two repeaters**, on blocks **16 and 31**. The second repeater moves back one block so the row ends with dust at power 15. The reading includes the final power and delay in redstone ticks.
