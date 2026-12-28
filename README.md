@@ -36,6 +36,8 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 
 ## In-game guide
 
+**`/lv` is short for `/lumiview`.** Both names support the same commands and permissions. Use the full name if another plugin already handles `/lv`.
+
 Type **`/lumiview`** to open the clickable guide. Choose a topic in chat or type `/lumiview help` followed by a space and press Tab. Try `/lumiview help place` for decorating, `/lumiview help farm` for crops and animals, or `/lumiview help workshop` for timers, repairs and redstone. The guide follows server settings. Browsing topics leaves your preferences unchanged.
 
 Long topics show three tips at a time. Click **Next**, **Prev** or **All**. You can also jump to a page with **`/lumiview help place 2`** or see the full list with **`/lumiview help place all`**. Tab after a topic to see the available pages.

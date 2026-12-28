@@ -7,6 +7,7 @@ description: Container shelf previews, placeable items, and client-side hologram
 author: saboooor
 commands:
   lumiview:
+    aliases: [lv]
     description: Browse controls, recall measurements, locate shelf items, share markers, present items and manage holograms and inventory privacy.
     usage: |-
       /lumiview measure [share|view|stop|clear]

@@ -6,12 +6,15 @@ import static org.mockito.Mockito.*;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Server;
 import org.bukkit.command.Command;
+import org.bukkit.command.PluginCommandYamlParser;
+import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -29,13 +32,35 @@ import org.mockito.ArgumentCaptor;
 
 /** Exercise the resources Gradle actually processes for a fresh installation. */
 class PluginResourcesTest {
-    @Test
-    void descriptorDeclaresThePluginDependencyAndMatchesCommandCompletions() throws Exception {
-        PluginDescriptionFile info;
+    private static PluginDescriptionFile descriptor() throws Exception {
         try (var stream = LumiViewPlugin.class.getResourceAsStream("/plugin.yml")) {
             assertNotNull(stream);
-            info = new PluginDescriptionFile(stream);
+            return new PluginDescriptionFile(stream);
         }
+    }
+
+    @Test
+    @SuppressWarnings("deprecation") // Paper's plugin.yml command parser asks the plugin for its description.
+    void documentedShortcutResolvesToTheSamePermissionAndHandler() throws Exception {
+        var plugin = mock(LumiViewPlugin.class);
+        when(plugin.getDescription()).thenReturn(descriptor());
+        var commands = new SimpleCommandMap(mock(Server.class), new HashMap<>());
+        commands.registerAll("lumiview", PluginCommandYamlParser.parse(plugin));
+        var primary = commands.getCommand("lumiview");
+        assertNotNull(primary);
+        assertSame(primary, commands.getCommand("lv"));
+        assertEquals("lumiview.toggle", primary.getPermission());
+        var player = mock(Player.class);
+        when(plugin.isEnabled()).thenReturn(true);
+        when(player.hasPermission("lumiview.toggle")).thenReturn(true);
+        when(plugin.onCommand(eq(player), same(primary), eq("lv"), any())).thenReturn(true);
+        assertTrue(commands.dispatch(player, "lv help match"));
+        verify(plugin).onCommand(player, primary, "lv", new String[]{"help", "match"});
+    }
+
+    @Test
+    void descriptorDeclaresThePluginDependencyAndMatchesCommandCompletions() throws Exception {
+        var info = descriptor();
         assertEquals(LumiViewPlugin.class.getName(), info.getMain());
         assertFalse(info.getVersion().contains("${"));
         assertTrue(info.getDepend().contains("packetevents"));
