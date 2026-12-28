@@ -258,7 +258,7 @@ final class WorkstationLabels {
             }
         }
         if (active.isEmpty()) return;
-        var nearby = new BlockViewers(RANGE, sender, HologramGroup.WORKSTATIONS);
+        var nearby = new BlockViewers(RANGE, sender, HologramGroup.WORKSTATIONS, active.size());
         for (Map.Entry<StationKey, OpenStation> entry : active.entrySet()) {
             Station station = stations.computeIfAbsent(entry.getKey(), Station::new);
             update(nearby, station, entry.getValue());

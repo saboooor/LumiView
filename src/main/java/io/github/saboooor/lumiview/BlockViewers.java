@@ -22,6 +22,7 @@ final class BlockViewers {
     private record Viewer(Player player, Location point) {}
 
     private final Map<World, Map<Long, List<Viewer>>> worlds = new HashMap<>();
+    private final Map<World, List<Viewer>> shortScan;
     private final double range;
     private final HologramGroup group;
     private final PacketHolograms.Sender sender;
@@ -30,9 +31,32 @@ final class BlockViewers {
     private List<Viewer> delivered = List.of();
 
     BlockViewers(double range, PacketHolograms.Sender sender, HologramGroup group) {
+        this(range, sender, group, Integer.MAX_VALUE);
+    }
+
+    BlockViewers(double range, PacketHolograms.Sender sender, HologramGroup group, int lookups) {
+        // For a handful of open menus it costs more to index each player in several chunks
+        // than to check the sampled positions directly. Larger batches reuse the chunk index.
+        shortScan = lookups <= 16 ? new HashMap<>() : null;
         this.group = group;
         this.range = range;
         this.sender = sender;
+    }
+
+    private Viewer sample(World world, Player player, Function<Player, Location> position) {
+        if (!group.visibleTo(player)) return null;
+        var point = position.apply(player);
+        return world.equals(point.getWorld()) ? new Viewer(player, point) : null;
+    }
+
+    private List<Viewer> sample(World world) {
+        var players = world.getPlayers();
+        var viewers = new ArrayList<Viewer>(players.size());
+        for (var player : players) {
+            var viewer = sample(world, player, Player::getEyeLocation);
+            if (viewer != null) viewers.add(viewer);
+        }
+        return viewers;
     }
 
     private Map<Long, List<Viewer>> index(World world) {
@@ -43,10 +67,9 @@ final class BlockViewers {
     private Map<Long, List<Viewer>> index(World world, double radius, Function<Player, Location> position) {
         Map<Long, List<Viewer>> chunks = new HashMap<>();
         for (Player player : world.getPlayers()) {
-            if (!group.visibleTo(player)) continue;
-            Location point = position.apply(player);
-            if (!world.equals(point.getWorld())) continue;
-            Viewer viewer = new Viewer(player, point);
+            var viewer = sample(world, player, position);
+            if (viewer == null) continue;
+            var point = viewer.point();
             int minX = Location.locToBlock(point.getX() - radius) >> 4;
             int maxX = Location.locToBlock(point.getX() + radius) >> 4;
             int minZ = Location.locToBlock(point.getZ() - radius) >> 4;
@@ -114,15 +137,17 @@ final class BlockViewers {
 
     Map<UUID, Player> select(Location base, Location center, BlockFace facing) {
         long key = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
-        List<Viewer> candidates = candidates(base.getWorld(), key);
+        List<Viewer> candidates = shortScan == null ? candidates(base.getWorld(), key)
+                : shortScan.computeIfAbsent(base.getWorld(), this::sample);
         if (candidates.isEmpty()) return Map.of();
-        Map<UUID, Player> viewers = HashMap.newHashMap(candidates.size());
+        Map<UUID, Player> viewers = shortScan == null ? HashMap.newHashMap(candidates.size()) : new HashMap<>();
         for (Viewer viewer : candidates) {
             Location eye = viewer.point();
             double dx = eye.getX() - center.getX(), dy = eye.getY() - center.getY(), dz = eye.getZ() - center.getZ();
             if (dx * dx + dy * dy + dz * dz > range * range) continue;
             if (facing != null && dx * facing.getModX() + dz * facing.getModZ() <= -.05) continue;
             Player player = viewer.player();
+            if (shortScan != null && !player.isChunkSent(key)) continue;
             viewers.put(player.getUniqueId(), player);
         }
         return viewers;

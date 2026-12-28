@@ -92,6 +92,38 @@ class BlockViewerRefreshTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {2, 16, 17, 40})
+    void bothStationPathsSampleOnceAndCheckDeliveryPerChunk(int stations) {
+        var group = HologramGroup.WORKSTATIONS;
+        var viewers = new BlockViewers(12, mock(PacketHolograms.Sender.class), group, stations);
+        var world = mock(World.class);
+        var other = mock(World.class);
+        var west = new Location(world, -.5, 65, -.5);
+        var east = west.clone().add(1, 0, 0);
+        var edge = viewer(world, 0);
+        var hidden = viewer(world, 0);
+        var moved = viewer(other, 0);
+        var both = viewer(world, 0);
+        when(edge.getEyeLocation()).thenReturn(west.clone().add(0, 12, 0));
+        when(edge.isChunkSent(Chunk.getChunkKey(east))).thenReturn(true);
+        when(both.isChunkSent(Chunk.getChunkKey(east))).thenReturn(true);
+        var onlyWest = viewer(world, 0);
+        when(world.getPlayers()).thenReturn(List.of(edge, both, hidden, moved, onlyWest));
+        try {
+            group.setHidden(hidden, true);
+            assertEquals(Set.of(both.getUniqueId(), edge.getUniqueId(), onlyWest.getUniqueId()),
+                    viewers.selectStation(west, null).keySet());
+            assertEquals(Set.of(both.getUniqueId()), viewers.selectStation(east, null).keySet());
+            verify(world).getPlayers();
+            verify(hidden, never()).getEyeLocation();
+            verify(both).getEyeLocation();
+            verify(onlyWest).getEyeLocation();
+        } finally {
+            HologramGroup.clear();
+        }
+    }
+
     @Test
     void usesTheBlockChunkAndExactDistanceWhenTheLabelCrossesAnEdge() {
         BlockViewers viewers = new BlockViewers(12, mock(PacketHolograms.Sender.class), HologramGroup.BLOCKS);
