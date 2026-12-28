@@ -36,21 +36,35 @@ record ProcessingTimers(LumiViewPlugin plugin, ActivityLabels labels, boolean fu
         if (!enabled) return;
         Location base = block.getLocation();
         if (!ActivityLabels.canInspect(player, base)) return;
-        Component reading = switch (block.getState(false)) {
-            case Furnace furnace when InventoryVisibility.canDisplay(furnace) -> cookingTime(furnace);
+        var state = block.getState(false);
+        boolean batch = state instanceof Furnace && player.getInventory().getItemInOffHand().getType() == Material.PAPER;
+        Component reading = switch (state) {
+            case Furnace furnace when InventoryVisibility.canDisplay(furnace) -> cookingTime(furnace, batch);
             case BrewingStand stand when InventoryVisibility.canDisplay(stand) -> brewingTime(stand);
             case Campfire fire -> CampfireCooking.details(fire);
             default -> null;
         };
-        if (reading != null) labels.showPrivateText(player, base.add(.5, 1.25, .5), reading, 40);
+        if (reading != null) labels.showPrivateText(player, base.add(.5, 1.25, .5), reading, batch ? 100 : 40);
     }
 
-    private static Component cookingTime(Furnace furnace) {
+    static Component cookingTime(Furnace furnace, boolean batch) {
         int burn = furnace.getBurnTime();
         if (burn <= 0) return null; // Progress can run backwards after the fire goes out.
         int elapsed = furnace.getCookTime(), total = furnace.getCookTimeTotal();
-        String next = elapsed > 0 && elapsed < total ? "Cooking · " + ActivityLabels.duration(total - elapsed) + "\n" : "";
-        return Component.text(next + "Burn · " + ActivityLabels.duration(burn), NamedTextColor.GOLD);
+        boolean active = elapsed > 0 && elapsed < total;
+        String next = active ? "Cooking · " + ActivityLabels.duration(total - elapsed) + "\n" : "";
+        Component result = Component.text(next + "Burn · " + ActivityLabels.duration(burn), NamedTextColor.GOLD);
+        if (!batch || !active) return result;
+        var input = furnace.getSnapshotInventory().getSmelting();
+        if (input == null || input.isEmpty() || ItemComponents.hidesName(input)) return result;
+        int count = input.getAmount();
+        long remaining = (long) total * count - elapsed;
+        // The furnace decrements its burn timer before it advances the recipe on the next tick.
+        long covered = Math.min(count, (elapsed + (long) burn - 1) / total);
+        return result.appendNewline().append(Component.text("Batch · " + count + " in " + ActivityLabels.duration(remaining),
+                        NamedTextColor.WHITE))
+                .appendNewline().append(Component.text("This burn · " + covered + "/" + count,
+                        covered == count ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
     }
 
     private static Component brewingTime(BrewingStand stand) {

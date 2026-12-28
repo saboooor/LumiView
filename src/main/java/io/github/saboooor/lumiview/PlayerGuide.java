@@ -436,7 +436,10 @@ enum PlayerGuide {
                 if (!displays) break;
                 List<String> timers = new ArrayList<>();
                 if (tips.includes(GuideTarget.CAMPFIRE)) timers.add("lit campfires");
-                if (tips.includes(GuideTarget.FURNACE) && config.getBoolean("furnaces", true)) timers.add("burning furnaces");
+                if (tips.includes(GuideTarget.FURNACE) && config.getBoolean("furnaces", true)) {
+                    timers.add("burning furnaces");
+                    tips.pair(Material.PAPER, Material.CLOCK, "Sneak-right-click a cooking furnace, smoker or blast furnace with a clock and offhand paper for batch time and current fuel coverage.");
+                }
                 if (tips.includes(GuideTarget.BREWING) && config.getBoolean("brewing-stands", true)) timers.add("active brewing stands");
                 if (!timers.isEmpty()) {
                     tips.add(Material.CLOCK, "Sneak-right-click with a clock for timers on " + String.join(" or ", timers) + ".");

@@ -583,8 +583,8 @@ final class ActivityLabels implements Listener {
                 sender.spawnText(player, id, uuid, location, text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER));
     }
 
-    static String duration(int ticks) {
-        long seconds = Math.ceilDiv(Math.abs((long) ticks), 20);
+    static String duration(long ticks) {
+        long seconds = Math.abs(ticks / 20) + (ticks % 20 == 0 ? 0 : 1);
         return seconds < 60 ? seconds + "s" : seconds / 60 + "m " + seconds % 60 + "s";
     }
 
