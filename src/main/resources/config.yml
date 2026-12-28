@@ -60,7 +60,7 @@ anvil-estimates: true
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.
 trader-inspection: true
-# Check crops and eggs with empty hands, or aim with bone meal to include berry plants.
+# Check crops and eggs with empty hands, use bone meal to include berries, or plan irrigation with a water bucket.
 farm-inspection: true
 
 # These effects also require world-displays.

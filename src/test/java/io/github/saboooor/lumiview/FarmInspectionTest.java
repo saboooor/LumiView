@@ -12,6 +12,7 @@ import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -36,6 +37,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 
 class FarmInspectionTest {
     private final World world = mock(World.class);
@@ -79,6 +82,73 @@ class FarmInspectionTest {
         when(click.getAction()).thenReturn(Action.RIGHT_CLICK_BLOCK);
         when(click.getClickedBlock()).thenReturn(plant);
         when(sender.nextEntityId()).thenReturn(88, 89);
+    }
+
+    private ItemStack waterBucket(Material center) {
+        var bucket = mock(ItemStack.class);
+        when(bucket.getType()).thenReturn(Material.WATER_BUCKET);
+        when(plant.getType()).thenReturn(center);
+        when(viewer.getInventory().getItemInMainHand()).thenReturn(bucket);
+        when(viewer.getEyeLocation()).thenReturn(new Location(world, -.5, 67, 2));
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        when(viewer.isChunkSent(anyLong())).thenReturn(true);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(-.5, 66, 4.5), plant, BlockFace.UP));
+        return bucket;
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"FARMLAND", "DIRT", "DIRT_PATH", "GRASS_BLOCK"})
+    void waterBucketPreviewsTheFullSquareWithoutCheckingOrChangingNeighboringBlocks(Material center) {
+        var bucket = waterBucket(center);
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        new SneakInspections(List.of(inspections)).onSneak(press);
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(viewer, times(36)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertEquals(36, points.getAllValues().stream().distinct().count());
+        for (var point : points.getAllValues()) {
+            assertTrue(point.getX() >= -5 && point.getX() <= 4);
+            assertTrue(point.getZ() >= 0 && point.getZ() <= 9);
+            assertTrue(point.getX() == -5 || point.getX() == 4 || point.getZ() == 0 || point.getZ() == 9);
+            assertEquals(66.05, point.getY(), .00001);
+        }
+        var text = ArgumentCaptor.forClass(Component.class);
+        verify(sender).spawnText(same(viewer), eq(88), any(), eq(new Location(world, -.5, 66.1, 4.5)),
+                text.capture(), anyInt(), anyFloat(), anyFloat(), any());
+        assertTrue(text.getValue().toString().contains("9 × 9"));
+        assertTrue(text.getValue().toString().contains("80"));
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(plant, never()).getRelative(any(BlockFace.class));
+        verify(plant, never()).setType(any());
+        verify(bucket, never()).setAmount(anyInt());
+        assertFalse(press.isCancelled());
+    }
+
+    @Test
+    void theFarmPlanOmitsDotsOutsideReceivedChunks() {
+        var bucket = waterBucket(Material.DIRT);
+        when(viewer.isChunkSent(0L)).thenReturn(false);
+        inspections.inspect(viewer, bucket);
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(viewer, times(18)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertTrue(points.getAllValues().stream().allMatch(point -> point.getX() < 0));
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+    }
+
+    @Test
+    void theWaterPreviewRequiresSoilAndSkipsTheNetherAndUnsentTargets() {
+        var bucket = waterBucket(Material.STONE);
+        inspections.inspect(viewer, bucket);
+        when(plant.getType()).thenReturn(Material.DIRT);
+        when(world.getEnvironment()).thenReturn(World.Environment.NETHER, World.Environment.NORMAL);
+        inspections.inspect(viewer, bucket);
+        when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(false);
+        inspections.inspect(viewer, bucket);
+        verifyNoInteractions(sender);
+        verify(viewer, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
     }
 
     @Test

@@ -41,6 +41,7 @@ class GuideTargetTest {
     @BeforeEach
     void setup() {
         when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(block.getWorld()).thenReturn(world);
         when(viewer.getEyeLocation()).thenReturn(new Location(world, 3, 65, 3));
         when(viewer.isChunkSent(0L)).thenReturn(true);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
@@ -60,6 +61,7 @@ class GuideTargetTest {
 
     @ParameterizedTest
     @CsvSource({"OAK_SHELF,open storage", "CHISELED_BOOKSHELF,shelf slot", "PITCHER_CROP,bone meal",
+            "FARMLAND,water bucket", "DIRT,water bucket", "GRASS_BLOCK,water bucket", "DIRT_PATH,water bucket",
             "BAMBOO_WALL_HANGING_SIGN,honeycomb", "WEATHERED_LIGHTNING_ROD,honeycomb",
             "DECORATED_POT,crafting recipe", "RED_WALL_BANNER,loom layers", "RESPAWN_ANCHOR,glowstone",
             "SOUL_CAMPFIRE,lit campfires", "SMOKER,burning furnaces", "BREWING_STAND,brewing stands",
@@ -76,6 +78,15 @@ class GuideTargetTest {
         verify(block, never()).getState();
         verify(viewer, never()).getInventory();
         verify(viewer, never()).getPersistentDataContainer();
+    }
+
+    @Test
+    void farmlandKeepsItsMoistureCheckWhenAFieldPlanIsUnavailable() {
+        when(block.getType()).thenReturn(Material.FARMLAND);
+        when(world.getEnvironment()).thenReturn(World.Environment.NETHER);
+        var page = here();
+        assertTrue(page.contains("bone meal"));
+        assertFalse(page.contains("water bucket"));
     }
 
     @Test

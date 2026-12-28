@@ -239,11 +239,16 @@ enum PlayerGuide {
             }
             case FARM -> {
                 if (!displays) break;
-                if ((tips.includes(GuideTarget.PLANT) || tips.includes(GuideTarget.BERRIES)) && config.getBoolean("farm-inspection", true)) {
+                if (config.getBoolean("farm-inspection", true)) {
                     if (tips.includes(GuideTarget.PLANT)) {
                         tips.add(ItemStack::isEmpty, "Sneak-right-click crops, farmland or eggs with both hands empty.");
                     }
-                    tips.add(Material.BONE_MEAL, "Aim at crops, soil, eggs or berry plants with bone meal and press sneak.");
+                    if (tips.includes(GuideTarget.PLANT) || tips.includes(GuideTarget.BERRIES)) {
+                        tips.add(Material.BONE_MEAL, "Aim at crops, soil, eggs or berry plants with bone meal and press sneak.");
+                    }
+                    if (tips.includes(GuideTarget.SOIL)) {
+                        tips.add(Material.WATER_BUCKET, "Aim at soil with a water bucket and press sneak to outline a 9 × 9 farm.");
+                    }
                 }
                 if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");

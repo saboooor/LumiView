@@ -372,6 +372,12 @@ With `world-displays` enabled, lit campfires and soul campfires show how many it
 - With `world-displays` enabled, filling, draining or washing items in a cauldron briefly shows nearby players the remaining water or powder snow level, a full lava cauldron, or **Empty**. Rain and dripstone filling do not trigger labels.
 - Designed for ordinary Paper servers, not Folia. Shelves placed by external world editors require a chunk reload or plugin restart to be discovered.
 
+## Plan irrigation
+
+**Hold a water bucket, aim at dirt, grass, a dirt path or farmland within six blocks and press sneak.** A private outline marks a 9 × 9 field. Dig out the center block and put water in its place to irrigate up to 80 other tiles on level ground. Farmland can also draw from water one block above it.
+
+The outline is a plan. It does not check the terrain, dig or pour water. The preview skips the Nether and requires `world-displays` and `farm-inspection`. Use `/lumiview hide activity` to hide it.
+
 ## Checking crops and eggs
 
 With `world-displays` enabled, **sneak-right-click with both hands empty** to privately check wheat, carrots, potatoes, beetroot, melon or pumpkin stems, nether wart, cocoa, pitcher crops and torchflowers. The label shows the current growth stage or **Fully grown**, plus soil moisture if farmland is underneath. You can also inspect farmland directly. Each reading lasts two seconds.

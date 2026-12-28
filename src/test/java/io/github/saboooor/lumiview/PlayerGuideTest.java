@@ -85,7 +85,7 @@ class PlayerGuideTest {
     @ParameterizedTest
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
-            "LEAD,pull a display",
+            "LEAD,pull a display", "WATER_BUCKET,9 × 9",
             "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
@@ -220,7 +220,9 @@ class PlayerGuideTest {
         assertFalse(page("explore").contains("string"));
         assertFalse(page("explore").contains("glow ink sac"));
         assertTrue(page("farm").contains("bone meal"));
+        assertTrue(page("farm").contains("water bucket"));
         config.set("farm-inspection", false);
+        assertFalse(page("farm").contains("water bucket"));
         assertFalse(page("farm").contains("bone meal"));
         assertFalse(page("farm").contains("farmland"));
         assertTrue(page("inspect").contains("emerald"));

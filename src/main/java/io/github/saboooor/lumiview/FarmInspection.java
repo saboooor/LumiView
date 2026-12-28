@@ -6,6 +6,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
@@ -25,9 +26,11 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
-/** Private readings for crops, soil and eggs. Aim with bone meal to avoid interacting. */
+/** Private readings for crops, soil and eggs, plus irrigation planning. */
 record FarmInspection(ActivityLabels labels) implements Listener, SneakInspections.Tool {
     private static final Component GROWN = Component.text("Fully grown", NamedTextColor.GREEN);
+    private static final Component IRRIGATION = Component.text("Water here · 9 × 9", NamedTextColor.AQUA)
+            .appendNewline().append(Component.text("Up to 80 crops on level ground", NamedTextColor.GREEN));
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onFarmInspect(PlayerInteractEvent event) {
@@ -44,14 +47,28 @@ record FarmInspection(ActivityLabels labels) implements Listener, SneakInspectio
 
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (held.getType() != Material.BONE_MEAL) return;
+        Material type = held.getType();
+        if (type != Material.BONE_MEAL && type != Material.WATER_BUCKET) return;
         Location eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
-        Component text = aimedText(hit.getHitBlock());
-        if (text == null) return;
-        var point = Sightline.label(eye, hit);
-        labels.showInspection(player, point, text);
+        Block block = hit.getHitBlock();
+        if (type == Material.WATER_BUCKET) {
+            if (!canPlanWater(block.getType(), block.getWorld())) return;
+            // Replace the center tile with water. Farmland can reach four blocks in both axes.
+            BlockOutline.draw(player, block.getLocation().add(-4, 1.05, -4), 9, 0, 9);
+            labels.showInspection(player, Sightline.label(eye, hit), IRRIGATION);
+            return;
+        }
+        Component text = aimedText(block);
+        if (text != null) labels.showInspection(player, Sightline.label(eye, hit), text);
+    }
+
+    static boolean canPlanWater(Material type, World world) {
+        return switch (type) {
+            case FARMLAND, DIRT, DIRT_PATH, GRASS_BLOCK -> world.getEnvironment() != World.Environment.NETHER;
+            default -> false;
+        };
     }
 
     static Component aimedText(Block block) {

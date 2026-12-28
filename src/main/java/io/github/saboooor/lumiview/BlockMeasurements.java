@@ -3,11 +3,8 @@ package io.github.saboooor.lumiview;
 import java.math.BigInteger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Chunk;
-import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -36,7 +33,11 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         var inventory = player.getInventory();
         ItemStack sample = inventory.getItemInOffHand();
         boolean ink = sample.getType() == Material.GLOW_INK_SAC;
-        if (ink) outline(player, first, last, x, y, z);
+        if (ink) {
+            var min = new Location(last.getWorld(), Math.min(first.getBlockX(), last.getBlockX()),
+                    Math.min(first.getBlockY(), last.getBlockY()), Math.min(first.getBlockZ(), last.getBlockZ()));
+            BlockOutline.draw(player, min, x, y, z);
+        }
         boolean estimate = !ink && !sample.isEmpty() && sample.getType().isBlock() && PacketHolograms.tooltipItem(sample) != null;
         int size = estimate ? sample.getMaxStackSize() : 0;
         String units = volume.equals(BigInteger.ONE) ? " block" : " blocks";
@@ -51,33 +52,6 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
             if (have.compareTo(volume) < 0) supply += " · Shell " + needs(shell, have);
         }
         return result.append(Component.newline()).append(Component.text(supply, NamedTextColor.WHITE));
-    }
-
-    // Eight corners and at most five interior points on each of the twelve edges.
-    private static void outline(Player player, Location first, Location last, long x, long y, long z) {
-        var world = last.getWorld();
-        double minX = Math.min(first.getBlockX(), last.getBlockX());
-        double minY = Math.min(first.getBlockY(), last.getBlockY());
-        double minZ = Math.min(first.getBlockZ(), last.getBlockZ());
-        int nx = (int) Math.min(x, 6), ny = (int) Math.min(y, 6), nz = (int) Math.min(z, 6);
-        var corner = new Particle.DustOptions(Color.AQUA, 1.6f);
-        var edge = new Particle.DustOptions(Color.AQUA, 1f);
-        for (int i = 0; i <= nx; i++) {
-            for (int j = 0; j <= ny; j++) {
-                for (int k = 0; k <= nz; k++) {
-                    int sides = endpoint(i, nx) + endpoint(j, ny) + endpoint(k, nz);
-                    if (sides < 2) continue;
-                    var point = new Location(world, minX + i * x / (double) nx,
-                            minY + j * y / (double) ny, minZ + k * z / (double) nz);
-                    if (!point.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(point))) continue;
-                    player.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, sides == 3 ? corner : edge);
-                }
-            }
-        }
-    }
-
-    private static int endpoint(int step, int steps) {
-        return step == 0 || step == steps ? 1 : 0;
     }
 
     private static String needs(BigInteger required, BigInteger have) {
