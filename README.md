@@ -745,6 +745,8 @@ Requires `world-displays` and `grindstone-estimates`. The anvil setting is indep
 
 ## Cooking and brewing timers
 
+**Compare fuel before loading a furnace.** Hold a clock and put fuel in your offhand. Aim at a furnace, smoker or blast furnace within six blocks and press sneak without clicking. The private reading shows burn time for the whole stack and how many standard recipes it could finish, plus any spare ticks. Two coal give 16 standard cooks in either a furnace (160 seconds) or a smoker (80 seconds). One bamboo gives 50 of the 200 ticks needed in a regular furnace. This uses vanilla speeds and visible, unmodified fuel components. Custom recipes, plugins and data packs can change the outcome.
+
 **Sneak-right-click with a clock in your main hand** to check a burning furnace, smoker or blast furnace. The private reading shows the time left on the current recipe and how long the current fuel will burn. After cooking finishes, you can still check the remaining burn time. An active brewing stand shows time left on the batch and remaining fuel charges.
 
 **Put paper in your offhand** and sneak-right-click with the clock while a furnace, smoker or blast furnace is cooking. **Batch** estimates how long all remaining inputs would take at the current recipe speed, including progress on the first one. **This burn** shows how many inputs the fuel already burning can finish. For a fresh load of ten raw iron and one coal in a regular furnace, expect **8/10** before the first ingot finishes.

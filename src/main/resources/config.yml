@@ -63,6 +63,7 @@ dropped-items: true
 # Negative shows the full countdown, 0 hides it, positive shows the final N seconds.
 dropped-item-timer-window-seconds: -1
 # With world-displays, a clock and offhand paper estimate batch time and current burn coverage.
+# A clock and offhand fuel preview burn time and standard recipes when pressing sneak.
 furnaces: true
 # Includes an Add blaze powder hint for idle stands with a bottle, ingredient and no fuel left.
 brewing-stands: true

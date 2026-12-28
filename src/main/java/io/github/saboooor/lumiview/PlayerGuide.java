@@ -664,6 +664,8 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.CAMPFIRE)) timers.add("lit campfires");
                 if (tips.includes(GuideTarget.FURNACE) && config.getBoolean("furnaces", true)) {
                     timers.add("burning furnaces");
+                    tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::fuelSample,
+                            "Hold a clock with fuel in your offhand. Aim at a furnace, smoker or blast furnace and press sneak without clicking to see how many standard recipes it can finish.");
                     tips.pair(Material.PAPER, Material.CLOCK, "Sneak-right-click a cooking furnace, smoker or blast furnace with a clock and offhand paper for batch time and current fuel coverage.");
                 }
                 if (tips.includes(GuideTarget.BREWING) && config.getBoolean("brewing-stands", true)) timers.add("active brewing stands");

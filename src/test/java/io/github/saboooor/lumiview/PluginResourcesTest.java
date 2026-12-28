@@ -198,6 +198,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(SpyglassPins.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(MoonCalendar.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(FuelReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(PortalEstimates.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(BeaconPlanning.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(ConduitPlanning.class::isInstance));

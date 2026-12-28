@@ -356,6 +356,18 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void aClockAndVisibleFuelExplainTheFurnacePreview() {
+        when(held.getType()).thenReturn(Material.CLOCK);
+        when(secondary.getType()).thenReturn(Material.COAL);
+        assertFalse(page("hands").contains("standard recipes"));
+        components.when(() -> ItemComponents.fuelSample(secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("standard recipes"));
+        assertTrue(page("offhand").contains("standard recipes"));
+        config.set("furnaces", false);
+        assertFalse(page("hands").contains("standard recipes"));
+    }
+
+    @Test
     void compostAdviceRecognizesAnOffhandSampleAndFollowsFarmSettings() {
         when(held.getType()).thenReturn(Material.BONE_MEAL);
         when(secondary.getType()).thenReturn(Material.WHEAT_SEEDS);

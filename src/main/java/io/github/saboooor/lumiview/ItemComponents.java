@@ -12,6 +12,7 @@ import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
@@ -173,15 +174,35 @@ final class ItemComponents {
         return tag != null && !item.isEmpty() && tag.isTagged(item.getType()) && !hidesName(item);
     }
 
-    // Paper exposes chances by material. Only use them if this stack still has the default component.
-    private static final class Compost {
-        static final DataComponentType TYPE = Registry.DATA_COMPONENT_TYPE.getOrThrow(NamespacedKey.minecraft("compostable"));
+    // Paper exposes these estimates by material. Check that the stack still uses the default component.
+    private static final class Samples {
+        static final DataComponentType COMPOST = Registry.DATA_COMPONENT_TYPE.getOrThrow(NamespacedKey.minecraft("compostable"));
+        static final DataComponentType FUEL = Registry.DATA_COMPONENT_TYPE.getOrThrow(NamespacedKey.minecraft("cooking_fuel"));
     }
 
     static boolean compostSample(ItemStack item) {
-        if (item.isEmpty() || !item.hasData(Compost.TYPE) || item.isDataOverridden(Compost.TYPE)) return false;
+        return !item.isEmpty() && defaultSample(item, Samples.COMPOST);
+    }
+
+    static boolean fuelSample(ItemStack item) {
+        return !item.isEmpty() && defaultSample(item, Samples.FUEL);
+    }
+
+    private static boolean defaultSample(ItemStack item, DataComponentType type) {
+        if (!item.hasData(type) || item.isDataOverridden(type)) return false;
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        return !hidesName(display) && !hides(display, Compost.TYPE);
+        return !hidesName(display) && !hides(display, type);
+    }
+
+    static int burnDuration(ItemStack sample) {
+        var item = sample.getType().asItemType();
+        if (item == null) return 0;
+        try {
+            return item.getBurnDuration();
+        } catch (IllegalArgumentException | NoSuchElementException unavailable) {
+            // Data packs can replace or remove the burn time provider.
+            return 0;
+        }
     }
 
     static Integer visibleMapId(ItemStack item) {

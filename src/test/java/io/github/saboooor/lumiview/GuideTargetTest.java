@@ -171,6 +171,7 @@ class GuideTargetTest {
             "DECORATED_POT,crafting recipe", "RED_WALL_BANNER,loom layers", "RESPAWN_ANCHOR,glowstone",
             "SUSPICIOUS_SAND,strokes left", "SUSPICIOUS_GRAVEL,strokes left",
             "SOUL_CAMPFIRE,lit campfires", "SMOKER,burning furnaces", "BLAST_FURNACE,batch time",
+            "FURNACE,standard recipes",
             "BREWING_STAND,brewing stands",
             "COMPOSTER,fill chance", "BEACON,next full layer", "CONDUIT,starter ring",
             "BEEHIVE,clear exit", "BEE_NEST,glass bottle",
