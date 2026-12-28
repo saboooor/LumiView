@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import com.destroystokyo.paper.ClientOption;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
+import io.papermc.paper.datacomponent.item.WrittenBookContent;
 import io.papermc.paper.text.Filtered;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +21,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.AfterEach;
@@ -55,16 +55,27 @@ class CarriedStorageTest {
         var air = mock(ItemStack.class);
         when(air.isEmpty()).thenReturn(true);
         var hidden = mock(ItemStack.class);
-        var meta = mock(ItemMeta.class);
-        when(hidden.hasItemMeta()).thenReturn(true);
-        when(hidden.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         assertEquals("Supplies\nStone × 80\nKeystone × 2", summary(List.of(stone, air, named, hidden, more)));
         assertEquals("Supplies\nEmpty", summary(List.of(air)));
         assertNull(CarriedStorage.summary(title, List.of(air, hidden), null));
         verify(hidden, never()).getAmount();
+        verify(hidden, never()).hasItemMeta();
+        verify(hidden, never()).getItemMeta();
         verify(hidden, never()).effectiveName();
         verify(stone, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void packingListsUseOnlyTheVisibleCoverWithoutLoadingPagesOrOtherMetadata() {
+        var signed = mock(WrittenBookContent.class);
+        when(signed.title()).thenReturn(Filtered.of("Raw", "Notes"));
+        var book = item("Raw", 2);
+        components.when(() -> ItemComponents.writtenBook(book)).thenReturn(signed);
+        assertEquals("Supplies\nNotes × 2", summary(List.of(book)));
+        verify(book, never()).effectiveName();
+        verify(book, never()).getItemMeta();
+        verify(signed, never()).pages();
     }
 
     @Test
@@ -94,7 +105,7 @@ class CarriedStorageTest {
         var plain = PlainTextComponentSerializer.plainText();
         assertEquals("Supplies · Matches\nIron × 26\nBackup Pick × 1",
                 plain.serialize(CarriedStorage.summary(title, contents, matches)));
-        components.when(() -> ItemComponents.hidesTooltip(spare)).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(spare)).thenReturn(true);
         assertEquals("Supplies\nNo matches", plain.serialize(CarriedStorage.summary(title, List.of(spare), matches)));
         assertEquals("Supplies\nNo matches", plain.serialize(CarriedStorage.summary(title, List.of(), matches)));
     }
@@ -135,7 +146,7 @@ class CarriedStorageTest {
         when(named.getType()).thenReturn(Material.IRON_PICKAXE);
         components.when(() -> ItemComponents.customName(named)).thenReturn(Component.text("Iron Pick"));
         var hidden = item("Hidden", 2);
-        components.when(() -> ItemComponents.hidesTooltip(hidden)).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         var oak = item("Oak", 4);
         when(oak.getType()).thenReturn(Material.STONE);
         components.when(() -> ItemComponents.customName(oak)).thenReturn(Component.text("Oak_Log sample"));
@@ -180,7 +191,7 @@ class CarriedStorageTest {
         when(logs.getType()).thenReturn(Material.OAK_LOG);
         when(hidden.getType()).thenReturn(Material.GLASS);
         when(nested.getType()).thenReturn(Material.RED_SHULKER_BOX);
-        components.when(() -> ItemComponents.hidesTooltip(hidden)).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         var contents = new ArrayList<>(java.util.Collections.nCopies(27, air));
         contents.set(0, ingots);
         contents.set(4, logs);
@@ -229,7 +240,7 @@ class CarriedStorageTest {
         when(held.getType()).thenReturn(Material.SHULKER_BOX);
         when(list.getType()).thenReturn(Material.WRITABLE_BOOK);
         components.when(() -> ItemComponents.draft(list)).thenReturn(book);
-        components.when(() -> ItemComponents.hidesTooltip(list)).thenReturn(false, true);
+        components.when(() -> ItemComponents.hidesName(list)).thenReturn(false, true);
         when(book.pages()).thenReturn(List.of(Filtered.of("gather ?iron", null)));
         var labels = mock(ActivityLabels.class);
         var tool = new CarriedStorage(labels);

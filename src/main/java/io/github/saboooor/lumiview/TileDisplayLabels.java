@@ -116,7 +116,7 @@ final class TileDisplayLabels extends BlockLabels {
 
     private static Snapshot lecternSnapshot(Lectern lectern, Location base) {
         ItemStack book = lectern.getInventory().getItem(0);
-        if (book == null || book.isEmpty() || ItemComponents.hidesBookName(book)) return null;
+        if (book == null || book.isEmpty() || ItemComponents.hidesName(book)) return null;
         int page = lectern.getPage() + 1;
         var signed = ItemComponents.writtenBook(book);
         int pages = BookReading.pageCount(book, signed);

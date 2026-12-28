@@ -83,7 +83,7 @@ To **search several boxes**, put your [shopping list](#search-with-a-shopping-li
 
 If the list includes a quantity such as `?64x stone`, you get a **Packed** checklist for that box or bundle. It includes every requested line, even for missing items. Each check counts only that container’s visible contents. Switch boxes to compare them without mixing their totals.
 
-Locked boxes, unresolved loot tables, concealed contents and items with hidden tooltips are skipped. This requires `world-displays` and `carried-storage`. Use `/lumiview hide activity` to turn off personal readings.
+Locked boxes, unresolved loot tables, concealed contents and items with hidden names or tooltips are skipped. Packing lists use filtered book titles when available. This requires `world-displays` and `carried-storage`. Use `/lumiview hide activity` to turn off personal readings.
 
 ## Placement settings
 

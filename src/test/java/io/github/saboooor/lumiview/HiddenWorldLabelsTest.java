@@ -46,7 +46,7 @@ class HiddenWorldLabelsTest {
         when(lectern.getInventory()).thenReturn(inventory);
         when(inventory.getItem(0)).thenReturn(hidden);
         try (var components = mockStatic(ItemComponents.class)) {
-            components.when(() -> ItemComponents.hidesBookName(hidden)).thenReturn(true);
+            components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
             assertNull(TileDisplayLabels.snapshot(lectern, base));
             components.verify(() -> ItemComponents.writtenBook(hidden), never());
             components.verify(() -> ItemComponents.draft(hidden), never());

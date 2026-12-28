@@ -123,7 +123,7 @@ class ShelfSearchTest {
         when(target.getType()).thenReturn(Material.DIAMOND_AXE);
         components.when(() -> ItemComponents.customName(target)).thenReturn(Component.text("Spare"), null,
                 Component.text("Spare"));
-        components.when(() -> ItemComponents.hidesTooltip(target)).thenReturn(false, false, true, false);
+        components.when(() -> ItemComponents.hidesName(target)).thenReturn(false, false, true, false);
         assertTrue(search.matches(target));
         assertFalse(search.matches(target));
         assertFalse(search.matches(target));
@@ -151,7 +151,7 @@ class ShelfSearchTest {
 
     @Test
     void hiddenSignedEmptyAndOrdinaryBooksDoNotStartAList() {
-        components.when(() -> ItemComponents.hidesTooltip(book)).thenReturn(true, false);
+        components.when(() -> ItemComponents.hidesName(book)).thenReturn(true, false);
         assertNull(ShelfSearch.from(reader, book));
         when(book.getType()).thenReturn(Material.WRITTEN_BOOK, Material.WRITABLE_BOOK);
         when(book.isSimilar(target)).thenReturn(true);

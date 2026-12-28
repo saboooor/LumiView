@@ -66,7 +66,8 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     static Component preview(ItemStack held, ShelfSearch search) {
         boolean bundle = held.getType().name().endsWith("BUNDLE");
         var display = held.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        if (ItemComponents.hides(display, bundle ? DataComponentTypes.BUNDLE_CONTENTS : DataComponentTypes.CONTAINER)) return null;
+        if (ItemComponents.hides(display, DataComponentTypes.CUSTOM_NAME, DataComponentTypes.ITEM_NAME,
+                bundle ? DataComponentTypes.BUNDLE_CONTENTS : DataComponentTypes.CONTAINER)) return null;
         // Paper exposes the lock component through its registry without a typed accessor.
         if (held.hasData(DataComponentTypes.CONTAINER_LOOT) || held.hasData(Registry.DATA_COMPONENT_TYPE.getOrThrow(LOCK))) return null;
         if (bundle) {
@@ -86,7 +87,7 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         for (ItemStack item : contents) {
             if (item.isEmpty()) continue;
             empty = false;
-            if (search == null ? PacketHolograms.tooltipItem(item) == null : !search.matches(item)) continue;
+            if (search == null ? ItemComponents.hidesName(item) : !search.matches(item)) continue;
             counts.merge(item.asOne(), (long) item.getAmount(), Long::sum);
         }
         if (counts.isEmpty()) {
@@ -102,7 +103,8 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
                 text.appendNewline().append(Component.text("+ " + (counts.size() - ROWS) + " more", NamedTextColor.GRAY));
                 break;
             }
-            text.appendNewline().append(entry.getKey().effectiveName())
+            var item = entry.getKey();
+            text.appendNewline().append(BookReading.sharedCover(item, ItemComponents.writtenBook(item)))
                     .append(Component.text(" × " + entry.getValue(), NamedTextColor.GREEN));
         }
         return text.build();

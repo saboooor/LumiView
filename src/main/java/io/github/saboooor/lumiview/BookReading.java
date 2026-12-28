@@ -42,7 +42,7 @@ record BookReading(boolean chiseled, boolean framed) implements Listener {
         var books = pile.reversed();
         for (int turns = 0; turns < books.size(); turns++) {
             ItemStack book = books.get(turns);
-            if (ItemComponents.hidesBookName(book)) continue;
+            if (ItemComponents.hidesName(book)) continue;
             if (list == null) list = Component.text("Book pile · feather turns", NamedTextColor.GOLD);
             String label = turns == 0 ? "Top" : Integer.toString(turns);
             list = list.appendNewline().append(Component.text(label + " · ", NamedTextColor.AQUA))
@@ -141,7 +141,7 @@ record BookReading(boolean chiseled, boolean framed) implements Listener {
     }
 
     static void open(Player player, ItemStack book) {
-        if (ItemComponents.hidesBookName(book)) return;
+        if (ItemComponents.hidesName(book)) return;
         try {
             player.openBook(book.clone());
         } catch (IllegalArgumentException missingContent) {

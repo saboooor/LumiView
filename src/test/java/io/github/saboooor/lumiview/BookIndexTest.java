@@ -35,7 +35,7 @@ class BookIndexTest {
         try (var components = mockStatic(ItemComponents.class)) {
             components.when(() -> ItemComponents.customName(first)).thenReturn(Component.text("Journal"));
             components.when(() -> ItemComponents.writtenBook(second)).thenReturn(signed);
-            components.when(() -> ItemComponents.hidesBookName(hidden)).thenReturn(true);
+            components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
             var plain = PlainTextComponentSerializer.plainText();
             assertEquals("Book pile · feather turns\nTop · Book\n2 · Edited\n3 · Journal",
                     plain.serialize(BookReading.index(reader, pile)));
@@ -58,7 +58,7 @@ class BookIndexTest {
         when(signed.title()).thenReturn(Filtered.of("Private", ""));
         when(reader.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
         try (var components = mockStatic(ItemComponents.class)) {
-            components.when(() -> ItemComponents.hidesBookName(hidden)).thenReturn(true);
+            components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
             components.when(() -> ItemComponents.writtenBook(top)).thenReturn(signed);
             assertNull(BookReading.index(reader, List.of(hidden, hidden)));
             var index = BookReading.index(reader, List.of(hidden, top));

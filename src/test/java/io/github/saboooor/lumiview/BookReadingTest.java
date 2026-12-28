@@ -154,7 +154,7 @@ class BookReadingTest {
         assertFalse(event.isCancelled());
         frames.onFrame(event);
         assertFalse(event.isCancelled());
-        components.when(() -> ItemComponents.hidesBookName(book)).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(book)).thenReturn(true);
         frames.onFrame(event);
         assertTrue(event.isCancelled());
         verify(book, never()).clone();
@@ -215,7 +215,7 @@ class BookReadingTest {
     @Test
     void hiddenAndUnsignedBooksStayOnTheShelfWithoutOpening() {
         when(book.getType()).thenReturn(Material.WRITABLE_BOOK, Material.WRITTEN_BOOK);
-        components.when(() -> ItemComponents.hidesBookName(book)).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(book)).thenReturn(true);
         reader.onRead(click);
         var again = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, feather,
                 block, BlockFace.NORTH, EquipmentSlot.HAND, new Vector(.5, .25, 0));

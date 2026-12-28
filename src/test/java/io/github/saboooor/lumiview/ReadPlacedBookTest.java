@@ -145,7 +145,7 @@ class ReadPlacedBookTest {
     @Test
     void aHiddenSignedBookCannotBeReadOrAccidentallyPickedUp() {
         config.set("read-placed-books", true);
-        components.when(() -> ItemComponents.hidesBookName(book)).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(book)).thenReturn(true);
         assertTrue(items.tryRead(main, empty));
         verify(reader, never()).openBook(any(ItemStack.class));
         verify(hitbox, never()).remove();

@@ -180,7 +180,7 @@ class ShelfUpdatesTest {
         components.when(() -> ItemComponents.customName(tool)).thenReturn(Component.text("Backup ").append(Component.text("Pickaxe")));
         var hidden = mock(ItemStack.class);
         when(hidden.getType()).thenReturn(Material.IRON_INGOT);
-        components.when(() -> ItemComponents.hidesTooltip(hidden)).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         when(plugin.shelfPreview(live)).thenReturn(List.of(display, tool, hidden));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
@@ -207,7 +207,7 @@ class ShelfUpdatesTest {
         var search = new ShelfUpdates(plugin, 0, true);
         search.track(first);
         var sample = searchWithCompass();
-        components.when(() -> ItemComponents.hidesTooltip(sample)).thenReturn(true, false);
+        components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true, false);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             search.refresh();
@@ -251,10 +251,10 @@ class ShelfUpdatesTest {
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             search.refresh();
-            components.verify(() -> ItemComponents.hidesTooltip(display), never());
+            components.verify(() -> ItemComponents.hidesName(display), never());
             verify(display, never()).getType();
             search.refresh();
-            components.verify(() -> ItemComponents.hidesTooltip(display));
+            components.verify(() -> ItemComponents.hidesName(display));
             verify(viewer).spawnParticle(Particle.HAPPY_VILLAGER, ShelfUpdates.slotAnchor(first, face, 0), 2, .04, .04, .04, 0);
         }
     }

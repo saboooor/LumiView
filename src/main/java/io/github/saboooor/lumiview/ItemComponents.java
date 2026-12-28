@@ -28,13 +28,10 @@ final class ItemComponents {
 
     static List<DataComponentType> privateTypes() { return Model.PRIVATE; }
 
-    static boolean hidesTooltip(ItemStack item) {
+    // A signed title can supply the effective name even without a custom name.
+    static boolean hidesName(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        return display != null && display.hideTooltip();
-    }
-
-    static boolean hidesBookName(ItemStack item) {
-        return hides(item.getData(DataComponentTypes.TOOLTIP_DISPLAY), DataComponentTypes.CUSTOM_NAME,
+        return display != null && hides(display, DataComponentTypes.CUSTOM_NAME,
                 DataComponentTypes.ITEM_NAME, DataComponentTypes.WRITTEN_BOOK_CONTENT, DataComponentTypes.WRITABLE_BOOK_CONTENT);
     }
 

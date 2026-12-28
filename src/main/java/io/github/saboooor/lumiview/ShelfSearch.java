@@ -22,7 +22,7 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
     private static final Map<Material, Target> MATERIALS = new EnumMap<>(Material.class);
 
     static ShelfSearch from(Player reader, ItemStack held) {
-        if (held.isEmpty() || ItemComponents.hidesTooltip(held)) return null;
+        if (held.isEmpty() || ItemComponents.hidesName(held)) return null;
         var draft = held.getType() == Material.WRITABLE_BOOK ? ItemComponents.draft(held) : null;
         if (draft != null) {
             var pages = draft.pages();
@@ -99,7 +99,7 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
     }
 
     private static Target target(ItemStack item) {
-        if (ItemComponents.hidesTooltip(item)) return null;
+        if (ItemComponents.hidesName(item)) return null;
         var plain = MATERIALS.computeIfAbsent(item.getType(), type -> new Target(normalize(type.name()), ""));
         var name = ItemComponents.customName(item);
         return name == null ? plain : new Target(plain.material(), normalize(PlainTextComponentSerializer.plainText().serialize(name)));

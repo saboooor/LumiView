@@ -184,7 +184,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         if (!hasBook) return pulse + "\nComparator output · 0/15";
         if (!(block.getState(false) instanceof Lectern lectern)) return pulse;
         ItemStack book = lectern.getInventory().getItem(0);
-        if (book == null || book.isEmpty() || ItemComponents.hidesBookName(book)) return pulse;
+        if (book == null || book.isEmpty() || ItemComponents.hidesName(book)) return pulse;
         int pages = BookReading.pageCount(book);
         int page = lectern.getPage();
         if (pages < 0 || page < 0 || page >= Math.max(1, pages)) return pulse;

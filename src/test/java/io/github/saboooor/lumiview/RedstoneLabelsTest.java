@@ -454,7 +454,7 @@ class RedstoneLabelsTest {
         when(stand.getInventory()).thenReturn(inventory);
         when(inventory.getItem(0)).thenReturn(null, book);
         try (var components = mockStatic(ItemComponents.class)) {
-            components.when(() -> ItemComponents.hidesBookName(book)).thenReturn(true, false);
+            components.when(() -> ItemComponents.hidesName(book)).thenReturn(true, false);
             var power = Component.text("Unpowered", NamedTextColor.RED);
             for (int i = 0; i < 3; i++) assertEquals(power, RedstoneLabels.reading(block));
             verify(stand, never()).getPage();
