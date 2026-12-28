@@ -939,6 +939,8 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.PORTAL) && config.getBoolean("portal-estimates", true)) {
                     tips.add(Material.FLINT_AND_STEEL, "Aim at obsidian or a Nether portal with flint and steel. Press sneak to estimate coordinates.");
+                    tips.pair(Material.GOLD_INGOT, Material.FLINT_AND_STEEL,
+                            "Use flint and steel with an offhand gold ingot at obsidian or a portal to check worn armor for piglins and visible Fire Resistance.");
                 }
                 if (tips.includes(GuideTarget.CARTOGRAPHY) && config.getBoolean("map-planning", true)) {
                     tips.pair(Material.PAPER, Material.MAP, "Hold an empty map and press sneak at a surface to see where the next map starts. Leave your offhand empty or add 1–4 paper to preview zoom levels.");

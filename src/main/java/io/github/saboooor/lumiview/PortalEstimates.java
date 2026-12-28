@@ -7,6 +7,8 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 /** Vanilla portal planning uses the aimed block, without looking up a destination world. */
 record PortalEstimates(ActivityLabels labels) implements SneakInspections.Tool {
@@ -24,7 +26,31 @@ record PortalEstimates(ActivityLabels labels) implements SneakInspections.Tool {
         World world = eye.getWorld();
         if (!Boolean.FALSE.equals(world.getGameRuleValue(GameRules.REDUCED_DEBUG_INFO))) return;
         var text = reading(world, base.getX(), base.getZ());
-        if (text != null) labels.showInspection(player, Sightline.label(eye, hit), text);
+        if (text == null) return;
+        var inventory = player.getInventory();
+        if (inventory.getItemInOffHand().getType() == Material.GOLD_INGOT) {
+            var fire = player.getPotionEffect(PotionEffectType.FIRE_RESISTANCE);
+            int ticks = fire != null && fire.hasIcon() ? fire.getDuration() : 0;
+            text = text.appendNewline().append(gear(inventory.getArmorContents(), ticks));
+        }
+        labels.showInspection(player, Sightline.label(eye, hit), text);
+    }
+
+    static Component gear(ItemStack[] armor, int fireTicks) {
+        String state = "No matching armor";
+        for (var item : armor) {
+            if (item == null || item.isEmpty()) continue;
+            if (ItemComponents.hidesName(item)) state = "Hidden armor";
+            else if (ItemComponents.piglinArmor(item.getType())) {
+                state = "Armor recognized";
+                break;
+            }
+        }
+        // Show only complete seconds of protection remaining at the time of inspection.
+        String time = fireTicks == PotionEffect.INFINITE_DURATION ? "∞" : fireTicks <= 0 ? "none shown"
+                : fireTicks < 20 ? "<1s" : ActivityLabels.duration(fireTicks / 20 * 20);
+        return Component.text("Piglins · " + state, NamedTextColor.GOLD).appendNewline()
+                .append(Component.text("Fire Resistance · " + time, NamedTextColor.WHITE));
     }
 
     static Component reading(World world, int x, int z) {

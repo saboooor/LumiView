@@ -892,8 +892,10 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("explore").contains("saved respawn"));
         assertFalse(page("explore").contains("bearing"));
         assertTrue(page("explore").contains("portal"));
+        assertTrue(page("explore").contains("Fire Resistance"));
         config.set("portal-estimates", false);
         assertFalse(page("explore").contains("portal"));
+        assertFalse(page("explore").contains("Fire Resistance"));
         config.set("block-measurements", false);
         assertFalse(page("explore").contains("/lv measure"));
         assertFalse(page("explore").contains("string"));

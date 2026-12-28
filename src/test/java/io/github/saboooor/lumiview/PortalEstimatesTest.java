@@ -53,6 +53,36 @@ class PortalEstimatesTest {
         assertNull(PortalEstimates.reading(world, 10, 10));
     }
 
+    @ParameterizedTest
+    @CsvSource({"-1,∞", "0,none shown", "-50,none shown", "1,<1s", "19,<1s", "20,1s", "39,1s", "1212,1m 0s"})
+    void portalGearShowsVisibleFireResistanceWithoutRoundingUp(int ticks, String time) {
+        var text = PortalEstimates.gear(new ItemStack[4], ticks);
+        assertEquals("Piglins · No matching armor\nFire Resistance · " + time,
+                PlainTextComponentSerializer.plainText().serialize(text));
+    }
+
+    @Test
+    void aVisibleTaggedPieceCountsEvenWithOtherArmorHidden() {
+        var boots = mock(ItemStack.class);
+        var helmet = mock(ItemStack.class);
+        var empty = mock(ItemStack.class);
+        when(empty.isEmpty()).thenReturn(true);
+        when(helmet.getType()).thenReturn(Material.GOLDEN_HELMET);
+        when(boots.getType()).thenReturn(Material.LEATHER_BOOTS);
+        var armor = new ItemStack[]{boots, null, empty, helmet};
+        var plain = PlainTextComponentSerializer.plainText();
+        try (var items = mockStatic(ItemComponents.class)) {
+            items.when(() -> ItemComponents.piglinArmor(Material.GOLDEN_HELMET)).thenReturn(true);
+            items.when(() -> ItemComponents.hidesName(boots)).thenReturn(true);
+            assertTrue(plain.serialize(PortalEstimates.gear(armor, 0)).startsWith("Piglins · Armor recognized\n"));
+            items.when(() -> ItemComponents.hidesName(helmet)).thenReturn(true);
+            assertTrue(plain.serialize(PortalEstimates.gear(armor, 0)).startsWith("Piglins · Hidden armor\n"));
+            items.verify(() -> ItemComponents.piglinArmor(Material.GOLDEN_HELMET));
+            items.verify(() -> ItemComponents.piglinArmor(Material.LEATHER_BOOTS), never());
+            verify(empty, never()).getType();
+        }
+    }
+
     @Test
     void onlyTracesForFlintAndSteelAndLeavesOtherBlocksAlone() {
         var player = mock(Player.class);

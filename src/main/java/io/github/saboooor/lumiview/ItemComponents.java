@@ -195,6 +195,10 @@ final class ItemComponents {
         return visibleMaterial(item, Tag.CONDUIT_EFFECT_BLOCK);
     }
 
+    static boolean piglinArmor(Material type) {
+        return Tag.ITEMS_PIGLIN_SAFE_ARMOR != null && Tag.ITEMS_PIGLIN_SAFE_ARMOR.isTagged(type);
+    }
+
     static boolean piglinLoved(Material type) {
         return Tag.ITEMS_PIGLIN_LOVED != null && Tag.ITEMS_PIGLIN_LOVED.isTagged(type);
     }
