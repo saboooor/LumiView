@@ -230,7 +230,7 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         search.track(first);
         var held = searchWithCompass();
         when(held.isEmpty()).thenReturn(true);
-        when(plugin.requestedSupply(viewer)).thenReturn(Material.OAK_LOG);
+        when(plugin.requestedSupply(viewer)).thenReturn(ShelfSearch.request(Material.OAK_LOG));
         var renamed = mock(ItemStack.class);
         var stripped = mock(ItemStack.class);
         when(renamed.getType()).thenReturn(Material.OAK_LOG);
@@ -344,7 +344,7 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         var material = mock(Material.class);
         when(material.translationKey()).thenReturn("block.minecraft.oak_log");
         when(display.getType()).thenReturn(material);
-        when(plugin.requestedSupply(viewer)).thenReturn(material);
+        when(plugin.requestedSupply(viewer)).thenReturn(ShelfSearch.request(material));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             search.refresh();

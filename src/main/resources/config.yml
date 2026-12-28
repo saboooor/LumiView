@@ -4,7 +4,7 @@ shelves: true
 # A recovery compass highlights missing list entries, or missing tabletop pieces with an empty main hand.
 # Enables /lumiview locate [missing|request] and /lumiview locate find <words...> for private directions.
 # With an empty main hand, locate missing checks the tabletop arrangement in your sights.
-# With item presentations, helpers can aim at a requester with an empty main hand and offhand compass.
+# With item presentations, helpers can aim at a requester or list owner with an empty main hand and offhand compass.
 shelf-finder: true
 # Allow anyone who can see a shelf preview to check the matching stock total.
 shelf-stock-counts: false

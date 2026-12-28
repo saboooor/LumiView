@@ -32,7 +32,8 @@ final class ItemPresentations implements SneakInspections.Tool {
                     amount >= replyGoal() ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
         }
     }
-    record Request(Material type, int amount) {}
+    // A list searches all of its exact materials together. Only a single request has one total to compare.
+    record Request(ShelfSearch search, int amount) {}
 
     record Supplies(int requested, long carried) {
         Component line() {
@@ -279,11 +280,6 @@ final class ItemPresentations implements SneakInspections.Tool {
         return show.wanted() != null ? held.isEmpty() : PacketHolograms.sameStack(show.sample(), held);
     }
 
-    Material requestedType(Player viewer) {
-        var request = request(viewer);
-        return request == null ? null : request.type();
-    }
-
     @Override
     public void inspect(Player viewer, ItemStack held) {
         if (held.getType() != Material.WRITABLE_BOOK || active.isEmpty() || !eligible(viewer)
@@ -326,11 +322,13 @@ final class ItemPresentations implements SneakInspections.Tool {
         return new RequestPlan(packed, false).supplies(viewer.getInventory(), label, goals);
     }
 
-    // A helper can search only for the explicitly requested material. Never pass along the offered stack.
+    // Only search for explicitly shared materials. Never pass along the offered stack or the source book.
     Request request(Player viewer) {
         if (active.isEmpty() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return null;
-        var show = requestFrom(Sightline.entity(viewer, Player.class, 5), viewer, false);
-        return show == null ? null : new Request(show.type(), show.requested());
+        var show = requestFrom(Sightline.entity(viewer, Player.class, 5), viewer, HologramGroup.ACTIVITY.visibleTo(viewer));
+        if (show == null) return null;
+        var search = show.shared() == null ? ShelfSearch.request(show.type()) : ShelfSearch.requests(show.shared().goals().keySet());
+        return new Request(search, show.requested());
     }
 
     private Presentation requestFrom(Player owner, Player viewer, boolean includeLists) {

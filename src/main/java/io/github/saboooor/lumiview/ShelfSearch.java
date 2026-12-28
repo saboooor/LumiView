@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
@@ -15,11 +16,11 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 /** Match public shelf previews or the searcher's own items against a sample or shopping list. */
-record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Material requestedType, boolean needsNames) {
+record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Set<Material> requestedTypes, boolean needsNames) {
     static final int MAX_TERMS = 12;
 
-    private ShelfSearch(List<ItemStack> samples, List<Term> terms, Material requestedType) {
-        this(samples, terms, requestedType, needsNames(terms));
+    private ShelfSearch(List<ItemStack> samples, List<Term> terms, Set<Material> requestedTypes) {
+        this(samples, terms, requestedTypes, needsNames(terms));
     }
 
     private static boolean needsNames(List<Term> terms) {
@@ -32,7 +33,11 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
     }
 
     static ShelfSearch request(Material type) {
-        return type == null ? null : new ShelfSearch(List.of(), List.of(), type);
+        return requests(Set.of(type));
+    }
+
+    static ShelfSearch requests(Set<Material> types) {
+        return new ShelfSearch(List.of(), List.of(), types);
     }
 
     static ShelfSearch missingPieces(PlacedStack group, PlayerInventory inventory) {
@@ -148,7 +153,9 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
     }
 
     boolean matches(ItemStack preview) {
-        if (requestedType != null) return MatchingStacks.visibleType(preview, requestedType);
+        if (requestedTypes != null) {
+            return preview != null && requestedTypes.contains(preview.getType()) && !ItemComponents.hidesName(preview);
+        }
         if (!terms.isEmpty()) return matchesText(target(preview));
         for (int i = 0; i < samples.size(); i++) {
             if (samples.get(i).isSimilar(preview)) return true;

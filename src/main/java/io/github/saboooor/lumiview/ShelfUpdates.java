@@ -169,7 +169,7 @@ final class ShelfUpdates implements Listener {
         ShelfSearch search;
         if (held.isEmpty()) {
             search = missingOnly ? ShelfSearch.missingPieces(plugin.aimedDisplay(viewer), inventory)
-                    : ShelfSearch.request(plugin.requestedSupply(viewer));
+                    : plugin.requestedSupply(viewer);
         } else {
             if (missingOnly && held.getType() != Material.WRITABLE_BOOK) return;
             search = ShelfSearch.from(viewer, held);
@@ -188,7 +188,7 @@ final class ShelfUpdates implements Listener {
 
     Component locateRequest(Player viewer) {
         if (!HologramGroup.HOVER.visibleTo(viewer)) return HIDDEN;
-        var search = ShelfSearch.request(plugin.requestedSupply(viewer));
+        var search = plugin.requestedSupply(viewer);
         if (search == null) {
             return Component.text("Aim at a player requesting supplies within five blocks.", NamedTextColor.GRAY);
         }

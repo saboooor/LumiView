@@ -305,8 +305,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         return activityLabels != null && getConfig().getBoolean("carried-storage", true);
     }
 
-    Material requestedSupply(Player viewer) {
-        return presentationsEnabled() ? hoverLabels.presentations.requestedType(viewer) : null;
+    ShelfSearch requestedSupply(Player viewer) {
+        var request = presentationsEnabled() ? hoverLabels.presentations.request(viewer) : null;
+        return request == null ? null : request.search();
     }
 
     PlacedStack aimedDisplay(Player viewer) {

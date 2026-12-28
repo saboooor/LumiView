@@ -627,8 +627,8 @@ enum PlayerGuide {
                         if (displays && config.getBoolean("carried-storage", true)) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label
                                     + " present list packed to subtract loose supplies and the contents of bundles and boxes before drafting requests.");
-                            tips.add(ItemStack::isEmpty, "Aim at someone requesting supplies with your main hand empty. Use /" + label
-                                    + " locate packed to check your loose and packed supplies and find the right boxes.");
+                            tips.add(ItemStack::isEmpty, "Empty your main hand and aim at a requester or a player sharing a list. Use /" + label
+                                    + " locate packed to find the right boxes. For a single request you also see loose supplies.");
                         }
                         if (displays && config.getBoolean("block-measurements", true)) {
                             tips.add(ItemComponents::visibleBlock, "After measuring, hold a block in your main hand. Use /" + label
@@ -636,7 +636,7 @@ enum PlayerGuide {
                         }
                         if (config.getBoolean("shelves", true) && config.getBoolean("shelf-finder", true)) {
                             tips.pair(Material.COMPASS, ItemStack::isEmpty,
-                                    "Aim at a player requesting supplies and use /" + label + " locate request. For shelf sparkles, sneak with a compass in your offhand and your main hand empty.");
+                                    "Aim at a player requesting supplies or sharing a list and use /" + label + " locate request. For shelf sparkles, sneak with a compass in your offhand and your main hand empty.");
                         }
                     }
                 }

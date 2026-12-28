@@ -25,7 +25,7 @@ final class PackedLocator {
             var held = inventory.getItemInMainHand();
             if (held.isEmpty() && offers != null) {
                 var request = offers.request(viewer);
-                if (request != null) return results(inventory, ShelfSearch.request(request.type()), request.amount());
+                if (request != null) return results(inventory, request.search(), request.amount());
             }
             search = ShelfSearch.from(viewer, held);
         } else {

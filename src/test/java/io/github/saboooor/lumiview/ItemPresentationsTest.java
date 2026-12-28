@@ -350,7 +350,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
             plugin.onCommand(owner, command, "lv", new String[]{"present", "private", "64", "oak", "log"});
         }
-        assertEquals(new ItemPresentations.Request(wood, 64), labels.presentations.request(viewer));
+        assertEquals(new ItemPresentations.Request(ShelfSearch.request(wood), 64), labels.presentations.request(viewer));
         assertNull(labels.presentations.request(bystander));
         assertNull(labels.presentations.offer(owner, bystander));
         plugin.onCommand(owner, command, "lv", new String[]{"present", "status"});
@@ -392,7 +392,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
     void privateSharingEndsOnLossOfAccessButHelpersCanStillSwitchSlots(String reason) {
         faceEachOther();
         assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "private", "13"}));
-        assertEquals(new ItemPresentations.Request(Material.OAK_LOG, 13), labels.presentations.request(viewer));
+        assertEquals(new ItemPresentations.Request(ShelfSearch.request(Material.OAK_LOG), 13), labels.presentations.request(viewer));
         switch (reason) {
             case "hidden" -> when(viewer.canSee(owner)).thenReturn(false);
             case "untracked" -> when(viewer.isTrackedBy(owner)).thenReturn(false);
@@ -558,13 +558,10 @@ class ItemPresentationsTest extends ItemComponentFixture {
         assertSame(own, labels.presentations.offer(viewer, owner));
     }
 
-    @Test
-    void aSharedListShowsOnlyFilteredExactGoalsAndNeverBecomesAnItemOrSingleSupplyRequest() {
+    private void shareFilteredList(Material material, Material iron) {
         faceEachOther();
-        var material = mock(Material.class);
         when(material.isItem()).thenReturn(true);
         when(material.name()).thenReturn("OAK_LOG");
-        var iron = mock(Material.class);
         when(iron.isItem()).thenReturn(true);
         when(iron.name()).thenReturn("IRON_INGOT");
         var book = mock(WritableBookContent.class);
@@ -580,11 +577,53 @@ class ItemPresentationsTest extends ItemComponentFixture {
             plugin.onCommand(owner, command, "lv", new String[]{"present", "PRIVATE", "LiSt"});
             types.verify(() -> Material.getMaterial("GOLD"), never());
         }
+    }
+
+    @Test
+    void shelfAndPackedSearchOnlyMatchTheExactMaterialsInTheSharedSnapshot() {
+        var material = mock(Material.class);
+        var iron = mock(Material.class);
+        shareFilteredList(material, iron);
         var third = mock(Player.class);
         when(third.getUniqueId()).thenReturn(UUID.randomUUID());
         when(owner.canSee(third)).thenReturn(true);
         assertNull(labels.presentations.offer(owner, third));
+        HologramGroup.ACTIVITY.setHidden(viewer, true);
         assertNull(labels.presentations.request(viewer));
+        HologramGroup.ACTIVITY.setHidden(viewer, false);
+        var search = plugin.requestedSupply(viewer);
+        assertNotNull(search);
+        assertTrue(search.matches(stack(material, 1)));
+        assertTrue(search.matches(stack(iron, 1)));
+        assertFalse(search.matches(stack(Material.DIAMOND, 1)));
+        assertFalse(search.matches(stack(Material.WRITABLE_BOOK, 1)));
+        var hidden = stack(iron, 10);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        assertFalse(search.matches(hidden));
+        var packed = mock(PlayerInventory.class);
+        var box = stack(Material.BLUE_BUNDLE, 1);
+        var logs = stack(material, 3);
+        var ingots = stack(iron, 6);
+        var renamed = stack(Material.STONE, 9);
+        components.when(() -> ItemComponents.customName(renamed)).thenReturn(Component.text("Iron Ingot"));
+        components.when(() -> ItemComponents.customName(box)).thenReturn(Component.text("Kit"));
+        components.when(() -> ItemComponents.packedContents(box)).thenReturn(List.of(logs, ingots, hidden, renamed));
+        when(packed.getStorageContents()).thenReturn(new ItemStack[0]);
+        when(packed.getItemInOffHand()).thenReturn(box);
+        var empty = stack(Material.AIR, 0);
+        when(empty.isEmpty()).thenReturn(true);
+        when(packed.getItemInMainHand()).thenReturn(empty);
+        when(viewer.getInventory()).thenReturn(packed);
+        var boxes = PackedLocator.locate(viewer, "lv", null, labels.presentations);
+        assertEquals("Packed matches × 9\nOffhand · Kit × 9", PlainTextComponentSerializer.plainText().serialize(boxes));
+        verify(inventory, never()).getStorageContents();
+        when(copy.isSimilar(held)).thenReturn(false);
+        assertNull(plugin.requestedSupply(viewer));
+    }
+
+    @Test
+    void aSharedListShowsOnlyFilteredExactGoalsAndNeverBecomesAnItemOrSingleSupplyRequest() {
+        shareFilteredList(mock(Material.class), mock(Material.class));
         var offer = labels.presentations.offer(owner, viewer);
         assertNotNull(offer);
         assertNull(new HoverLabels.Target(null, offer, 2).item());
@@ -951,7 +990,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         assertNotNull(offer);
         assertNull(offer.sample());
         assertEquals(16, offer.requested());
-        assertEquals(wood, plugin.requestedSupply(viewer));
+        assertEquals(ShelfSearch.request(wood), plugin.requestedSupply(viewer));
         labels.refresh();
         labels.refresh();
         var header = Component.text("Looking for · ", NamedTextColor.AQUA)
@@ -1018,14 +1057,14 @@ class ItemPresentationsTest extends ItemComponentFixture {
 
     @Test
     void onlyAnExplicitQuantityAllowsNearbyHelpersToSearchByMaterial() {
-        assertNull(labels.presentations.requestedType(viewer));
+        assertNull(labels.presentations.request(viewer));
         verify(viewer, never()).getEyeLocation();
         aimAtOwner();
         present();
         assertNull(plugin.requestedSupply(viewer));
         verify(owner).getInventory();
         plugin.onCommand(owner, command, "lv", new String[]{"present", "64"});
-        assertEquals(Material.OAK_LOG, plugin.requestedSupply(viewer));
+        assertEquals(ShelfSearch.request(Material.OAK_LOG), plugin.requestedSupply(viewer));
         config.set("item-presentations", false);
         assertNull(plugin.requestedSupply(viewer));
         config.set("item-presentations", true);
