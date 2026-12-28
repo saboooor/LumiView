@@ -25,6 +25,12 @@ Supported blocks include chests, trapped chests, barrels, furnaces, blast furnac
 
 All wood variants work. Shelves without a supported container, or shelves already holding real items, keep their normal behavior. Remove any stored shelf items before using a shelf as a preview. Breaking either block removes the preview; stored items remain in the container. No commands or registration are needed, and existing shelves are discovered when their chunks load.
 
+### Find a matching shelf
+
+Put a **compass in your offhand**, hold the item you’re looking for in your main hand, and sneak. Green sparkles appear at matching preview slots just for you. Swap the item or release sneak to change or stop the search. Stack size can differ, but names, enchantments and other metadata must match.
+
+The finder checks the twelve nearest matching slots within twelve blocks, on the front of linked shelves. It skips obstructions, items with hidden tooltips, and everything outside the current preview page. Use `/lumiview hide hover` to hide the sparkles or set `shelf-finder: false` to disable the feature server-wide.
+
 ### Rotating shelf previews
 
 Set `shelf-page-seconds: 5` in `plugins/LumiView/config.yml` and restart to rotate through the unique items every five seconds. A single shelf advances three items at a time. Two linked shelves on a double chest advance together by six. The last page leaves unused slots empty, then wraps to the first page. Hover tooltips and optional stock totals follow the current page.
@@ -91,7 +97,7 @@ Add a group name to any of the four commands to adjust just that group. For exam
 
 | Group | What it controls |
 | --- | --- |
-| `hover` | Tooltips on shelves, chiseled bookshelves, placed items, item frames and armor stands |
+| `hover` | Shelf finder sparkles and tooltips on shelves, chiseled bookshelves, placed items, item frames and armor stands |
 | `drops` | Floating item names, counts and despawn timers |
 | `blocks` | Furnace, brewing stand, beacon, hive, jukebox, lectern and campfire displays |
 | `workstations` | Item previews and status text above open menus |

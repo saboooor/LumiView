@@ -63,7 +63,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getOnlinePlayers().forEach(HologramGroup::restore);
         if (config.getBoolean("shelves", true)) {
-            shelves = new ShelfUpdates(this, config.getInt("shelf-page-seconds", 0));
+            shelves = new ShelfUpdates(this, config.getInt("shelf-page-seconds", 0), config.getBoolean("shelf-finder", true));
             Bukkit.getPluginManager().registerEvents(shelves, this);
             Bukkit.getScheduler().runTaskTimer(this, shelves::refresh, 1L, 10L);
         }

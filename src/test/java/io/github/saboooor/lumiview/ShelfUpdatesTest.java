@@ -9,22 +9,29 @@ import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Shelf;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.ShelfInventory;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 class ShelfUpdatesTest {
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
-    private final ShelfUpdates updates = new ShelfUpdates(plugin, 0);
+    private final ShelfUpdates updates = new ShelfUpdates(plugin, 0, false);
     private final World world = mock(World.class);
     private final Block block = mock(Block.class);
     private final Shelf live = mock(Shelf.class), outgoing = mock(Shelf.class);
@@ -54,13 +61,106 @@ class ShelfUpdatesTest {
     }
 
     @Test
+    void marksOnlyTheCurrentPreviewSlotForTheSearcherWithNoExtraInventoryReads() {
+        var search = new ShelfUpdates(plugin, 1, true);
+        search.track(first);
+        var sample = searchWithCompass();
+        var other = mock(ItemStack.class);
+        when(waiting.isChunkSent(anyLong())).thenReturn(true);
+        when(plugin.shelfPreview(live)).thenReturn(List.of(other, display));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer, waiting));
+            search.refresh();
+            verify(viewer).spawnParticle(Particle.HAPPY_VILLAGER, first.clone().add(.5, .78, .5).add(0, 0, -.3),
+                    2, .04, .04, .04, 0);
+            verify(waiting, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                    anyDouble(), anyDouble());
+            // A page change, then loss of preview permission, both stop the effect immediately.
+            when(plugin.shelfPreview(live)).thenReturn(List.of(other));
+            search.refresh();
+            when(plugin.shelfPreview(live)).thenReturn(List.of());
+            search.refresh();
+            verify(plugin, times(3)).shelfPreview(live);
+            verify(live, never()).getInventory();
+            verify(plugin, never()).shelfStock(any(), anyInt());
+            verify(world).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+            verify(sample, never()).setAmount(anyInt());
+        }
+    }
+
+    private ItemStack searchWithCompass() {
+        var inventory = mock(PlayerInventory.class);
+        var compass = mock(ItemStack.class);
+        var sample = mock(ItemStack.class);
+        when(sample.isSimilar(display)).thenReturn(true);
+        when(compass.getType()).thenReturn(Material.COMPASS);
+        when(inventory.getItemInOffHand()).thenReturn(compass);
+        when(inventory.getItemInMainHand()).thenReturn(sample);
+        when(viewer.getInventory()).thenReturn(inventory);
+        when(viewer.isSneaking()).thenReturn(true);
+        when(viewer.getEyeLocation()).thenReturn(new Location(world, -1.5, 65, 2));
+        var data = (org.bukkit.block.data.type.Shelf) live.getBlockData();
+        when(data.getFacing()).thenReturn(BlockFace.NORTH);
+        return sample;
+    }
+
+    @Test
+    void skipsHiddenToolsHiddenHoverPreferencesStaleChunksAndObstructions() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var sample = searchWithCompass();
+        var hidden = mock(ItemMeta.class);
+        when(hidden.isHideTooltip()).thenReturn(true);
+        when(sample.hasItemMeta()).thenReturn(true, false);
+        when(sample.getItemMeta()).thenReturn(hidden);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+            HologramGroup.HOVER.setHidden(viewer, true);
+            search.refresh();
+            HologramGroup.HOVER.setHidden(viewer, false);
+            when(viewer.isChunkSent(anyLong())).thenReturn(false, true);
+            search.refresh();
+            when(viewer.getEyeLocation()).thenReturn(new Location(world, -1.5, 65, 6),
+                    new Location(world, -1.5, 85, 2), new Location(world, -1.5, 65, 2));
+            search.refresh();
+            search.refresh();
+            verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
+            when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+                    .thenReturn(new RayTraceResult(new Vector(-1.5, 65, 3)));
+            search.refresh();
+            verify(world).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+            verify(viewer, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                    anyDouble(), anyDouble());
+        } finally {
+            HologramGroup.clear();
+        }
+    }
+
+    @Test
+    void capsTracesInDenseStorageAndStopsWhenTheCompassIsMoved() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        searchWithCompass();
+        for (int y = 58; y < 75; y++) search.track(new Location(world, -2, y, 5));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+            when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.SHIELD);
+            search.refresh();
+            verify(world, times(12)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+            verify(viewer, times(12)).spawnParticle(eq(Particle.HAPPY_VILLAGER), any(Location.class),
+                    eq(2), anyDouble(), anyDouble(), anyDouble(), anyDouble());
+        }
+    }
+
+    @Test
     void usesServerTicksAndAvoidsIntegerOverflowForLongPageDurations() {
         for (int seconds : List.of(-1, 0, Integer.MAX_VALUE)) {
-            var fixed = new ShelfUpdates(plugin, seconds);
+            var fixed = new ShelfUpdates(plugin, seconds, false);
             for (int i = 0; i < 10; i++) fixed.refresh();
             assertEquals(0, fixed.page());
         }
-        var rotating = new ShelfUpdates(plugin, 2);
+        var rotating = new ShelfUpdates(plugin, 2, false);
         assertEquals(0, rotating.page());
         for (int i = 0; i < 14; i++) {
             rotating.refresh();

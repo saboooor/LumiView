@@ -120,11 +120,7 @@ final class HoverLabels implements Listener {
             if (slot < 0 || !player.isChunkSent(Chunk.getChunkKey(x >> 4, z >> 4))) continue;
             PreviewItems.Stock stock = plugin.shelfStock(shelf, slot);
             if (stock == null) continue;
-            double horizontalOffset = (slot - 1) / 3.0;
-            Location anchor = location.clone().add(.5, .78, .5)
-                    .add(data.getFacing().getDirection().multiply(.3))
-                    .add(data.getFacing().getModZ() * horizontalOffset, 0,
-                            -data.getFacing().getModX() * horizontalOffset);
+            Location anchor = ShelfUpdates.slotAnchor(location, data.getFacing(), slot);
             nearest = new Target(anchor, stock.item(), distance, 0, stock.total());
         }
         if (blockHit != null && (nearest == null || obstruction < nearest.distance())) {

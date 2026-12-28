@@ -1,5 +1,7 @@
 # LumiView module toggles
 shelves: true
+# Private green particles on matching preview slots while sneaking with a compass in the offhand.
+shelf-finder: true
 # Allow anyone who can see a shelf preview to check the matching stock total.
 shelf-stock-counts: false
 # Positive seconds rotate through ALL unique items for everyone who can see a linked shelf.

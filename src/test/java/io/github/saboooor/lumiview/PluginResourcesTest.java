@@ -63,6 +63,7 @@ class PluginResourcesTest {
         assertFalse(config.getBoolean("shelf-stock-counts", true));
         assertFalse(config.getBoolean("read-placed-books", true));
         assertTrue(config.getBoolean("place-treasures"));
+        assertTrue(config.getBoolean("shelf-finder"));
         assertTrue(config.getBoolean("spyglass-pins"));
         assertEquals(0, config.getInt("shelf-page-seconds", -1));
 

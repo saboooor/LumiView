@@ -2,16 +2,23 @@ package io.github.saboooor.lumiview;
 
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
+import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Shelf;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
@@ -23,6 +30,8 @@ import org.bukkit.inventory.ItemStack;
 final class ShelfUpdates implements Listener {
     // Repair previews overwritten by other block updates every five seconds, staggered by position.
     private static final int RESEND_PASSES = 10;
+    private static final int SEARCH_RANGE = 12;
+    private static final int SEARCH_LIMIT = 12;
     private static final Preview REAL = new Preview(null, List.of());
 
     private record Key(World world, int x, int z) {
@@ -44,11 +53,13 @@ final class ShelfUpdates implements Listener {
     private final LumiViewPlugin plugin;
     private final Map<Key, Group> chunks = new HashMap<>();
     private final long passesPerPage;
+    private final boolean finder;
     private long pass;
 
-    ShelfUpdates(LumiViewPlugin plugin, int pageSeconds) {
+    ShelfUpdates(LumiViewPlugin plugin, int pageSeconds, boolean finder) {
         this.plugin = plugin;
         passesPerPage = 2L * pageSeconds;
+        this.finder = finder;
     }
 
     // Hover lookups and both halves of a linked pair use the last shelf refresh as their clock.
@@ -85,6 +96,65 @@ final class ShelfUpdates implements Listener {
             send(key, entry.getValue(), true);
             return entry.getValue().shelves.isEmpty();
         });
+        if (finder && !chunks.isEmpty()) {
+            for (Player viewer : Bukkit.getOnlinePlayers()) highlight(viewer);
+        }
+    }
+
+    static Location slotAnchor(Location base, BlockFace facing, int slot) {
+        double offset = (slot - 1) / 3.0;
+        return base.clone().add(.5, .78, .5).add(facing.getDirection().multiply(.3))
+                .add(facing.getModZ() * offset, 0, -facing.getModX() * offset);
+    }
+
+    // Search only detached items on the page just sent to this viewer. Never scan linked inventories.
+    private void highlight(Player viewer) {
+        if (!viewer.isSneaking() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return;
+        var inventory = viewer.getInventory();
+        if (inventory.getItemInOffHand().getType() != Material.COMPASS) return;
+        ItemStack sample = inventory.getItemInMainHand();
+        if (sample.isEmpty() || PacketHolograms.tooltipItem(sample) == null) return;
+        Location eye = viewer.getEyeLocation();
+        int minX = Location.locToBlock(eye.getX() - SEARCH_RANGE) >> 4;
+        int maxX = Location.locToBlock(eye.getX() + SEARCH_RANGE) >> 4;
+        int minZ = Location.locToBlock(eye.getZ() - SEARCH_RANGE) >> 4;
+        int maxZ = Location.locToBlock(eye.getZ() + SEARCH_RANGE) >> 4;
+        // Keep only the nearest candidates to bound work in dense storage rooms.
+        var matches = new PriorityQueue<>(SEARCH_LIMIT, Comparator.comparingDouble(eye::distanceSquared).reversed());
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                Group group = chunks.get(new Key(eye.getWorld(), x, z));
+                if (group == null || !group.viewers.contains(viewer.getUniqueId())) continue;
+                collect(group, eye, sample, matches);
+            }
+        }
+        for (Location point : matches) {
+            var ray = point.toVector().subtract(eye.toVector());
+            double distance = ray.length();
+            if (distance < .01 || Sightline.loadedRange(eye, ray.normalize(), distance, viewer) < distance) continue;
+            if (eye.getWorld().rayTraceBlocks(eye, ray, distance, FluidCollisionMode.NEVER, false) != null) continue;
+            viewer.spawnParticle(Particle.HAPPY_VILLAGER, point, 2, .04, .04, .04, 0);
+        }
+    }
+
+    private static void collect(Group group, Location eye, ItemStack sample, PriorityQueue<Location> matches) {
+        for (var entry : group.shelves.entrySet()) {
+            Location base = entry.getKey();
+            Preview preview = entry.getValue();
+            if (preview == null || !(preview.state() instanceof org.bukkit.block.data.type.Shelf data)) continue;
+            if (eye.distanceSquared(base) > (SEARCH_RANGE + 2) * (SEARCH_RANGE + 2)) continue;
+            for (int slot = 0; slot < preview.items().size(); slot++) {
+                if (!sample.isSimilar(preview.items().get(slot))) continue;
+                BlockFace face = data.getFacing();
+                Location point = slotAnchor(base, face, slot);
+                double front = (eye.getX() - point.getX()) * face.getModX() + (eye.getZ() - point.getZ()) * face.getModZ();
+                if (front > 0 && eye.distanceSquared(point) <= SEARCH_RANGE * SEARCH_RANGE) {
+                    matches.add(point);
+                    if (matches.size() > SEARCH_LIMIT) matches.remove();
+                }
+                break; // Preview items are unique on a shelf.
+            }
+        }
     }
 
     void disable() {
