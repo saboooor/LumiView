@@ -80,10 +80,7 @@ class PlacementIndexTest {
             verify(chunk, never()).getEntities();
         }
         var saved = new HashMap<Position, PlacedStack>();
-        index.forEach((number, position, value) -> {
-            assertEquals(saved.size(), number);
-            saved.put(position, value);
-        });
+        index.forEach(saved::put);
         assertEquals(java.util.Map.of(first, stack, next, stack, other, stack), saved);
     }
 }

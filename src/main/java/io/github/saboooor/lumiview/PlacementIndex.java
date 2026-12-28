@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -99,15 +100,7 @@ final class PlacementIndex {
         return positions;
     }
 
-    @FunctionalInterface
-    interface Visitor {
-        void accept(int index, Position position, PlacedStack stack);
-    }
-
-    void forEach(Visitor visitor) {
-        int index = 0;
-        for (var entries : chunks.values()) {
-            for (var entry : entries.entrySet()) visitor.accept(index++, entry.getKey(), entry.getValue());
-        }
+    void forEach(BiConsumer<Position, PlacedStack> visitor) {
+        for (var entries : chunks.values()) entries.forEach(visitor);
     }
 }

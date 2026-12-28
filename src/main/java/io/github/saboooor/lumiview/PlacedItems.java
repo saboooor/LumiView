@@ -2,9 +2,6 @@ package io.github.saboooor.lumiview;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -100,6 +97,7 @@ final class PlacedItems implements Listener {
     private final File file;
     private final NamespacedKey modelKey;
     private final PlacementIndex placements = new PlacementIndex();
+    private final PlacementWriter writer = new PlacementWriter();
     private final Map<Position, Model> models = new HashMap<>();
     private final Map<Position, Long> retryDropsAt = new HashMap<>();
     // A synchronous inventory, entity or drop callback must leave room for undelivered items.
@@ -477,7 +475,7 @@ final class PlacedItems implements Listener {
 
     private boolean persist() {
         try {
-            save();
+            writer.save(file.toPath(), placements);
             retrySaveAt = 0;
             return true;
         } catch (IOException | RuntimeException exception) {
@@ -785,32 +783,9 @@ final class PlacedItems implements Listener {
                 if (placements.get(position) != null) throw new IllegalArgumentException("Duplicate placed stack: " + key);
                 placements.restore(position, readStack(section));
             }
+            writer.prepare(placements);
         } catch (IOException | InvalidConfigurationException | IllegalArgumentException exception) {
             throw new IllegalStateException("Cannot load potions.yml; refusing to overwrite placed items", exception);
-        }
-    }
-
-    private void save() throws IOException {
-        YamlConfiguration data = new YamlConfiguration();
-        placements.forEach((index, position, stack) -> {
-            String key = Integer.toString(index);
-            data.set(key + ".world", position.world().toString());
-            data.set(key + ".x", position.x());
-            data.set(key + ".y", position.y());
-            data.set(key + ".z", position.z());
-            if (stack.rotatable() || stack.items().size() > 1) {
-                data.set(key + ".items", stack.items());
-                data.set(key + ".rotation", stack.rotation());
-            }
-            else data.set(key + ".item", stack.top());
-        });
-        Files.createDirectories(file.toPath().getParent());
-        var temporary = file.toPath().resolveSibling("potions.yml.tmp");
-        data.save(temporary.toFile());
-        try {
-            Files.move(temporary, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException exception) {
-            Files.move(temporary, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 }

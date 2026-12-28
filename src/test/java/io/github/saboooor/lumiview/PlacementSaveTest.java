@@ -339,7 +339,7 @@ class PlacementSaveTest {
             clearInvocations(untouched);
             items.validate();
             items.validate();
-            verify(untouched).rotatable(); // The untouched record is serialized just once.
+            verifyNoInteractions(untouched); // Unchanged serialized data survives both batches.
             verify(world).dropItemNaturally(new Location(world, 2.5, 70.2, 4.5), first.top());
             verify(world).dropItemNaturally(new Location(world, 3.5, 70.2, 4.5), second.top());
             verify(world, times(2)).dropItemNaturally(any(), any());
@@ -348,6 +348,55 @@ class PlacementSaveTest {
             assertFalse(saved.contains("rotation: 90.0"));
             assertFalse(saved.contains("rotation: 180.0"));
         }
+    }
+
+    @Test
+    void aRestartPreparesTheSavedRowsBeforeTheFirstLiveEdit() throws IOException {
+        var writer = new PlacementWriter();
+        var placements = new PlacementIndex();
+        var prior = spy(book(270));
+        placements.restore(position, prior);
+        writer.prepare(placements);
+        Path file = folder.resolve("potions.yml");
+        assertFalse(Files.exists(file));
+        clearInvocations(prior);
+        placements.set(new Position(position.world(), 14, 70, 4), book(180));
+        writer.save(file, placements);
+        verifyNoInteractions(prior);
+        String data = Files.readString(file);
+        assertTrue(data.contains("rotation: 270.0"));
+        assertTrue(data.contains("rotation: 180.0"));
+    }
+
+    @Test
+    void editsOnlySerializeReplacedStacksAndKeepContiguousKeysAfterRemoval() throws IOException {
+        var first = spy(book(90));
+        var second = spy(book(180));
+        var next = new Position(position.world(), -125, 80, 40);
+        assertTrue(items.store(position, first));
+        assertTrue(items.store(next, second));
+        verify(first).rotatable();
+        verify(second).rotatable();
+        clearInvocations(first, second);
+        var turned = spy(book(270));
+        assertTrue(items.store(position, turned));
+        var saved = Files.readString(folder.resolve("potions.yml"));
+        assertTrue(saved.contains("rotation: 270.0"));
+        assertTrue(saved.contains("rotation: 180.0"));
+        assertFalse(saved.contains("rotation: 90.0"));
+        assertTrue(items.store(position, null));
+        assertTrue(items.store(next, second));
+        saved = Files.readString(folder.resolve("potions.yml"));
+        assertTrue(saved.startsWith("'0':\n  world: "));
+        assertFalse(saved.contains("'1':"));
+        assertTrue(saved.contains("x: -125"));
+        assertFalse(saved.contains("rotation: 270.0"));
+        verify(turned).rotatable();
+        verifyNoInteractions(first, second);
+        assertTrue(items.store(next, null));
+        assertTrue(Files.readString(folder.resolve("potions.yml")).isBlank());
+        assertTrue(items.store(next, second));
+        verify(second).rotatable();
     }
 
     @Test

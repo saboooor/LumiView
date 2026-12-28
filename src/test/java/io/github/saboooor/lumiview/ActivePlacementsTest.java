@@ -50,7 +50,7 @@ class ActivePlacementsTest {
             verify(world, times(1)).isChunkLoaded(anyInt(), anyInt());
         }
         var saved = new HashMap<Position, PlacedStack>();
-        index.forEach((number, position, value) -> saved.put(position, value));
+        index.forEach(saved::put);
         assertEquals(4096, saved.size());
     }
 
