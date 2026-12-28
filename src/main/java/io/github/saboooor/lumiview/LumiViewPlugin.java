@@ -112,6 +112,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getPluginManager().registerEvents(tileDisplayLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
             activityLabels = new ActivityLabels(this);
+            if (config.getBoolean("block-measurements", true)) {
+                Bukkit.getPluginManager().registerEvents(new BlockMeasurements(activityLabels), this);
+            }
             if (config.getBoolean("anvil-estimates", true)) {
                 Bukkit.getPluginManager().registerEvents(new AnvilEstimate(activityLabels), this);
             }

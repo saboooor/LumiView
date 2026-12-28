@@ -1,0 +1,178 @@
+package io.github.saboooor.lumiview;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
+
+class BlockMeasurementsTest {
+    private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
+    private final ActivityLabels labels = new ActivityLabels(null, sender);
+    private final BlockMeasurements tool = new BlockMeasurements(labels);
+    private final World world = mock(World.class);
+    private final Player player = mock(Player.class);
+    private final UUID id = UUID.randomUUID();
+    private final ItemStack string = mock(ItemStack.class);
+    private final PlayerToggleSneakEvent sneak = new PlayerToggleSneakEvent(player, true);
+    private final Block target = mock(Block.class);
+    private final Location first = new Location(world, 2, 66, 7);
+    private final Location second = new Location(world, -2, 64, 4);
+    private MockedStatic<Bukkit> bukkit;
+
+    @BeforeEach
+    void setup() {
+        var inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInMainHand()).thenReturn(string);
+        when(string.getType()).thenReturn(Material.STRING);
+        when(player.getUniqueId()).thenReturn(id);
+        when(player.getEyeLocation()).thenAnswer(call -> new Location(world, 2, 66, 1));
+        when(player.isChunkSent(anyLong())).thenReturn(true);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        when(target.getLocation()).thenReturn(first, second);
+        when(world.rayTraceBlocks(any(), any(), eq(12.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(2, 66, 7), target, BlockFace.NORTH),
+                        new RayTraceResult(new Vector(-2, 64, 4), target, BlockFace.DOWN));
+        when(sender.nextEntityId()).thenReturn(12, 13, 14, 15);
+        bukkit = mockStatic(Bukkit.class);
+        bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
+    }
+
+    @AfterEach
+    void reset() {
+        bukkit.close();
+        HologramGroup.clear();
+    }
+
+    private void verifyCorner(int entityId) {
+        verify(sender).spawnText(same(player), eq(entityId), any(), any(),
+                eq(Component.text("◆ First corner", NamedTextColor.AQUA)), anyInt(), anyFloat(), anyFloat(), any());
+    }
+
+    @Test
+    void twoMarksGiveAnInclusiveBoxForFiveSecondsWithoutUsingStringOrReadingTheInterior() {
+        tool.onSneak(sneak);
+        verifyCorner(12);
+        tool.onSneak(new PlayerToggleSneakEvent(player, false));
+        tool.onSneak(sneak);
+        verify(sender).destroy(player, 12);
+        verify(sender).spawnText(same(player), eq(13), any(), eq(new Location(world, -2, 63.5, 4)),
+                eq(Component.text("X 5 · Y 3 · Z 4", NamedTextColor.AQUA).append(Component.newline())
+                        .append(Component.text("60 blocks", NamedTextColor.GREEN))), anyInt(), anyFloat(), anyFloat(), any());
+        for (int i = 0; i < 49; i++) labels.refresh();
+        verify(sender, never()).destroy(player, 13);
+        labels.refresh();
+        verify(sender).destroy(player, 13);
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(string, never()).setAmount(anyInt());
+        assertFalse(sneak.isCancelled());
+    }
+
+    @Test
+    void orderDoesNotMatterAndTheSameBlockCountsOnce() {
+        assertEquals(BlockMeasurements.dimensions(first, second), BlockMeasurements.dimensions(second, first));
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("X 1 · Y 1 · Z 1\n1 block", plain.serialize(BlockMeasurements.dimensions(first, first)));
+        var min = new Location(world, -29999999, -2032, -29999999);
+        var max = new Location(world, 29999999, 2031, 29999999);
+        assertTrue(plain.serialize(BlockMeasurements.dimensions(min, max)).endsWith("14630399512320004064 blocks"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"air", "death", "timeout", "hidden", "reconnect", "world"})
+    void aClearedCornerCannotBeUsedForTheNextMeasurement(String reason) {
+        tool.onSneak(sneak);
+        switch (reason) {
+            case "air" -> {
+                when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean())).thenReturn(null,
+                        new RayTraceResult(new Vector(2, 66, 7), target, BlockFace.NORTH));
+                tool.onSneak(sneak);
+            }
+            case "death" -> {
+                var event = mock(PlayerDeathEvent.class);
+                when(event.getEntity()).thenReturn(player);
+                tool.onDeath(event);
+            }
+            case "timeout" -> {
+                for (int i = 0; i < 299; i++) labels.refresh();
+                verify(sender, never()).destroy(player, 12);
+                labels.refresh();
+            }
+            case "hidden" -> {
+                HologramGroup.ACTIVITY.setHidden(player, true);
+                labels.refresh();
+                HologramGroup.ACTIVITY.setHidden(player, false);
+            }
+            case "reconnect" -> labels.forgetViewer(id);
+            case "world" -> when(target.getLocation()).thenReturn(new Location(mock(World.class), 2, 66, 7));
+        }
+        tool.onSneak(sneak);
+        verifyCorner(13);
+        labels.disable();
+        verify(sender, reason.equals("reconnect") ? never() : times(1)).destroy(player, 12);
+        verify(sender).destroy(player, 13);
+    }
+
+    @Test
+    void twoBuildersCanUseTheSameCornerWithoutSharingSelections() {
+        Player other = mock(Player.class);
+        when(other.getUniqueId()).thenReturn(UUID.randomUUID());
+        labels.measure(player, first, first);
+        labels.measure(other, first, first);
+        labels.measure(player, second, second);
+        verify(sender).spawnText(same(other), eq(13), any(), eq(first),
+                eq(Component.text("◆ First corner", NamedTextColor.AQUA)), anyInt(), anyFloat(), anyFloat(), any());
+        verify(sender, never()).destroy(other, 13);
+        verify(sender, times(1)).spawnText(same(other), anyInt(), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
+    }
+
+    @Test
+    void unrelatedActivitiesDoNotCancelAnUnfinishedMeasurement() {
+        tool.onSneak(sneak);
+        labels.showPrivateText(player, first, Component.text("Harvest"), 20);
+        tool.onSneak(sneak);
+        verify(sender).destroy(player, 12);
+        verify(sender, never()).destroy(player, 13);
+        tool.onSneak(sneak);
+        verifyCorner(15);
+    }
+
+    @Test
+    void checksTheGestureAndVisibilityBeforeTracing() {
+        when(string.getType()).thenReturn(Material.STICK, Material.STRING);
+        tool.onSneak(sneak);
+        tool.onSneak(new PlayerToggleSneakEvent(player, false));
+        when(player.hasActiveItem()).thenReturn(true, false);
+        tool.onSneak(sneak);
+        HologramGroup.GLOBAL.setHidden(player, true);
+        tool.onSneak(sneak);
+        HologramGroup.GLOBAL.setHidden(player, false);
+        when(player.isChunkSent(anyLong())).thenReturn(false);
+        tool.onSneak(sneak);
+        verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
+        verifyNoInteractions(sender);
+    }
+}

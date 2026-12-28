@@ -78,6 +78,9 @@ class PlayerGuideTest {
         assertTrue(page("edit").contains("signed book"));
         assertTrue(page("shelves").contains("next page"));
         assertFalse(page("shelves").contains("compass"));
+        assertTrue(page("explore").contains("string"));
+        config.set("block-measurements", false);
+        assertFalse(page("explore").contains("string"));
         assertFalse(page("place").contains("tool"));
         config.set("world-displays", false);
         assertTrue(page("inspect").contains("armor stands"));

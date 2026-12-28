@@ -67,6 +67,7 @@ final class ActivityLabels implements Listener {
     private final Map<UUID, Transient> bites = new HashMap<>();
     private final List<Transient> animations = new ArrayList<>();
     private final Map<UUID, Transient> inspections = new HashMap<>();
+    private final Map<UUID, Transient> measurements = new HashMap<>();
     private static final int TRANSFER_COOLDOWN_TICKS = 10;
     private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
     private long tick;
@@ -93,7 +94,16 @@ final class ActivityLabels implements Listener {
         }
     }
 
-    // Keeping the tally on its display gives it the same expiry, hide and disconnect rules.
+    // Keep selections and tallies on their displays so they share the same lifetime.
+    private static final class Corner extends Transient {
+        final Location start;
+
+        Corner(int id, long expiresAt, Location start) {
+            super(id, expiresAt);
+            this.start = start;
+        }
+    }
+
     private static final class Harvest extends Transient {
         final ItemStack sample;
         long count;
@@ -594,6 +604,22 @@ final class ActivityLabels implements Listener {
         showPrivate(privateLabels, player, location, text, new Transient(sender.nextEntityId(), tick + durationTicks));
     }
 
+    void measure(Player player, Location point, Location block) {
+        if (measurements.get(player.getUniqueId()) instanceof Corner first
+                && first.start.getWorld() == block.getWorld()) {
+            showPrivate(measurements, player, point, BlockMeasurements.dimensions(first.start, block),
+                    new Transient(sender.nextEntityId(), tick + 100));
+        } else {
+            showPrivate(measurements, player, point, Component.text("◆ First corner", NamedTextColor.AQUA),
+                    new Corner(sender.nextEntityId(), tick + 600, block));
+        }
+    }
+
+    void clearMeasurement(Player player) {
+        var previous = measurements.remove(player.getUniqueId());
+        if (previous != null) previous.destroy(sender);
+    }
+
     void showHarvest(Player player, Location location, ItemStack item, long amount) {
         if (!HologramGroup.ACTIVITY.visibleTo(player)) return;
         if (privateLabels.get(player.getUniqueId()) instanceof Harvest harvest && harvest.sample.isSimilar(item)) {
@@ -677,6 +703,7 @@ final class ActivityLabels implements Listener {
         tickList(bites.values().iterator());
         tickList(animations.iterator());
         tickList(inspections.values().iterator());
+        if (!measurements.isEmpty()) tickList(measurements.values().iterator());
     }
 
     private void tickList(Iterator<Transient> iterator) {
@@ -702,6 +729,7 @@ final class ActivityLabels implements Listener {
     void forgetViewer(UUID id) {
         privateLabels.remove(id);
         inspections.remove(id);
+        measurements.remove(id);
         Predicate<Transient> abandoned = entry -> entry.viewers.remove(id) && entry.viewers.isEmpty();
         active.values().removeIf(abandoned);
         bites.values().removeIf(abandoned);
@@ -719,6 +747,8 @@ final class ActivityLabels implements Listener {
         animations.clear();
         inspections.values().forEach(entry -> entry.destroy(sender));
         inspections.clear();
+        measurements.values().forEach(entry -> entry.destroy(sender));
+        measurements.clear();
         transferCooldowns.clear();
     }
 }

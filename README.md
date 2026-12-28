@@ -117,6 +117,12 @@ Add a group name to any of the four commands to adjust just that group. For exam
 
 Your choices survive reconnects and server restarts. The global `/lumiview hide` switch remembers your group choices, and `/lumiview show` restores only the groups you enabled. Server settings still apply. All four commands use the `lumiview.toggle` permission, granted by default. Shelf previews and placed models remain visible.
 
+## Measure a build
+
+Hold **string in your main hand**, aim at a block within 12 blocks and press sneak. Release sneak, aim at the opposite corner and press sneak again within 30 seconds. You can walk between marks. Only you see the result. It shows the X, Y and Z dimensions and how many blocks would fill the entire box, including both corners. A 5 × 3 × 4 box shows **60 blocks**, even if the interior is empty.
+
+Press sneak while aiming at open sky with the string to reset. The tool uses no string, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
+
 ## Spyglass markers
 
 Look through a spyglass and **press sneak while zoomed in** to mark a visible block face up to 64 blocks away. Lower the spyglass and walk toward the marker. The distance updates in whole blocks, measured from your eyes to the point you aimed at. Only you see it.
