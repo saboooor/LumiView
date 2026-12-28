@@ -37,6 +37,10 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
 
     record Term(String phrase, int requested) {
         boolean complete(long count) { return count >= Math.max(1, requested); }
+
+        String itemId() {
+            return (phrase.startsWith("=") ? phrase.substring(1) : phrase).replace(' ', '_');
+        }
     }
 
     private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,8})[x×]\\s+(.+)");
@@ -71,7 +75,8 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
                 requested = Integer.parseInt(quantity.group(1));
                 phrase = quantity.group(2);
             }
-            terms.putIfAbsent(phrase, new Term(phrase, requested));
+            phrase = selector(phrase);
+            if (!phrase.isEmpty()) terms.putIfAbsent(phrase, new Term(phrase, requested));
         }
         return new ShelfSearch(held, List.copyOf(terms.values()));
     }
@@ -80,8 +85,19 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
         return value.replace('_', ' ').strip().toLowerCase(Locale.ROOT);
     }
 
+    // Use one key for the short and namespaced forms, distinct from a partial name search.
+    private static String selector(String phrase) {
+        boolean exact = phrase.startsWith("=");
+        if (exact) phrase = phrase.substring(1).stripLeading();
+        if (phrase.startsWith("minecraft:")) {
+            exact = true;
+            phrase = phrase.substring("minecraft:".length()).stripLeading();
+        }
+        return exact && !phrase.isEmpty() ? "=" + phrase : phrase;
+    }
+
     static ShelfSearch phrase(String words) {
-        String phrase = normalize(words);
+        String phrase = selector(normalize(words));
         return phrase.isEmpty() ? null : new ShelfSearch(null, List.of(new Term(phrase, 0)));
     }
 
@@ -142,7 +158,10 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
     }
 
     record Target(String material, String name) {
-        boolean matches(String term) { return material.contains(term) || name.contains(term); }
+        boolean matches(String term) {
+            if (term.startsWith("=")) return term.length() == material.length() + 1 && term.endsWith(material);
+            return material.contains(term) || name.contains(term);
+        }
     }
 
     static Target target(ItemStack item) {

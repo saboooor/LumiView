@@ -782,6 +782,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("inspect").contains("?64x oak log"));
         assertTrue(page("inspect").contains("search a held box"));
         assertTrue(page("inspect").contains("packing goals"));
+        assertTrue(page("inspect").contains("?64x =stone"));
         assertTrue(page("inspect").contains("/lv locate packed oak log"));
         config.set("carried-storage", false);
         assertFalse(page("inspect").contains("locate packed"));

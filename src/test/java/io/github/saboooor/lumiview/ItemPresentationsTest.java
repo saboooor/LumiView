@@ -497,7 +497,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         when(copy.getType()).thenReturn(Material.WRITABLE_BOOK);
         components.when(() -> ItemComponents.draft(held)).thenReturn(book);
         when(owner.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
-        String page = "private notes\n?64x oak log\n?16x iron_ingot\n?4x minecraft:oak_log\n?secret\n?6x /tell";
+        String page = "private notes\n?64x oak log\n?16x =iron_ingot\n?4x minecraft:oak_log\n?secret\n?6x /tell";
         when(book.pages()).thenReturn(List.of(Filtered.of("?30x diamond", page), Filtered.of("?15x gold", null)));
         try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(material);

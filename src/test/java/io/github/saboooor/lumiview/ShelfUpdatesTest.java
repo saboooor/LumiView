@@ -383,6 +383,9 @@ class ShelfUpdatesTest extends ItemComponentFixture {
                         .append(Component.text(" · " + slot + " slot · S · 3 blocks · 1 above", NamedTextColor.WHITE))).toList();
         assertEquals(Component.join(JoinConfiguration.newlines(), lines), search.find(viewer, "oak log"));
         verify(world, times(3)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+        assertEquals(Component.text("No matching shelf previews in sight within 12 blocks.", NamedTextColor.GRAY),
+                search.find(viewer, "=log"));
+        assertEquals(Component.join(JoinConfiguration.newlines(), lines), search.find(viewer, "=oak_log"));
         when(storage.isLocked()).thenReturn(true);
         assertEquals(Component.text("No matching shelf previews in sight within 12 blocks.", NamedTextColor.GRAY),
                 search.find(viewer, "oak_log"));

@@ -107,7 +107,11 @@ Edit the list to change your search. Ordinary notes are ignored. With no search 
 
 **Add a quantity** with `?64x oak log` or `?16× iron ingot`. Leave a space after the x. With 32 logs, the checklist shows **32/64** in yellow. Missing items are red. Green means you have enough. **Ready** counts completed lines. A line without a quantity needs just one match. The first occurrence of a phrase sets its goal. Shelf and box searches still show matching items in any quantity.
 
-**Put a recovery compass in your offhand** and sneak with your shopping list to find only what’s missing. For `?64x oak log`, logs sparkle while you carry 63 and stop at 64. Spend a log and the sparkles return. An ordinary compass still finds all matches. Both searches use `shelf-finder`.
+**Count one material exactly.** Write `?64x =stone` to count stone, excluding cobblestone, redstone and other items named “Stone”. A renamed stone block still counts. `?=oak_log` and `?minecraft:oak_log` are equivalent. A plain `?oak log` still finds dark oak logs too.
+
+Try `/lv locate find =stone` for shelves or `/lv locate packed =stone` for carried containers. Use the full English item ID after the equals sign.
+
+**Put a recovery compass in your offhand** and sneak with your shopping list to find only what’s missing. For `?64x =oak_log`, oak logs sparkle while you carry 63 and stop at 64. Spend a log and the sparkles return. An ordinary compass still finds all matches. Both searches use `shelf-finder`.
 
 Each phrase counts independently. For example, one iron pickaxe counts once under `?iron` and once under `?pick`. The checklist counts visible items in your storage slots and hotbar. It skips the list itself, armor and your offhand. The paper check and missing-item searches leave packed contents out.
 

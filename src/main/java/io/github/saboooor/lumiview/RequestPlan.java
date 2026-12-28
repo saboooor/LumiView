@@ -43,7 +43,7 @@ final class RequestPlan {
         if (search != null) {
             for (var term : search.terms()) {
                 if (term.requested() == 0) continue;
-                var type = ItemPresentations.material(term.phrase().replace(' ', '_'));
+                var type = ItemPresentations.material(term.itemId());
                 if (type != null) needs.putIfAbsent(type, (long) term.requested());
             }
         }

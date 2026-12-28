@@ -350,7 +350,7 @@ enum PlayerGuide {
                             "Sneak with a compass in your offhand and a sample in your main hand. Matching previews sparkle.");
                     tips.pair(Material.COMPASS, Material.WRITABLE_BOOK, "Write ?iron or ?oak log on separate lines on page one of a book and quill. Sneak holding the book with a compass in your offhand.");
                     tips.pair(Material.RECOVERY_COMPASS, Material.WRITABLE_BOOK,
-                            "Sneak with a shopping list and a recovery compass in your offhand. Only missing supplies sparkle. Try ?64x stone.");
+                            "Sneak with a shopping list and a recovery compass in your offhand. Only missing supplies sparkle. Try ?64x =stone for stone alone.");
                     tips.add("Hold a sample or list and use /" + label + " locate for the closest visible slot in chat. Use /"
                             + label + " locate missing for unfinished list entries.");
                     tips.add("No sample handy? Try /" + label + " locate find oak log to see up to three nearby shelf slots by material or custom name.");
@@ -463,7 +463,7 @@ enum PlayerGuide {
                     tips.pair(Material.PAPER, item -> CarriedStorage.supports(item.getType()),
                             "Hold a shulker box or bundle with paper in your offhand. Aim at a surface and press sneak for a private packing list.");
                     tips.pair(Material.WRITABLE_BOOK, item -> CarriedStorage.supports(item.getType()),
-                            "Use a book and quill with ?iron in your offhand to search a held box or bundle. Use ?64x stone for packing goals. Aim and press sneak.");
+                            "Use a book and quill with ?iron in your offhand to search a held box or bundle. For packing goals, ?64x =stone counts only stone. Aim and press sneak.");
                     tips.pair(Material.PAPER, Material.WRITABLE_BOOK,
                             "Write ?64x oak log for a quantity. Hold your shopping list with paper in your offhand. Aim at a surface and press sneak to check what you carry.");
                     tips.pair(Material.CHEST, Material.WRITABLE_BOOK,

@@ -124,6 +124,47 @@ class ShelfSearchTest extends ItemComponentFixture {
     }
 
     @Test
+    void exactMaterialSelectorsExcludeLongerIdsAndMisleadingNamesFromLooseAndPackedCounts() {
+        var stone = mock(ItemStack.class);
+        when(stone.getType()).thenReturn(Material.STONE);
+        when(stone.getAmount()).thenReturn(3);
+        components.when(() -> ItemComponents.customName(stone)).thenReturn(Component.text("Building supplies"));
+        when(target.getType()).thenReturn(Material.REDSTONE);
+        when(target.getAmount()).thenReturn(12);
+        var dirt = mock(ItemStack.class);
+        when(dirt.getType()).thenReturn(Material.DIRT);
+        when(dirt.getAmount()).thenReturn(7);
+        components.when(() -> ItemComponents.customName(dirt)).thenReturn(Component.text("Stone"));
+
+        var search = ShelfSearch.list(book, "?4x =STONE\n?1x minecraft:stone\n?stone");
+        assertEquals(List.of(new ShelfSearch.Term("=stone", 4), new ShelfSearch.Term("stone", 0)), search.terms());
+        assertArrayEquals(new long[]{3, 22}, search.packed(List.of(stone, target, dirt)));
+        var inventory = mock(PlayerInventory.class);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{book, target, dirt, stone});
+        var missing = search.missing(inventory);
+        assertNotNull(missing);
+        assertTrue(missing.matches(stone));
+        assertFalse(missing.matches(target));
+        assertFalse(missing.matches(dirt));
+        components.when(() -> ItemComponents.hidesName(stone)).thenReturn(true);
+        assertFalse(missing.matches(stone));
+        assertArrayEquals(new long[]{0, 19}, search.onHand(inventory));
+    }
+
+    @Test
+    void typedAndWrittenExactSelectorsAcceptTheSameItemIds() {
+        when(target.getType()).thenReturn(Material.OAK_LOG);
+        for (String input : List.of("=oak log", "= Oak_Log", "minecraft:oak_log", "=minecraft:OAK_LOG")) {
+            assertTrue(ShelfSearch.phrase(input).matches(target), input);
+            assertTrue(ShelfSearch.list(book, "?" + input).matches(target), input);
+        }
+        assertFalse(ShelfSearch.phrase("=log").matches(target));
+        assertFalse(ShelfSearch.phrase("=oak").matches(target));
+        assertNull(ShelfSearch.phrase("=  "));
+        assertTrue(ShelfSearch.list(book, "?=\n?minecraft:").terms().isEmpty());
+    }
+
+    @Test
     void nonQuantitiesRemainLiteralAndLargeDigitsCannotOverflow() {
         var search = ShelfSearch.list(book, "?0x glass\n?16x\n?64x64 map\n?999999999999999999999x brick\n?999999999x red wool");
         assertEquals(List.of(new ShelfSearch.Term("0x glass", 0), new ShelfSearch.Term("16x", 0),
