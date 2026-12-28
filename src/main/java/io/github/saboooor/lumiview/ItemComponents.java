@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.BundleContents;
+import io.papermc.paper.datacomponent.item.ChargedProjectiles;
 import io.papermc.paper.datacomponent.item.Fireworks;
 import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.ItemEnchantments;
@@ -49,7 +50,7 @@ final class ItemComponents {
     static final List<String> PRIVATE_KEYS = List.of(
             "written_book_content", "writable_book_content", "container", "bundle_contents", "container_loot",
             "lodestone_tracker", "map_decorations", "lock", "custom_data", "entity_data", "bucket_entity_data",
-            "block_entity_data", "bees");
+            "block_entity_data", "bees", "sulfur_cube_content", "use_remainder", "charged_projectiles");
 
     private static final class Model {
         static final List<DataComponentType> PRIVATE = PRIVATE_KEYS.stream().map(NamespacedKey::minecraft)
@@ -375,6 +376,21 @@ final class ItemComponents {
         if (hidesName(display) || hides(display, DataComponentTypes.CHARGED_PROJECTILES)) return null;
         var load = item.getData(DataComponentTypes.CHARGED_PROJECTILES);
         return load == null ? List.of() : load.projectiles();
+    }
+
+    // The client selects the loaded crossbow model by rocket presence. No projectile metadata is needed.
+    static Material chargeIcon(List<ItemStack> projectiles) {
+        if (projectiles == null || projectiles.isEmpty()) return null;
+        for (var shot : projectiles) {
+            if (shot.getType() == Material.FIREWORK_ROCKET) return Material.FIREWORK_ROCKET;
+        }
+        return Material.ARROW;
+    }
+
+    static void restoreCharge(ItemStack source, ItemStack model) {
+        var icon = chargeIcon(charged(source));
+        if (icon != null) model.setData(DataComponentTypes.CHARGED_PROJECTILES,
+                ChargedProjectiles.chargedProjectiles(List.of(ItemStack.of(icon))));
     }
 
     static ProjectileReading.Trident trident(ItemStack item) {

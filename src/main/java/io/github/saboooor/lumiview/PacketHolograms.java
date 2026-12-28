@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -57,6 +58,7 @@ final class PacketHolograms {
             if (model == item) model = item.clone();
             model.resetData(type);
         }
+        if (model != item && item.getType() == Material.CROSSBOW) ItemComponents.restoreCharge(item, model);
         return model;
     }
 
