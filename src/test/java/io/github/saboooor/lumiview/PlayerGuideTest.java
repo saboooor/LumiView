@@ -85,6 +85,7 @@ class PlayerGuideTest {
     @ParameterizedTest
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
+            "LEAD,pull a display",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",

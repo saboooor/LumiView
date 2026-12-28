@@ -83,6 +83,10 @@ For books, food, treasures and bottles, right-click an existing display with the
 
 ## Rearrange a group
 
+**Pull a display one block** with a lead in your main hand and an empty offhand. Face the display straight on and sneak-right-click it. The group slides one block opposite the direction you face. Its contents, order and orientation stay together. The lead stays in your hand.
+
+The new spot needs a solid top at the same height and room for the entire display. It cannot already hold another display. Both the removal and the placement must pass protection checks, and the category must allow placement. A denied move leaves the display in place.
+
 **Sneak-right-click a bottle, food item, miniature plant, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
 
 The brush takes no damage. Names, effects, facing and the new order survive restarts. A soft brushing sound confirms the swap. Use a feather on a book pile instead.

@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -27,6 +28,7 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -135,6 +137,155 @@ class DisplayRotationTest {
         var click = new PlayerInteractEntityEvent(player, hitbox, EquipmentSlot.HAND);
         items.interact(click);
         assertTrue(click.isCancelled());
+    }
+
+    private Block preparePull(BlockFace facing) {
+        when(player.getFacing()).thenReturn(facing);
+        when(player.isChunkSent(anyLong())).thenReturn(true);
+        when(player.getEyeLocation()).thenReturn(new Location(world, .5, 71, .5)
+                .subtract(facing.getDirection().multiply(3)));
+        var lead = item(Material.LEAD);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(lead);
+        var destination = new Location(world, -facing.getModX(), 70, -facing.getModZ());
+        when(world.isChunkLoaded(destination.getBlockX() >> 4, destination.getBlockZ() >> 4)).thenReturn(true);
+        var block = mock(Block.class);
+        when(block.getWorld()).thenReturn(world);
+        when(block.getLocation()).thenReturn(destination);
+        when(block.getX()).thenReturn(destination.getBlockX());
+        when(block.getY()).thenReturn(70);
+        when(block.getZ()).thenReturn(destination.getBlockZ());
+        when(block.isEmpty()).thenReturn(true);
+        when(block.getRelative(BlockFace.DOWN)).thenReturn(support);
+        when(world.getBlockAt(destination)).thenReturn(block);
+        return block;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"NORTH,0,1", "SOUTH,0,-1", "WEST,1,0", "EAST,-1,0"})
+    void pullsTheWholeGroupTowardTheBuilderInOneSave(BlockFace face, int x, int z) throws IOException {
+        place(Material.EMERALD);
+        place(Material.IRON_INGOT);
+        turn();
+        var old = hitbox;
+        var stack = items.displayAt(old);
+        var destination = preparePull(face);
+        var lead = inventory.getItem(EquipmentSlot.HAND);
+        clearInvocations(manager, player);
+        turn();
+        var events = inOrder(manager);
+        events.verify(manager).callEvent(argThat(event -> event instanceof BlockBreakEvent check
+                && check.getBlock() == target && !check.isDropItems()));
+        events.verify(manager).callEvent(argThat(event -> event instanceof BlockPlaceEvent check
+                && check.getBlockPlaced() == destination && check.getItemInHand() == lead));
+        assertFalse(items.isHitbox(old));
+        assertSame(stack, items.displayAt(hitbox));
+        assertEquals(90, items.displayAt(hitbox).rotation());
+        var saved = Files.readString(folder.resolve("potions.yml"));
+        assertEquals(1, saved.lines().filter(line -> line.contains("world:")).count());
+        assertTrue(saved.contains("x: " + x + "\n") && saved.contains("z: " + z + "\n"), saved);
+        verify(player).swingHand(EquipmentSlot.HAND);
+        verify(lead, never()).setAmount(anyInt());
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    enum PullFailure { DENIED_BREAK, DENIED_PLACE, NO_BUILD, UNLOADED, UNSENT, DISTANT, OCCUPIED, OBSTRUCTED, BORDER,
+        BLOCKED_DURING_BREAK, LOST_SUPPORT, TURNED, LOST_LEAD, OFFHAND, DEATH, SAVE }
+
+    @ParameterizedTest
+    @EnumSource(PullFailure.class)
+    void aFailedPullKeepsTheSourceModelAndFile(PullFailure reason) throws IOException {
+        place(Material.BOOK);
+        var original = hitbox;
+        var before = items.displayAt(original);
+        var destination = preparePull(BlockFace.EAST);
+        switch (reason) {
+            case UNLOADED -> when(world.isChunkLoaded(-1, 0)).thenReturn(false);
+            case UNSENT -> when(player.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(false);
+            case DISTANT -> when(player.getEyeLocation()).thenReturn(new Location(world, 30, 70, 0));
+            case OCCUPIED -> assertTrue(items.store(PlacedItems.Position.at(destination), before));
+            case OBSTRUCTED -> when(destination.isEmpty()).thenReturn(false);
+            case BORDER -> when(world.getWorldBorder().isInside(destination.getLocation())).thenReturn(false);
+            case DENIED_BREAK, BLOCKED_DURING_BREAK -> doAnswer(call -> {
+                if (reason == PullFailure.DENIED_BREAK) call.<BlockBreakEvent>getArgument(0).setCancelled(true);
+                else when(destination.isEmpty()).thenReturn(false);
+                return null;
+            }).when(manager).callEvent(any(BlockBreakEvent.class));
+            case SAVE -> Files.createDirectory(folder.resolve("potions.yml.tmp"));
+            default -> doAnswer(call -> {
+                switch (reason) {
+                    case DENIED_PLACE -> call.<BlockPlaceEvent>getArgument(0).setCancelled(true);
+                    case NO_BUILD -> call.<BlockPlaceEvent>getArgument(0).setBuild(false);
+                    case LOST_SUPPORT -> when(support.getBlockData().isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(false);
+                    case TURNED -> when(player.getFacing()).thenReturn(BlockFace.SOUTH);
+                    case LOST_LEAD -> when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(stick);
+                    case OFFHAND -> when(inventory.getItemInOffHand()).thenReturn(stick);
+                    case DEATH -> when(player.isDead()).thenReturn(true);
+                    default -> fail(reason.toString());
+                }
+                return null;
+            }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        }
+        var saved = Files.readString(folder.resolve("potions.yml"));
+        turn();
+        assertSame(original, hitbox);
+        assertSame(before, items.displayAt(original));
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(original, never()).remove();
+        verify(player, never()).swingHand(any());
+        if (reason == PullFailure.UNLOADED || reason == PullFailure.UNSENT) {
+            verify(world, never()).getBlockAt(destination.getLocation());
+        }
+        if (reason == PullFailure.SAVE) {
+            Files.delete(folder.resolve("potions.yml.tmp"));
+            turn();
+            assertFalse(items.isHitbox(original));
+            assertSame(before, items.displayAt(hitbox));
+        }
+    }
+
+    @Test
+    void theDestinationRemainsReservedDuringProtectionCallbacks() {
+        place(Material.GLASS_BOTTLE);
+        var before = items.displayAt(hitbox);
+        Block destination = preparePull(BlockFace.WEST);
+        var supportBlock = mock(Block.class);
+        var data = support.getBlockData();
+        when(supportBlock.getBlockData()).thenReturn(data);
+        when(supportBlock.getRelative(BlockFace.UP)).thenReturn(destination);
+        doAnswer(call -> {
+            var book = item(Material.BOOK);
+            items.place(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, book, supportBlock,
+                    BlockFace.UP, EquipmentSlot.HAND));
+            verify(book, never()).setAmount(anyInt());
+            return null;
+        }).doNothing().when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        assertSame(before, items.displayAt(hitbox));
+    }
+
+    @Test
+    void protectionCallbacksCannotStartAnotherMoveOrPickupOfTheSamePile() {
+        place(Material.BOOK);
+        place(Material.WRITTEN_BOOK);
+        var before = items.displayAt(hitbox);
+        preparePull(BlockFace.NORTH);
+        doAnswer(call -> {
+            assertNull(items.displayAt(hitbox));
+            turn();
+            var lead = inventory.getItem(EquipmentSlot.HAND);
+            var empty = inventory.getItemInOffHand();
+            when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(empty);
+            turn();
+            when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(lead);
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        verify(manager).callEvent(any(BlockBreakEvent.class));
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        assertSame(before, items.displayAt(hitbox));
     }
 
     @ParameterizedTest

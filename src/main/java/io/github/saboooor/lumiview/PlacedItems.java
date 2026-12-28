@@ -81,7 +81,7 @@ final class PlacedItems implements Listener {
                     config.getBoolean("place-plants", true));
         }
 
-        // Only called for a recognized placement gesture, including on an existing model.
+        // Only called for a recognized placement gesture or an existing display.
         boolean allows(ItemStack item) {
             if (BookModel.isBook(item)) return books;
             if (TreasureModel.isTreasure(item)) return treasures;
@@ -100,8 +100,8 @@ final class PlacedItems implements Listener {
     private final PlacementWriter writer = new PlacementWriter();
     private final Map<Position, Model> models = new HashMap<>();
     private final Map<Position, Long> retryDropsAt = new HashMap<>();
-    // A synchronous inventory, entity or drop callback must leave room for undelivered items.
-    private final Set<Position> delivering = new HashSet<>();
+    // Reserve both ends of a move, or the recovery space for undelivered items, across callbacks.
+    private final Set<Position> reserved = new HashSet<>();
     private long validationTick;
     private long retrySaveAt;
     private record Hit(Position position, int index) {}
@@ -235,7 +235,7 @@ final class PlacedItems implements Listener {
         Location location = target.getLocation();
         if (!available(target, location)) return;
         Position position = Position.at(target);
-        if (delivering.contains(position)) return;
+        if (reserved.contains(position)) return;
         PlacedStack existing = placements.get(position);
         if (existing != null && !existing.canAdd(offered)) return;
 
@@ -262,7 +262,7 @@ final class PlacedItems implements Listener {
         if (hit == null) return;
         Position position = hit.position();
         event.setCancelled(true);
-        if (delivering.contains(position)) return;
+        if (reserved.contains(position)) return;
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
         if (tryRead(event, held)) return;
@@ -280,7 +280,7 @@ final class PlacedItems implements Listener {
                 addItem(player, position, EquipmentSlot.OFF_HAND, offhand);
             } else if (player.isSneaking() && held != null
                     && (held.getType() == Material.STICK || held.getType() == Material.FEATHER
-                    || held.getType() == Material.BRUSH)) {
+                    || held.getType() == Material.BRUSH || held.getType() == Material.LEAD)) {
                 rearrange(player, hit, held);
             } else {
                 retrieve(player, position, hit.index());
@@ -307,7 +307,7 @@ final class PlacedItems implements Listener {
         Hit hit = hitboxes.get(event.getAttacked().getUniqueId());
         if (hit == null) return;
         event.setCancelled(true);
-        if (delivering.contains(hit.position())) return;
+        if (reserved.contains(hit.position())) return;
         Player player = event.getPlayer();
         retrieve(player, hit.position(), hit.index(), collectingGroup(player));
     }
@@ -332,9 +332,13 @@ final class PlacedItems implements Listener {
         if (stack == null || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
                 || !player.isOnline() || player.isDead()) return;
         Material type = tool.getType();
-        if (!stack.canEdit(type)) return;
+        if (type == Material.LEAD ? !canMove(stack) : !stack.canEdit(type)) return;
         Block target = editTarget(player, position, stack, type);
         if (target == null) return;
+        if (type == Material.LEAD) {
+            pull(player, mode, position, stack, target, tool);
+            return;
+        }
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                 tool.clone(), player, true, EquipmentSlot.HAND);
         if (!authorized(change, player, mode, target.getLocation()) || !change.canBuild()
@@ -354,6 +358,52 @@ final class PlacedItems implements Listener {
         player.swingHand(EquipmentSlot.HAND);
     }
 
+    boolean canMove(PlacedStack stack) {
+        return stack.items().stream().allMatch(categories::allows);
+    }
+
+    private void pull(Player player, GameMode mode, Position from, PlacedStack stack, Block source, ItemStack lead) {
+        BlockFace facing = player.getFacing();
+        Position to = new Position(from.world(), from.x() - facing.getModX(), from.y(), from.z() - facing.getModZ());
+        if (reserved.contains(to) || destination(player, to, stack) == null) return;
+        reserved.add(from);
+        reserved.add(to);
+        try {
+            var breaking = new BlockBreakEvent(source, player);
+            breaking.setDropItems(false);
+            if (!authorized(breaking, player, mode, source.getLocation()) || player.getFacing() != facing
+                    || editTarget(player, from, stack, Material.LEAD) == null) return;
+            Block target = destination(player, to, stack);
+            if (target == null) return;
+            var placing = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
+                    lead.clone(), player, true, EquipmentSlot.HAND);
+            if (!authorized(placing, player, mode, target.getLocation()) || !placing.canBuild()
+                    || player.getFacing() != facing || editTarget(player, from, stack, Material.LEAD) == null
+                    || destination(player, to, stack) == null) return;
+
+            // Write both changes in one replacement file. Do not touch either model until it succeeds.
+            placements.set(from, null);
+            if (!store(to, stack)) {
+                placements.set(from, stack);
+                return;
+            }
+            retryDropsAt.remove(from);
+            removeModel(from);
+            rebuild(to, stack);
+            player.swingHand(EquipmentSlot.HAND);
+        } finally {
+            reserved.remove(from);
+            reserved.remove(to);
+        }
+    }
+
+    private Block destination(Player player, Position to, PlacedStack stack) {
+        Location location = to.location();
+        if (placements.get(to) != null || location == null || !player.isChunkSent(Chunk.getChunkKey(location))
+                || !location.getWorld().getWorldBorder().isInside(location)) return null;
+        return supportedSpace(location, stack);
+    }
+
     private Block editTarget(Player player, Position position, PlacedStack stack, Material tool) {
         if (!player.isSneaking() || placements.get(position) != stack
                 || !player.getInventory().getItemInOffHand().isEmpty()) return null;
@@ -362,6 +412,8 @@ final class PlacedItems implements Listener {
         Location location = position.location();
         if (location == null || !player.getWorld().equals(location.getWorld())
                 || !location.getWorld().getWorldBorder().isInside(location)) return null;
+        if (tool == Material.LEAD && (!player.isChunkSent(Chunk.getChunkKey(location))
+                || player.getEyeLocation().distanceSquared(location.clone().add(.5, .5, .5)) > 6 * 6)) return null;
         return supportedSpace(location, stack);
     }
 
@@ -375,12 +427,12 @@ final class PlacedItems implements Listener {
 
     PlacedStack displayAt(Interaction box) {
         Hit hit = hitboxes.get(box.getUniqueId());
-        return hit == null || delivering.contains(hit.position()) ? null : placements.get(hit.position());
+        return hit == null || reserved.contains(hit.position()) ? null : placements.get(hit.position());
     }
 
     HoverTarget hoverTarget(Entity entity) {
         Hit hit = hitboxes.get(entity.getUniqueId());
-        if (hit == null || delivering.contains(hit.position())) return null;
+        if (hit == null || reserved.contains(hit.position())) return null;
         Position position = hit.position();
         PlacedStack stack = placements.get(position);
         Location location = position.location();
@@ -422,14 +474,14 @@ final class PlacedItems implements Listener {
                 || group && !collectingGroup(player)) return;
         PlacedStack remaining = group ? null : stack.without(index);
         if (!store(position, remaining)) return;
-        delivering.add(position);
+        reserved.add(position);
         try {
             if (mode != GameMode.CREATIVE) {
                 returnItems(player, new Displaced(position, location, stack), remaining, index, group);
             }
             rebuild(position, placements.get(position));
         } finally {
-            delivering.remove(position);
+            reserved.remove(position);
         }
     }
 
@@ -489,11 +541,11 @@ final class PlacedItems implements Listener {
         PlacedStack limited = stack.limited();
         if (limited == stack) return stack;
         if (!store(position, limited)) return null;
-        delivering.add(position);
+        reserved.add(position);
         try {
             if (dropSavedItems(new Displaced(position, base, stack), limited)) saveRecoveredItems();
         } finally {
-            delivering.remove(position);
+            reserved.remove(position);
         }
         return placements.get(position) == limited && loaded(base) ? limited : null;
     }
@@ -509,7 +561,7 @@ final class PlacedItems implements Listener {
         List<Displaced> displaced = new ArrayList<>();
         List<Position> repairs = new ArrayList<>();
         for (Position position : positions) {
-            if (delivering.contains(position)) continue;
+            if (reserved.contains(position)) continue;
             PlacedStack stack = placements.get(position);
             Location location = position.location();
             if (stack == null || !loaded(location)) continue;
@@ -539,7 +591,7 @@ final class PlacedItems implements Listener {
             return;
         }
         // A callback on the first drop can target any other support in this batch.
-        for (Displaced entry : displaced) delivering.add(entry.position());
+        for (Displaced entry : displaced) reserved.add(entry.position());
         try {
             boolean restored = false;
             for (Displaced entry : displaced) {
@@ -547,7 +599,7 @@ final class PlacedItems implements Listener {
             }
             if (restored) saveRecoveredItems();
         } finally {
-            for (Displaced entry : displaced) delivering.remove(entry.position());
+            for (Displaced entry : displaced) reserved.remove(entry.position());
         }
     }
 

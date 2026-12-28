@@ -34,6 +34,21 @@ class PlacementCategoriesTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"place-books,WRITTEN_BOOK", "place-bottles,GLASS_BOTTLE", "place-foods,APPLE",
+            "place-treasures,DIAMOND", "place-tools,IRON_PICKAXE", "place-samples,OAK_PLANKS", "place-plants,POPPY"})
+    void pullingCannotBypassADisabledPlacementCategory(String setting, Material material) {
+        var config = new YamlConfiguration();
+        var item = mock(ItemStack.class);
+        when(item.getType()).thenReturn(material);
+        when(item.getAmount()).thenReturn(1);
+        when(item.clone()).thenReturn(item);
+        var display = new PlacedStack(List.of(item));
+        assertTrue(placements(config).canMove(display));
+        config.set(setting, false);
+        assertFalse(placements(config).canMove(display));
+    }
+
+    @ParameterizedTest
     @CsvSource({"place-books,WRITTEN_BOOK", "place-bottles,HONEY_BOTTLE", "place-foods,CARROT", "place-treasures,DIAMOND"})
     void onlyTheDisabledCategoryPassesThroughInBothHands(String setting, Material disabled) {
         YamlConfiguration config = new YamlConfiguration();
