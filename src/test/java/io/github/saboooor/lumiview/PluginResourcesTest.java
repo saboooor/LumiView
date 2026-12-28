@@ -81,6 +81,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("block-measurements"));
         assertTrue(config.getBoolean("compass-readings"));
         assertTrue(config.getBoolean("pot-recipes"));
+        assertTrue(config.getBoolean("banner-patterns"));
         assertTrue(config.getBoolean("anvil-estimates"));
         assertTrue(config.getBoolean("farm-inspection"));
         assertTrue(config.getBoolean("trader-inspection"));
@@ -111,7 +112,7 @@ class PluginResourcesTest {
             var inspections = ArgumentCaptor.forClass(SneakInspections.class);
             verify(manager).registerEvents(inspections.capture(), same(plugin));
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
-            assertTrue(inspections.getValue().tools().stream().anyMatch(PotRecipe.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(BrushInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RepairEstimates.class::isInstance));
             checkSneakListeners(manager, plugin);
             var tasks = ArgumentCaptor.forClass(Runnable.class);

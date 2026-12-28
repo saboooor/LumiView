@@ -189,6 +189,12 @@ While LumiView tracks a drop, a merge uses the younger stack’s remaining time 
 
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. Labels pause while a drop is invisible or carries a passenger. The actual dropped stack, riders and entity name are unchanged.
 
+## Banner patterns
+
+**Aim at a standing or wall banner with a brush in your main hand and press sneak** within six blocks. A private reading shows the base color and numbers the pattern layers in loom order. The colors and patterns use your client's language. Designs with more than six layers show the first six and a count of the rest.
+
+The banner stays put and the brush takes no damage. Use `/lumiview hide activity` or set `banner-patterns: false` to hide this reading. It requires `world-displays`.
+
 ## Decorated pots
 
 **Aim at a decorated pot within six blocks and press sneak with a brush in your main hand.** A private five-second recipe shows the top, left, right and bottom slots of the crafting grid. Use bricks for plain sides. The recipe stays the same from every angle. The brush takes no damage and the pot stays closed.

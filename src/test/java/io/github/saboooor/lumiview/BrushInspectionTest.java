@@ -6,10 +6,13 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.DyeColor;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Banner;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.DecoratedPot;
@@ -20,11 +23,13 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
-class PotRecipeTest {
+class BrushInspectionTest {
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final PotRecipe tool = new PotRecipe(labels);
+    private final BrushInspection tool = new BrushInspection(labels, true, true);
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block block = mock(Block.class);
@@ -67,6 +72,39 @@ class PotRecipeTest {
         verify(pot, never()).getLootTable();
         verify(pot, never()).update();
         verify(brush, never()).setItemMeta(any());
+    }
+
+    @Test
+    void numbersTheFirstSixPatternsAndCountsExtraLayers() {
+        var lines = List.<Component>of(Component.text("Blue Banner"), Component.text("Red Border"),
+                Component.text("Gray Cross"), Component.text("Red Border"), Component.text("Orange Flower Charge"),
+                Component.text("Black Roundel"), Component.text("White Skull Charge"), Component.text("Extra"));
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Blue Banner\n1 · Red Border\n2 · Gray Cross\n3 · Red Border\n4 · Orange Flower Charge"
+                + "\n5 · Black Roundel\n6 · White Skull Charge\n+2 more", plain.serialize(BrushInspection.layerText(lines, 8)));
+        assertEquals(lines.getFirst(), BrushInspection.layerText(lines, 0));
+        assertNull(BrushInspection.layerText(List.of(), 1));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"BLUE_BANNER", "BLUE_WALL_BANNER"})
+    void plainBannersShowTheBaseColorAndHaveAnIndependentSwitch(Material type) {
+        when(block.getType()).thenReturn(type);
+        var banner = mock(Banner.class);
+        when(banner.getBaseColor()).thenReturn(DyeColor.BLUE);
+        when(block.getState(false)).thenReturn(banner);
+        new BrushInspection(labels, true, false).inspect(player, brush);
+        verify(block, never()).getState(false);
+        var item = mock(ItemStack.class);
+        Component name = Component.text("Blue Banner");
+        when(item.computeTooltipLines(any(), same(player))).thenReturn(List.of(name));
+        try (var stacks = mockStatic(ItemStack.class)) {
+            stacks.when(() -> ItemStack.of(Material.BLUE_BANNER)).thenReturn(item);
+            new BrushInspection(labels, false, true).inspect(player, brush);
+        }
+        verify(labels).showPrivateText(player, new Location(world, 1, 65, 4.9), name, 100);
+        verify(banner, never()).setPatterns(any());
+        verify(banner, never()).update();
     }
 
     @Test

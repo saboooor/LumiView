@@ -55,6 +55,8 @@ inventory-animations: true
 pot-fill-hints: true
 # Show the four crafting ingredients when a player aims at a decorated pot and presses sneak with a brush.
 pot-recipes: true
+# Read a standing or hanging banner's base color and pattern order with a brush.
+banner-patterns: true
 # Privately show remaining charges after adding glowstone or respawning at an anchor.
 anchor-charge-hints: true
 transfer-labels: true
