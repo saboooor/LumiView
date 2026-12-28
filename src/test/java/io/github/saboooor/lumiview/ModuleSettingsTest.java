@@ -120,6 +120,7 @@ class ModuleSettingsTest {
         Player viewer = mock(Player.class);
         World world = mock(World.class);
         when(viewer.getEyeLocation()).thenReturn(new Location(world, 4, 70, 4));
+        when(viewer.isChunkSent(0L)).thenReturn(true);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(world.getBlockAt(any(Location.class))).thenReturn(mock(org.bukkit.block.Block.class));
         try (var bukkit = mockStatic(Bukkit.class)) {

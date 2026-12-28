@@ -10,7 +10,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
-/** Stop ray tracing before an unloaded column or, for a scoped view, an unsent one. */
+/** Stop ray tracing before an unloaded or unsent column. */
 final class Sightline {
     private Sightline() {}
 
@@ -30,12 +30,19 @@ final class Sightline {
         var hit = type == null ? eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false)
                 : eye.getWorld().rayTrace(eye, direction, range, FluidCollisionMode.NEVER, false, 0,
                         target -> target != viewer && type.isInstance(target) && !target.isInvisible()
-                                && target.isTrackedBy(viewer) && viewer.canSee(target));
+                                && tracked(viewer, target));
         if (hit == null || hit.getHitPosition().distanceSquared(eye.toVector()) > range * range) return null;
         if (hit.getHitEntity() != null) return type != null && type.isInstance(hit.getHitEntity()) ? hit : null;
         if (hit.getHitBlock() == null || hit.getHitBlockFace() == null) return null;
         var block = hit.getHitBlock();
         return available(eye.getWorld(), viewer, block.getX() >> 4, block.getZ() >> 4) ? hit : null;
+    }
+
+    // A large hitbox can reach across the chunk boundary before the client receives its center.
+    static boolean tracked(Player viewer, Entity target) {
+        return target.isTrackedBy(viewer) && viewer.canSee(target)
+                && viewer.isChunkSent(Chunk.getChunkKey(Location.locToBlock(target.getX()) >> 4,
+                        Location.locToBlock(target.getZ()) >> 4));
     }
 
     static Location label(Location eye, RayTraceResult hit) {
@@ -81,6 +88,6 @@ final class Sightline {
     }
 
     private static boolean available(World world, Player viewer, int x, int z) {
-        return world.isChunkLoaded(x, z) && (viewer == null || viewer.isChunkSent(Chunk.getChunkKey(x, z)));
+        return world.isChunkLoaded(x, z) && viewer.isChunkSent(Chunk.getChunkKey(x, z));
     }
 }

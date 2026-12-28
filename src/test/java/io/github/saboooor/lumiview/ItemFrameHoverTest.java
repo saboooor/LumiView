@@ -10,6 +10,7 @@ import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -44,6 +45,7 @@ class ItemFrameHoverTest {
     void setUp() {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.isSneaking()).thenReturn(true);
+        when(player.isChunkSent(0L)).thenReturn(true);
         when(player.getEyeLocation()).thenReturn(new Location(world, 2.5, 64.5, 1.5));
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(world.getBlockAt(any(Location.class))).thenReturn(mock(Block.class));
@@ -73,6 +75,34 @@ class ItemFrameHoverTest {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(player));
             labels.refresh();
         }
+    }
+
+    @Test
+    void aLoadedColumnBeyondTheClientViewStopsBothRays() {
+        when(player.getEyeLocation()).thenReturn(new Location(world, 2.5, 64.5, 14.5));
+        position.setZ(17);
+        when(frame.getZ()).thenReturn(17.0);
+        refresh();
+        verify(frame, never()).getItem();
+        verify(world).rayTraceBlocks(any(), any(), eq(1.499), any(), eq(false));
+        verify(world).rayTraceEntities(any(), any(), eq(1.499), eq(0.0), any());
+        when(player.isChunkSent(Chunk.getChunkKey(0, 1))).thenReturn(true);
+        refresh();
+        verify(frame).getItem();
+    }
+
+    @Test
+    void aHitboxThatProtrudesIntoViewDoesNotRevealAFrameInAnUnsentColumn() {
+        when(player.getEyeLocation()).thenReturn(new Location(world, 2.5, 64.5, 12));
+        position.setZ(15.95);
+        when(frame.getZ()).thenReturn(16.01);
+        doAnswer(call -> {
+            Predicate<Entity> filter = call.getArgument(4);
+            return filter.test(frame) ? new RayTraceResult(position.toVector(), frame) : null;
+        }).when(world).rayTraceEntities(any(), any(), anyDouble(), eq(0.0), any());
+        refresh();
+        verify(frame, never()).getItem();
+        verifyNoInteractions(sender);
     }
 
     @Test

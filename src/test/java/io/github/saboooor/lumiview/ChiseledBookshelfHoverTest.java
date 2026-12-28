@@ -41,6 +41,7 @@ class ChiseledBookshelfHoverTest {
     void setUp() {
         when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
         when(viewer.isChunkSent(Chunk.getChunkKey(-1, -1))).thenReturn(true);
+        when(viewer.isChunkSent(Chunk.getChunkKey(0, -1))).thenReturn(true); // Looking west from X = 0.
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(world.getBlockAt(any(Location.class))).thenReturn(mock(Block.class));
         when(block.getX()).thenReturn(-3);

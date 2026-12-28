@@ -52,6 +52,7 @@ class HoverLabelsTest {
         World world = mock(World.class);
         Location eye = new Location(world, -.5, 64.5, -2.55);
         when(viewer.getEyeLocation()).thenReturn(eye);
+        when(viewer.isChunkSent(anyLong())).thenReturn(true);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         Block block = mock(Block.class);
         when(block.getType()).thenReturn(Material.WATER, Material.SHORT_GRASS, Material.LIGHT, Material.STONE);
@@ -90,6 +91,7 @@ class HoverLabelsTest {
         Player viewer = mock(Player.class);
         World world = mock(World.class);
         when(viewer.getEyeLocation()).thenReturn(new Location(world, -.5, 64.5, -2));
+        when(viewer.isChunkSent(Chunk.getChunkKey(-1, -1))).thenReturn(true);
         when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         var air = mock(Block.class);
@@ -114,9 +116,10 @@ class HoverLabelsTest {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             labels.refresh();
             verifyNoInteractions(sender);
-            when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(true, false);
+            when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(true);
             labels.refresh();
             verify(sender).spawnText(same(viewer), eq(55), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
+            when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(false);
             labels.refresh();
             verify(sender).destroy(viewer, 55);
             verify(plugin).shelfStock(viewer, shelf, 1);

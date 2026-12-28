@@ -44,6 +44,7 @@ class ArmorStandHoverTest {
         when(stand.getLocation()).thenAnswer(call -> base.clone());
         when(stand.getHeight()).thenReturn((double) 1.975f);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(player.isChunkSent(0L)).thenReturn(true);
         var air = mock(Block.class);
         when(air.isEmpty()).thenReturn(true);
         when(world.getBlockAt(any(Location.class))).thenReturn(air);

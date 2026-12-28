@@ -77,7 +77,7 @@ final class HoverLabels implements Listener {
     private Target target(Player player) {
         Location eye = player.getEyeLocation();
         Vector start = eye.toVector(), direction = eye.getDirection();
-        double range = loadedRange(eye, direction);
+        double range = Sightline.loadedRange(eye, direction, RANGE, player);
         if (range <= 0) return null;
         RayTraceResult blockHit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false);
         double obstruction = blockHit == null ? range : blockHit.getHitPosition().distance(start);
@@ -93,7 +93,7 @@ final class HoverLabels implements Listener {
                         case Interaction hitbox -> placedItems != null && placedItems.isHitbox(hitbox);
                         default -> false;
                     };
-                    return target && entity.isTrackedBy(player) && player.canSee(entity);
+                    return target && Sightline.tracked(player, entity);
                 });
         if (entityHit != null && entityHit.getHitEntity() != null) {
             double distance = entityHit.getHitPosition().distance(start);
@@ -147,10 +147,6 @@ final class HoverLabels implements Listener {
             }
         }
         return nearest;
-    }
-
-    static double loadedRange(Location eye, Vector direction) {
-        return Sightline.loadedRange(eye, direction, RANGE, null);
     }
 
     static boolean visible(double distance, double obstruction) { return distance <= obstruction + .025; }

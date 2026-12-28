@@ -425,6 +425,7 @@ class DisplayRotationTest {
         bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(player));
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         var near = new Location(world, -1, 70, -1, -45, 0);
+        when(player.isChunkSent(anyLong())).thenReturn(true);
         when(player.getEyeLocation()).thenReturn(near);
         when(player.isSneaking()).thenReturn(false);
         labels.refresh();
