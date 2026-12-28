@@ -298,7 +298,7 @@ With an **ordinary compass**, the same gesture points to the block you marked wi
 
 **Aim at either half of a bed or at a respawn anchor** with the same compass and paper. Press sneak to check whether the saved position matches it. Look for **This bed**, **This anchor** or **Elsewhere** above the bearing. Checking does not set your spawn, use the bed or spend a charge.
 
-For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. Untracked custom targets and hidden tooltips give no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
+For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another loaded world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. A concealed compass, a hidden or untracked target, or a lodestone without a loaded world gives no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
 
 ## Plan a Nether portal
 

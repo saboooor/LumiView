@@ -8,7 +8,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.CompassMeta;
 
 /** Project a private bearing onto a nearby surface without inspecting the destination. */
 record CompassReading(ActivityLabels labels, SpyglassPins pins) implements SneakInspections.Tool {
@@ -19,14 +18,12 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
         Material type = held.getType();
         boolean recovery = type == Material.RECOVERY_COMPASS;
         if (!recovery && type != Material.COMPASS) return;
-        var meta = held.hasItemMeta() ? held.getItemMeta() : null;
-        if (meta != null && meta.isHideTooltip()) return;
-        CompassMeta compass = meta instanceof CompassMeta bound ? bound : null;
-        boolean lodestone = compass != null && compass.isLodestoneCompass();
-        if (lodestone && (!compass.hasLodestone() || !compass.isLodestoneTracked())) return;
-        boolean respawn = !recovery && !lodestone && player.getInventory().getItemInOffHand().getType() == Material.PAPER;
+        if (ItemComponents.hidesCompass(held)) return;
+        var tracker = recovery ? null : ItemComponents.lodestone(held);
+        if (tracker != null && !tracker.tracked()) return;
+        boolean respawn = !recovery && tracker == null && player.getInventory().getItemInOffHand().getType() == Material.PAPER;
         Location marker = null;
-        if (!recovery && !lodestone && !respawn) {
+        if (!recovery && tracker == null && !respawn) {
             marker = pins == null ? null : pins.destination(player);
             if (marker == null) return;
         }
@@ -39,8 +36,9 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
         if (recovery) {
             target = player.getLastDeathLocation();
             name = "Last death";
-        } else if (lodestone) {
-            target = compass.getLodestone();
+        } else if (tracker != null) {
+            target = tracker.location();
+            if (target == null) return; // Missing lodestone or unloaded world, never a plain compass.
             name = "Lodestone";
         } else if (respawn) {
             // Read the saved position without loading a chunk or validating the bed or anchor.

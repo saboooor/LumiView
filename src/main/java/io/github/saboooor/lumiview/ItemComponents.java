@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.FoodProperties;
+import io.papermc.paper.datacomponent.item.LodestoneTracker;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
@@ -48,6 +49,13 @@ final class ItemComponents {
     }
 
     static Component customName(ItemStack item) { return item.getData(DataComponentTypes.CUSTOM_NAME); }
+
+    static boolean hidesCompass(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        return hidesName(display) || hides(display, DataComponentTypes.LODESTONE_TRACKER);
+    }
+
+    static LodestoneTracker lodestone(ItemStack item) { return item.getData(DataComponentTypes.LODESTONE_TRACKER); }
 
     record Wear(int damage, int maximum) {
         int remaining() { return maximum - damage; }
