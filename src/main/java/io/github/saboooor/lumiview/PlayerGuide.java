@@ -18,7 +18,7 @@ import org.bukkit.inventory.ItemStack;
 enum PlayerGuide {
     SHELVES("Shelves"), PLACE("Place items"), EDIT("Edit displays"),
     INSPECT("Inspect"), FARM("Farm"), WORKSHOP("Workshop"),
-    EXPLORE("Explore"), HELD("In hand"), HERE("Looking at"), SETTINGS("Settings");
+    EXPLORE("Explore"), HELD("In hand"), HERE("Looking at"), SETTINGS("Settings"), FIND("Find");
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
     private final String title;
@@ -46,6 +46,7 @@ enum PlayerGuide {
     static Component page(String label, String topic, ConfigurationSection config, Player player, PlacedItems placed) {
         for (PlayerGuide page : values()) {
             if (!page.topic().equalsIgnoreCase(topic)) continue;
+            if (page == FIND) return find(label, "", config);
             Component text = Component.text("LumiView · " + page.title + "  ", NamedTextColor.GOLD)
                     .append(button("All topics", "/" + label + " help"));
             if (page == SETTINGS) return settings(text, label, player);
@@ -68,6 +69,40 @@ enum PlayerGuide {
             return text;
         }
         return menu(label);
+    }
+
+    static Component find(String label, String query, ConfigurationSection config) {
+        String help = "/" + label + " help";
+        var result = Component.text().append(Component.text("LumiView · Find  ", NamedTextColor.GOLD))
+                .append(button("All topics", help)).appendSpace()
+                .append(Component.text("[Search]", NamedTextColor.AQUA)
+                        .clickEvent(ClickEvent.suggestCommand(help + " find ")));
+        String normalized = searchable(query).strip();
+        if (normalized.isEmpty()) {
+            return result.appendNewline().append(Component.text("• Select Search and type an item or action. Try ", NamedTextColor.WHITE))
+                    .append(button("brush", help + " find brush")).appendSpace()
+                    .append(button("water bucket", help + " find water bucket")).build();
+        }
+        String[] words = normalized.split("\\s+");
+        boolean found = false;
+        for (var page : values()) {
+            var lines = new ArrayList<String>();
+            page.collect(label, config, new Tips(null, null, lines));
+            for (String line : lines) {
+                String candidate = searchable(line);
+                if (!Arrays.stream(words).allMatch(candidate::contains)) continue;
+                result.appendNewline().append(button(page.title, help + " " + page.topic())).appendSpace()
+                        .append(Component.text(line, NamedTextColor.WHITE));
+                found = true;
+                break;
+            }
+        }
+        if (!found) result.appendNewline().append(Component.text("No matching controls. Try fewer words.", NamedTextColor.GRAY));
+        return result.build();
+    }
+
+    private static String searchable(String text) {
+        return text.toLowerCase(Locale.ROOT).replace('_', ' ').replace('-', ' ');
     }
 
     private static Component settings(Component title, String label, Player player) {
@@ -274,12 +309,14 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.CIRCUIT) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
-                    if (tips.targets() != null && tips.includes(GuideTarget.BOOKSHELF)) {
-                        tips.add(Material.REDSTONE_TORCH, "Press sneak with a redstone torch to check the last slot used and its comparator signal.");
-                    } else if (tips.targets() != null && tips.includes(GuideTarget.JUKEBOX)) {
-                        tips.add(Material.REDSTONE_TORCH, "Press sneak with a redstone torch to check the disc length and comparator signal.");
-                    } else {
+                    if (tips.targets() == null || !tips.includes(GuideTarget.BOOKSHELF) && !tips.includes(GuideTarget.JUKEBOX)) {
                         tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
+                    }
+                    if (tips.includes(GuideTarget.BOOKSHELF)) {
+                        tips.add(Material.REDSTONE_TORCH, "Aim at a chiseled bookshelf and press sneak with a redstone torch to check the last slot and signal.");
+                    }
+                    if (tips.includes(GuideTarget.JUKEBOX)) {
+                        tips.add(Material.REDSTONE_TORCH, "Aim at a jukebox and press sneak with a redstone torch to check disc length and signal.");
                     }
                     if (tips.targets() == null) {
                         tips.add(item -> item.getType() == Material.REDSTONE_TORCH || RedstoneLabels.isDisc(item.getType()),

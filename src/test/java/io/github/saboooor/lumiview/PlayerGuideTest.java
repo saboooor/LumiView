@@ -265,6 +265,63 @@ class PlayerGuideTest {
     }
 
     @Test
+    void searchesEnabledControlsByAllWordsAndKeepsNavigationReadOnly() {
+        var result = PlayerGuide.find("lv", "  BuCkEt_WATER   ", config);
+        var text = PlainTextComponentSerializer.plainText().serialize(result);
+        assertTrue(text.contains("9 × 9"), text);
+        assertFalse(text.contains("armor stands"));
+        var clicks = result.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.suggestCommand("/lv help find "),
+                ClickEvent.runCommand("/lv help farm")), clicks);
+        config.set("farm-inspection", false);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(PlayerGuide.find("lv", "water bucket", config))
+                .contains("No matching"));
+        verifyNoInteractions(held);
+        verify(player, never()).getPersistentDataContainer();
+        verify(player, never()).getEyeLocation();
+    }
+
+    @Test
+    void broadHelpSearchShowsOneExamplePerTopicAndSkipsInactiveFeatures() {
+        var text = PlainTextComponentSerializer.plainText();
+        var matches = PlayerGuide.find("lv", "sneak", config);
+        var topics = matches.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
+        assertEquals(topics.stream().distinct().toList(), topics);
+        assertTrue(topics.containsAll(List.of(ClickEvent.runCommand("/lv help place"), ClickEvent.runCommand("/lv help farm"),
+                ClickEvent.runCommand("/lv help explore"))));
+        assertTrue(text.serialize(matches).lines().count() <= 8);
+        assertTrue(text.serialize(PlayerGuide.find("lv", "chiseled feather", config)).contains("No matching"));
+        config.set("read-chiseled-books", true);
+        assertTrue(text.serialize(PlayerGuide.find("lv", "chiseled feather", config)).contains("signed book"));
+        assertTrue(text.serialize(PlayerGuide.find("lv", "sneak-right-click", config)).contains("solid top"));
+        assertTrue(text.serialize(PlayerGuide.find("lv", "empty  bucket", config)).contains("existing water"));
+        assertTrue(text.serialize(PlayerGuide.find("lv", "jukebox", config)).contains("disc length"));
+        assertTrue(text.serialize(PlayerGuide.find("lv", "last slot", config)).contains("chiseled bookshelf"));
+        config.set("redstone-labels", false);
+        assertTrue(text.serialize(PlayerGuide.find("lv", "jukebox", config)).contains("No matching"));
+        assertEquals(PlayerGuide.find("lv", "", config), PlayerGuide.find("lv", " __--  ", config));
+    }
+
+    @Test
+    void wordsInASearchNeverBecomeCommandsOrChangePreferences() {
+        var plugin = mock(LumiViewPlugin.class);
+        when(plugin.getConfig()).thenReturn(config);
+        doCallRealMethod().when(plugin).onCommand(any(), any(), anyString(), any());
+        doCallRealMethod().when(plugin).onTabComplete(any(), any(), anyString(), any());
+        var command = mock(Command.class);
+        when(command.getName()).thenReturn("lumiview");
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"HELP", "FiNd", "glow", "ink"}));
+        verify(player).sendMessage(PlayerGuide.find("lv", "glow ink", config));
+        assertEquals(List.of("find"), plugin.onTabComplete(player, command, "lv", new String[]{"help", "FI"}));
+        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"help", "find", ""}).isEmpty());
+        var missing = PlayerGuide.find("lv", "/lv hide drops", config);
+        assertFalse(PlainTextComponentSerializer.plainText().serialize(missing).contains("/lv hide"));
+        assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.suggestCommand("/lv help find ")),
+                missing.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
+        verify(player, never()).getPersistentDataContainer();
+    }
+
+    @Test
     void menuAndCaseInsensitiveHelpNeverWriteVisibilitySettings() {
         var plugin = mock(LumiViewPlugin.class);
         when(plugin.getConfig()).thenReturn(config);

@@ -19,6 +19,8 @@ Type **`/lumiview`** to open the clickable guide. Choose a topic in chat or type
 
 Choose **In hand** or run **`/lumiview help held`** to find controls for your current main-hand item. Switch items and click **Refresh** to try another. A clock shows both animal and cooking checks. An empty hand shows pickup and inspection controls. Looking up an item never presents it to other players.
 
+Choose **Find** and click **Search**, or try **`/lumiview help find water bucket`**. Search checks the enabled instructions for all your words in any order. Spaces, hyphens and underscores work alike. You get one example per matching topic. Click a topic for every control in that group.
+
 Choose **Looking at** or run **`/lumiview help here`** while aiming within six blocks. Try a copper bulb, a shelf, a crop or a wolf. Aim at something else and click **Refresh**. Try a single bottle, then add a second bottle to see the brush and group pickup controls. The guide suggests controls without checking a container’s contents, inspecting equipment or starting an interaction.
 
 ## Shelves
