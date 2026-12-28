@@ -511,6 +511,8 @@ Hold the item in your main hand and run **`/lumiview present`**. For 20 seconds,
 
 **Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count includes renamed oak logs and skips stacks with hidden names or tooltips. It turns green when they have enough. The requester never sees anyone’s count. No items move.
 
+**Out of an item?** Empty your main hand and run **`/lv present 64 oak_log`**. Use the exact item ID, with or without `minecraft:`. Spaces work too, as in `/lv present 32 light blue wool`. Helpers see **Looking for**, the material, your requested quantity and their own count. The request lasts 20 seconds. Changing slots or filling your hand ends it. You can stop it yourself with `/lv present stop`.
+
 **Request the blocks missing from a build.** Within one minute of [measuring two corners](#measure-a-build), hold a sample block in your **main hand**. Use **`/lumiview present fill`** for the whole selection, **`/lumiview present shell`** for a hollow box or **`/lumiview present border`** for the rim of a flat wall or floor. Shell and border work where the measurement shows a separate cost.
 
 For example, the border of a 5 × 4 floor needs 14 blocks. If you carry 12 matching blocks including the sample, the request is for two. The calculation uses the same matching items as the measurement. Helpers see the offered tooltip and missing quantity for 20 seconds. Your corners and inventory stay private. Run the command again to recalculate. No request starts if you already have enough.

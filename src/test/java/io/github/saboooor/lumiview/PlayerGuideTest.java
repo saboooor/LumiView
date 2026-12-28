@@ -535,7 +535,11 @@ class PlayerGuideTest extends ItemComponentFixture {
         String empty = page("held");
         assertTrue(empty.contains("sneak-punch"));
         assertTrue(empty.contains("farmland"));
-        assertFalse(empty.contains("/lv present"));
+        assertFalse(empty.contains("/lv present to show"));
+        assertTrue(empty.contains("/lv present 64 oak_log"));
+        config.set("item-presentations", false);
+        assertFalse(page("held").contains("/lv present 64 oak_log"));
+        config.set("item-presentations", true);
         assertTrue(empty.contains("/lv locate request"));
         when(held.getAmount()).thenReturn(1);
         when(held.getType()).thenReturn(Material.IRON_AXE);

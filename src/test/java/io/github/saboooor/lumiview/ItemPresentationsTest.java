@@ -180,6 +180,90 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @Test
+    void requestByNameUsesAnEmptySlotAndNeverInspectsASample() {
+        aimAtOwner();
+        var wood = mock(Material.class);
+        when(wood.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(wood.isItem()).thenReturn(true);
+        when(held.isEmpty()).thenReturn(true);
+        var bag = mock(PlayerInventory.class);
+        when(viewer.getInventory()).thenReturn(bag);
+        var logs = stack(wood, 7);
+        when(bag.getStorageContents()).thenReturn(new ItemStack[]{logs});
+        try (var types = mockStatic(Material.class)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+            plugin.onCommand(owner, command, "lv", new String[]{"present", "16", "MineCraft:OAK", "log"});
+        }
+        var offer = labels.presentations.offer(owner, viewer);
+        assertNotNull(offer);
+        assertNull(offer.sample());
+        assertEquals(16, offer.requested());
+        assertEquals(wood, plugin.requestedSupply(viewer));
+        labels.refresh();
+        labels.refresh();
+        var header = Component.text("Looking for · ", NamedTextColor.AQUA)
+                .append(Component.translatable(wood, NamedTextColor.WHITE));
+        verify(sender).spawnText(same(viewer), eq(55), any(), any(),
+                eq(header.appendNewline().append(new ItemPresentations.Supplies(16, 7).line())),
+                anyInt(), anyFloat(), anyFloat(), any());
+        verify(sender, never()).updateText(any(), anyInt(), any());
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "status"});
+        verify(owner).sendMessage(argThat((Component text) -> PlainTextComponentSerializer.plainText().serialize(text)
+                .endsWith("Hotbar 1 · block.minecraft.oak_log · Empty hand\nRequested × 16")));
+        when(held.isEmpty()).thenReturn(false);
+        assertNull(plugin.requestedSupply(viewer));
+        labels.refresh();
+        verify(sender).destroy(viewer, 55);
+        verify(held, never()).clone();
+        verify(inventory, never()).getStorageContents();
+        verify(copy, never()).computeTooltipLines(any(), any());
+    }
+
+    @Test
+    void switchingBetweenARequestAndAnActualItemRefreshesTheLabelInBothDirections() {
+        var wood = mock(Material.class);
+        when(wood.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(wood.isItem()).thenReturn(true);
+        when(copy.getType()).thenReturn(wood);
+        var bag = mock(PlayerInventory.class);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(bag.getStorageContents()).thenReturn(new ItemStack[0]);
+        present();
+        labels.refresh();
+        try (var types = mockStatic(Material.class)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+            when(held.isEmpty()).thenReturn(true);
+            plugin.onCommand(owner, command, "lv", new String[]{"present", "32", "oak_log"});
+        }
+        labels.refresh();
+        when(held.isEmpty()).thenReturn(false);
+        present();
+        labels.refresh();
+        verify(sender, times(2)).updateText(same(viewer), eq(55), any());
+        verify(copy, times(2)).computeTooltipLines(any(), same(viewer));
+    }
+
+    @Test
+    void rejectedMaterialNamesNeverShareTheHeldItemInstead() {
+        var item = mock(Material.class);
+        var air = mock(Material.class);
+        when(item.isItem()).thenReturn(true);
+        when(air.isItem()).thenReturn(true);
+        when(air.isAir()).thenReturn(true);
+        try (var types = mockStatic(Material.class)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(item);
+            types.when(() -> Material.getMaterial("WATER")).thenReturn(mock(Material.class));
+            types.when(() -> Material.getMaterial("AIR")).thenReturn(air);
+            for (var id : List.of("legacy_oak_log", "mods:oak_log", "oak_log!", "water", "air", "oak_log")) {
+                plugin.onCommand(owner, command, "lv", new String[]{"present", "1", id});
+                assertNull(labels.presentations.offer(owner, viewer));
+            }
+        }
+        verify(owner).getInventory();
+        verify(held, never()).clone();
+    }
+
+    @Test
     void onlyAnExplicitQuantityAllowsNearbyHelpersToSearchByMaterial() {
         assertNull(labels.presentations.requestedType(viewer));
         verify(viewer, never()).getEyeLocation();

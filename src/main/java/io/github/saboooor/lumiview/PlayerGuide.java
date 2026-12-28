@@ -441,6 +441,8 @@ enum PlayerGuide {
                         tips.add(Material.CLOCK, "Sneak and aim at a framed clock to read world time and moon phase.");
                     }
                     if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("item-presentations", true)) {
+                        tips.add(ItemStack::isEmpty, "With your main hand empty, use /" + label
+                                + " present 64 oak_log to request supplies by item ID for 20 seconds. Keep your hand empty.");
                         tips.add(item -> !item.isEmpty() && !ItemComponents.hidesName(item),
                                 "Use /" + label + " present to show your held item for 20 seconds. Add a quantity to request supplies. Use /" + label + " present status to check the timer. Sneak and aim at a presenter to inspect it.");
                         if (displays && config.getBoolean("carried-storage", true)) {

@@ -48,15 +48,23 @@ final class HoverLabels implements Listener {
     private final Map<UUID, Label> labels = new HashMap<>();
     final ItemPresentations presentations = new ItemPresentations();
 
-    record Target(Location location, ItemStack item, double distance, int books, long stored, int requested) {
+    record Target(Location location, ItemStack item, double distance, int books, long stored, int requested, Material wanted) {
+        Target(Location location, ItemStack item, double distance, int books, long stored, int requested) {
+            this(location, item, distance, books, stored, requested, null);
+        }
         Target(Location location, ItemStack item, double distance, int books, long stored) {
             this(location, item, distance, books, stored, 0);
         }
         Target(Location location, ItemStack item, double distance) { this(location, item, distance, 0, 0); }
         Target(Location location, ItemStack item, double distance, int books) { this(location, item, distance, books, 0); }
     }
-    private record Label(int entityId, Location location, ItemStack item, int books, long stored,
-                         Component tooltip, ClockFace clock, ItemPresentations.Supplies supplies) {}
+    private record Label(int entityId, Location location, ItemStack item, int books, long stored, Material wanted,
+                         Component tooltip, ClockFace clock, ItemPresentations.Supplies supplies) {
+        boolean matches(Target target) {
+            if (wanted != null || target.wanted() != null) return wanted == target.wanted();
+            return books == target.books() && stored == target.stored() && PacketHolograms.sameStack(item, target.item());
+        }
+    }
 
     HoverLabels(LumiViewPlugin plugin, PlacedItems placedItems) {
         this(plugin, placedItems, PacketHolograms.INSTANCE);
@@ -110,7 +118,7 @@ final class HoverLabels implements Listener {
                     var offer = presentations.offer(owner, player);
                     Location point = owner.getLocation().add(0, owner.getHeight() + .45, 0);
                     if (offer != null && player.isChunkSent(Chunk.getChunkKey(point))) {
-                        nearest = new Target(point, offer.sample(), distance, 0, 0, offer.requested());
+                        nearest = new Target(point, offer.sample(), distance, 0, 0, offer.requested(), offer.wanted());
                     }
                 } else if (entityHit.getHitEntity() instanceof ItemFrame frame) {
                     nearest = frameTarget(frame, distance);
@@ -238,6 +246,8 @@ final class HoverLabels implements Listener {
     }
 
     static Component text(Target target, Player player) {
+        if (target.wanted() != null) return Component.text("Looking for · ", NamedTextColor.AQUA)
+                .append(Component.translatable(target.wanted(), NamedTextColor.WHITE));
         ItemStack item = target.item();
         Component tooltip = text(item, player);
         if (tooltip == null) return null;
@@ -263,12 +273,11 @@ final class HoverLabels implements Listener {
             remove(player);
             label = null;
         }
-        boolean changed = label == null || !PacketHolograms.sameStack(label.item(), target.item())
-                || label.books() != target.books() || label.stored() != target.stored();
+        boolean changed = label == null || !label.matches(target);
         Component tooltip = changed ? text(target, player) : label.tooltip();
         if (tooltip == null) { remove(player); return; }
-        Material type = target.item().getType();
-        ClockFace clock = type == Material.CLOCK ? ClockFace.read(target.location().getWorld()) : null;
+        Material type = target.wanted() == null ? target.item().getType() : target.wanted();
+        ClockFace clock = target.wanted() == null && type == Material.CLOCK ? ClockFace.read(target.location().getWorld()) : null;
         var supplies = presentations.supplies(player, type, target.requested(), changed ? null : label.supplies());
         boolean update = changed || !Objects.equals(clock, label.clock()) || !Objects.equals(supplies, label.supplies());
         boolean moved = label == null || label.location().distanceSquared(target.location()) > .0001;
@@ -287,8 +296,9 @@ final class HoverLabels implements Listener {
                 sender.updateText(player, entityId, text);
             }
         }
-        ItemStack item = changed ? target.item().clone() : label.item();
-        labels.put(id, new Label(entityId, point, item, target.books(), target.stored(), tooltip, clock, supplies));
+        ItemStack item = target.item();
+        if (item != null) item = changed ? item.clone() : label.item();
+        labels.put(id, new Label(entityId, point, item, target.books(), target.stored(), target.wanted(), tooltip, clock, supplies));
     }
 
     @EventHandler

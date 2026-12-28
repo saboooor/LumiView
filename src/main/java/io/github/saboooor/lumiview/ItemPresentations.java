@@ -14,9 +14,12 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-/** A player explicitly offers one tooltip. No viewer ever reads another player's inventory. */
+/** A player explicitly offers one tooltip or asks for a material. */
 final class ItemPresentations {
-    record Presentation(int slot, ItemStack sample, int requested, long until) {}
+    // A named request has no sample. It remains active only while the selected slot stays empty.
+    record Presentation(int slot, ItemStack sample, int requested, long until, Material wanted) {
+        Material type() { return wanted != null ? wanted : sample.getType(); }
+    }
     record Request(Material type, int amount) {}
 
     record Supplies(int requested, long carried) {
@@ -41,14 +44,23 @@ final class ItemPresentations {
             return;
         }
         int requested = 0;
+        Material wanted = null;
         BigInteger required = null;
-        if (args.length == 2 && args[1].matches("[1-9][0-9]{0,8}")) {
+        if (args.length >= 2 && args[1].matches("[1-9][0-9]{0,8}")) {
             requested = Integer.parseInt(args[1]);
+            if (args.length > 2) {
+                wanted = material(String.join("_", List.of(args).subList(2, args.length)));
+                if (wanted == null) {
+                    owner.sendMessage(Component.text("Use an exact item ID, such as /" + label + " present 64 oak_log.",
+                            NamedTextColor.GRAY));
+                    return;
+                }
+            }
         } else if (args.length == 2 && List.of("fill", "shell", "border").contains(args[1].toLowerCase(Locale.ROOT))) {
             required = buildingCost(owner, label, args[1], measurements);
             if (required == null) return;
         } else if (args.length != 1) {
-            owner.sendMessage(Component.text("Use /" + label + " present [status|stop|amount|fill|shell|border]. Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
+            owner.sendMessage(Component.text("Use /" + label + " present [status|stop|amount [item]|fill|shell|border]. Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
             return;
         }
         stop(owner);
@@ -58,6 +70,18 @@ final class ItemPresentations {
         }
         var inventory = owner.getInventory();
         var held = inventory.getItemInMainHand();
+        if (wanted != null) {
+            if (!held.isEmpty()) {
+                owner.sendMessage(Component.text("Empty your main hand to request an item by name.", NamedTextColor.GRAY));
+                return;
+            }
+            active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), null, requested, tick + 400, wanted));
+            var message = Component.text("Requesting " + requested + " × ", NamedTextColor.GREEN)
+                    .append(Component.translatable(wanted, NamedTextColor.WHITE))
+                    .append(Component.text(" for 20 seconds. Keep your main hand empty. "));
+            owner.sendMessage(controls(message, label, "Status"));
+            return;
+        }
         if (required != null) {
             if (!ItemComponents.visibleBlock(held)) {
                 owner.sendMessage(Component.text("Hold a block with a visible tooltip in your main hand.", NamedTextColor.GRAY));
@@ -78,10 +102,18 @@ final class ItemPresentations {
             owner.sendMessage(Component.text("Hold an item with a visible tooltip.", NamedTextColor.GRAY));
             return;
         }
-        active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), requested, tick + 400));
+        active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), requested, tick + 400, null));
         String message = requested == 0 ? "For 20 seconds, nearby players can sneak and aim at you to see this tooltip. "
                 : "Requesting " + requested + " of this type for 20 seconds. Nearby players can sneak and aim at you. ";
         owner.sendMessage(controls(Component.text(message, NamedTextColor.GREEN), label, "Status"));
+    }
+
+    static Material material(String name) {
+        String key = name.toUpperCase(Locale.ROOT);
+        if (key.startsWith("MINECRAFT:")) key = key.substring("MINECRAFT:".length());
+        if (key.startsWith("LEGACY_")) return null;
+        var type = Material.getMaterial(key);
+        return type != null && type.isItem() && !type.isAir() ? type : null;
     }
 
     private static Component controls(Component message, String label, String action) {
@@ -101,8 +133,9 @@ final class ItemPresentations {
         var heading = Component.text("Presenting · " + ActivityLabels.duration(show.until() - tick) + " left ", NamedTextColor.AQUA);
         var text = controls(heading, label, "Refresh").appendNewline()
                 .append(Component.text("Hotbar " + (show.slot() + 1) + " · ", NamedTextColor.GRAY))
-                .append(Component.translatable(show.sample().getType(), NamedTextColor.WHITE))
-                .append(Component.text(" × " + show.sample().getAmount(), NamedTextColor.WHITE));
+                .append(Component.translatable(show.type(), NamedTextColor.WHITE));
+        if (show.wanted() == null) text = text.append(Component.text(" × " + show.sample().getAmount(), NamedTextColor.WHITE));
+        else text = text.append(Component.text(" · Empty hand", NamedTextColor.GRAY));
         if (show.requested() == 0) return text;
         return text.appendNewline().append(Component.text("Requested × " + show.requested(), NamedTextColor.GOLD));
     }
@@ -140,8 +173,9 @@ final class ItemPresentations {
     private static boolean current(Player owner, Presentation show) {
         if (!eligible(owner)) return false;
         var inventory = owner.getInventory();
-        return show.slot() == inventory.getHeldItemSlot()
-                && PacketHolograms.sameStack(show.sample(), inventory.getItemInMainHand());
+        if (show.slot() != inventory.getHeldItemSlot()) return false;
+        var held = inventory.getItemInMainHand();
+        return show.wanted() != null ? held.isEmpty() : PacketHolograms.sameStack(show.sample(), held);
     }
 
     Material requestedType(Player viewer) {
@@ -160,7 +194,7 @@ final class ItemPresentations {
             stop(owner);
             return null;
         }
-        return new Request(show.sample().getType(), show.requested());
+        return new Request(show.type(), show.requested());
     }
 
     Presentation offer(Player owner, Player viewer) {
