@@ -63,6 +63,8 @@ Choose **Looking at** or run **`/lumiview help here`** while aiming within six b
 
 **Choose Match** on that page or run **`/lv help match`** to narrow the tips to the target and your two held items. Aim at a cow with a clock and offhand bowl. Switch to an amethyst shard, aim at an allay and click **Refresh**. Choose **All tools** to see other controls for that target. The guide only suggests actions. Ownership, permissions and the current state of the target still apply.
 
+**Find tools already on your hotbar.** Aim at a target and choose **Hotbar** or run `/lv help hotbar`. Each tip lists the slots that work with your current offhand. Aim at a brewing stand with nether wart in your offhand and a clock and water bottles on your hotbar. Switch the nether wart for paper and click **Refresh**. The clock now offers a batch check. Empty and concealed slots are skipped. Nothing moves or activates.
+
 ## Shelves
 
 1. Place a container and put items inside.

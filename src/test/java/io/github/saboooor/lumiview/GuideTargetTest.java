@@ -82,7 +82,7 @@ class GuideTargetTest extends ItemComponentFixture {
     private String match() {
         var page = PlayerGuide.page("lumiview", "MATCH", "all", config, viewer, placed);
         assertEquals(List.of(ClickEvent.runCommand("/lumiview help"), ClickEvent.runCommand("/lumiview help match"),
-                ClickEvent.runCommand("/lumiview help here")), page.children().stream()
+                ClickEvent.runCommand("/lumiview help here"), ClickEvent.runCommand("/lumiview help hotbar")), page.children().stream()
                 .map(part -> part.clickEvent()).filter(java.util.Objects::nonNull).toList());
         return PlainTextComponentSerializer.plainText().serialize(page);
     }
@@ -447,6 +447,57 @@ class GuideTargetTest extends ItemComponentFixture {
         config.set("world-displays", false);
         assertFalse(here().contains("redstone torch"));
         verifyNoInteractions(bulb);
+    }
+
+    private String hotbar() {
+        var result = PlayerGuide.page("lv", "hotbar", "all", config, viewer, placed);
+        var links = result.children().stream().map(part -> part.clickEvent()).filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.runCommand("/lv help hotbar"),
+                ClickEvent.runCommand("/lv help here"), ClickEvent.runCommand("/lv help match")), links);
+        return PlainTextComponentSerializer.plainText().serialize(result);
+    }
+
+    @Test
+    void hotbarGroupsMatchingSlotsAndOnlyReadsTheCurrentNineAndOffhand() {
+        when(block.getType()).thenReturn(Material.BREWING_STAND);
+        var inventory = holding(Material.CLOCK, Material.NETHER_WART);
+        var bottle = mock(ItemStack.class);
+        var hidden = mock(ItemStack.class);
+        when(bottle.getType()).thenReturn(Material.POTION);
+        when(hidden.getType()).thenReturn(Material.LINGERING_POTION);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        var clock = inventory.getItemInMainHand();
+        when(inventory.getItem(0)).thenReturn(bottle);
+        when(inventory.getItem(1)).thenReturn(hidden);
+        when(inventory.getItem(2)).thenReturn(clock);
+        when(inventory.getItem(8)).thenReturn(bottle);
+        var first = hotbar();
+        assertTrue(first.contains("Slots 1, 9 · Hold a potion"), first);
+        assertTrue(first.contains("Slot 3 · Sneak-right-click with a clock"), first);
+        assertFalse(first.contains("each bottle slot"));
+        verify(world).rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any());
+        verify(inventory, times(9)).getItem(anyInt());
+        verify(inventory, never()).getStorageContents();
+        verify(inventory, never()).setHeldItemSlot(anyInt());
+        verify(block, never()).getState(anyBoolean());
+        when(inventory.getItemInOffHand().getType()).thenReturn(Material.PAPER);
+        var next = hotbar();
+        assertFalse(next.contains("standard mix"));
+        assertTrue(next.contains("each bottle slot"), next);
+        config.set("brewing-stands", false);
+        assertTrue(hotbar().contains("No matching hotbar tools"));
+    }
+
+    @Test
+    void hotbarSkipsInventoryOnAMissAndStopsOnAConcealedOffhand() {
+        when(block.getType()).thenReturn(Material.AIR, Material.FURNACE);
+        assertTrue(hotbar().contains("within six blocks"));
+        verify(viewer, never()).getInventory();
+        var inventory = holding(Material.CLOCK, Material.PAPER);
+        var paper = inventory.getItemInOffHand();
+        components.when(() -> ItemComponents.hidesName(paper)).thenReturn(true);
+        assertTrue(hotbar().contains("Clear your offhand"));
+        verify(inventory, never()).getItem(anyInt());
     }
 
     @Test

@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.StringJoiner;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -22,7 +23,7 @@ enum PlayerGuide {
     SHELVES("Shelves"), PLACE("Place items"), EDIT("Edit displays"),
     INSPECT("Inspect"), FARM("Farm"), WORKSHOP("Workshop"),
     EXPLORE("Explore"), HELD("In hand"), OFFHAND("Offhand"), HANDS("Both hands"),
-    HERE("Looking at"), MATCH("Match"), SETTINGS("Settings"), FIND("Find"), ITEM("By item");
+    HERE("Looking at"), MATCH("Match"), HOTBAR("Hotbar"), SETTINGS("Settings"), FIND("Find"), ITEM("By item");
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
     private static final List<PlayerGuide> CONTROLS = List.of(SHELVES, PLACE, EDIT, INSPECT, FARM, WORKSHOP, EXPLORE);
@@ -43,7 +44,9 @@ enum PlayerGuide {
 
     private String topic() { return name().toLowerCase(Locale.ROOT); }
 
-    private boolean contextual() { return this == HELD || this == OFFHAND || this == HANDS || this == HERE || this == MATCH; }
+    private boolean aimed() { return this == HERE || this == MATCH || this == HOTBAR; }
+
+    private boolean contextual() { return this == HELD || this == OFFHAND || this == HANDS || aimed(); }
 
     private static Component button(String text, String command) {
         return Component.text("[" + text + "]", NamedTextColor.AQUA)
@@ -98,13 +101,17 @@ enum PlayerGuide {
             if (page.contextual()) {
                 lines = new ArrayList<>();
                 text = text.append(Component.space()).append(button("Refresh", "/" + label + " help " + page.topic()));
-                var targets = page == HERE || page == MATCH ? GuideTarget.at(player, placed) : null;
-                if (page == HERE) text = text.appendSpace().append(button("Match", "/" + label + " help match"));
-                if (page == MATCH) {
-                    text = text.appendSpace().append(button("All tools", "/" + label + " help here"));
+                var targets = page.aimed() ? GuideTarget.at(player, placed) : null;
+                if (page.aimed()) {
+                    if (page != HERE) text = text.appendSpace().append(button("All tools", "/" + label + " help here"));
+                    if (page != MATCH) text = text.appendSpace().append(button("Match", "/" + label + " help match"));
+                    if (page != HOTBAR) text = text.appendSpace().append(button("Hotbar", "/" + label + " help hotbar"));
                     if (targets.isEmpty()) {
                         return text.appendNewline().append(Component.text(
                                 "• Aim at a shelf, crop, animal or workstation within six blocks and refresh.", NamedTextColor.GRAY));
+                    }
+                    if (page == HOTBAR) {
+                        return display(text, "/" + label + " help hotbar", hotbar(label, config, player, targets), requested);
                     }
                 }
                 var item = switch (page) {
@@ -136,6 +143,27 @@ enum PlayerGuide {
             return display(text, "/" + label + " help " + page.topic(), lines, requested);
         }
         return menu(label);
+    }
+
+    private static List<String> hotbar(String label, ConfigurationSection config, Player player, EnumSet<GuideTarget> targets) {
+        var inventory = player.getInventory();
+        var other = inventory.getItemInOffHand();
+        if (!other.isEmpty() && ItemComponents.hidesName(other)) return List.of("Clear your offhand and refresh.");
+        var byTip = new LinkedHashMap<String, StringJoiner>();
+        var lines = new ArrayList<String>();
+        for (int slot = 0; slot < 9; slot++) {
+            var tool = inventory.getItem(slot);
+            if (!NoteItems.visible(tool)) continue;
+            lines.clear();
+            collectAll(label, config, new Tips(tool, MATCH, other, targets, lines));
+            for (String line : lines) {
+                byTip.computeIfAbsent(line, ignored -> new StringJoiner(", ")).add(Integer.toString(slot + 1));
+            }
+        }
+        if (byTip.isEmpty()) return List.of("No matching hotbar tools here. Switch your offhand or choose All tools.");
+        lines.clear();
+        byTip.forEach((tip, slots) -> lines.add((slots.length() == 1 ? "Slot " : "Slots ") + slots + " · " + tip));
+        return lines;
     }
 
     private static int pageNumber(String value) {
