@@ -720,6 +720,57 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         verify(sample, never()).setAmount(anyInt());
     }
 
+    @ParameterizedTest
+    @CsvSource({"4,5,1,10", "1,5,4,10", "6,8,1,20", "1,23,23,84"})
+    void markOnlyRequiredObsidianAcrossBothPortalOrientations(int x, int y, int z, int cost) {
+        when(sample.getType()).thenReturn(Material.FLINT_AND_STEEL);
+        assertTrue(BlockMeasurements.planningTool(sample));
+        var obsidian = mock(ItemStack.class);
+        var hidden = mock(ItemStack.class);
+        when(obsidian.getType()).thenReturn(Material.OBSIDIAN);
+        when(hidden.getType()).thenReturn(Material.OBSIDIAN);
+        when(obsidian.getAmount()).thenReturn(4);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{obsidian, hidden, null, string, obsidian});
+        var end = first.clone().add(x - 1, y - 1, z - 1);
+        var parts = new java.util.LinkedHashMap<Material, Long>();
+        var text = BlockMeasurements.measure(end, first, player, parts);
+        int width = Math.max(x, z);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text).endsWith(
+                "Portal opening · " + (width - 2) + " × " + (y - 2) + "\n"
+                        + cost + " obsidian · " + (cost + 4) + " with corners\nHave 8 · Need " + (cost - 8)));
+        assertEquals(ClickEvent.copyToClipboard("?" + cost + "x =obsidian"), RequestPlan.copyList(parts).clickEvent());
+        var locations = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(cost)).spawnParticle(eq(Particle.DUST), locations.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        var points = locations.getAllValues();
+        assertEquals(cost, points.stream().distinct().count());
+        for (var point : points) {
+            int column = x > 1 ? point.getBlockX() - first.getBlockX() : point.getBlockZ() - first.getBlockZ();
+            int row = point.getBlockY() - first.getBlockY();
+            assertTrue(column >= 0 && column < width && row >= 0 && row < y);
+            assertNotEquals(column == 0 || column == width - 1, row == 0 || row == y - 1);
+        }
+        assertEquals(text, BlockMeasurements.measure(first, end, player));
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(hidden, never()).getAmount();
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,5,1", "4,5,2", "4,1,5", "4,4,1", "3,5,1", "1,24,23", "24,23,1", "60000000,5,1"})
+    void invalidPortalOutlinesGiveSizeGuidanceWithoutReadingInventoryOrDrawing(int x, int y, int z) {
+        when(sample.getType()).thenReturn(Material.FLINT_AND_STEEL);
+        var end = first.clone().add(x - 1, y - 1, z - 1);
+        var parts = new java.util.LinkedHashMap<Material, Long>();
+        var text = BlockMeasurements.measure(first, end, player, parts);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text).contains("4–23 wide · 5–23 tall"));
+        assertTrue(parts.isEmpty());
+        verify(inventory, never()).getStorageContents();
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
     @Test
     void scaffoldMarkersRespectTheBuildCeilingAndHiddenTools() {
         when(world.getMaxHeight()).thenReturn(70);

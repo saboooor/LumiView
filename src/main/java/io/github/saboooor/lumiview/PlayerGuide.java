@@ -849,13 +849,15 @@ enum PlayerGuide {
                 }
                 if (tips.targets() == null && config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
-                    tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies. Click Copy list for rails, wire, scaffolding or torches.");
+                    tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies. Click Copy list for rails, wire, scaffolding, obsidian or torches.");
                     tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::sampleBlock,
                             "Measure with string and a block in your offhand to check fill and shell costs. Frame counts all twelve edges. Flat walls and floors show the border cost.");
                     tips.pair(Material.GLOW_INK_SAC, Material.STRING, "Measure with string and mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
                     tips.pair(Material.STRING, Material.GLOW_INK_SAC, "Press sneak with a glow ink sac and offhand string to redraw your last box for up to a minute.");
                     tips.pair(Material.GLOWSTONE_DUST, Material.STRING, "Measure with string and glowstone dust in your offhand for an orange outline and directions to the center from your second mark.");
                     tips.pair(Material.LEAD, Material.STRING, "Measure a flat wall or floor with string and a lead in your offhand. Trace a circle or oval 3–31 blocks per side. Lime dots mark the arch on a wall.");
+                    tips.pair(Material.FLINT_AND_STEEL, Material.STRING,
+                            "Mark opposite outer corners of a vertical portal frame with string and offhand flint and steel. Purple dots skip the four optional corners.");
                     tips.pair(Material.SCAFFOLDING, Material.STRING, "Measure a level row with string and offhand scaffolding. Stack size sets walkway height. Build towers at the orange dots, then work inward.");
                     tips.pair(Material.STICK, Material.STRING, "Measure a straight row or column with string. Hold 2–64 sticks in your offhand, one per post. Yellow dots space the posts including both ends.");
                     tips.pair(Material.ARROW, Material.STRING, "Measure with string and an ordinary arrow in your offhand to trace a diagonal path or roofline. Refresh /" + label + " measure for the nearby stretch.");

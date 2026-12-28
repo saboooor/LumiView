@@ -348,6 +348,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs", "STRING,MINECART,rails",
             "STRING,TORCH,torch positions", "STRING,SOUL_TORCH,torch positions", "STRING,COPPER_TORCH,torch positions",
             "SPYGLASS,MINECART,from your marker",
+            "STRING,FLINT_AND_STEEL,portal frame", "SPYGLASS,FLINT_AND_STEEL,from your marker",
             "STRING,FURNACE_MINECART,powered rails", "SPYGLASS,FURNACE_MINECART,from your marker",
             "BRUSH,STRING,two pieces on one display",
             "BRUSH,IRON_CHAIN,two visible displays",
@@ -854,7 +855,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("glow ink sac"));
         assertTrue(page("explore").contains("glowstone dust"));
         assertTrue(page("explore").contains("repeater positions"));
-        assertTrue(page("explore").contains("Copy list for rails, wire, scaffolding or torches"));
+        assertTrue(page("explore").contains("Copy list for rails, wire, scaffolding, obsidian or torches"));
         assertTrue(page("explore").contains("nearby stretch"));
         assertTrue(page("explore").contains("border"));
         assertTrue(page("explore").contains("/lv measure"));
@@ -894,9 +895,11 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("portal"));
         assertTrue(page("explore").contains("Fire Resistance"));
         config.set("portal-estimates", false);
-        assertFalse(page("explore").contains("portal"));
+        assertFalse(page("explore").contains("estimate coordinates"));
+        assertTrue(page("explore").contains("portal frame"));
         assertFalse(page("explore").contains("Fire Resistance"));
         config.set("block-measurements", false);
+        assertFalse(page("explore").contains("portal frame"));
         assertFalse(page("explore").contains("/lv measure"));
         assertFalse(page("explore").contains("string"));
         assertFalse(page("explore").contains("glow ink sac"));

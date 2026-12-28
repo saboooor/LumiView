@@ -3,11 +3,22 @@ package io.github.saboooor.lumiview;
 import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 
 /** Count matching storage items without assuming which slots a click will use. */
 record MatchingStacks(ItemStack first, long total) {
     static boolean visibleType(ItemStack item, Material type) {
         return item != null && item.getType() == type && !ItemComponents.hidesName(item);
+    }
+
+    static long visible(PlayerInventory inventory, Material type) {
+        long count = 0;
+        for (var item : inventory.getStorageContents()) {
+            if (visibleType(item, type)) count += item.getAmount();
+        }
+        var offhand = inventory.getItemInOffHand();
+        if (visibleType(offhand, type)) count += offhand.getAmount();
+        return count;
     }
 
     static MatchingStacks in(Inventory inventory, ItemStack target) {

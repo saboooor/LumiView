@@ -339,14 +339,7 @@ final class ItemPresentations implements SneakInspections.Tool {
     Supplies supplies(Player viewer, Material type, int requested, Supplies previous) {
         if (requested == 0) return null;
         if (previous != null && previous.requested() == requested && tick % 10 != 0) return previous;
-        var inventory = viewer.getInventory();
-        long carried = 0;
-        for (var item : inventory.getStorageContents()) {
-            if (MatchingStacks.visibleType(item, type)) carried += item.getAmount();
-        }
-        var offhand = inventory.getItemInOffHand();
-        if (MatchingStacks.visibleType(offhand, type)) carried += offhand.getAmount();
-        return new Supplies(requested, carried);
+        return new Supplies(requested, MatchingStacks.visible(viewer.getInventory(), type));
     }
 
     void stop(Player owner) { active.remove(owner.getUniqueId()); }

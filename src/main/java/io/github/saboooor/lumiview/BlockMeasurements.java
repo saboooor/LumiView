@@ -98,7 +98,7 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
         if (lightingTool(item)) return true;
         if (item.getType() == Material.SCAFFOLDING) return sampleBlock(item);
         return switch (item.getType()) {
-            case GLOW_INK_SAC, GLOWSTONE_DUST, LEAD, WATER_BUCKET, LEATHER_BOOTS, MINECART, FURNACE_MINECART, STICK,
+            case GLOW_INK_SAC, GLOWSTONE_DUST, LEAD, FLINT_AND_STEEL, WATER_BUCKET, LEATHER_BOOTS, MINECART, FURNACE_MINECART, STICK,
                     ARROW, SPECTRAL_ARROW, REDSTONE -> true;
             case null, default -> false;
         };
@@ -123,6 +123,7 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
                 BlockOutline.center(player, minimum(first, last), x, y, z);
                 guide = centerOffsets(first, last, x, y, z);
             }
+            case FLINT_AND_STEEL -> guide = PortalFrame.preview(player, minimum(first, last), span, chatParts);
             case LEAD -> guide = BlockEllipse.preview(player, minimum(first, last), x, y, z);
             case WATER_BUCKET -> guide = FloorGrid.irrigation(player, minimum(first, last), span, volume);
             case LEATHER_BOOTS -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.STAIRS, chatParts);
