@@ -8,6 +8,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.ChiseledBookshelf;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -56,6 +57,12 @@ final class BookReading implements Listener {
         if (click != null && shelf.getSlot(click.toVector().subtract(base)) != index) return null;
         ItemStack book = shelf.getInventory().getItem(index);
         return book == null || book.isEmpty() ? null : new Slot(index, book);
+    }
+
+    static boolean aimedAt(Player player, Entity target, Class<? extends Entity> type) {
+        return !player.isDead() && player.getGameMode() != GameMode.SPECTATOR && target.isValid()
+                && player.isChunkSent(Chunk.getChunkKey(target.getLocation()))
+                && target.equals(Sightline.entity(player, type, HoverLabels.RANGE));
     }
 
     static void open(Player player, ItemStack book) {

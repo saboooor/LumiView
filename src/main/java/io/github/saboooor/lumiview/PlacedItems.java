@@ -391,7 +391,7 @@ final class PlacedItems implements Listener {
         if (target == null) return true;
         if (target.item().getType() != Material.WRITTEN_BOOK) return false;
         // A failed read must never fall through to retrieving the book.
-        BookReading.open(player, target.item());
+        if (BookReading.aimedAt(player, hitbox, Interaction.class)) BookReading.open(player, target.item());
         return true;
     }
 
