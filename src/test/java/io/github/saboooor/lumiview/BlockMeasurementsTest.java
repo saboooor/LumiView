@@ -724,6 +724,7 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     @CsvSource({"4,5,1,10", "1,5,4,10", "6,8,1,20", "1,23,23,84"})
     void markOnlyRequiredObsidianAcrossBothPortalOrientations(int x, int y, int z, int cost) {
         when(sample.getType()).thenReturn(Material.FLINT_AND_STEEL);
+        components.when(ItemComponents::portalSupply).thenReturn(Material.OBSIDIAN);
         assertTrue(BlockMeasurements.planningTool(sample));
         var obsidian = mock(ItemStack.class);
         var hidden = mock(ItemStack.class);
@@ -769,6 +770,26 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         verify(inventory, never()).getStorageContents();
         verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
                 anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
+    @Test
+    void portalPricingFollowsTheCurrentTagAndNeverCopiesAnUnavailableMaterial() {
+        when(sample.getType()).thenReturn(Material.FLINT_AND_STEEL);
+        components.when(ItemComponents::portalSupply).thenReturn(null, Material.CRYING_OBSIDIAN);
+        var end = first.clone().add(3, 4, 0);
+        var parts = new java.util.LinkedHashMap<Material, Long>();
+        var plain = PlainTextComponentSerializer.plainText();
+        var empty = BlockMeasurements.measure(first, end, player, parts);
+        assertTrue(plain.serialize(empty).contains("No frame item"));
+        assertTrue(parts.isEmpty());
+        verify(inventory, never()).getStorageContents();
+        var stack = mock(ItemStack.class);
+        when(stack.getType()).thenReturn(Material.CRYING_OBSIDIAN);
+        when(stack.getAmount()).thenReturn(10);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{stack});
+        var custom = BlockMeasurements.measure(first, end, player, parts);
+        assertTrue(plain.serialize(custom).endsWith("10 crying obsidian · 14 with corners\nHave 10 · Ready"));
+        assertEquals(ClickEvent.copyToClipboard("?10x =crying_obsidian"), RequestPlan.copyList(parts).clickEvent());
     }
 
     @Test

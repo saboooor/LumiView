@@ -90,6 +90,7 @@ enum GuideTarget {
         Material type = block.getType();
         if (ShelfUpdates.isShelf(type)) targets.add(SHELF);
         if (FoodReading.isCake(type)) targets.add(CAKE);
+        if (PortalEstimates.target(type)) targets.add(PORTAL);
         if (FarmInspection.canPlanWater(type, block.getWorld())) targets.add(SOIL);
         if (type.name().endsWith("_BANNER")) targets.add(BANNER);
         if (type.name().endsWith("_BED")) targets.add(BED);
@@ -118,7 +119,6 @@ enum GuideTarget {
             case RESPAWN_ANCHOR -> targets.add(ANCHOR);
             case BEACON -> targets.add(BEACON);
             case CONDUIT -> targets.add(CONDUIT);
-            case OBSIDIAN, NETHER_PORTAL -> targets.add(PORTAL);
             case BEE_NEST, BEEHIVE -> {
                 targets.add(HIVE);
                 targets.add(HARVEST);

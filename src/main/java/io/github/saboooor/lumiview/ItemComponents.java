@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
 import org.bukkit.FireworkEffect;
@@ -193,6 +194,20 @@ final class ItemComponents {
 
     static boolean conduitFrame(ItemStack item) {
         return visibleMaterial(item, Tag.CONDUIT_EFFECT_BLOCK);
+    }
+
+    static boolean portalFrame(Material type) {
+        return Tag.NETHER_PORTAL_FRAME != null && Tag.NETHER_PORTAL_FRAME.isTagged(type);
+    }
+
+    // Prefer the vanilla block. A data pack can replace the tag or leave no obtainable item.
+    static Material portalSupply() {
+        if (portalFrame(Material.OBSIDIAN)) return Material.OBSIDIAN;
+        // Paper updates isTagged on reload but an old tag's getValues can retain its initial members.
+        var tag = Bukkit.getTag(Tag.REGISTRY_BLOCKS, NamespacedKey.minecraft("nether_portal_frame"), Material.class);
+        if (tag == null) return null;
+        return tag.getValues().stream().filter(Material::isItem)
+                .filter(type -> !type.isAir()).min(Enum::compareTo).orElse(null);
     }
 
     static boolean piglinArmor(Material type) {

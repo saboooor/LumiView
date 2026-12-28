@@ -555,13 +555,15 @@ The preview uses the server’s `conduit_effect_block` tag. It reads no surround
 
 The [measurement](#measure-a-build) accepts outer dimensions 4–23 wide and 5–23 tall. It checks the layout only. Clear the opening yourself. Nothing is placed or lit.
 
+The plan uses the server’s `nether_portal_frame` block tag. If a data pack replaces obsidian, the preview prices one allowed material you can carry. With no usable item, it skips the list. You can check coordinates on any allowed frame block.
+
 Hold **flint and steel**, aim at obsidian or a Nether portal within six blocks and **press sneak without clicking**. Only you see the estimate. Nothing ignites and the tool takes no damage.
 
 **Check your gear before stepping through.** Keep flint and steel in your main hand and put a gold ingot in your offhand. Aim and press sneak again. The extra lines check your four armor slots against the server’s piglin armor tag and show the remaining time on visible Fire Resistance at that moment. With default rules, wearing gold boots counts. Gold trim and spare boots in your hotbar do not. Even with matching armor, brutes and angry piglins can still attack.
 
 The estimate uses the block you aimed at. Overworld X −9, Z 17 gives Nether X −2, Z 2. From the Nether, multiply each coordinate by eight. If the result falls outside the default Overworld border, you get a warning. Existing portals, custom borders and server linking rules can change where a portal leads. LumiView never loads or searches the other world.
 
-The coordinate and gear checks require `world-displays`, standard coordinate scaling in the current Overworld or Nether, and reduced debug information switched off. Use `/lumiview hide activity` or set `portal-estimates: false` to disable it.
+The coordinate and gear checks require `world-displays`, standard coordinate scaling in the current Overworld or Nether, and reduced debug information switched off. Use `/lumiview hide activity` or set `portal-estimates: false` to disable these checks. The string layout uses `block-measurements`.
 
 ## Fishing
 

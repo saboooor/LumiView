@@ -45,7 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-class GuideTargetTest {
+class GuideTargetTest extends ItemComponentFixture {
     private final Player viewer = mock(Player.class);
     private final World world = mock(World.class);
     private final YamlConfiguration config = new YamlConfiguration();
@@ -56,6 +56,7 @@ class GuideTargetTest {
 
     @BeforeEach
     void setup() {
+        components.when(() -> ItemComponents.portalFrame(Material.OBSIDIAN)).thenReturn(true);
         when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
         when(block.getWorld()).thenReturn(world);
         when(viewer.getEyeLocation()).thenReturn(new Location(world, 3, 65, 3));
@@ -172,19 +173,17 @@ class GuideTargetTest {
     @Test
     void matchUsesTheTargetSpeciesWithoutCheckingOwnershipOrHealth() {
         var sample = holding(Material.CLOCK, Material.COD).getItemInOffHand();
-        try (var components = mockStatic(ItemComponents.class)) {
-            components.when(() -> ItemComponents.petFood(sample, false)).thenReturn(true);
-            var cat = lookAt(Cat.class);
-            assertTrue(match().contains("preview healing"));
-            verify(cat, never()).getOwnerUniqueId();
-            var wolf = lookAt(Wolf.class);
-            assertFalse(match().contains("preview healing"));
-            verify(wolf, never()).getHealth();
-            components.when(() -> ItemComponents.collarSample(sample, true)).thenReturn(true);
-            assertTrue(match().contains("compare collar colors"));
-            lookAt(Cat.class);
-            assertFalse(match().contains("compare collar colors"));
-        }
+        components.when(() -> ItemComponents.petFood(sample, false)).thenReturn(true);
+        var cat = lookAt(Cat.class);
+        assertTrue(match().contains("preview healing"));
+        verify(cat, never()).getOwnerUniqueId();
+        var wolf = lookAt(Wolf.class);
+        assertFalse(match().contains("preview healing"));
+        verify(wolf, never()).getHealth();
+        components.when(() -> ItemComponents.collarSample(sample, true)).thenReturn(true);
+        assertTrue(match().contains("compare collar colors"));
+        lookAt(Cat.class);
+        assertFalse(match().contains("compare collar colors"));
     }
 
     @Test
@@ -217,12 +216,10 @@ class GuideTargetTest {
         assertTrue(match().contains("barter"));
         assertFalse(here().contains("price quotes"));
         var hands = holding(Material.GOLD_NUGGET, Material.CLOCK);
-        try (var items = mockStatic(ItemComponents.class)) {
-            assertTrue(match().contains("offhand sample"));
-            var item = hands.getItemInOffHand();
-            items.when(() -> ItemComponents.hidesName(item)).thenReturn(true);
-            assertFalse(match().contains("offhand sample"));
-        }
+        assertTrue(match().contains("offhand sample"));
+        var item = hands.getItemInOffHand();
+        components.when(() -> ItemComponents.hidesName(item)).thenReturn(true);
+        assertFalse(match().contains("offhand sample"));
         verify(piglin, never()).getMemory(any());
         verify(piglin, never()).getBarterList();
         lookAt(PiglinBrute.class);
@@ -293,6 +290,18 @@ class GuideTargetTest {
         verify(block, never()).getState();
         verify(viewer, never()).getInventory();
         verify(viewer, never()).getPersistentDataContainer();
+    }
+
+    @Test
+    void frameHintsFollowTheServerTagAlongsideOtherUsesOfThatBlock() {
+        components.when(() -> ItemComponents.portalFrame(Material.OBSIDIAN)).thenReturn(false);
+        components.when(() -> ItemComponents.portalFrame(Material.BEACON)).thenReturn(true);
+        when(block.getType()).thenReturn(Material.OBSIDIAN);
+        assertFalse(here().contains("flint and steel"));
+        when(block.getType()).thenReturn(Material.BEACON);
+        var page = here();
+        assertTrue(page.contains("flint and steel"));
+        assertTrue(page.contains("beacon"));
     }
 
     @Test

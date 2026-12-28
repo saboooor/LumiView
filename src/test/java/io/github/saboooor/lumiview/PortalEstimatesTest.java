@@ -99,8 +99,11 @@ class PortalEstimatesTest {
         when(block.getType()).thenReturn(Material.CRYING_OBSIDIAN);
         when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
                 .thenReturn(null, new RayTraceResult(new Vector(3, 62, 7), block, BlockFace.NORTH));
-        tool.inspect(player, held);
-        tool.inspect(player, held);
+        try (var items = mockStatic(ItemComponents.class)) {
+            tool.inspect(player, held);
+            tool.inspect(player, held);
+            items.verify(() -> ItemComponents.portalFrame(Material.CRYING_OBSIDIAN));
+        }
         verify(block).getType();
         verify(block, never()).setType(any());
         verify(world, never()).getEnvironment();

@@ -22,7 +22,7 @@ record PortalEstimates(ActivityLabels labels) implements SneakInspections.Tool {
         if (hit == null) return;
         var base = hit.getHitBlock();
         var type = base.getType();
-        if (type != Material.OBSIDIAN && type != Material.NETHER_PORTAL) return;
+        if (!target(type)) return;
         World world = eye.getWorld();
         if (!Boolean.FALSE.equals(world.getGameRuleValue(GameRules.REDUCED_DEBUG_INFO))) return;
         var text = reading(world, base.getX(), base.getZ());
@@ -34,6 +34,10 @@ record PortalEstimates(ActivityLabels labels) implements SneakInspections.Tool {
             text = text.appendNewline().append(gear(inventory.getArmorContents(), ticks));
         }
         labels.showInspection(player, Sightline.label(eye, hit), text);
+    }
+
+    static boolean target(Material type) {
+        return type == Material.NETHER_PORTAL || ItemComponents.portalFrame(type);
     }
 
     static Component gear(ItemStack[] armor, int fireTicks) {

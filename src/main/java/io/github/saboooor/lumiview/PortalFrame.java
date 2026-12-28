@@ -18,6 +18,8 @@ final class PortalFrame {
         if (Math.min(size.x(), size.z()) != 1 || width < 4 || width > 23 || height < 5 || height > 23) {
             return Component.text("Portal · mark a vertical wall\n4–23 wide · 5–23 tall", NamedTextColor.GOLD);
         }
+        Material material = ItemComponents.portalSupply();
+        if (material == null) return Component.text("Portal · No frame item available", NamedTextColor.GRAY);
         boolean alongX = size.x() > 1;
         var start = BlockOutline.marker(player, min, size.x() - 1, height - 1, size.z() - 1);
         var dust = new Particle.DustOptions(Color.PURPLE, 1.7f);
@@ -30,11 +32,12 @@ final class PortalFrame {
             }
         }
         long count = 2 * (width + height - 4);
-        if (parts != null) parts.put(Material.OBSIDIAN, count);
-        long have = MatchingStacks.visible(player.getInventory(), Material.OBSIDIAN);
+        if (parts != null) parts.put(material, count);
+        long have = MatchingStacks.visible(player.getInventory(), material);
+        String name = ItemIds.id(material).replace('_', ' ');
         String supply = "Have " + have + (have >= count ? " · Ready" : " · Need " + (count - have));
         return Component.text("Portal opening · " + (width - 2) + " × " + (height - 2), NamedTextColor.LIGHT_PURPLE)
-                .appendNewline().append(Component.text(count + " obsidian · " + (count + 4) + " with corners", NamedTextColor.GOLD))
+                .appendNewline().append(Component.text(count + " " + name + " · " + (count + 4) + " with corners", NamedTextColor.GOLD))
                 .appendNewline().append(Component.text(supply, NamedTextColor.WHITE));
     }
 }
