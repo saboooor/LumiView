@@ -797,12 +797,29 @@ final class PlacedItems implements Listener {
                 stack.items().get(hit.index()), stack.books() ? stack.items().size() : 0);
     }
 
+    private boolean tryReadIndex(Player player, Interaction hitbox) {
+        var offhand = player.getInventory().getItemInOffHand();
+        if (offhand.getType() != Material.FEATHER) return false;
+        var pile = displayAt(hitbox);
+        if (pile == null) return true;
+        if (!pile.books()) return false;
+        // Reserve this gesture even with reading disabled so a failed lookup cannot take the top book.
+        int turns = offhand.getAmount();
+        if (!BookReading.indexedReading(plugin.getConfig()) || turns < 1 || turns >= pile.items().size()
+                || !hitbox.isTrackedBy(player) || !player.canSee(hitbox) || hoverTarget(hitbox) == null
+                || !BookReading.aimedAt(player, hitbox, Interaction.class)) return true;
+        var selected = pile.items().reversed().get(turns);
+        if (selected.getType() == Material.WRITTEN_BOOK) BookReading.open(player, selected);
+        return true;
+    }
+
     boolean tryRead(PlayerInteractEntityEvent event, ItemStack held) {
         Player player = event.getPlayer();
-        if (event.getHand() != EquipmentSlot.HAND || !player.isSneaking() || held != null && !held.isEmpty()
-                || !plugin.getConfig().getBoolean("read-placed-books", false)
+        if (event.getHand() != EquipmentSlot.HAND || !player.isSneaking()
+                || !(event.getRightClicked() instanceof Interaction hitbox)) return false;
+        if (held != null && !held.isEmpty()) return held.getType() == Material.PAPER && tryReadIndex(player, hitbox);
+        if (!plugin.getConfig().getBoolean("read-placed-books", false)
                 || !player.getInventory().getItemInOffHand().isEmpty()) return false;
-        Entity hitbox = event.getRightClicked();
         if (!hitbox.isTrackedBy(player) || !player.canSee(hitbox)) return true;
         HoverTarget target = hoverTarget(hitbox);
         if (target == null) return true;

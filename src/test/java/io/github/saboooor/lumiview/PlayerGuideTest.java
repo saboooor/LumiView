@@ -236,8 +236,14 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("edit").contains("pile index"));
         assertTrue(page("held").contains("pile index"));
         assertFalse(page("edit").contains("read a signed book"));
+        when(secondary.getType()).thenReturn(Material.FEATHER);
+        config.set("read-indexed-books", true);
+        assertFalse(page("hands").contains("offhand feathers"));
+        config.set("read-placed-books", true);
+        assertTrue(page("hands").contains("offhand feathers"));
         config.set("world-displays", false);
         assertFalse(page("edit").contains("pile index"));
+        assertFalse(page("hands").contains("offhand feathers"));
         config.set("world-displays", true);
         config.set("placed-items", false);
         assertFalse(page("held").contains("pile index"));

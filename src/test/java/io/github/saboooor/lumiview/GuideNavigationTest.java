@@ -82,6 +82,7 @@ class GuideNavigationTest extends ItemComponentFixture {
         for (boolean optional : List.of(false, true)) {
             config.set("book-pile-index", optional);
             config.set("read-placed-books", optional);
+            config.set("read-indexed-books", optional);
             config.set("read-framed-books", optional);
             config.set("read-chiseled-books", optional);
             config.set("shelf-page-seconds", optional ? 5 : 0);

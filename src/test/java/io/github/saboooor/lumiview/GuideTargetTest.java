@@ -507,7 +507,10 @@ class GuideTargetTest {
         config.set("read-placed-books", true);
         assertFalse(here().contains("pile index"));
         config.set("book-pile-index", true);
+        assertFalse(here().contains("offhand feathers"));
+        config.set("read-indexed-books", true);
         String page = here();
+        assertEquals(cycle, page.contains("offhand feathers"));
         assertTrue(page.contains("pick up one item"));
         assertTrue(page.contains("pull a display"));
         assertTrue(page.contains("push a display"));

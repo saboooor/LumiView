@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.ChiseledBookshelf;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
@@ -32,6 +33,11 @@ record BookReading(boolean chiseled, boolean framed) implements Listener {
             "Bottom left", "Bottom middle", "Bottom right");
 
     record Slot(int index, ItemStack book) {}
+
+    static boolean indexedReading(ConfigurationSection config) {
+        return config.getBoolean("read-indexed-books", false) && config.getBoolean("read-placed-books", false)
+                && config.getBoolean("book-pile-index", false) && config.getBoolean("world-displays", true);
+    }
 
     static String textFor(Player reader, Filtered<String> text) {
         String filtered = text.filtered();

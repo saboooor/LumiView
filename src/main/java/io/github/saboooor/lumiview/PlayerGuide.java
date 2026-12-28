@@ -443,6 +443,9 @@ enum PlayerGuide {
                     tips.reversible(Material.FEATHER, "Sneak-right-click with a feather and empty offhand to cycle the top book. Hold paper in your offhand to go back.");
                     if (displays && config.getBoolean("book-pile-index", false)) {
                         tips.add(Material.PAPER, "Aim at a stack of books and press sneak with paper for a pile index. The numbers count feather turns.");
+                        if (BookReading.indexedReading(config)) {
+                            tips.pair(Material.FEATHER, Material.PAPER, "Hold paper with 1–3 offhand feathers matching a pile index number. Sneak-right-click to read that signed book in place.");
+                        }
                     }
                 }
                 if (tips.includes(GuideTarget.SWAP)) {

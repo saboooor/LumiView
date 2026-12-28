@@ -44,6 +44,10 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, Configuratio
         } else if (config.getBoolean("book-pile-index", false) && group.canEdit(Material.FEATHER)
                 && player.getGameMode() != GameMode.SPECTATOR) {
             text = BookReading.index(player, group.items());
+            if (text != null && BookReading.indexedReading(config)) {
+                text = text.appendNewline().append(Component.text(
+                        "Read signed entries · Match offhand feathers to number", NamedTextColor.GRAY));
+            }
         } else {
             return;
         }

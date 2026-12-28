@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
@@ -76,6 +77,76 @@ class ReadPlacedBookTest extends ItemComponentFixture {
         verify(inventory, never()).addItem(any(ItemStack.class));
         verify(hitbox, never()).remove();
         assertFalse(Files.exists(folder.resolve("potions.yml")));
+    }
+
+    private ItemStack prepareIndex(int turns, ItemStack lower) {
+        config.set("book-pile-index", true);
+        config.set("read-placed-books", true);
+        config.set("read-indexed-books", true);
+        var paper = mock(ItemStack.class);
+        when(paper.getType()).thenReturn(Material.PAPER);
+        var feathers = mock(ItemStack.class);
+        when(feathers.getType()).thenReturn(Material.FEATHER);
+        when(feathers.getAmount()).thenReturn(turns);
+        when(inventory.getItemInOffHand()).thenReturn(feathers);
+        var group = mock(PlacedStack.class);
+        when(group.books()).thenReturn(true);
+        when(group.items()).thenReturn(List.of(lower, mock(ItemStack.class), mock(ItemStack.class), book));
+        doReturn(group).when(items).displayAt(hitbox);
+        doReturn(new PlacedItems.HoverTarget(null, book, 4)).when(items).hoverTarget(hitbox);
+        return paper;
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    void offhandFeathersUseTheIndexTurnNumberAndLeaveThePileIntact(int turns) {
+        var paper = prepareIndex(turns, mock(ItemStack.class));
+        var pile = items.displayAt(hitbox);
+        var selected = pile.items().get(3 - turns);
+        var selectedCopy = mock(ItemStack.class);
+        when(selected.getType()).thenReturn(Material.WRITTEN_BOOK);
+        when(selected.clone()).thenReturn(selectedCopy);
+        when(book.getType()).thenReturn(Material.BOOK);
+        assertTrue(items.tryRead(main, paper));
+        verify(reader).openBook(selectedCopy);
+        verify(book, never()).clone();
+        verify(pile, never()).cycleBooks(anyBoolean());
+        verify(paper, never()).setAmount(anyInt());
+        verify(inventory.getItemInOffHand(), never()).setAmount(anyInt());
+        verify(hitbox, never()).remove();
+        assertFalse(Files.exists(folder.resolve("potions.yml")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"read-indexed-books", "read-placed-books", "book-pile-index", "world-displays",
+            "wall", "spectator", "hidden", "untracked", "concealed", "draft", "missing", "unsupported", "zero", "four", "stack"})
+    void unavailableIndexReadsNeverTakeOrOpenAnyBook(String reason) {
+        var lower = mock(ItemStack.class);
+        when(lower.getType()).thenReturn(Material.WRITTEN_BOOK);
+        var paper = prepareIndex(switch (reason) {
+            case "zero" -> 0;
+            case "four" -> 4;
+            case "stack" -> 64;
+            default -> 3;
+        }, lower);
+        switch (reason) {
+            case "wall" -> when(world.rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any()))
+                    .thenReturn(new RayTraceResult(new Vector(1, 65, 2), mock(Block.class), BlockFace.NORTH));
+            case "spectator" -> when(reader.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            case "hidden" -> components.when(() -> ItemComponents.hidesName(lower)).thenReturn(true);
+            case "untracked" -> when(hitbox.isTrackedBy(reader)).thenReturn(false);
+            case "concealed" -> when(reader.canSee(hitbox)).thenReturn(false);
+            case "draft" -> when(lower.getType()).thenReturn(Material.WRITABLE_BOOK);
+            case "missing" -> doReturn(null).when(items).displayAt(hitbox);
+            case "unsupported" -> doReturn(null).when(items).hoverTarget(hitbox);
+            case "zero", "four", "stack" -> {}
+            default -> config.set(reason, false);
+        }
+        assertTrue(items.tryRead(main, paper));
+        verify(lower, never()).clone();
+        verify(book, never()).clone();
+        verify(reader, never()).openBook(any(ItemStack.class));
+        verify(hitbox, never()).remove();
     }
 
     @Test

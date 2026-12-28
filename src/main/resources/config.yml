@@ -50,6 +50,9 @@ item-presentations: true
 read-placed-books: false
 # Let players with paper see book names below the top of public piles. Does not open pages.
 book-pile-index: false
+# Allow paper with offhand feathers to open signed books below the top of public piles.
+# Also requires world-displays, book-pile-index and read-placed-books.
+read-indexed-books: false
 # On public chiseled bookshelves, let players with paper list all visible titles by slot.
 bookshelf-index: false
 # Allow readers with a feather to open signed books directly from chiseled bookshelves.

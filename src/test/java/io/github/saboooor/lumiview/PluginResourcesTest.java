@@ -110,6 +110,7 @@ class PluginResourcesTest {
         assertFalse(config.getBoolean("compact-models", true));
         assertFalse(config.getBoolean("read-placed-books", true));
         assertFalse(config.getBoolean("book-pile-index", true));
+        assertFalse(config.getBoolean("read-indexed-books", true));
         assertFalse(config.getBoolean("bookshelf-index", true));
         assertFalse(config.getBoolean("read-chiseled-books", true));
         assertFalse(config.getBoolean("read-framed-books", true));
