@@ -49,6 +49,7 @@ import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.inventory.InventoryType.SlotType;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -76,6 +77,7 @@ final class ActivityLabels implements Listener {
     private final Map<UUID, Transient> inspections = new HashMap<>();
     private final Map<UUID, Transient> measurements = new HashMap<>();
     private final LinkedHashMap<UUID, Survey> surveys = new LinkedHashMap<>();
+    private final Map<UUID, TimeTrial> trials = new HashMap<>();
     private static final int TRANSFER_COOLDOWN_TICKS = 10;
     private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
     private long tick;
@@ -700,6 +702,7 @@ final class ActivityLabels implements Listener {
         if (measurements.get(player.getUniqueId()) instanceof Corner first
                 && first.start.getWorld() == block.getWorld()) {
             // Retain coordinates only. A replay must use the current sample and current inventory.
+            trials.remove(player.getUniqueId());
             surveys.putLast(player.getUniqueId(), new Survey(first.start, block, tick + 1200, false));
             showPrivate(measurements, player, point, BlockMeasurements.measure(first.start, block, player),
                     new Transient(sender.nextEntityId(), tick + 100));
@@ -730,6 +733,35 @@ final class ActivityLabels implements Listener {
             return Component.text("Mark two corners with string to measure a build.", NamedTextColor.GRAY);
         }
         return measurementText(player, label, survey, false, null);
+    }
+
+    Component timeMeasurement(Player player, String label, boolean stop) {
+        var id = player.getUniqueId();
+        if (stop) {
+            if (trials.remove(id) == null) return Component.text("No active time trial.", NamedTextColor.GRAY);
+            var cancelled = Component.text("Time trial cancelled.", NamedTextColor.GRAY);
+            player.sendActionBar(cancelled);
+            return cancelled;
+        }
+        if (trials.containsKey(id)) return Component.text("Time trial already active. Use /" + label
+                + " measure time stop to cancel.", NamedTextColor.GRAY);
+        if (!HologramGroup.ACTIVITY.visibleTo(player)) {
+            return Component.text("Show holograms and activity to use measurements.", NamedTextColor.GRAY);
+        }
+        var survey = currentSurvey(player);
+        if (survey == null) return Component.text("Mark a start and finish with string first.", NamedTextColor.GRAY);
+        var trial = new TimeTrial(survey.first, survey.last, tick, survey.expiresAt, "/" + label + " measure time");
+        var problem = trial.checkStart(player);
+        if (problem != null) return problem;
+        trials.put(id, trial);
+        return trial.begin(player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTrialTeleport(PlayerTeleportEvent event) {
+        if (!trials.isEmpty() && trials.remove(event.getPlayer().getUniqueId()) != null) {
+            event.getPlayer().sendActionBar(Component.text("Time trial cancelled · Teleport", NamedTextColor.GRAY));
+        }
     }
 
     Component shareMeasurement(Player owner, String label, boolean enabled) {
@@ -811,6 +843,7 @@ final class ActivityLabels implements Listener {
 
     void clearMeasurement(Player player) {
         surveys.remove(player.getUniqueId());
+        trials.remove(player.getUniqueId());
         var previous = measurements.remove(player.getUniqueId());
         if (previous != null) previous.destroy(sender);
     }
@@ -899,6 +932,9 @@ final class ActivityLabels implements Listener {
     void refresh() {
         tick += 2;
         targetScores.refresh(tick);
+        if (!trials.isEmpty()) {
+            trials.entrySet().removeIf(entry -> !entry.getValue().advance(Bukkit.getPlayer(entry.getKey()), tick));
+        }
         // Fixed durations keep expiry in insertion order. Suppressed transfers never extend it.
         while (!transferCooldowns.isEmpty() && transferCooldowns.firstEntry().getValue() <= tick) {
             transferCooldowns.pollFirstEntry();
@@ -956,6 +992,7 @@ final class ActivityLabels implements Listener {
     private void removeViewer(UUID id, Player viewer) {
         targetScores.forget(id);
         surveys.remove(id);
+        trials.remove(id);
         for (var personal : List.of(privateLabels, inspections, measurements)) {
             Transient entry = personal.remove(id);
             if (entry != null && viewer != null) sender.destroy(viewer, entry.entityId);
@@ -989,6 +1026,7 @@ final class ActivityLabels implements Listener {
         measurements.clear();
         targetScores.clear();
         surveys.clear();
+        trials.clear();
         transferCooldowns.clear();
     }
 }

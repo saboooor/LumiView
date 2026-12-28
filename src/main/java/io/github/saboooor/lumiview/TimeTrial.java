@@ -1,0 +1,145 @@
+package io.github.saboooor.lumiview;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Color;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+
+/** One private run on a measured course, sampled every two server ticks. */
+final class TimeTrial {
+    private static final int COUNTDOWN = 60;
+
+    private final Location start;
+    private final Location finish;
+    private final BoundingBox launch;
+    private final BoundingBox goal;
+    private final long go;
+    private final long expiresAt;
+    private final String command;
+    private Vector previous;
+
+    TimeTrial(Location start, Location finish, long now, long expiresAt, String command) {
+        this.start = start;
+        this.finish = finish;
+        this.launch = zone(start);
+        this.goal = zone(finish);
+        this.go = now + COUNTDOWN;
+        this.expiresAt = expiresAt;
+        this.command = command;
+    }
+
+    // Allow players on mounts and on the lower half of a slab.
+    private static BoundingBox zone(Location block) {
+        double x = block.getBlockX(), y = block.getBlockY(), z = block.getBlockZ();
+        return new BoundingBox(x - 1, y + .5, z - 1, x + 2, y + 4, z + 2);
+    }
+
+    private static void outline(Player player, Location corner, Color color) {
+        BlockOutline.draw(player, corner.clone().add(-1, 1.05, -1), 3, 0, 3, color);
+    }
+
+    Component checkStart(Player player) {
+        if (player.getGameMode() == GameMode.SPECTATOR) {
+            return Component.text("Leave spectator mode to run.", NamedTextColor.GRAY);
+        }
+        if (expiresAt <= go + 2) return Component.text("Re-mark the course for more time.", NamedTextColor.GRAY);
+        double dx = finish.getX() - start.getX(), dz = finish.getZ() - start.getZ();
+        if (dx * dx + dz * dz < 25) {
+            return Component.text("Mark two floor blocks at least 5 blocks apart horizontally.", NamedTextColor.GRAY);
+        }
+        if (!launch.contains(player.getLocation().toVector())) {
+            outline(player, start, Color.AQUA);
+            return Component.text("Stand on the first mark at " + start.getBlockX() + ", " + start.getBlockY()
+                    + ", " + start.getBlockZ() + ". ", NamedTextColor.GRAY).append(button("Start"));
+        }
+        return null;
+    }
+
+    Component begin(Player player) {
+        outline(player, start, Color.AQUA);
+        outline(player, finish, Color.LIME);
+        player.sendActionBar(Component.text("Ready · 3", NamedTextColor.GOLD));
+        return Component.text("Stay in aqua until Go, then cross the lime finish. ", NamedTextColor.AQUA)
+                .append(Component.text("[Cancel]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(command + " stop")));
+    }
+
+    private Component button(String label) {
+        return Component.text("[" + label + "]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(command));
+    }
+
+    boolean advance(Player player, long tick) {
+        if (player == null || player.isDead() || player.getGameMode() == GameMode.SPECTATOR
+                || !HologramGroup.ACTIVITY.visibleTo(player) || !start.isWorldLoaded() || start.getWorld() != player.getWorld()) return false;
+        if (tick >= expiresAt) {
+            player.sendActionBar(Component.text("Time trial ended · Measurement expired", NamedTextColor.GRAY));
+            return false;
+        }
+        var feet = player.getLocation().toVector();
+        long elapsed = tick - go;
+        if (elapsed <= 0) {
+            if (!launch.contains(feet)) {
+                var early = Component.text("Early start.", NamedTextColor.YELLOW);
+                player.sendActionBar(early);
+                player.sendMessage(early.appendSpace().append(button("Retry")));
+                return false;
+            }
+            if (elapsed == 0) {
+                previous = feet;
+                player.sendActionBar(Component.text("Go!", NamedTextColor.GREEN));
+            } else if (elapsed % 20 == 0) {
+                outline(player, start, Color.AQUA);
+                player.sendActionBar(Component.text("Ready · " + (-elapsed / 20), NamedTextColor.GOLD));
+            }
+        } else {
+            if (crossed(feet)) {
+                var result = Component.text("Finish · " + time(elapsed), NamedTextColor.GREEN);
+                player.sendActionBar(result);
+                player.sendMessage(result.appendSpace().append(button("Again")));
+                return false;
+            }
+            previous = feet;
+            if (elapsed % 10 == 0) player.sendActionBar(Component.text("Time · " + time(elapsed), NamedTextColor.AQUA));
+        }
+        if (elapsed % 20 == 0) outline(player, finish, Color.LIME);
+        return true;
+    }
+
+    // A fast horse or boat can pass the entire finish between two samples.
+    private boolean crossed(Vector feet) {
+        if (goal.contains(feet)) return true;
+        if (previous == null) return false;
+        return crosses(goal, previous, feet);
+    }
+
+    // Intersect the fractions of the move spent inside each axis. A move along a
+    // boundary must test that coordinate directly, without dividing by zero.
+    static boolean crosses(BoundingBox box, Vector from, Vector to) {
+        var path = new Interval();
+        return path.clip(from.getX(), to.getX(), box.getMinX(), box.getMaxX())
+                && path.clip(from.getY(), to.getY(), box.getMinY(), box.getMaxY())
+                && path.clip(from.getZ(), to.getZ(), box.getMinZ(), box.getMaxZ());
+    }
+
+    private static final class Interval {
+        private double enter;
+        private double exit = 1;
+
+        boolean clip(double from, double to, double min, double max) {
+            if (from == to) return from >= min && from < max;
+            double a = (min - from) / (to - from);
+            double b = (max - from) / (to - from);
+            enter = Math.max(enter, Math.min(a, b));
+            exit = Math.min(exit, Math.max(a, b));
+            return enter < exit;
+        }
+    }
+
+    private static String time(long ticks) {
+        return ticks / 20 + "." + ticks % 20 / 2 + "s";
+    }
+}

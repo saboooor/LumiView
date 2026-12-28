@@ -483,6 +483,14 @@ Press sneak while aiming at open sky with the string or run `/lumiview measure c
 
 For example, start a 7 × 11 oak stair roof with 64 oak stairs in hand and 11 oak slabs in your bag. The checklist shows the slabs ready and 2 stairs missing. If item presentations are enabled, empty your main hand and click **Nearby** or **Private** to draft a request for 2 stairs. Review it before sending. Aim at your helper for a private request. The checklist itself shares nothing.
 
+### Time a run
+
+1. Hold string. Aim at the floor and tap sneak to mark the start. Mark a finish at least five blocks away horizontally within 30 seconds.
+2. Stand on the start and run **`/lv measure time`**. Stay inside the aqua square through the three-second countdown.
+3. At **Go!**, run or ride through the lime square. Both zones are three blocks wide and allow room for mounted players. Your time appears privately in chat. Return to the first mark and click **Again** for another attempt.
+
+The timer uses server ticks and checks your path every tenth of a game second. This is a practice tool. It does not police shortcuts or adjust for lag. Leaving the start early, teleporting or losing the measurement cancels the attempt. Finish within the original one-minute measurement window. Use **`/lv measure time stop`** to cancel without losing your marks.
+
 ### Share a measurement
 
 After marking both corners, use **`/lv measure share`**. Other players within five blocks can aim at you and run **`/lv measure view`**. You must both be visible to each other with activity hints enabled.

@@ -867,6 +867,8 @@ enum PlayerGuide {
                 if (tips.targets() == null && config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
                     tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies. Click Copy list for rails, wire, scaffolding, obsidian or torches.");
+                    tips.add(Material.STRING, "Mark two floor blocks with string, stand on the first and use /" + label
+                            + " measure time. Wait for Go, then cross the lime finish. Use /" + label + " measure time stop to cancel.");
                     tips.add(Material.STRING, "Click Supplies or use /" + label + " measure list to check what you still need."
                             + (config.getBoolean("carried-storage", true) ? " Use /" + label + " measure packed to count boxes and bundles too." : ""));
                     tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::sampleBlock,

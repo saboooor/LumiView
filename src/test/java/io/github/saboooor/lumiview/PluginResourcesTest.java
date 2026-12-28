@@ -84,7 +84,7 @@ class PluginResourcesTest {
         assertEquals(List.of("frame"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "fr"}));
         assertEquals(List.of("list"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "li"}));
         assertEquals("/lumiview measure [" + String.join("|", measure)
-                + "]\n/lumiview measure view [list|packed]\n/lumiview locate [missing|request]"
+                + "]\n/lumiview measure view [list|packed]\n/lumiview measure time [stop]\n/lumiview locate [missing|request]"
                 + "\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
                 + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
@@ -181,7 +181,9 @@ class PluginResourcesTest {
             when(command.getName()).thenReturn("lumiview");
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"MEASURE"}));
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "CLEAR"}));
-            verify(viewer, times(2)).sendMessage(any(net.kyori.adventure.text.Component.class));
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "TIME"}));
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "time", "Stop"}));
+            verify(viewer, times(4)).sendMessage(any(net.kyori.adventure.text.Component.class));
             config.set("measurement-sharing", false);
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "ViEw"}));
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "share"}));
