@@ -806,6 +806,7 @@ final class PlacedItems implements Listener {
     private final class Model {
         final List<Entity> entities = new ArrayList<>();
         final List<BookLayer> books = new ArrayList<>();
+        PlacedStack cluster;
         boolean building;
 
         boolean add(Position position, Entity entity) {
@@ -820,6 +821,24 @@ final class PlacedItems implements Listener {
                 if (!entity.isValid()) return false;
             }
             return true;
+        }
+
+        // Cluster visuals all share the same origin. Their transforms position the individual pieces.
+        // Retire every pickup target so a late click cannot act on the replacement item.
+        int prepare(PlacedStack next, boolean blockCluster) {
+            boolean reuse = cluster != null && next.sameKind(cluster) && valid();
+            cluster = blockCluster ? next : null;
+            if (!reuse) {
+                if (!entities.isEmpty()) trimToLayers(next.books() ? matchingLayers(next) : 0);
+                return 0;
+            }
+            entities.removeIf(entity -> {
+                if (!(entity instanceof Interaction)) return false;
+                hitboxes.remove(entity.getUniqueId());
+                entity.remove();
+                return true;
+            });
+            return entities.size();
         }
 
         // Lower books do not move when the pile changes. Cluster offsets and hitboxes do.
@@ -846,6 +865,16 @@ final class PlacedItems implements Listener {
         }
     }
 
+    private static void renderPart(BlockDisplay display, PotionModel.Part part, PotionModel.Offset offset, float height,
+                                   float rotation, boolean lantern) {
+        var data = part.material().createBlockData();
+        display.setBlock(data);
+        // A brightness override affects only this display, never the surrounding blocks.
+        if (lantern) display.setBrightness(new Display.Brightness(data.getLightEmission(), 0));
+        display.setTransformationMatrix(new Matrix4f().translation(offset.x(), height, offset.z()).rotateY(rotation)
+                .translate(part.x(), part.y(), part.z()).scale(part.width(), part.height(), part.depth()));
+    }
+
     void rebuild(Position position, PlacedStack stack) {
         Location base = position.location();
         if (stack == null || !loaded(base)) {
@@ -866,11 +895,14 @@ final class PlacedItems implements Listener {
         model.building = true;
         try {
             boolean books = effective.books();
-            if (!model.entities.isEmpty()) model.trimToLayers(books ? model.matchingLayers(effective) : 0);
+            boolean flat = effective.foods() || effective.discs() || effective.tool();
+            int retained = model.prepare(effective, !books && !flat);
+            if (models.get(position) != model) return;
+            int reused = 0;
             for (int layer = 0; layer < effective.items().size(); layer++) {
                 ItemStack item = effective.items().get(layer);
                 PotionModel.Offset offset = effective.offset(layer);
-                if (effective.foods() || effective.discs() || effective.tool()) {
+                if (flat) {
                     Matrix4f transform = effective.tool() ? ToolModel.transform(effective.rotation())
                             : FlatItemModel.transform(offset.x(), offset.z(), effective.rotation(), layer);
                     ItemDisplay display = base.getWorld().spawn(base, ItemDisplay.class, entity -> {
@@ -888,15 +920,15 @@ final class PlacedItems implements Listener {
                     float rotation = books ? BookModel.rotation(layer, effective.rotation())
                             : effective.rotatable() ? (float) Math.toRadians(effective.rotation()) : 0;
                     for (PotionModel.Part part : parts) {
+                        if (reused < retained) {
+                            var display = (BlockDisplay) model.entities.get(reused++);
+                            renderPart(display, part, offset, height, rotation, effective.lanterns());
+                            continue;
+                        }
                         BlockDisplay display = base.getWorld().spawn(base, BlockDisplay.class, entity -> {
                             tag(entity);
                             entity.setInvulnerable(true);
-                            var data = part.material().createBlockData();
-                            entity.setBlock(data);
-                            // A brightness override affects only this display, never the surrounding blocks.
-                            if (effective.lanterns()) entity.setBrightness(new Display.Brightness(data.getLightEmission(), 0));
-                            entity.setTransformationMatrix(new Matrix4f().translation(offset.x(), height, offset.z()).rotateY(rotation)
-                                    .translate(part.x(), part.y(), part.z()).scale(part.width(), part.height(), part.depth()));
+                            renderPart(entity, part, offset, height, rotation, effective.lanterns());
                             entity.setShadowRadius(0);
                         });
                         if (!model.add(position, display)) return;
@@ -913,6 +945,12 @@ final class PlacedItems implements Listener {
                     });
                     if (!model.add(position, hitbox)) return;
                 }
+            }
+            if (reused < retained) {
+                var surplus = model.entities.subList(reused, retained);
+                surplus.forEach(Entity::remove);
+                surplus.clear();
+                if (models.get(position) != model) return;
             }
             // Only complete models can be clicked. A book pile has a single top hitbox.
             int index = books ? effective.items().size() - 1 : 0;

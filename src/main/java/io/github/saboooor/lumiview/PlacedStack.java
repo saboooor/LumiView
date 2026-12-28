@@ -79,6 +79,7 @@ final class PlacedStack {
     boolean lanterns() { return kind == Kind.LANTERNS; }
     boolean showsSupplies() { return samples() || treasures() || kind == Kind.PLANTS || lanterns(); }
     boolean tool() { return kind == Kind.TOOL; }
+    boolean sameKind(PlacedStack other) { return kind == other.kind; }
     boolean rotatable() { return kind != Kind.BOTTLES; }
 
     boolean canEdit(Material tool) {

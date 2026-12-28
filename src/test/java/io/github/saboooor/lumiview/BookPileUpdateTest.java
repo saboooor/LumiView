@@ -144,6 +144,117 @@ class BookPileUpdateTest {
     }
 
     @Test
+    void reusesTheGlassWhenSwappingBottlesAndReplacesEveryClickTarget() {
+        var honey = book(Material.HONEY_BOTTLE);
+        var breath = book(Material.DRAGON_BREATH);
+        var stack = new PlacedStack(List.of(honey, breath, honey, breath));
+        items.rebuild(position, stack);
+        assertEquals(72, displays.size());
+        items.rebuild(position, stack.brush(0, false));
+        assertEquals(72, displays.size());
+        assertEquals(8, hitboxes.size());
+        displays.forEach(display -> verify(display, never()).remove());
+        for (int index = 0; index < 4; index++) {
+            verify(hitboxes.get(index)).remove();
+            assertFalse(items.isHitbox(hitboxes.get(index)));
+            assertTrue(items.isHitbox(hitboxes.get(4 + index)));
+        }
+        items.rebuild(position, null);
+        displays.forEach(display -> verify(display).remove());
+        hitboxes.forEach(box -> verify(box).remove());
+    }
+
+    @Test
+    void whenTheBottleCountChangesOnlyTheDifferenceInPartsIsSpawnedOrRemoved() {
+        var one = new PlacedStack(List.of(book(Material.HONEY_BOTTLE)));
+        var two = one.add(book(Material.GLASS_BOTTLE));
+        items.rebuild(position, one);
+        items.rebuild(position, two);
+        assertEquals(31, displays.size());
+        items.rebuild(position, two.without(0));
+        assertEquals(31, displays.size());
+        displays.subList(0, 13).forEach(display -> verify(display, never()).remove());
+        displays.subList(13, 31).forEach(display -> verify(display).remove());
+        assertTrue(items.isHitbox(hitboxes.getLast()));
+        items.rebuild(position, null);
+        displays.forEach(display -> verify(display).remove());
+    }
+
+    @Test
+    void repaintsAndTurnsExistingMiniaturesWithTheCorrectMaterialAndTransform() {
+        var wool = book(Material.WHITE_WOOL);
+        var stone = book(Material.STONE);
+        var first = new PlacedStack(List.of(wool, stone), 0);
+        var woolData = mock(BlockData.class);
+        var stoneData = mock(BlockData.class);
+        bukkit.when(() -> Bukkit.createBlockData(Material.WHITE_WOOL)).thenReturn(woolData);
+        bukkit.when(() -> Bukkit.createBlockData(Material.STONE)).thenReturn(stoneData);
+        items.rebuild(position, first);
+        var changed = first.brush(0, false).quarterTurn(false);
+        items.rebuild(position, changed);
+        assertEquals(2, displays.size());
+        verify(displays.getFirst()).setBlock(stoneData);
+        verify(displays.getLast()).setBlock(woolData);
+        for (int i = 0; i < 2; i++) {
+            var point = changed.offset(i);
+            var matrix = new org.joml.Matrix4f().translation(point.x(), 0, point.z()).rotateY((float) (Math.PI / 2))
+                    .translate(-SampleModel.SIZE / 2, 0, -SampleModel.SIZE / 2).scale(SampleModel.SIZE);
+            verify(displays.get(i)).setTransformationMatrix(matrix);
+        }
+    }
+
+    @Test
+    void invalidPartsAndUnrelatedCategoriesAlwaysStartWithFreshDisplays() {
+        var row = new PlacedStack(List.of(book(Material.POPPY)));
+        items.rebuild(position, row);
+        when(displays.getFirst().isValid()).thenReturn(false);
+        items.rebuild(position, row);
+        items.rebuild(position, new PlacedStack(List.of(book(Material.LANTERN))));
+        items.rebuild(position, new PlacedStack(List.of(book(Material.CACTUS))));
+        assertEquals(4, displays.size());
+        displays.subList(0, 3).forEach(display -> verify(display).remove());
+        verify(displays.getLast(), never()).remove();
+    }
+
+    @Test
+    void aFailedRepaintLeavesNoStaleTargetsAndRetriesFromTheSavedGroup() {
+        savedPile();
+        var stack = new PlacedStack(List.of(book(Material.POPPY), book(Material.CACTUS)));
+        assertTrue(items.store(position, stack));
+        items.rebuild(position, stack);
+        doThrow(new IllegalStateException("Removed")).when(displays.getLast()).setTransformationMatrix(any());
+        var updated = stack.brush(0, false);
+        assertTrue(items.store(position, updated));
+        items.rebuild(position, updated);
+        displays.forEach(display -> verify(display).remove());
+        hitboxes.forEach(box -> assertFalse(items.isHitbox(box)));
+        for (int i = 0; i < 19; i++) items.validate();
+        assertEquals(2, displays.size());
+        items.validate();
+        assertSame(updated, items.displayAt(hitboxes.getLast()));
+        assertEquals(4, displays.size());
+    }
+
+    @Test
+    void aNestedEditDuringTargetRemovalSupersedesTheEntireReusePass() {
+        var pair = new PlacedStack(List.of(book(Material.POPPY), book(Material.CACTUS)));
+        items.rebuild(position, pair);
+        var next = pair.withoutTop();
+        doAnswer(call -> {
+            items.rebuild(position, next);
+            return null;
+        }).when(hitboxes.getFirst()).remove();
+        items.rebuild(position, pair.brush(0, false));
+        assertEquals(3, displays.size());
+        assertEquals(3, hitboxes.size());
+        assertTrue(items.isHitbox(hitboxes.getLast()));
+        assertFalse(items.isHitbox(hitboxes.getFirst()));
+        items.rebuild(position, null);
+        displays.forEach(display -> verify(display).remove());
+        hitboxes.forEach(box -> verify(box).remove());
+    }
+
+    @Test
     void addingAndRetrievingTheTopBookPreservesLowerDisplays() {
         ItemStack book = book(Material.BOOK);
         PlacedStack three = new PlacedStack(List.of(book, book, book));
