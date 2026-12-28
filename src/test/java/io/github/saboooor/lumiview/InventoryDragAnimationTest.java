@@ -105,7 +105,7 @@ class InventoryDragAnimationTest {
         verify(drag, never()).setCancelled(anyBoolean());
     }
 
-    enum Change { REJECTED, COUNT, DIFFERENT, LOCKED, CLOSED, REMOTE }
+    enum Change { REJECTED, COUNT, DIFFERENT, LOCKED, CLOSED, REMOTE, DIED }
 
     @ParameterizedTest
     @EnumSource(Change.class)
@@ -119,6 +119,7 @@ class InventoryDragAnimationTest {
             case LOCKED -> when(barrel.isLocked()).thenReturn(true);
             case CLOSED -> when(player.getOpenInventory()).thenReturn(mock(InventoryView.class));
             case REMOTE -> when(player.getLocation()).thenReturn(new Location(world, 150, 64, 0));
+            case DIED -> when(player.isDead()).thenReturn(true);
         }
         task.run();
         verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());

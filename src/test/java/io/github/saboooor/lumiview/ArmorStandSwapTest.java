@@ -116,6 +116,17 @@ class ArmorStandSwapTest {
     }
 
     @Test
+    void dyingBeforeTheSlotUpdateCannotRestartTheAnimation() {
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            var task = schedule(bukkit);
+            when(player.isDead()).thenReturn(true);
+            task.run();
+            verifyNoInteractions(sender);
+            verify(stand, never()).getEquipment();
+        }
+    }
+
+    @Test
     void hidingAnimationsBetweenTheClickAndTheSlotUpdateSuppressesTheSwap() {
         try (var bukkit = mockStatic(Bukkit.class)) {
             var task = schedule(bukkit);

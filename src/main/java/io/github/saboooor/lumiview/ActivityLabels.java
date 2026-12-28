@@ -269,7 +269,7 @@ final class ActivityLabels implements Listener {
     }
 
     private void animateBook(Player player, Location base, Supplier<ItemStack> source, boolean inserting) {
-        if (!player.isOnline() || !HologramGroup.ANIMATIONS.visibleTo(player) || player.getWorld() != base.getWorld()
+        if (!canAnimate(player) || player.getWorld() != base.getWorld()
                 || !base.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(base))) return;
         Location top = base.clone().add(.5, 1.1, .5);
         Location hand = player.getLocation().add(0, player.getHeight() * .6, 0);
@@ -281,13 +281,7 @@ final class ActivityLabels implements Listener {
         if (type != Material.WRITTEN_BOOK && type != Material.WRITABLE_BOOK) return;
         if (book.hasItemMeta() && book.getItemMeta().isHideTooltip()) return;
 
-        // Book metadata may contain private pages. Only send it to the player handling the book.
-        int id = sender.nextEntityId();
-        Transient entry = new Transient(id, tick + ANIMATION_TICKS + 2);
-        entry.viewers.add(player.getUniqueId());
-        animations.add(entry);
-        sender.animateItem(player, id, UUID.randomUUID(), inserting ? hand : top, inserting ? top : hand,
-                book, ANIMATION_SCALE, ANIMATION_TICKS);
+        animatePrivate(player, inserting ? hand : top, inserting ? top : hand, book);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -373,18 +367,22 @@ final class ActivityLabels implements Listener {
             if (target.distanceSquared(hand) > RANGE * RANGE) return;
             ItemStack after = stand.getEquipment().getItem(slot);
             if (offered.isEmpty() ? !after.isEmpty() : !offered.isSimilar(after)) return;
-            if (!before.isEmpty()) animateEquipment(player, target, hand, before);
-            if (!after.isEmpty()) animateEquipment(player, hand, target, after.clone());
+            if (!before.isEmpty()) animatePrivate(player, target, hand, before);
+            if (!after.isEmpty()) animatePrivate(player, hand, target, after.clone());
         });
     }
 
+    private static boolean canAnimate(Player player) {
+        return player.isOnline() && !player.isDead() && HologramGroup.ANIMATIONS.visibleTo(player);
+    }
+
     private static boolean canSeeStand(Player player, org.bukkit.entity.ArmorStand stand) {
-        return player.isOnline() && HologramGroup.ANIMATIONS.visibleTo(player) && stand.isValid()
+        return canAnimate(player) && stand.isValid()
                 && !stand.isMarker() && stand.isVisible() && player.getWorld() == stand.getWorld()
                 && player.canSee(stand) && stand.isTrackedBy(player);
     }
 
-    private void animateEquipment(Player player, Location from, Location to, ItemStack item) {
+    private void animatePrivate(Player player, Location from, Location to, ItemStack item) {
         int id = sender.nextEntityId();
         Transient entry = new Transient(id, tick + ANIMATION_TICKS + 2);
         entry.viewers.add(player.getUniqueId());
@@ -483,7 +481,7 @@ final class ActivityLabels implements Listener {
 
     private void afterClick(Player player, Location center, Consumer<Location> action) {
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!player.isOnline() || !center.isWorldLoaded() || !center.isChunkLoaded()) return;
+            if (!player.isOnline() || player.isDead() || !center.isWorldLoaded() || !center.isChunkLoaded()) return;
             Location hand = player.getLocation().add(0, 1.1, 0);
             if (center.getWorld().equals(hand.getWorld()) && center.distanceSquared(hand) <= RANGE * RANGE) {
                 action.accept(hand);
