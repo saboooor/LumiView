@@ -29,6 +29,8 @@ All wood variants work. Shelves without a supported container, or shelves alread
 
 With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, or `place-foods` to `false` in `plugins/LumiView/config.yml`. All three default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
 
+To add to an existing display, right-click it with the item in either hand. Sneak for food and bottles. When both hands offer a placement, the main hand takes priority.
+
 ## Placeable foods
 
 Sneak-right-click a solid block’s top face with food in either hand to set it down. Place up to four foods together by repeating the gesture on the support or an existing item. Right-click with an empty hand or punch to pick up the targeted item. Set `place-foods: false` if you prefer normal sneak-click actions with foods such as carrots and berries.

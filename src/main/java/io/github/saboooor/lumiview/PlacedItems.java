@@ -236,16 +236,17 @@ final class PlacedItems implements Listener {
         ItemStack held = player.getInventory().getItem(event.getHand());
         if (tryRead(event, held)) return;
         if (addingGesture(player, held)) {
-            // Disabling additions must not turn the same gesture into a pickup.
-            if (categories.allows(held)) addItem(player, position, event.getHand(), held);
+            addItem(player, position, event.getHand(), held);
         } else if (event.getHand() == EquipmentSlot.HAND) {
-            // Allow the offhand placement gesture to run without first retrieving the pile.
-            if (addingGesture(player, player.getInventory().getItemInOffHand())) return;
-            if (player.isSneaking() && held != null && held.getType() == Material.STICK) {
+            // Interaction entities consume the main-hand click on the client. It may never send another.
+            ItemStack offhand = player.getInventory().getItemInOffHand();
+            if (addingGesture(player, offhand)) {
+                addItem(player, position, EquipmentSlot.OFF_HAND, offhand);
+            } else if (player.isSneaking() && held != null && held.getType() == Material.STICK) {
                 rotate(player, position, held);
-                return;
+            } else {
+                retrieve(player, position, hit.index());
             }
-            retrieve(player, position, hit.index());
         }
     }
 
@@ -254,6 +255,8 @@ final class PlacedItems implements Listener {
     }
 
     private void addItem(Player player, Position position, EquipmentSlot hand, ItemStack held) {
+        // A disabled addition must never fall through to a pickup.
+        if (!categories.allows(held)) return;
         Location location = position.location();
         if (placements.get(position) == null || !loaded(location)) return;
         Block target = location.getBlock();
@@ -296,7 +299,8 @@ final class PlacedItems implements Listener {
     }
 
     private Block rotationTarget(Player player, Position position, PlacedStack stack) {
-        if (!player.isSneaking() || placements.get(position) != stack) return null;
+        if (!player.isSneaking() || placements.get(position) != stack
+                || !player.getInventory().getItemInOffHand().isEmpty()) return null;
         ItemStack held = player.getInventory().getItem(EquipmentSlot.HAND);
         if (held == null || held.getType() != Material.STICK) return null;
         Location location = position.location();

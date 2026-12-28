@@ -20,6 +20,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
@@ -70,8 +71,12 @@ class DisplayRotationTest {
         when(plugin.namespace()).thenReturn("lumiview");
         when(plugin.getDataFolder()).thenReturn(folder.toFile());
         when(plugin.getLogger()).thenReturn(mock(Logger.class));
+        when(plugin.getConfig()).thenReturn(new YamlConfiguration());
         items = new PlacedItems(plugin);
         when(player.getInventory()).thenReturn(inventory);
+        var empty = mock(ItemStack.class);
+        when(empty.isEmpty()).thenReturn(true);
+        when(inventory.getItemInOffHand()).thenReturn(empty);
         when(player.isOnline()).thenReturn(true);
         when(player.isSneaking()).thenReturn(true);
         when(player.getWorld()).thenReturn(world);
@@ -145,6 +150,89 @@ class DisplayRotationTest {
         verify(manager, times(4)).callEvent(any(BlockPlaceEvent.class));
         verify(stick, never()).setAmount(anyInt());
         verify(player, times(4)).swingHand(EquipmentSlot.HAND);
+    }
+
+    @Test
+    void holdingAShieldOrEquippingItDuringProtectionChecksPreventsRotation() throws IOException {
+        place(Material.BOOK);
+        var original = Files.readString(folder.resolve("potions.yml"));
+        var empty = inventory.getItemInOffHand();
+        var shield = item(Material.SHIELD);
+        when(inventory.getItemInOffHand()).thenReturn(shield);
+        turn();
+        verifyNoInteractions(manager);
+        when(inventory.getItemInOffHand()).thenReturn(empty);
+        doAnswer(call -> {
+            when(inventory.getItemInOffHand()).thenReturn(shield);
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        verify(player, never()).swingHand(any());
+        verify(hitbox, never()).remove();
+        assertEquals(original, Files.readString(folder.resolve("potions.yml")));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"BOOK", "APPLE", "GLASS_BOTTLE"})
+    void aSingleMainHandClickUsesAPlaceableOffhandInsteadOfRotatingOrRetrieving(Material type) {
+        place(type);
+        Interaction original = hitbox;
+        if (type == Material.APPLE) {
+            var empty = inventory.getItemInOffHand();
+            when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(empty);
+        }
+        var offhand = item(type);
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        when(inventory.getItem(EquipmentSlot.OFF_HAND)).thenReturn(offhand);
+        when(player.isSneaking()).thenReturn(type != Material.BOOK);
+        turn();
+        verify(manager).callEvent(argThat(event -> event instanceof BlockPlaceEvent placement
+                && placement.getHand() == EquipmentSlot.OFF_HAND));
+        verify(offhand).setAmount(0);
+        verify(player).swingHand(EquipmentSlot.OFF_HAND);
+        verify(stick, never()).setAmount(anyInt());
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        assertFalse(items.isHitbox(original));
+        assertTrue(items.isHitbox(hitbox));
+        // A second packet for the old target cannot add twice.
+        items.interact(new PlayerInteractEntityEvent(player, original, EquipmentSlot.OFF_HAND));
+        verify(offhand).setAmount(0);
+        verifyNoMoreInteractions(manager);
+    }
+
+    @Test
+    void mainHandHasPriorityWhenBothHandsCanAddABook() {
+        place(Material.BOOK);
+        var main = item(Material.WRITTEN_BOOK);
+        var off = item(Material.BOOK);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(main);
+        when(inventory.getItemInOffHand()).thenReturn(off);
+        when(inventory.getItem(EquipmentSlot.OFF_HAND)).thenReturn(off);
+        turn();
+        verify(main).setAmount(0);
+        verify(off, never()).setAmount(anyInt());
+        verify(player).swingHand(EquipmentSlot.HAND);
+        assertEquals(Material.WRITTEN_BOOK, items.hoverTarget(hitbox).item().getType());
+    }
+
+    @Test
+    void anOffhandChangedByTheProtectionCheckLeavesThePileIntact() throws IOException {
+        place(Material.BOOK);
+        var original = Files.readString(folder.resolve("potions.yml"));
+        var book = item(Material.WRITTEN_BOOK);
+        when(inventory.getItemInOffHand()).thenReturn(book);
+        when(inventory.getItem(EquipmentSlot.OFF_HAND)).thenReturn(book);
+        doAnswer(call -> {
+            when(inventory.getItem(EquipmentSlot.OFF_HAND)).thenReturn(null);
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        verify(hitbox, never()).remove();
+        verify(book, never()).setAmount(0);
+        verify(player, never()).swingHand(any());
+        assertEquals(original, Files.readString(folder.resolve("potions.yml")));
     }
 
     @Test
