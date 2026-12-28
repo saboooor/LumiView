@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
@@ -155,20 +156,35 @@ enum PlayerGuide {
         String[] words = normalized.split("\\s+");
         boolean found = false;
         for (var page : values()) {
+            if (page.contextual() || page == FIND) continue;
             var lines = page == SETTINGS ? SETTINGS_HINTS : page.instructions(label, config);
+            var matches = new LinkedHashMap<Integer, List<String>>();
             for (int i = 0; i < lines.size(); i++) {
                 String line = lines.get(i);
-                String candidate = searchable(line);
-                if (!Arrays.stream(words).allMatch(candidate::contains)) continue;
-                String link = command(help + " " + page.topic(), page == SETTINGS ? 1 : i / TIPS_PER_PAGE + 1);
-                result.appendNewline().append(button(page.title, link)).appendSpace()
-                        .append(Component.text(line, NamedTextColor.WHITE));
-                found = true;
-                break;
+                if (!matchesAll(searchable(line), words)) continue;
+                int number = page == SETTINGS ? 1 : i / TIPS_PER_PAGE + 1;
+                matches.computeIfAbsent(number, ignored -> new ArrayList<>()).add(line);
             }
+            if (matches.isEmpty()) continue;
+            // Keep one line per topic. Only the fixed topic and page number go into commands.
+            found = true;
+            result.appendNewline();
+            var first = matches.firstEntry();
+            matches.forEach((number, tips) -> {
+                String title = number.equals(first.getKey()) ? page.title : "p" + number;
+                String link = command(help + " " + page.topic(), number);
+                result.append(button(title, link).hoverEvent(Component.text(String.join("\n", tips), NamedTextColor.WHITE)))
+                        .appendSpace();
+            });
+            result.append(Component.text(first.getValue().getFirst(), NamedTextColor.WHITE));
         }
         if (!found) result.appendNewline().append(Component.text("No matching controls. Try fewer words.", NamedTextColor.GRAY));
         return result.build();
+    }
+
+    private static boolean matchesAll(String candidate, String[] words) {
+        for (var word : words) if (!candidate.contains(word)) return false;
+        return true;
     }
 
     private static String searchable(String text) {

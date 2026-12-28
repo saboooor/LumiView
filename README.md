@@ -46,7 +46,9 @@ Choose **Offhand** or run **`/lumiview help offhand`** to find controls for your
 
 Choose **Both hands** or run **`/lumiview help hands`** to check what the two items you’re holding can do together. Try string with a spectral arrow for a connected border, or a clock with a bowl to check pet food. If only the reverse order works, the guide suggests swapping hands. Click **Refresh** after changing items. Looking up a pair never moves your items or performs the action.
 
-Choose **Find** and click **Search**, or try **`/lumiview help find water bucket`**. Search checks the enabled instructions for all your words in any order. Spaces, hyphens and underscores work alike. You get one example per matching topic. Click its topic to open the page containing that tip. Try **`/lumiview help find inventory privacy`** or **`/lumiview help find hide animations`** to open Settings without changing a preference.
+Choose **Find** and click **Search**, or try **`/lumiview help find water bucket`**. Search checks the enabled instructions for all your words in any order. Spaces, hyphens and underscores work alike. You get one example per matching topic. Click its topic to open the page containing that tip. Numbered buttons beside it open other matching pages. Try **`/lv help find horse`** and hover over each button to preview the matching tips.
+
+Search for **`inventory privacy`** or **`hide animations`** to open Settings without changing a preference.
 
 Choose **Looking at** or run **`/lumiview help here`** while aiming within six blocks. Try a copper bulb, a shelf, a crop or a wolf. Aim at something else and click **Refresh**. Try a single bottle, then add a second bottle to see the brush and group pickup controls. The guide suggests controls without checking a container’s contents, inspecting equipment or starting an interaction.
 

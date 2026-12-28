@@ -103,6 +103,36 @@ class GuideNavigationTest extends ItemComponentFixture {
     }
 
     @Test
+    void searchesLinkEveryMatchingPageOnceAndPreviewOnlyTheMatchingTips() {
+        var plain = PlainTextComponentSerializer.plainText();
+        for (boolean crops : List.of(true, false)) {
+            config.set("farm-inspection", crops);
+            var matches = help("find HORSE");
+            var all = tips(help("farm all"));
+            var expected = new ArrayList<String>();
+            for (int i = 0; i < all.size(); i += 3) {
+                var page = all.subList(i, Math.min(i + 3, all.size()));
+                var horses = page.stream().filter(tip -> tip.contains("horse")).map(tip -> tip.substring(2)).toList();
+                if (horses.isEmpty()) continue;
+                String command = "/lv help farm" + (i == 0 ? "" : " " + (i / 3 + 1));
+                expected.add(command);
+                var button = matches.children().stream().filter(c -> ClickEvent.runCommand(command).equals(c.clickEvent()))
+                        .findFirst().orElseThrow();
+                assertEquals(expected.size() == 1 ? "[Farm]" : "[p" + (i / 3 + 1) + "]", plain.serialize(button));
+                assertNotNull(button.hoverEvent());
+                assertEquals(String.join("\n", horses), plain.serialize((Component) button.hoverEvent().value()));
+                assertEquals(page, tips(help(command.substring("/lv help ".length()))));
+            }
+            assertTrue(expected.size() > 1);
+            assertEquals(expected, links(matches).stream().filter(link -> link.startsWith("/lv help farm")).toList());
+        }
+        config.set("animal-inspection", false);
+        assertTrue(links(help("find horse")).stream().noneMatch(link -> link.startsWith("/lv help farm")));
+        verify(player, never()).getInventory();
+        verify(player, never()).getEyeLocation();
+    }
+
+    @Test
     void matchingLinksAndPageCompletionsFollowTheCurrentlyEnabledTips() {
         assertTrue(links(help("find flower pot")).contains("/lv help place 3"));
         assertTrue(tips(help("place 3")).stream().anyMatch(line -> line.contains("flower pot")));

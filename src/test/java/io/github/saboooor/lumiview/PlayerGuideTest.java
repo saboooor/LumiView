@@ -717,7 +717,8 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(text.contains("armor stands"));
         var clicks = result.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.suggestCommand("/lv help find "),
-                ClickEvent.runCommand("/lv help farm")), clicks);
+                ClickEvent.runCommand("/lv help farm"), ClickEvent.runCommand("/lv help farm 2")), clicks);
+        assertTrue(text.contains("[Farm] [p2]"));
         config.set("farm-inspection", false);
         assertTrue(PlainTextComponentSerializer.plainText().serialize(PlayerGuide.find("lv", "water bucket", config))
                 .contains("No matching"));
