@@ -51,13 +51,19 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         var storage = Arrays.asList(inventory.getStorageContents());
         int held = inventory.getHeldItemSlot();
         long[] totals = search.count(storage, held);
+        // Paper copies every contained stack. Reuse the previous box's totals for a row of identical boxes.
+        ItemStack previous = null;
+        long[] packed = null;
         for (int slot = 0; slot < storage.size(); slot++) {
             var box = storage.get(slot);
             if (slot == held || box == null || box.isEmpty() || !supports(box.getType())) continue;
-            var contents = ItemComponents.packedContents(box);
-            if (contents == null || contents.isEmpty()) continue;
+            if (packed == null || !box.equals(previous)) {
+                var contents = ItemComponents.packedContents(box);
+                if (contents == null || contents.isEmpty()) continue;
+                packed = search.packed(contents);
+                previous = box;
+            }
             // Unpack one level only. Contents are per item, including custom stackable boxes.
-            long[] packed = search.packed(contents);
             for (int i = 0; i < totals.length; i++) totals[i] += packed[i] * box.getAmount();
         }
         return progress(search, totals, "On hand + packed · ");

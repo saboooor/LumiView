@@ -216,6 +216,30 @@ class CarriedStorageTest extends ItemComponentFixture {
     }
 
     @Test
+    void matchingBoxesShareAPackedCountButASecondGestureRechecksAccess() {
+        var inventory = mock(PlayerInventory.class);
+        var list = item("List", 1);
+        var box = item("Box", 1);
+        var other = item("Other", 1);
+        var stone = item("Stone", 64);
+        when(stone.getType()).thenReturn(Material.STONE);
+        when(box.getType()).thenReturn(Material.SHULKER_BOX);
+        when(other.getType()).thenReturn(Material.SHULKER_BOX);
+        var search = ShelfSearch.list(list, "?stone");
+        var contents = new ItemStack[]{list, box, null, box, box, other};
+        when(inventory.getStorageContents()).thenReturn(contents);
+        components.when(() -> ItemComponents.packedContents(box)).thenReturn(List.of(stone)).thenReturn(null);
+        components.when(() -> ItemComponents.packedContents(other)).thenReturn(List.of(stone, stone));
+        var text = PlainTextComponentSerializer.plainText();
+        assertEquals("On hand + packed · 1/1\nstone × 320", text.serialize(CarriedStorage.withPacked(search, inventory)));
+        components.verify(() -> ItemComponents.packedContents(box));
+        assertEquals("On hand + packed · 1/1\nstone × 128", text.serialize(CarriedStorage.withPacked(search, inventory)));
+        // Identical protected boxes still get a cheap access check. Never read their stacks.
+        components.verify(() -> ItemComponents.packedContents(box), times(4));
+        verify(box, never()).setAmount(anyInt());
+    }
+
+    @Test
     void longChecklistNamesUseTheFullPhraseForMatchingAndNeverSplitASurrogatePair() {
         String prefix = "💎".repeat(24);
         var inventory = mock(PlayerInventory.class);
