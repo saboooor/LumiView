@@ -122,8 +122,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getPluginManager().registerEvents(tileDisplayLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
             activityLabels = new ActivityLabels(this);
+            boolean signals = config.getBoolean("redstone-labels", true);
             if (placedItems != null) {
-                inspections.add(new DisplayInspection(placedItems, activityLabels, config.getBoolean("book-pile-index", false)));
+                inspections.add(new DisplayInspection(placedItems, activityLabels,
+                        config.getBoolean("book-pile-index", false), signals));
             }
             if (config.getBoolean("carried-storage", true)) inspections.add(new CarriedStorage(activityLabels));
             if (config.getBoolean("farm-inspection", true)) {
@@ -155,7 +157,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (anvils || animals) {
                 inspections.add(new RepairEstimates(activityLabels, anvils, animals));
             }
-            if (config.getBoolean("redstone-labels", true)) {
+            if (signals) {
                 var redstone = new RedstoneLabels(this, activityLabels);
                 Bukkit.getPluginManager().registerEvents(redstone, this);
                 inspections.add(redstone);

@@ -281,6 +281,9 @@ enum PlayerGuide {
                 if (displays && placed && tips.includes(GuideTarget.PALETTE)) {
                     tips.add(Material.PAPER, "Aim at a miniature palette with paper and press sneak to count your matching supplies.");
                 }
+                if (displays && placed && tips.includes(GuideTarget.DISCS) && config.getBoolean("redstone-labels", true)) {
+                    tips.add(Material.PAPER, "Aim at a disc collection with paper and press sneak to compare track lengths and comparator outputs.");
+                }
                 if (tips.includes(GuideTarget.FRAME) && config.getBoolean("read-framed-books", false)) {
                     tips.add(Material.FEATHER, "Sneak-right-click a framed signed book with a feather and an empty offhand to read it.");
                 }

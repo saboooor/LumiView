@@ -1,6 +1,5 @@
 package io.github.saboooor.lumiview;
 
-import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
@@ -141,14 +140,10 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
     }
 
     static Component discSignal(ItemStack disc) {
-        var display = disc.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        if (ItemComponents.hides(display, DataComponentTypes.JUKEBOX_PLAYABLE)) return null;
-        var playable = disc.getData(DataComponentTypes.JUKEBOX_PLAYABLE);
-        if (playable == null) return null;
-        var song = playable.jukeboxSong();
-        int ticks = (int) Math.ceil(song.getLengthInSeconds() * 20);
-        return Component.text("Disc length · " + ActivityLabels.duration(ticks)
-                + "\nComparator output · " + song.getComparatorOutput() + "/15", NamedTextColor.RED);
+        var song = ItemComponents.disc(disc);
+        if (song == null) return null;
+        return Component.text("Disc length · " + ActivityLabels.duration(song.ticks())
+                + "\nComparator output · " + song.signal() + "/15", NamedTextColor.RED);
     }
 
     static boolean supports(Material type, BlockData data) {

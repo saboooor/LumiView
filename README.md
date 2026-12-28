@@ -117,6 +117,8 @@ The brush takes no damage. Names, effects, facing and the new order survive rest
 
 Use a brush to swap neighbors or a stick in your main hand to turn the discs. Right-click with empty hands to pick up one. In Survival, sneak-punch with an empty main hand to retrieve the whole collection. Each placed disc costs one in Survival. Names, order and facing survive restarts.
 
+**Hold paper, aim at a disc and press sneak** to compare the collection. A private list shows each track’s description, length and jukebox comparator output. It skips hidden tooltips and concealed playback details. The check takes no items and leaves the discs silent. It requires `world-displays` and `redstone-labels`.
+
 ## Tabletop plants
 
 Put a **flower pot in your offhand** and a plant in your main hand. Sneak-right-click a solid top to set down a miniature potted plant. Repeat on the support or a miniature to group up to four plants. Try a poppy, a cherry sapling, a cactus and a flowering azalea. Any plant that fits in a vanilla flower pot works.

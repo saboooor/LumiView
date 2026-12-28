@@ -59,10 +59,64 @@ class DisplayInspectionTest {
     }
 
     @Test
+    void theTrackListKeepsOrderAndDuplicateSongsButDoesNotCountConcealedDiscs() {
+        var first = mock(ItemStack.class);
+        var last = mock(ItemStack.class);
+        var a = new ItemComponents.Disc(Component.translatable("jukebox_song.minecraft.cat"), 1291, 2);
+        var b = new ItemComponents.Disc(Component.text("Custom track"), 600, 15);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.disc(first)).thenReturn(a);
+            components.when(() -> ItemComponents.disc(last)).thenReturn(b);
+            assertNull(DisplayInspection.tracks(List.of(hidden)));
+            Component expected = Component.text("Track · Length · Signal", NamedTextColor.GOLD);
+            for (var song : List.of(a, a, b)) {
+                expected = expected.appendNewline().append(song.description())
+                        .append(Component.text(song == a ? " · 1m 5s" : " · 30s", NamedTextColor.AQUA))
+                        .append(Component.text(song == a ? " · 2/15" : " · 15/15", NamedTextColor.RED));
+            }
+            assertEquals(expected, DisplayInspection.tracks(List.of(first, hidden, first, last)));
+            assertEquals(Component.text("Disc length · 1m 5s\nComparator output · 2/15", NamedTextColor.RED),
+                    RedstoneLabels.discSignal(first));
+            assertNull(RedstoneLabels.discSignal(hidden));
+            verifyNoInteractions(first, last, hidden);
+        }
+    }
+
+    @Test
+    void paperShowsVisibleTracksPrivatelyOnlyWhenRedstoneReadingsAreOn() {
+        var placed = mock(PlacedItems.class);
+        var labels = mock(ActivityLabels.class);
+        var player = mock(Player.class);
+        var paper = mock(ItemStack.class);
+        var hit = mock(Interaction.class);
+        var disc = mock(ItemStack.class);
+        var group = mock(PlacedStack.class);
+        var origin = new Location(mock(World.class), 0, 67, 0);
+        when(paper.getType()).thenReturn(Material.PAPER);
+        when(hit.getLocation()).thenAnswer(call -> origin.clone());
+        when(placed.displayAt(hit)).thenReturn(group);
+        when(group.discs()).thenReturn(true);
+        when(group.items()).thenReturn(List.of(disc));
+        try (var sight = mockStatic(Sightline.class); var components = mockStatic(ItemComponents.class)) {
+            sight.when(() -> Sightline.entity(player, Interaction.class, 6)).thenReturn(hit);
+            new DisplayInspection(placed, labels, false, false).inspect(player, paper);
+            verify(group, never()).items();
+            var tool = new DisplayInspection(placed, labels, false, true);
+            tool.inspect(player, paper);
+            verifyNoInteractions(labels);
+            components.when(() -> ItemComponents.disc(disc)).thenReturn(new ItemComponents.Disc(Component.text("Song"), 1800, 5));
+            tool.inspect(player, paper);
+            verify(labels).showPrivateText(player, origin.clone().add(0, 1, 0), DisplayInspection.tracks(List.of(disc)), 100);
+            verifyNoInteractions(player, disc);
+            verify(paper, never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
     void onlyPaperAndASentVisiblePaletteReadTheViewersInventory() {
         var placed = mock(PlacedItems.class);
         var labels = mock(ActivityLabels.class);
-        var tool = new DisplayInspection(placed, labels, false);
+        var tool = new DisplayInspection(placed, labels, false, true);
         var player = mock(Player.class);
         var paper = mock(ItemStack.class);
         var world = mock(World.class);

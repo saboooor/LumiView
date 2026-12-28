@@ -47,6 +47,20 @@ class PlayerGuideTest {
     }
 
     @Test
+    void paperHelpIncludesDiscCollectionsOnlyWhenInspectionsAreEnabled() {
+        when(held.getType()).thenReturn(Material.PAPER);
+        assertTrue(page("held").contains("disc collection"));
+        config.set("world-displays", false);
+        assertFalse(page("held").contains("disc collection"));
+        config.set("world-displays", true);
+        config.set("redstone-labels", false);
+        assertFalse(page("held").contains("disc collection"));
+        config.set("redstone-labels", true);
+        config.set("placed-items", false);
+        assertFalse(page("held").contains("disc collection"));
+    }
+
+    @Test
     void publicPileIndexRequiresOptInAndDisplaysButDoesNotGrantBookReading() {
         when(held.getType()).thenReturn(Material.PAPER);
         assertFalse(page("edit").contains("pile index"));

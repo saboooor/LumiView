@@ -51,4 +51,16 @@ final class ItemComponents {
     static WrittenBookContent writtenBook(ItemStack item) { return item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT); }
 
     static WritableBookContent draft(ItemStack item) { return item.getData(DataComponentTypes.WRITABLE_BOOK_CONTENT); }
+
+    record Disc(Component description, int ticks, int signal) {}
+
+    static Disc disc(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hides(display, DataComponentTypes.JUKEBOX_PLAYABLE)) return null;
+        var playable = item.getData(DataComponentTypes.JUKEBOX_PLAYABLE);
+        if (playable == null) return null;
+        var song = playable.jukeboxSong();
+        int ticks = (int) Math.ceil(song.getLengthInSeconds() * 20);
+        return new Disc(song.getDescription(), ticks, song.getComparatorOutput());
+    }
 }

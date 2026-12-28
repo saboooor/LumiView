@@ -12,7 +12,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 /** Use paper to check a tabletop display without picking up its contents. */
-record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean bookIndex) implements SneakInspections.Tool {
+record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean bookIndex,
+                         boolean discSignals) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
         if (held.getType() != Material.PAPER) return;
@@ -23,12 +24,27 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean book
         Component text;
         if (group.samples()) {
             text = counts(group.items(), player.getInventory());
+        } else if (discSignals && group.discs()) {
+            text = tracks(group.items());
         } else if (bookIndex && group.canEdit(Material.FEATHER) && player.getGameMode() != GameMode.SPECTATOR) {
             text = BookReading.index(player, group.items());
         } else {
             return;
         }
         if (text != null) labels.showPrivateText(player, box.getLocation().add(0, 1, 0), text, 100);
+    }
+
+    static Component tracks(List<ItemStack> discs) {
+        Component result = null;
+        for (ItemStack disc : discs) {
+            var song = ItemComponents.disc(disc);
+            if (song == null) continue;
+            if (result == null) result = Component.text("Track · Length · Signal", NamedTextColor.GOLD);
+            result = result.appendNewline().append(song.description())
+                    .append(Component.text(" · " + ActivityLabels.duration(song.ticks()), NamedTextColor.AQUA))
+                    .append(Component.text(" · " + song.signal() + "/15", NamedTextColor.RED));
+        }
+        return result;
     }
 
     static Component counts(List<ItemStack> samples, PlayerInventory inventory) {

@@ -145,6 +145,19 @@ class GuideTargetTest {
     }
 
     @Test
+    void aTabletopDiscListUsesTheSignalSettingAndWorksOnExistingCollections() {
+        var box = lookAt(Interaction.class);
+        var discs = display(Material.MUSIC_DISC_CAT, 3);
+        when(placed.displayAt(box)).thenReturn(discs);
+        config.set("place-discs", false);
+        assertTrue(here().contains("disc collection"));
+        config.set("redstone-labels", false);
+        assertFalse(here().contains("disc collection"));
+        verify(discs.top(), never()).getItemMeta();
+        verify(viewer, never()).getInventory();
+    }
+
+    @Test
     void theLecternGuideExplainsItsSignalWithoutReadingTheBook() {
         when(block.getType()).thenReturn(Material.LECTERN);
         when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Lectern.class));
