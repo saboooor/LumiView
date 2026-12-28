@@ -21,7 +21,7 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
         ItemStack material = player.getInventory().getItemInOffHand();
         if (material.isEmpty()) return;
         boolean repair = anvils && gear.isRepairableBy(material);
-        boolean pair = gear.getType() == material.getType() && gear.getAmount() == 1 && material.getAmount() == 1;
+        boolean pair = matchingPair(gear, material);
         var first = pair ? ItemComponents.wear(gear) : null;
         boolean canGrind = grindstones && first != null;
         boolean canAnvil = repair || (anvils && first != null && ItemComponents.anvilPair(gear, material));
@@ -47,6 +47,10 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
             estimate = combine(first, ItemComponents.wear(material), type == Material.GRINDSTONE);
         }
         if (estimate != null) labels.showPrivateText(player, base.add(.5, 1.15, .5), estimate, 60);
+    }
+
+    static boolean matchingPair(ItemStack gear, ItemStack material) {
+        return gear.getType() == material.getType() && gear.getAmount() == 1 && material.getAmount() == 1;
     }
 
     private void previewArmor(Player player, ItemStack scutes) {

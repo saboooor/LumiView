@@ -136,6 +136,92 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void bothHandsShowOnlyUsablePairsAndRefreshTheCurrentSlotsWithoutChangingEither() {
+        when(held.getType()).thenReturn(Material.STRING);
+        when(secondary.getType()).thenReturn(Material.SPECTRAL_ARROW);
+        var result = PlayerGuide.page("lv", "HANDS", "all", config, player, null);
+        var clicks = result.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.runCommand("/lv help hands")), clicks);
+        String text = page("hands");
+        assertTrue(text.contains("connected border"));
+        assertFalse(text.contains("ordinary arrow"));
+        assertFalse(text.contains("two corners"));
+        assertFalse(text.contains("Swap hands"));
+        when(held.getType()).thenReturn(Material.LEAD);
+        when(secondary.getType()).thenReturn(Material.CRAFTING_TABLE);
+        assertTrue(page("hands").contains("repeat a display"));
+        config.set("repeat-displays", false);
+        assertFalse(page("hands").contains("repeat a display"));
+        verify(player, never()).getEyeLocation();
+        verify(player.getInventory(), never()).getStorageContents();
+        verify(player.getInventory(), never()).setItemInMainHand(any());
+        verify(player.getInventory(), never()).setItemInOffHand(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CLOCK,BOWL,which foods", "LEAD,HOPPER,one piece", "POPPY,FLOWER_POT,tabletop plants",
+            "BOOK,CLOCK,full moon", "WRITABLE_BOOK,CHEST,loose supplies", "RED_DYE,LEATHER_HELMET,dye slots",
+            "SPYGLASS,STRING,64 blocks", "FIREWORK_ROCKET,PAPER,explosive rockets", "DIAMOND,BRUSH,one replacement"})
+    void suggestsASwapOnlyWhenItWouldEnableACombination(Material main, Material other, String tip) {
+        when(held.getType()).thenReturn(other);
+        when(secondary.getType()).thenReturn(main);
+        String reversed = page("hands");
+        assertTrue(reversed.contains("Swap hands"), reversed);
+        assertTrue(reversed.contains(tip), reversed);
+        when(held.getType()).thenReturn(main);
+        when(secondary.getType()).thenReturn(other);
+        String direct = page("hands");
+        assertFalse(direct.contains("Swap hands"), direct);
+        assertTrue(direct.contains(tip), direct);
+    }
+
+    @Test
+    void handsPrioritizeTheCurrentOrderAndRecognizeAnExplicitlyEmptySlot() {
+        when(held.getType()).thenReturn(Material.PAPER);
+        when(secondary.getType()).thenReturn(Material.COMPASS);
+        String search = page("hands");
+        assertTrue(search.contains("Matching previews"));
+        assertFalse(search.contains("saved respawn"));
+        assertFalse(search.contains("Swap hands"));
+        config.set("shelf-finder", false);
+        assertTrue(page("hands").contains("Swap hands"));
+        assertTrue(page("hands").contains("saved respawn"));
+        config.set("shelf-finder", true);
+        when(held.getType()).thenReturn(Material.AIR);
+        when(held.isEmpty()).thenReturn(true);
+        String request = page("hands");
+        assertTrue(request.contains("locate request"));
+        assertFalse(request.contains("Matching previews"));
+        when(secondary.getType()).thenReturn(Material.RECOVERY_COMPASS);
+        assertTrue(page("hands").contains("locate missing"));
+        when(secondary.getType()).thenReturn(Material.BRUSH);
+        assertTrue(page("hands").contains("No two-hand controls"));
+    }
+
+    @Test
+    void exactHandHintsCoverBuildingSamplesAndRepairsButSkipUnrelatedItems() {
+        when(held.getType()).thenReturn(Material.STRING);
+        when(secondary.getType()).thenReturn(Material.STONE);
+        components.when(() -> ItemComponents.visibleBlock(secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("shell costs"));
+        when(held.getType()).thenReturn(Material.IRON_PICKAXE);
+        when(secondary.getType()).thenReturn(Material.IRON_INGOT);
+        components.when(() -> ItemComponents.wear(held)).thenReturn(new ItemComponents.Wear(40, 250));
+        assertTrue(page("hands").contains("No two-hand controls"));
+        when(held.isRepairableBy(secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("repair material"));
+        assertFalse(page("hands").contains("grindstone"));
+        when(held.isRepairableBy(secondary)).thenReturn(false);
+        when(secondary.getType()).thenReturn(Material.IRON_PICKAXE);
+        components.when(() -> ItemComponents.wear(secondary)).thenReturn(new ItemComponents.Wear(50, 250));
+        assertTrue(page("hands").contains("grindstone"));
+        assertFalse(page("hands").contains("anvil"));
+        components.when(() -> ItemComponents.anvilPair(held, secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("anvil"));
+        assertFalse(page("hands").contains("repair material"));
+    }
+
+    @Test
     void offhandSearchFollowsServerSettingsAndRefreshWithoutInspectingPrimaryItems() {
         var result = PlayerGuide.page("lv", "OFFHAND", "all", config, player, null);
         var clicks = result.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();

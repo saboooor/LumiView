@@ -86,7 +86,6 @@ final class PlacedItems implements Listener {
                     config.getBoolean("place-lanterns", true));
         }
 
-        // Only called for a recognized placement gesture or an existing display.
         boolean allows(ItemStack item) {
             if (BookModel.isBook(item)) return books;
             if (TreasureModel.isTreasure(item)) return treasures;
@@ -95,7 +94,7 @@ final class PlacedItems implements Listener {
             if (PlantModel.isPlant(item)) return plants;
             if (LanternModel.isLantern(item)) return lanterns;
             if (FlatItemModel.isDisc(item)) return discs;
-            return isBottle(item) ? bottles : foods;
+            return isBottle(item) ? bottles : foods && FlatItemModel.isFood(item);
         }
     }
 

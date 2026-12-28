@@ -18,7 +18,8 @@ import org.bukkit.inventory.ItemStack;
 enum PlayerGuide {
     SHELVES("Shelves"), PLACE("Place items"), EDIT("Edit displays"),
     INSPECT("Inspect"), FARM("Farm"), WORKSHOP("Workshop"),
-    EXPLORE("Explore"), HELD("In hand"), OFFHAND("Offhand"), HERE("Looking at"), SETTINGS("Settings"), FIND("Find");
+    EXPLORE("Explore"), HELD("In hand"), OFFHAND("Offhand"), HANDS("Both hands"),
+    HERE("Looking at"), SETTINGS("Settings"), FIND("Find");
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
     private static final int TIPS_PER_PAGE = 3;
@@ -33,7 +34,7 @@ enum PlayerGuide {
 
     private String topic() { return name().toLowerCase(Locale.ROOT); }
 
-    private boolean contextual() { return this == HELD || this == OFFHAND || this == HERE; }
+    private boolean contextual() { return this == HELD || this == OFFHAND || this == HANDS || this == HERE; }
 
     private static Component button(String text, String command) {
         return Component.text("[" + text + "]", NamedTextColor.AQUA)
@@ -53,7 +54,7 @@ enum PlayerGuide {
 
     private List<String> instructions(String label, ConfigurationSection config) {
         var lines = new ArrayList<String>();
-        collect(label, config, new Tips(null, false, null, lines));
+        collect(label, config, new Tips(null, false, null, null, lines));
         return lines;
     }
 
@@ -87,15 +88,24 @@ enum PlayerGuide {
                 lines = new ArrayList<>();
                 text = text.append(Component.space()).append(button("Refresh", "/" + label + " help " + page.topic()));
                 var item = switch (page) {
-                    case HELD -> player.getInventory().getItemInMainHand();
+                    case HELD, HANDS -> player.getInventory().getItemInMainHand();
                     case OFFHAND -> player.getInventory().getItemInOffHand();
                     default -> null;
                 };
-                var tips = new Tips(item, page == OFFHAND, page == HERE ? GuideTarget.at(player, placed) : null, lines);
+                var partner = page == HANDS ? player.getInventory().getItemInOffHand() : null;
+                var tips = new Tips(item, page == OFFHAND, partner, page == HERE ? GuideTarget.at(player, placed) : null, lines);
                 for (var source : values()) source.collect(label, config, tips);
+                if (lines.isEmpty() && page == HANDS) {
+                    var swapped = new Tips(partner, false, item, null, lines);
+                    for (var source : values()) source.collect(label, config, swapped);
+                    if (!lines.isEmpty()) {
+                        text = text.appendNewline().append(Component.text("Swap hands to use these controls.", NamedTextColor.YELLOW));
+                    }
+                }
                 if (lines.isEmpty()) lines.add(switch (page) {
                     case HELD -> "No special controls for this item. Switch items and refresh.";
                     case OFFHAND -> "Try paper, a stick or a compass in your offhand and refresh.";
+                    case HANDS -> "No two-hand controls for this pair. Switch items and refresh.";
                     default -> "Aim at a shelf, crop, animal or workstation within six blocks and refresh.";
                 });
             } else {
@@ -191,7 +201,7 @@ enum PlayerGuide {
     }
 
     // Topic pages, search and contextual lookups share one set of enabled instructions.
-    private record Tips(ItemStack held, boolean offhand, EnumSet<GuideTarget> targets, List<String> lines) {
+    private record Tips(ItemStack held, boolean offhand, ItemStack partner, EnumSet<GuideTarget> targets, List<String> lines) {
         boolean includes(GuideTarget target) {
             return targets == null || targets.contains(target);
         }
@@ -201,11 +211,11 @@ enum PlayerGuide {
         }
 
         void add(Material trigger, String text) {
-            if (!offhand && (held == null || held.getType() == trigger)) lines.add(text);
+            if (partner == null && !offhand && (held == null || held.getType() == trigger)) lines.add(text);
         }
 
         void add(Predicate<ItemStack> trigger, String text) {
-            if (!offhand && matches(trigger)) lines.add(text);
+            if (partner == null && !offhand && matches(trigger)) lines.add(text);
         }
 
         boolean matches(Predicate<ItemStack> trigger) {
@@ -213,20 +223,28 @@ enum PlayerGuide {
         }
 
         void either(Predicate<ItemStack> trigger, String text) {
-            if (matches(trigger)) lines.add(text);
+            if (partner == null && matches(trigger)) lines.add(text);
+        }
+
+        void combination(Predicate<ItemStack> main, Predicate<ItemStack> other, String text) {
+            if (partner == null) either(offhand ? other : main, text);
+            else if (main.test(held) && other.test(partner)) lines.add(text);
         }
 
         // In-hand lookup also teaches what to move into the offhand. Offhand lookup is specific to that slot.
         void pair(Material modifier, Predicate<ItemStack> main, String text) {
-            if (held == null || held.getType() == modifier || !offhand && main.test(held)) lines.add(text);
+            if (partner != null) {
+                if (partner.getType() == modifier && main.test(held)) lines.add(text);
+            } else if (held == null || held.getType() == modifier || !offhand && main.test(held)) lines.add(text);
         }
 
         void pair(Material modifier, Material main, String text) {
             pair(modifier, item -> item.getType() == main, text);
         }
 
-        void modifier(Material type, String text) {
-            if (held == null || held.getType() == type) lines.add(text);
+        void modifier(Material type, Predicate<ItemStack> main, String text) {
+            if (partner != null) pair(type, main, text);
+            else if (held == null || held.getType() == type) lines.add(text);
         }
     }
 
@@ -251,7 +269,9 @@ enum PlayerGuide {
                 tips.add("Face an empty shelf away from the container behind it. Match the front of a chest.");
                 tips.add("Right-click the shelf to open storage. Pair shelves on a double chest for six slots.");
                 if (config.getBoolean("shelf-finder", true)) {
-                    tips.modifier(Material.COMPASS, "Sneak with a compass in your offhand and a sample in your main hand. Matching previews sparkle.");
+                    tips.modifier(Material.COMPASS, item -> !item.isEmpty() && item.getType() != Material.WRITABLE_BOOK
+                                    && !ItemComponents.hidesName(item),
+                            "Sneak with a compass in your offhand and a sample in your main hand. Matching previews sparkle.");
                     tips.pair(Material.COMPASS, Material.WRITABLE_BOOK, "Write ?iron or ?oak log on separate lines on page one of a book and quill. Sneak holding the book with a compass in your offhand.");
                     tips.pair(Material.RECOVERY_COMPASS, Material.WRITABLE_BOOK,
                             "Sneak with a shopping list and a recovery compass in your offhand. Only missing supplies sparkle. Try ?64x stone.");
@@ -302,13 +322,14 @@ enum PlayerGuide {
                 if (!placed || !tips.includes(GuideTarget.DISPLAY)) break;
                 tips.add(ItemStack::isEmpty, "Right-click with empty hands or punch to pick up one item.");
                 if (tips.includes(GuideTarget.MOVE)) {
-                    tips.modifier(Material.BRUSH, "Hold a matching stack with a brush in your offhand. Sneak-right-click to exchange one piece. Hold one replacement if your inventory is full.");
+                    var categories = new PlacedItems.Categories(config);
+                    tips.modifier(Material.BRUSH, categories::allows,
+                            "Hold a matching stack with a brush in your offhand. Sneak-right-click to exchange one piece. Hold one replacement if your inventory is full.");
                     tips.add(Material.LEAD, "Empty your offhand and sneak-right-click with a lead to pull a display one block toward you.");
                     tips.add(item -> PlacedItems.piston(item.getType()),
                             "Empty your offhand and sneak-right-click with a piston to push a display one block away.");
                     tips.pair(Material.HOPPER, item -> PlacedItems.moveTool(item.getType()),
                             "With a hopper in your offhand, sneak-right-click with a lead or piston to move one piece. Pull or push it into a matching group with room.");
-                    var categories = new PlacedItems.Categories(config);
                     if (tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("repeat-displays", true)
                             && (categories.samples() || categories.plants() || categories.lanterns() || categories.treasures())) {
                         tips.pair(Material.CRAFTING_TABLE, item -> PlacedItems.moveTool(item.getType()),
@@ -406,7 +427,8 @@ enum PlayerGuide {
                     }
                 }
                 if (displays && tips.includes(GuideTarget.CRAFTING) && config.getBoolean("armor-designs", true)) {
-                    tips.either(item -> ArmorDye.dyeable(item.getType()) || !tips.offhand() && ArmorDye.pigment(item.getType()),
+                    tips.combination(item -> ArmorDye.pigment(item.getType()) || tips.partner() == null && ArmorDye.dyeable(item.getType()),
+                            item -> ArmorDye.dyeable(item.getType()),
                             "Aim at a crafting table with dye in your main hand and leather or wolf armor in your offhand. Press sneak to preview one dye and up to eight dye slots.");
                 }
                 if (displays && tips.includes(GuideTarget.STAND) && config.getBoolean("armor-designs", true)) {
@@ -492,13 +514,18 @@ enum PlayerGuide {
                 boolean anvil = tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true);
                 boolean grindstone = tips.includes(GuideTarget.GRINDSTONE) && config.getBoolean("grindstone-estimates", true);
                 if (!anvil && !grindstone || !tips.matches(item -> ItemComponents.wear(item) != null)) break;
+                var other = tips.partner();
+                boolean pair = other == null || RepairEstimates.matchingPair(tips.held(), other) && ItemComponents.wear(other) != null;
                 if (anvil) {
-                    if (!tips.offhand()) {
+                    boolean material = other != null && !other.isEmpty() && tips.held().isRepairableBy(other);
+                    if (!tips.offhand() && (other == null || material && !ItemComponents.hidesName(other))) {
                         tips.lines().add("Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand.");
                     }
-                    tips.lines().add("Hold two worn tools of the same type, one in each hand. Aim at an anvil and press sneak for combined durability and excess.");
+                    if (pair && (other == null || !material && ItemComponents.anvilPair(tips.held(), other))) {
+                        tips.lines().add("Hold two worn tools of the same type, one in each hand. Aim at an anvil and press sneak for combined durability and excess.");
+                    }
                 }
-                if (grindstone) {
+                if (grindstone && pair) {
                     tips.lines().add("Hold matching worn gear in both hands. Aim at a grindstone and press sneak for combined durability. Grinding removes non-curse enchantments.");
                 }
             }
@@ -507,7 +534,7 @@ enum PlayerGuide {
                 if (tips.targets() == null && config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
                     tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies.");
-                    tips.either(tips.offhand() ? ItemComponents::visibleBlock : item -> item.getType() == Material.STRING,
+                    tips.combination(item -> item.getType() == Material.STRING, ItemComponents::visibleBlock,
                             "Measure with string and a block in your offhand to check fill and shell costs. Flat walls and floors show the border cost.");
                     tips.pair(Material.GLOW_INK_SAC, Material.STRING, "Measure with string and mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
                     tips.pair(Material.GLOWSTONE_DUST, Material.STRING, "Measure with string and glowstone dust in your offhand for an orange outline and directions to the center from your second mark.");
