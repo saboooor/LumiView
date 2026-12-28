@@ -19,6 +19,7 @@ import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
@@ -231,6 +232,18 @@ class GuideTargetTest {
         assertFalse(here().contains("redstone torch"));
         verify(frame, never()).getItem();
         verify(frame, never()).getRotation();
+    }
+
+    @Test
+    void horseControlsNeedNoAccessToTheMountsAttributesOrSaddle() {
+        Horse horse = lookAt(Horse.class);
+        String tips = here();
+        assertTrue(tips.contains("mark its traits"), tips);
+        assertTrue(tips.contains("compare hearts"), tips);
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("mark its traits"));
+        verify(horse, never()).getAttribute(any());
+        verify(horse, never()).getInventory();
     }
 
     @Test

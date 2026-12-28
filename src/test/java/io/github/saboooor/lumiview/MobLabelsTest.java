@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
@@ -178,6 +180,126 @@ class MobLabelsTest {
     }
 
     @Test
+    void differencesUseTheSameRoundedUnitsAsTheHorseReading() {
+        var current = new HorseTraits(115, 240, 750);
+        var result = current.compare(new HorseTraits(125, 228, 750));
+        assertEquals("♥ -1.0 · Speed +0.012 · Jump =", PlainTextComponentSerializer.plainText().serialize(result));
+        assertEquals(NamedTextColor.RED, result.children().getFirst().color());
+        assertEquals(NamedTextColor.GREEN, result.children().get(2).color());
+        assertEquals(NamedTextColor.GRAY, result.children().getLast().color());
+    }
+
+    private Horse aimedHorse() {
+        var horse = mock(Horse.class);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(horse.getWorld()).thenReturn(world);
+        when(horse.isValid()).thenReturn(true);
+        when(horse.getHeight()).thenReturn(1.6);
+        when(horse.getLocation()).thenAnswer(call -> new Location(world, 4, 64, 5));
+        when(horse.isTrackedBy(viewer)).thenReturn(true);
+        when(viewer.canSee(horse)).thenReturn(true);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenAnswer(call -> {
+                    Predicate<Entity> filter = call.getArgument(6);
+                    return filter.test(horse) ? new RayTraceResult(new Vector(4, 65, 5), horse) : null;
+                });
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.CLOCK);
+        when(clock.getType()).thenReturn(Material.SADDLE);
+        return horse;
+    }
+
+    private void swapToComparison() {
+        when(clock.getType()).thenReturn(Material.CLOCK);
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.SADDLE);
+    }
+
+    @Test
+    void aPrivateMarkSurvivesRepeatedReadingsWithoutExtendingItsThirtySeconds() {
+        Horse horse = aimedHorse();
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        var first = new HorseTraits(115, 241, 806);
+        var second = new HorseTraits(125, 240, 806);
+        try (var scores = mockStatic(HorseTraits.class); var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
+            bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+            scores.when(() -> HorseTraits.read(horse)).thenReturn(first, second);
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Horse marked · Swap hands to compare for 30s", NamedTextColor.AQUA));
+            verifyNoInteractions(sender);
+            swapToComparison();
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(second.compare(first));
+            for (int i = 0; i < 299; i++) labels.refresh();
+            tools.onSneak(press);
+            verify(viewer, times(2)).sendActionBar(second.compare(first));
+            labels.refresh();
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Swap hands and mark a horse first", NamedTextColor.GRAY));
+            verify(horse, never()).getInventory();
+            verify(clock, never()).setAmount(anyInt());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"death", "world", "quit", "clear", "disable"})
+    void marksEndWithTheViewersSessionOrVisibility(String reason) {
+        Horse horse = aimedHorse();
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        try (var scores = mockStatic(HorseTraits.class)) {
+            scores.when(() -> HorseTraits.read(horse)).thenReturn(new HorseTraits(115, 241, 806));
+            tools.onSneak(press);
+            switch (reason) {
+                case "death" -> {
+                    var death = mock(PlayerDeathEvent.class);
+                    when(death.getEntity()).thenReturn(viewer);
+                    labels.onDeath(death);
+                }
+                case "world" -> {
+                    var change = mock(PlayerChangedWorldEvent.class);
+                    when(change.getPlayer()).thenReturn(viewer);
+                    labels.changeWorld(change);
+                }
+                case "quit" -> {
+                    var quit = mock(PlayerQuitEvent.class);
+                    when(quit.getPlayer()).thenReturn(viewer);
+                    labels.quit(quit);
+                }
+                case "clear" -> labels.clear(viewer);
+                case "disable" -> labels.disable();
+                default -> throw new AssertionError(reason);
+            }
+            swapToComparison();
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Swap hands and mark a horse first", NamedTextColor.GRAY));
+        }
+    }
+
+    @Test
+    void aHorseMustBeVisibleAdultAndHaveAllItsAttributesToBeMarked() {
+        Horse horse = aimedHorse();
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        try (var scores = mockStatic(HorseTraits.class)) {
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            when(viewer.isChunkSent(0L)).thenReturn(false, true);
+            tools.onSneak(press);
+            when(horse.isTrackedBy(viewer)).thenReturn(false, true);
+            tools.onSneak(press);
+            when(horse.isInvisible()).thenReturn(true, false);
+            tools.onSneak(press);
+            when(horse.getAge()).thenReturn(-1, 0);
+            tools.onSneak(press);
+            scores.verifyNoInteractions();
+            tools.onSneak(press);
+            scores.verify(() -> HorseTraits.read(horse));
+            verify(viewer, never()).sendActionBar(any(Component.class));
+            verifyNoInteractions(sender);
+            swapToComparison();
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Swap hands and mark a horse first", NamedTextColor.GRAY));
+        }
+    }
+
+    @Test
     void foalsOnlyShowGrowthAndHorseComparisonsUseBaseTraits() {
         Horse foal = mock(Horse.class);
         when(foal.getAge()).thenReturn(-59);
@@ -189,8 +311,8 @@ class MobLabelsTest {
         when(health.getBaseValue()).thenReturn(25.0);
         when(speed.getBaseValue()).thenReturn(.279877);
         when(jump.getBaseValue()).thenReturn(.6987);
-        assertEquals(" · 12.5 ♥\nSpeed 0.28 · Jump 0.699", MobLabels.horseTraits(health, speed, jump));
-        assertEquals("", MobLabels.horseTraits(null, speed, jump));
+        assertEquals("12.5 ♥\nSpeed 0.28 · Jump 0.699", HorseTraits.from(health, speed, jump).description());
+        assertNull(HorseTraits.from(null, speed, jump));
         verify(speed, never()).getValue();
     }
 

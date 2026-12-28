@@ -497,6 +497,10 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");
                     tips.pair(Material.BOWL, Material.CLOCK, "With a clock in your main hand and a bowl in your offhand, aim at an animal and press sneak to see which foods you carry for it.");
+                    if (tips.includes(GuideTarget.HORSE)) {
+                        tips.pair(Material.CLOCK, Material.SADDLE, "Hold a saddle and an offhand clock. Aim at an adult horse and press sneak to mark its traits for 30 seconds.");
+                        tips.pair(Material.SADDLE, Material.CLOCK, "Swap to a clock with an offhand saddle. Aim at another adult horse and press sneak to compare hearts, speed and jump.");
+                    }
                     if (tips.includes(GuideTarget.WOLF)) {
                         tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");
                     }

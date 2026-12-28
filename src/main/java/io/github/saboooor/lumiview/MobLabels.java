@@ -11,7 +11,6 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Animals;
@@ -43,11 +42,13 @@ import org.bukkit.inventory.ItemStack;
 /** Follow one inspected animal or trader per viewer for two seconds. */
 final class MobLabels implements Listener, SneakInspections.Tool {
     private record Reading(Breedable target, int id, Location point, Component text, Component food, long expiresAt) {}
+    private record Reference(HorseTraits traits, long expiresAt) {}
 
     private final PacketHolograms.Sender sender;
     private final boolean animals;
     private final boolean traders;
     private final Map<UUID, Reading> readings = new HashMap<>();
+    private final LinkedHashMap<UUID, Reference> references = new LinkedHashMap<>();
     private long tick;
 
     MobLabels(PacketHolograms.Sender sender, boolean animals, boolean traders) {
@@ -68,6 +69,10 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
+        if (animals && held == Material.SADDLE && player.getInventory().getItemInOffHand().getType() == Material.CLOCK) {
+            markHorse(player);
+            return;
+        }
         Class<? extends Breedable> type;
         if (animals && held == Material.CLOCK) type = Animals.class;
         else if (traders && held == Material.EMERALD) type = AbstractVillager.class;
@@ -76,13 +81,36 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         if (target != null) inspect(player, target);
     }
 
+    private void markHorse(Player player) {
+        if (!(Sightline.entity(player, Animals.class, 6) instanceof Horse horse)
+                || visiblePoint(player, horse) == null || horse.getAge() < 0) return;
+        var traits = HorseTraits.read(horse);
+        if (traits == null) return;
+        references.putLast(player.getUniqueId(), new Reference(traits, tick + 600));
+        player.sendActionBar(Component.text("Horse marked · Swap hands to compare for 30s", NamedTextColor.AQUA));
+    }
+
+    private void compareHorse(Player player, Horse horse) {
+        var reference = references.get(player.getUniqueId());
+        if (reference == null) {
+            player.sendActionBar(Component.text("Swap hands and mark a horse first", NamedTextColor.GRAY));
+            return;
+        }
+        var traits = HorseTraits.read(horse);
+        if (traits != null) player.sendActionBar(traits.compare(reference.traits()));
+    }
+
     private void inspect(Player player, Breedable target) {
         Location point = visiblePoint(player, target);
         if (point == null) return;
 
-        clear(player);
+        removeReading(player);
         int id = sender.nextEntityId();
-        Component food = target instanceof Animals animal && player.getInventory().getItemInOffHand().getType() == Material.BOWL
+        Material other = target instanceof Animals ? player.getInventory().getItemInOffHand().getType() : null;
+        if (other == Material.SADDLE && target instanceof Horse horse && horse.getAge() >= 0) {
+            compareHorse(player, horse);
+        }
+        Component food = target instanceof Animals animal && other == Material.BOWL
                 ? foodOnHand(animal, player.getInventory().getStorageContents()) : null;
         Component text = describe(target, player.getUniqueId(), food);
         sender.spawnText(player, id, UUID.randomUUID(), point, text, ActivityLabels.BACKGROUND_ARGB,
@@ -148,8 +176,10 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         Component status = ageStatus(animal, age);
         if (age < 0) return status;
         String detail = switch (animal) {
-            case Horse horse -> temper(horse) + horseTraits(horse.getAttribute(Attribute.MAX_HEALTH),
-                    horse.getAttribute(Attribute.MOVEMENT_SPEED), horse.getAttribute(Attribute.JUMP_STRENGTH));
+            case Horse horse -> {
+                var traits = HorseTraits.read(horse);
+                yield traits == null ? temper(horse) : temper(horse) + " · " + traits.description();
+            }
             case ChestedHorse pack -> {
                 int columns = pack instanceof Llama llama ? llama.getStrength() : 5;
                 String chest = pack.isCarryingChest() ? "Chest" : "With chest";
@@ -176,15 +206,6 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         return maximum > 0 ? "Temper " + horse.getDomestication() + "/" + maximum : "Untamed";
     }
 
-    static String horseTraits(AttributeInstance health, AttributeInstance speed, AttributeInstance jump) {
-        if (health == null || speed == null || jump == null) return "";
-        // Compare inherited base values without temporary effects or equipment bonuses.
-        double hearts = Math.round(health.getBaseValue() * 5) / 10.0;
-        double movement = Math.round(speed.getBaseValue() * 1000) / 1000.0;
-        double strength = Math.round(jump.getBaseValue() * 1000) / 1000.0;
-        return " · " + hearts + " ♥\nSpeed " + movement + " · Jump " + strength;
-    }
-
     private static Component ageStatus(Animals animal, int age) {
         int love = animal.getLoveModeTicks();
         if (love > 0) return Component.text("In love · " + ActivityLabels.duration(love), NamedTextColor.LIGHT_PURPLE);
@@ -196,8 +217,10 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     void refresh() {
-        if (readings.isEmpty()) return;
+        if (readings.isEmpty() && references.isEmpty()) return;
         tick += 2;
+        while (!references.isEmpty() && references.firstEntry().getValue().expiresAt() <= tick) references.pollFirstEntry();
+        if (readings.isEmpty()) return;
         var iterator = readings.entrySet().iterator();
         while (iterator.hasNext()) {
             var entry = iterator.next();
@@ -221,18 +244,28 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     void clear(Player player) {
+        references.remove(player.getUniqueId());
+        removeReading(player);
+    }
+
+    private void removeReading(Player player) {
         Reading previous = readings.remove(player.getUniqueId());
         if (previous != null) sender.destroy(player, previous.id());
+    }
+
+    private void forget(Player player) {
+        readings.remove(player.getUniqueId());
+        references.remove(player.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) { clear(event.getEntity()); }
 
     @EventHandler
-    public void quit(PlayerQuitEvent event) { readings.remove(event.getPlayer().getUniqueId()); }
+    public void quit(PlayerQuitEvent event) { forget(event.getPlayer()); }
 
     @EventHandler
-    public void changeWorld(PlayerChangedWorldEvent event) { readings.remove(event.getPlayer().getUniqueId()); }
+    public void changeWorld(PlayerChangedWorldEvent event) { forget(event.getPlayer()); }
 
     void disable() {
         readings.forEach((viewer, reading) -> {
@@ -240,5 +273,6 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             if (player != null) sender.destroy(player, reading.id());
         });
         readings.clear();
+        references.clear();
     }
 }

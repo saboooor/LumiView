@@ -138,6 +138,22 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void theHorseComparisonHasADifferentActionInEachHandOrder() {
+        when(held.getType()).thenReturn(Material.SADDLE);
+        when(secondary.getType()).thenReturn(Material.CLOCK);
+        String mark = page("hands");
+        assertTrue(mark.contains("mark its traits"), mark);
+        assertFalse(mark.contains("compare hearts"));
+        when(held.getType()).thenReturn(Material.CLOCK);
+        when(secondary.getType()).thenReturn(Material.SADDLE);
+        String compare = page("hands");
+        assertTrue(compare.contains("compare hearts"), compare);
+        assertFalse(compare.contains("mark its traits"));
+        config.set("animal-inspection", false);
+        assertFalse(page("hands").contains("compare hearts"));
+    }
+
+    @Test
     void bothHandsShowOnlyUsablePairsAndRefreshTheCurrentSlotsWithoutChangingEither() {
         when(held.getType()).thenReturn(Material.STRING);
         when(secondary.getType()).thenReturn(Material.SPECTRAL_ARROW);

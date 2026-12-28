@@ -702,7 +702,9 @@ Check your own **wolf, cat or parrot** the same way to see current and maximum h
 
 Adult chickens show the time until their next egg, except for chicken jockeys. Sheep show shearing readiness and goats show remaining horns. Bees carrying nectar, turtles carrying or laying eggs, and mooshrooms ready to give suspicious stew also show that status. The reading leaves the animal and any resources untouched.
 
-Compare adult horses by their base maximum hearts, speed and jump strength. Speed and jump are the underlying attributes, useful for comparing mounts without temporary effects or gear bonuses. Untamed horses, donkeys, mules and llamas show their temper. Pack animals show their chest capacity even before you attach a chest. The reading never opens or counts the contents of a pack.
+**Compare two adult horses.** Hold a saddle with a clock in your offhand, aim at the first horse and press sneak. Swap hands and press sneak at other horses for 30 seconds. Your action bar shows how much each gains or loses in maximum hearts, speed and jump strength compared with the first horse. An equals sign means the displayed values match. These are base attributes, so gear and temporary effects don't affect the comparison. Jump strength is the underlying attribute value.
+
+Mark another horse to replace the reference. Hiding activity, dying, changing worlds or leaving the server clears it. Untamed horses, donkeys, mules and llamas show their temper. Pack animals show their chest capacity even before you attach a chest. The reading never opens or counts the contents of a pack.
 
 ## Harvest totals
 
