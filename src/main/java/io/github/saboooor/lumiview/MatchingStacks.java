@@ -7,6 +7,12 @@ import org.bukkit.inventory.PlayerInventory;
 
 /** Count matching storage items without assuming which slots a click will use. */
 record MatchingStacks(ItemStack first, long total) {
+    static String position(int slot) {
+        if (slot < 0 || slot == 40) return "Offhand";
+        if (slot < 9) return "Hotbar " + (slot + 1);
+        return slot < 36 ? "Row " + slot / 9 + " · Slot " + (slot % 9 + 1) : "Equipment";
+    }
+
     static boolean visibleType(ItemStack item, Material type) {
         return item != null && item.getType() == type && !ItemComponents.hidesName(item);
     }

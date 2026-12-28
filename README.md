@@ -29,7 +29,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Artifacts](#tabletop-artifacts) · [Dyes](#tabletop-dye-palettes) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Lay out a route | [Stairs](#plan-stairs) · [Tracks](#plan-a-minecart-track) · [Wiring](#plan-a-redstone-wire) · [Recall a plan](#recall-a-measurement) |
-| Explore | [Fireworks](#check-a-rocket-before-flight) · [Crossbows](#check-a-crossbow) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
+| Explore | [Fireworks](#check-a-rocket-before-flight) · [Bows and crossbows](#check-a-crossbow) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
 | Check a workstation | [Recipes](#take-crafting-notes) · [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) · [Mending](#plan-a-mending-repair) |
@@ -509,7 +509,9 @@ The check leaves both items in hand, skips hidden firework details and never lau
 
 Hold a **crossbow with paper in your offhand** and press sneak without clicking. Read the number of shots, the first listed effect of a tipped arrow or the star count per rocket. For example, **Loaded × 3 · Rocket · 2 stars each** means three explosive rockets are ready. Nothing fires.
 
-The preview skips hidden charges and unsupported loads. Mixed descriptions give a generic warning. Disable it with `projectile-readings: false` or `/lv hide activity`. It requires `world-displays`.
+With a **bow or unloaded crossbow** and the same paper, check the next arrow stack and slot. Move a spectral arrow ahead of ordinary arrows on the hotbar and try again. A rocket needs to be in the offhand to take priority when loading a crossbow. Creative players with no arrows see **Creative arrow**.
+
+This follows the server’s arrow tag and usual slot order. Another plugin can change selection when you shoot. The preview skips hidden charges and unsupported loads. Mixed descriptions give a generic warning. Disable it with `projectile-readings: false` or `/lv hide activity`. It requires `world-displays`.
 
 ## Check a trident
 

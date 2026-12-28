@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -12,22 +13,43 @@ final class ProjectileReading implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
         Material type = held.getType();
-        if (type != Material.TRIDENT && type != Material.CROSSBOW) return;
+        if (type != Material.TRIDENT && type != Material.CROSSBOW && type != Material.BOW) return;
         if (player.getInventory().getItemInOffHand().getType() != Material.PAPER) return;
         if (type == Material.TRIDENT) {
             var trident = ItemComponents.trident(held);
             if (trident != null) player.sendActionBar(trident.status(player, held));
             return;
         }
-        var load = ItemComponents.charged(held);
-        if (load == null) return;
-        var line = loaded(load);
+        Component line;
+        if (type == Material.BOW) {
+            if (ItemComponents.hidesName(held)) return;
+            line = next(player, "Next");
+        } else {
+            var load = ItemComponents.charged(held);
+            if (load == null) return;
+            line = load.isEmpty() ? next(player, "Unloaded") : loaded(load);
+        }
         if (line != null) player.sendActionBar(line);
     }
 
+    private static Component next(Player player, String label) {
+        var inventory = player.getInventory();
+        var prefix = Component.text(label + " · ", NamedTextColor.GOLD);
+        // With paper in the offhand, both weapons search the inventory in slot order for arrows.
+        for (int slot = 0, size = inventory.getSize(); slot < size; slot++) {
+            var item = inventory.getItem(slot);
+            if (item == null || item.isEmpty() || !ItemComponents.arrow(item.getType())) continue;
+            var shot = payload(item, false);
+            if (shot == null) return null;
+            return prefix.append(Component.text(MatchingStacks.position(slot) + " · ", NamedTextColor.AQUA))
+                    .append(Component.text(item.getAmount() + " × ", NamedTextColor.WHITE)).append(shot);
+        }
+        return prefix.append(player.getGameMode() == GameMode.CREATIVE
+                ? Component.text("Creative arrow", NamedTextColor.WHITE) : Component.text("No arrows", NamedTextColor.YELLOW));
+    }
+
     static Component loaded(List<ItemStack> projectiles) {
-        if (projectiles.isEmpty()) return Component.text("Crossbow · Unloaded", NamedTextColor.GRAY);
-        if (projectiles.size() > 3) return null;
+        if (projectiles.isEmpty() || projectiles.size() > 3) return null;
         Component description = null;
         for (var shot : projectiles) {
             var line = payload(shot, projectiles.size() > 1);

@@ -39,11 +39,9 @@ final class PackedLocator {
 
     private record Match(int slot, ItemStack box, long amount) {
         Component line() {
-            String position = slot < 0 ? "Offhand" : slot < 9 ? "Hotbar " + (slot + 1)
-                    : "Row " + slot / 9 + " · Slot " + (slot % 9 + 1);
             // Chat must not inherit click events, hover text or extra lines from an item name.
             var name = ActivityLabels.caption(ItemComponents.customName(box));
-            return Component.text(position + " · ", NamedTextColor.AQUA)
+            return Component.text(MatchingStacks.position(slot) + " · ", NamedTextColor.AQUA)
                     .append(name == null ? Component.translatable(box.getType(), NamedTextColor.WHITE)
                             : Component.text(name, NamedTextColor.WHITE))
                     .append(Component.text(" × " + amount, NamedTextColor.GREEN));

@@ -93,7 +93,67 @@ class ProjectileReadingTest extends ItemComponentFixture {
     void noChargesMeansUnloaded() {
         when(held.getType()).thenReturn(Material.CROSSBOW);
         components.when(() -> ItemComponents.charged(held)).thenReturn(List.of());
-        assertEquals("Crossbow · Unloaded", read());
+        assertEquals("Unloaded · No arrows", read());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,Hotbar 1", "8,Hotbar 9", "9,Row 1 · Slot 1", "35,Row 3 · Slot 9", "36,Equipment"})
+    void bowFindsTheFirstArrowWithoutReadingTheRestOfTheInventory(int slot, String position) {
+        when(held.getType()).thenReturn(Material.BOW);
+        when(inventory.getSize()).thenReturn(43);
+        var arrow = ammo(Material.SPECTRAL_ARROW);
+        when(arrow.getAmount()).thenReturn(23);
+        components.when(() -> ItemComponents.arrow(Material.SPECTRAL_ARROW)).thenReturn(true);
+        when(inventory.getItem(slot)).thenReturn(arrow);
+        assertEquals("Next · " + position + " · 23 × Spectral arrow", read());
+        verify(inventory, never()).getItem(slot + 1);
+        verify(inventory, never()).getContents();
+    }
+
+    @Test
+    void unloadedCrossbowSkipsStoredRockets() {
+        when(held.getType()).thenReturn(Material.CROSSBOW);
+        components.when(() -> ItemComponents.charged(held)).thenReturn(List.of());
+        when(inventory.getSize()).thenReturn(43);
+        var rocket = ammo(Material.FIREWORK_ROCKET);
+        var arrow = ammo(Material.ARROW);
+        when(arrow.getAmount()).thenReturn(9);
+        when(inventory.getItem(0)).thenReturn(rocket);
+        when(inventory.getItem(1)).thenReturn(arrow);
+        components.when(() -> ItemComponents.arrow(Material.ARROW)).thenReturn(true);
+        assertEquals("Unloaded · Hotbar 2 · 9 × Arrow", read());
+        components.verify(() -> ItemComponents.rocket(rocket), never());
+    }
+
+    @Test
+    void hiddenFirstArrowNeverFallsThroughToTheNextStackOrCreativeFallback() {
+        when(held.getType()).thenReturn(Material.BOW);
+        when(player.getGameMode()).thenReturn(org.bukkit.GameMode.CREATIVE);
+        when(inventory.getSize()).thenReturn(43);
+        var arrow = ammo(Material.ARROW);
+        components.when(() -> ItemComponents.arrow(Material.ARROW)).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(arrow)).thenReturn(true);
+        when(inventory.getItem(0)).thenReturn(arrow);
+        tools.onSneak(new PlayerToggleSneakEvent(player, true));
+        verify(inventory, never()).getItem(1);
+        verify(player, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void hiddenBowSkipsTheSearchEntirely() {
+        when(held.getType()).thenReturn(Material.BOW);
+        components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
+        tools.onSneak(new PlayerToggleSneakEvent(player, true));
+        verify(inventory, never()).getSize();
+        verify(player, never()).sendActionBar(any(Component.class));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CREATIVE,Creative arrow", "SURVIVAL,No arrows", "ADVENTURE,No arrows"})
+    void emptyBowsCheckCreativeFallback(org.bukkit.GameMode mode, String expected) {
+        when(held.getType()).thenReturn(Material.BOW);
+        when(player.getGameMode()).thenReturn(mode);
+        assertEquals("Next · " + expected, read());
     }
 
     private ItemStack ammo(Material type) {
@@ -108,6 +168,7 @@ class ProjectileReadingTest extends ItemComponentFixture {
         var load = List.of(ammo(Material.SPECTRAL_ARROW), ammo(Material.SPECTRAL_ARROW), ammo(Material.SPECTRAL_ARROW));
         components.when(() -> ItemComponents.charged(held)).thenReturn(load);
         assertEquals("Loaded × 3 · Spectral arrow", read());
+        verify(inventory, never()).getSize();
         for (var shot : load) {
             verify(shot, never()).getAmount();
             verify(shot, never()).getItemMeta();

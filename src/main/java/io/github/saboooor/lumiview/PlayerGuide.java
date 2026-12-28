@@ -902,6 +902,8 @@ enum PlayerGuide {
                     }
                 }
                 if (tips.targets() == null && config.getBoolean("projectile-readings", true)) {
+                    tips.pair(Material.PAPER, Material.BOW,
+                            "Hold a bow with paper in your offhand and press sneak for your next arrow stack and its slot. An unloaded crossbow works too.");
                     tips.pair(Material.PAPER, Material.CROSSBOW,
                             "Hold a loaded crossbow with paper in your offhand and press sneak to check the shots, tipped effects or rocket stars.");
                     tips.pair(Material.PAPER, Material.TRIDENT,

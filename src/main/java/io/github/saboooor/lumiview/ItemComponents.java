@@ -323,6 +323,10 @@ final class ItemComponents {
         return wear(item, true);
     }
 
+    static boolean arrow(Material type) {
+        return Tag.ITEMS_ARROWS != null && Tag.ITEMS_ARROWS.isTagged(type);
+    }
+
     static List<ItemStack> charged(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, DataComponentTypes.CHARGED_PROJECTILES)) return null;
