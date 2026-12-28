@@ -215,6 +215,27 @@ class MobLabelsTest {
     }
 
     @Test
+    void anOffhandFeatherAddsAJumpPreviewForAnAdultHorseWithoutAMark() {
+        Horse horse = aimedHorse();
+        when(horse.getAge()).thenReturn(-1);
+        when(clock.getType()).thenReturn(Material.CLOCK);
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.FEATHER);
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        try (var scores = mockStatic(HorseTraits.class)) {
+            scores.when(() -> HorseTraits.read(horse)).thenReturn(new HorseTraits(11.5, .24, .80551));
+            tools.onSneak(press);
+            scores.verifyNoInteractions();
+            verify(viewer, never()).sendActionBar(any(Component.class));
+            when(horse.getAge()).thenReturn(0);
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Full jump ≈ 4.02 blocks", NamedTextColor.AQUA)
+                    .append(Component.text(" · Peak in 10 ticks", NamedTextColor.GOLD)));
+            verify(horse, never()).getInventory();
+            verify(horse, never()).setVelocity(any());
+        }
+    }
+
+    @Test
     void possibleFoalRangesUseFullParentPrecisionThenRespectTheSpeciesLimits() {
         var first = new HorseTraits(9.1, .20034, .5704);
         var second = new HorseTraits(13.4, .2514, .8147);

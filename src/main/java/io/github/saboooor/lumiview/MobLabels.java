@@ -112,8 +112,13 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         removeReading(player);
         int id = sender.nextEntityId();
         Material other = target instanceof Animals ? player.getInventory().getItemInOffHand().getType() : null;
-        if ((other == Material.SADDLE || other == Material.GOLDEN_CARROT) && target instanceof Horse horse && horse.getAge() >= 0) {
-            compareHorse(player, horse, other == Material.GOLDEN_CARROT);
+        if (target instanceof Horse horse && horse.getAge() >= 0) {
+            if (other == Material.FEATHER) {
+                var traits = HorseTraits.read(horse);
+                if (traits != null) HorseJump.estimate(traits.jump()).show(player, horse.getLocation());
+            } else if (other == Material.SADDLE || other == Material.GOLDEN_CARROT) {
+                compareHorse(player, horse, other == Material.GOLDEN_CARROT);
+            }
         }
         Component food = target instanceof Animals animal && other == Material.BOWL
                 ? foodOnHand(animal, player.getInventory().getStorageContents()) : null;

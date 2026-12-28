@@ -241,6 +241,7 @@ class GuideTargetTest {
         assertTrue(tips.contains("mark its traits"), tips);
         assertTrue(tips.contains("compare hearts"), tips);
         assertTrue(tips.contains("foal traits"), tips);
+        assertTrue(tips.contains("jump height"), tips);
         config.set("animal-inspection", false);
         assertFalse(here().contains("mark its traits"));
         verify(horse, never()).getAttribute(any());

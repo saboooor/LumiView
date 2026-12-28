@@ -501,6 +501,7 @@ enum PlayerGuide {
                         tips.pair(Material.CLOCK, Material.SADDLE, "Hold a saddle and an offhand clock. Aim at an adult horse and press sneak to mark its traits for 30 seconds.");
                         tips.pair(Material.SADDLE, Material.CLOCK, "Swap to a clock with an offhand saddle. Aim at another adult horse and press sneak to compare hearts, speed and jump.");
                         tips.pair(Material.GOLDEN_CARROT, Material.CLOCK, "After marking a horse, hold a clock with an offhand golden carrot and press sneak at another adult horse for possible foal traits.");
+                        tips.pair(Material.FEATHER, Material.CLOCK, "Hold a clock with an offhand feather and press sneak at an adult horse to preview full jump height in blocks. Orange marks the peak.");
                     }
                     if (tips.includes(GuideTarget.WOLF)) {
                         tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");

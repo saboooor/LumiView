@@ -704,6 +704,8 @@ Adult chickens show the time until their next egg, except for chicken jockeys. S
 
 **Compare two adult horses.** Hold a saddle with a clock in your offhand, aim at the first horse and press sneak. Swap hands and press sneak at other horses for 30 seconds. Your action bar shows how much each gains or loses in maximum hearts, speed and jump strength compared with the first horse. An equals sign means the displayed values match. These are base attributes, so gear and temporary effects don't affect the comparison. Jump strength is the underlying attribute value.
 
+**See how high a horse can jump.** With a clock and an offhand feather, aim at an adult horse and press sneak. A private line beside it extends from hoof level to an orange dot at the estimated peak. The action bar gives the rise in blocks and the time to reach it in ticks. This assumes a fully charged jump from ordinary ground, base jump strength, standard gravity and no obstacles. Actual clearance depends on your approach and timing.
+
 **Preview possible foal traits.** After marking the first horse, hold the clock in your main hand and put a golden carrot in your offhand. Aim at a different adult horse and press sneak. Your action bar shows the possible ranges for maximum hearts, speed and jump under standard breeding rules. Each foal gets a random roll for each trait. This preview spends nothing and works even before taming or while a horse is on cooldown.
 
 Mark another horse to replace the reference. Hiding activity, dying, changing worlds or leaving the server clears it. Untamed horses, donkeys, mules and llamas show their temper. Pack animals show their chest capacity even before you attach a chest. The reading never opens or counts the contents of a pack.
