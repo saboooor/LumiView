@@ -17,11 +17,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class StationTransitionTest {
-    enum Remote { TOO_FAR, DIFFERENT_WORLD, UNSENT_CHUNK }
+    enum VisibilityLoss { TOO_FAR, DIFFERENT_WORLD, UNSENT_CHUNK, HIDDEN }
 
     @ParameterizedTest
-    @EnumSource(Remote.class)
-    void remoteMenusCannotExposeTheirContentsToNearbyPlayers(Remote reason) {
+    @EnumSource(VisibilityLoss.class)
+    void remoteOrHiddenOpenersCannotExposeTheirContentsToNearbyPlayers(VisibilityLoss reason) {
         var sender = mock(PacketHolograms.Sender.class);
         when(sender.nextEntityId()).thenReturn(23);
         var labels = spy(new WorkstationLabels(sender));
@@ -58,11 +58,28 @@ class StationTransitionTest {
                 case TOO_FAR -> when(opener.getEyeLocation()).thenReturn(base.clone().add(30, 0, 0));
                 case DIFFERENT_WORLD -> when(opener.getEyeLocation()).thenReturn(new Location(mock(World.class), 4, 64, 6));
                 case UNSENT_CHUNK -> when(opener.isChunkSent(anyLong())).thenReturn(false);
+                case HIDDEN -> when(nearby.canSee(opener)).thenReturn(false);
             }
             labels.refresh();
             labels.refresh();
             verify(sender).destroy(nearby, 23);
             verify(inventory, never()).getItem(anyInt());
+            if (reason == VisibilityLoss.HIDDEN) {
+                // A second private grid at the same table must not authorize the hidden grid.
+                var otherView = mock(InventoryView.class);
+                var otherGrid = mock(Inventory.class);
+                when(otherGrid.getLocation()).thenReturn(base);
+                doReturn("WORKBENCH").when(labels).menuType(otherGrid);
+                when(otherView.getTopInventory()).thenReturn(otherGrid);
+                when(nearby.getOpenInventory()).thenReturn(otherView);
+                labels.refresh();
+                verify(inventory, never()).getItem(anyInt());
+
+                // A genuinely shared inventory remains visible while another local player uses it.
+                when(nearby.getOpenInventory()).thenReturn(menu);
+                labels.refresh();
+                verify(sender, times(2)).spawnItem(same(nearby), anyInt(), any(), any(), same(item), anyFloat(), any());
+            }
         }
     }
 

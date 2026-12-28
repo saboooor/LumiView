@@ -16,6 +16,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.view.AnvilView;
@@ -114,7 +115,7 @@ class WorkstationLabelsTest {
             bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
 
             var key = WorkstationLabels.StationKey.forView(tableLoc, "WORKBENCH", viewer);
-            labels.refresh(Map.of(key, new WorkstationLabels.OpenStation(inv, "WORKBENCH", null)));
+            labels.refresh(Map.of(key, new WorkstationLabels.OpenStation(inv, "WORKBENCH", null, List.of(viewer))));
             Location expectedInputLoc = new Location(world, 6.5 + (-1 * .22), 64.0 + 1.02, 12.5 + (-1 * .22), 0f, -90f);
             Location expectedResultLoc = new Location(world, 6.5, 64.0 + 1.28, 12.5, 0f, 0f);
             verify(sender).spawnItem(same(viewer), eq(20), any(UUID.class), eq(expectedInputLoc),
@@ -151,7 +152,7 @@ class WorkstationLabelsTest {
         for (int i = 0; i < 36; i++) {
             var base = new Location(world, i * 32 - 1, 64, 2);
             active.put(WorkstationLabels.StationKey.forView(base, "WORKBENCH", viewer),
-                    new WorkstationLabels.OpenStation(inventory, "WORKBENCH", null));
+                    new WorkstationLabels.OpenStation(inventory, "WORKBENCH", null, List.of(viewer)));
         }
 
         try (var bukkit = mockStatic(Bukkit.class)) {
@@ -204,8 +205,8 @@ class WorkstationLabelsTest {
         when(two.getItem(0)).thenReturn(diamond);
         var firstKey = WorkstationLabels.StationKey.forView(base, "ENDER_CHEST", first);
         var secondKey = WorkstationLabels.StationKey.forView(base, "ENDER_CHEST", second);
-        var firstView = new WorkstationLabels.OpenStation(one, "ENDER_CHEST", null);
-        var secondView = new WorkstationLabels.OpenStation(two, "ENDER_CHEST", null);
+        var firstView = new WorkstationLabels.OpenStation(one, "ENDER_CHEST", null, List.of(first));
+        var secondView = new WorkstationLabels.OpenStation(two, "ENDER_CHEST", null, List.of(second));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(first.getUniqueId())).thenReturn(first);
             bukkit.when(() -> Bukkit.getPlayer(second.getUniqueId())).thenReturn(second);
@@ -219,5 +220,20 @@ class WorkstationLabelsTest {
         }
         assertEquals(WorkstationLabels.StationKey.forView(base, "CHEST", first),
                 WorkstationLabels.StationKey.forView(base, "CHEST", second));
+    }
+
+    @Test
+    void doubleChestOpenersShareVisibilityOnlyWhenBothHalvesMatch() {
+        var first = mock(DoubleChestInventory.class);
+        var second = mock(DoubleChestInventory.class);
+        var left = mock(Inventory.class);
+        var right = mock(Inventory.class);
+        when(first.getLeftSide()).thenReturn(left);
+        when(first.getRightSide()).thenReturn(right);
+        when(second.getLeftSide()).thenReturn(left);
+        when(second.getRightSide()).thenReturn(right, mock(Inventory.class));
+        var open = new WorkstationLabels.OpenStation(first, "CHEST", null, List.of(mock(Player.class)));
+        assertTrue(open.sameInventory(second));
+        assertFalse(open.sameInventory(second));
     }
 }

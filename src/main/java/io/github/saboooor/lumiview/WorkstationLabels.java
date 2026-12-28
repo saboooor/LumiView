@@ -24,6 +24,7 @@ import org.bukkit.block.Dropper;
 import org.bukkit.block.Hopper;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
@@ -43,7 +44,21 @@ final class WorkstationLabels {
         SlotSpec(int slot, double dx, double dy) { this(slot, dx, dy, 0.0, DEFAULT_ITEM_SCALE, false); }
     }
 
-    record OpenStation(Inventory inventory, String typeName, Component statusText) {}
+    record OpenStation(Inventory inventory, String typeName, Component statusText, List<Player> openers) {
+        boolean sameInventory(Inventory other) {
+            if (inventory.equals(other)) return true;
+            // Paper can create a different combined inventory for each opening of the same pair.
+            return inventory instanceof DoubleChestInventory a && other instanceof DoubleChestInventory b
+                    && a.getLeftSide().equals(b.getLeftSide()) && a.getRightSide().equals(b.getRightSide());
+        }
+
+        boolean visibleTo(Player viewer) {
+            for (Player opener : openers) {
+                if (viewer == opener || viewer.canSee(opener)) return true;
+            }
+            return false;
+        }
+    }
 
     // Players opening the same Ender chest see distinct inventories at the same block.
     record StationKey(Location location, UUID privateViewer) {
@@ -196,7 +211,10 @@ final class WorkstationLabels {
             if (layoutFor(typeName).isEmpty()) continue;
             Location loc = top.getLocation();
             if (!localMenu(player, loc) || !canPreviewStorage(top, typeName)) continue;
-            active.putIfAbsent(StationKey.forView(loc, typeName, player), new OpenStation(top, typeName, statusText(view)));
+            var open = active.computeIfAbsent(StationKey.forView(loc, typeName, player),
+                    key -> new OpenStation(top, typeName, statusText(view), new ArrayList<>(1)));
+            // Separate crafting grids at one block must never authorize each other's contents.
+            if (open.sameInventory(top)) open.openers().add(player);
         }
         refresh(active);
     }
@@ -235,6 +253,7 @@ final class WorkstationLabels {
         }
         Location center = base.clone().add(.5, 1.0, .5);
         Map<UUID, Player> viewers = nearby.select(base, center, null, station.key.privateViewer());
+        if (!viewers.isEmpty()) viewers.values().removeIf(viewer -> !open.visibleTo(viewer));
         Inventory inv = open.inventory();
         if (viewers.isEmpty() || !InventoryVisibility.canDisplay(inv)) {
             station.destroyAll(sender);
