@@ -218,7 +218,8 @@ class PlacedItemsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"RED_WOOL,OAK_PLANKS,STICK", "POPPY,FLOWERING_AZALEA,FLOWER_POT", "MUSIC_DISC_5,MUSIC_DISC_CAT,STICK"})
+    @CsvSource({"RED_WOOL,OAK_PLANKS,STICK", "POPPY,FLOWERING_AZALEA,FLOWER_POT", "MUSIC_DISC_5,MUSIC_DISC_CAT,STICK",
+            "HEART_POTTERY_SHERD,FLOW_BANNER_PATTERN,STICK", "FLOW_BANNER_PATTERN,NETHERITE_UPGRADE_SMITHING_TEMPLATE,STICK"})
     void groupedDisplaysRequireTheirToolAfterProtectionAndCanGrowThroughTheHitbox(
             Material initial, Material next, Material required) throws IOException {
         var setup = new Placement(initial);
@@ -252,7 +253,9 @@ class PlacedItemsTest {
             setup.place(items);
             verify(setup.item).setAmount(0);
             boolean discs = initial == Material.MUSIC_DISC_5;
+            boolean flat = discs || initial == Material.HEART_POTTERY_SHERD || initial == Material.FLOW_BANNER_PATTERN;
             assertEquals(discs, items.displayAt(first).discs());
+            assertEquals(flat, items.displayAt(first).usesItemDisplay());
             assertEquals(initial == Material.RED_WOOL, items.displayAt(first).samples());
             var second = item(next);
             var copy = item(next);
@@ -270,9 +273,9 @@ class PlacedItemsTest {
             assertSame(items.displayAt(left), items.displayAt(right));
             assertEquals(List.of(initial, next),
                     items.displayAt(left).items().stream().map(ItemStack::getType).toList());
-            verify(setup.world, times(discs ? 3 : 0)).spawn(any(Location.class), eq(ItemDisplay.class),
+            verify(setup.world, times(flat ? 3 : 0)).spawn(any(Location.class), eq(ItemDisplay.class),
                     ArgumentMatchers.<Consumer<ItemDisplay>>any());
-            verify(setup.world, times(discs ? 0 : 3)).spawn(any(Location.class), eq(BlockDisplay.class),
+            verify(setup.world, times(flat ? 0 : 3)).spawn(any(Location.class), eq(BlockDisplay.class),
                     ArgumentMatchers.<Consumer<BlockDisplay>>any());
             verify(setup.target, never()).setType(any());
         }

@@ -58,19 +58,21 @@ class GuideNavigationTest extends ItemComponentFixture {
     void longTopicsHaveThreeTipsPerPageInOrderAndKeepTheAlias() {
         var first = help("PLACE");
         var second = help("place 2");
-        var last = help("place 3");
+        var third = help("place 3");
+        var last = help("place 4");
         assertEquals(List.of("/lv help", "/lv help place 2", "/lv help place all"), links(first));
         assertEquals(List.of("/lv help", "/lv help place", "/lv help place 3", "/lv help place all"), links(second));
-        assertEquals(List.of("/lv help", "/lv help place 2", "/lv help place all"), links(last));
+        assertEquals(List.of("/lv help", "/lv help place 2", "/lv help place 4", "/lv help place all"), links(third));
+        assertEquals(List.of("/lv help", "/lv help place 3", "/lv help place all"), links(last));
         assertEquals(first, help("place 1"));
         assertEquals(last, help("place 999"));
         var complete = new ArrayList<String>();
-        for (var part : List.of(first, second, last)) {
+        for (var part : List.of(first, second, third, last)) {
             assertTrue(tips(part).size() <= 3);
             complete.addAll(tips(part));
         }
         assertEquals(tips(help("place ALL")), complete);
-        assertEquals(9, complete.size());
+        assertEquals(10, complete.size());
         verify(player, never()).getInventory();
         verify(player, never()).getPersistentDataContainer();
     }
@@ -104,13 +106,16 @@ class GuideNavigationTest extends ItemComponentFixture {
     void matchingLinksAndPageCompletionsFollowTheCurrentlyEnabledTips() {
         assertTrue(links(help("find flower pot")).contains("/lv help place 3"));
         assertTrue(tips(help("place 3")).stream().anyMatch(line -> line.contains("flower pot")));
-        assertEquals(List.of("1", "2", "3", "all"),
+        assertTrue(links(help("find pottery sherds")).contains("/lv help place 4"));
+        assertEquals(List.of("1", "2", "3", "4", "all"),
                 plugin.onTabComplete(player, command, "lv", new String[]{"HELP", "Place", ""}));
         config.set("place-tools", false);
         config.set("place-discs", false);
         assertTrue(links(help("find flower pot")).contains("/lv help place 2"));
         assertTrue(links(help("find decorative lanterns")).contains("/lv help place 3"));
         config.set("place-lanterns", false);
+        assertTrue(tips(help("place 3")).stream().anyMatch(line -> line.contains("pottery sherds")));
+        config.set("place-artifacts", false);
         assertEquals(help("place 3"), help("place 2"));
         assertEquals(List.of("1", "2", "all"),
                 plugin.onTabComplete(player, command, "lv", new String[]{"help", "place", ""}));

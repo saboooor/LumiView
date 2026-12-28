@@ -56,6 +56,8 @@ class PlayerGuideTest extends ItemComponentFixture {
         when(secondary.getType()).thenReturn(Material.CRAFTING_TABLE);
         assertTrue(page("offhand").contains("repeat a display"));
         for (var category : List.of("plants", "treasures", "lanterns", "samples")) config.set("place-" + category, false);
+        assertTrue(page("offhand").contains("repeat a display"));
+        config.set("place-artifacts", false);
         assertFalse(page("offhand").contains("repeat a display"));
         config.set("place-plants", true);
         assertTrue(page("offhand").contains("repeat a display"));
@@ -435,6 +437,8 @@ class PlayerGuideTest extends ItemComponentFixture {
             "MUSIC_DISC_WAIT,disc length", "MUSIC_DISC_CREATOR_MUSIC_BOX,disc length",
             "MUSIC_DISC_STAL,display up to four discs",
             "LANTERN,decorative lanterns", "WAXED_OXIDIZED_COPPER_LANTERN,decorative lanterns",
+            "HEART_POTTERY_SHERD,four artifacts", "FLOW_BANNER_PATTERN,four artifacts",
+            "NETHERITE_UPGRADE_SMITHING_TEMPLATE,four artifacts",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
             "TORCH,read light", "SOUL_TORCH,read light", "COPPER_TORCH,read light", "CHERRY_PLANKS,building samples",
             "STONE,building samples", "COBBLESTONE,building samples", "POLISHED_DEEPSLATE,building samples",
@@ -547,6 +551,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("place").contains("four discs"));
         config.set("place-discs", false);
         assertFalse(page("place").contains("four discs"));
+        assertTrue(page("place").contains("pottery sherds"));
+        config.set("place-artifacts", false);
+        assertFalse(page("place").contains("pottery sherds"));
         assertTrue(page("workshop").contains("disc length"));
         config.set("light-readings", false);
         assertFalse(page("inspect").contains("read light"));

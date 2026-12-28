@@ -78,13 +78,13 @@ final class PlacedItems implements Listener {
     }
 
     record Categories(boolean books, boolean bottles, boolean foods, boolean treasures, boolean tools, boolean samples,
-                      boolean plants, boolean discs, boolean lanterns) {
+                      boolean plants, boolean discs, boolean lanterns, boolean artifacts) {
         Categories(ConfigurationSection config) {
             this(config.getBoolean("place-books", true), config.getBoolean("place-bottles", true),
                     config.getBoolean("place-foods", true), config.getBoolean("place-treasures", true),
                     config.getBoolean("place-tools", true), config.getBoolean("place-samples", true),
                     config.getBoolean("place-plants", true), config.getBoolean("place-discs", true),
-                    config.getBoolean("place-lanterns", true));
+                    config.getBoolean("place-lanterns", true), config.getBoolean("place-artifacts", true));
         }
 
         boolean allows(ItemStack item) {
@@ -95,6 +95,7 @@ final class PlacedItems implements Listener {
             if (PlantModel.isPlant(item)) return plants;
             if (LanternModel.isLantern(item)) return lanterns;
             if (FlatItemModel.isDisc(item)) return discs;
+            if (FlatItemModel.isArtifact(item)) return artifacts;
             return isBottle(item) ? bottles : foods && FlatItemModel.isFood(item);
         }
     }
@@ -172,7 +173,7 @@ final class PlacedItems implements Listener {
 
     private static Material placementTool(ItemStack item) {
         if (ToolModel.isTool(item) || SampleModel.isSample(item) || FlatItemModel.isDisc(item)
-                || LanternModel.isLantern(item)) return Material.STICK;
+                || FlatItemModel.isArtifact(item) || LanternModel.isLantern(item)) return Material.STICK;
         return PlantModel.isPlant(item) ? Material.FLOWER_POT : null;
     }
 
@@ -946,7 +947,7 @@ final class PlacedItems implements Listener {
         model.building = true;
         try {
             boolean books = effective.books();
-            boolean flat = effective.foods() || effective.discs() || effective.tool();
+            boolean flat = effective.usesItemDisplay();
             int retained = model.prepare(effective, !books && !flat);
             if (models.get(position) != model) return;
             int reused = 0;

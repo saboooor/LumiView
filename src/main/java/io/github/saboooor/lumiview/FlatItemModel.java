@@ -6,7 +6,7 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.joml.Matrix4f;
 
-/** Foods and music discs share one flat layout but stay in their own groups. */
+/** Foods, music discs and artifacts share a flat layout but stay in their own groups. */
 final class FlatItemModel {
     static final float WIDTH = .45f;
     static final float HEIGHT = .15f;
@@ -21,6 +21,13 @@ final class FlatItemModel {
 
     static boolean isDisc(ItemStack item) {
         return item != null && item.getAmount() > 0 && isDisc(item.getType()) && !isFood(item);
+    }
+
+    static boolean isArtifact(ItemStack item) {
+        if (item == null || item.getAmount() <= 0) return false;
+        Material type = item.getType();
+        return (TemplateCopies.supports(type) || type.name().endsWith("_POTTERY_SHERD")
+                || type.name().endsWith("_BANNER_PATTERN")) && !isFood(item);
     }
 
     static boolean isFood(ItemStack item) {

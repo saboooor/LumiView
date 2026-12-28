@@ -262,7 +262,7 @@ enum PlayerGuide {
                 if (!config.getBoolean("shelves", true)) break;
                 if (placed && tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("shelf-finder", true)) {
                     tips.pair(Material.RECOVERY_COMPASS, ItemStack::isEmpty,
-                            "Empty your main hand and aim at samples, plants, treasures or lanterns. Use /" + label
+                            "Empty your main hand and aim at samples, plants, treasures, artifacts or lanterns. Use /" + label
                             + " locate missing for shelf directions to finish one set. Sneak with an offhand recovery compass to see matches sparkle.");
                 }
                 if (!tips.includes(GuideTarget.SHELF)) break;
@@ -317,6 +317,10 @@ enum PlayerGuide {
                     tips.pair(Material.STICK, LanternModel::isLantern,
                             "Hold a lantern with a stick in your offhand. Sneak-right-click a solid top to group up to four decorative lanterns. They leave room lighting unchanged.");
                 }
+                if (categories.artifacts()) {
+                    tips.pair(Material.STICK, FlatItemModel::isArtifact,
+                            "Put a stick in your offhand. Sneak-right-click a solid top to mix up to four artifacts. Try pottery sherds, smithing templates and banner patterns.");
+                }
             }
             case EDIT -> {
                 if (!placed || !tips.includes(GuideTarget.DISPLAY)) break;
@@ -333,9 +337,10 @@ enum PlayerGuide {
                     tips.pair(Material.SLIME_BALL, item -> PlacedItems.moveTool(item.getType()),
                             "With a slimeball in your offhand, sneak-right-click with a lead or piston to make two neighboring displays trade places.");
                     if (tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("repeat-displays", true)
-                            && (categories.samples() || categories.plants() || categories.lanterns() || categories.treasures())) {
+                            && (categories.samples() || categories.plants() || categories.lanterns()
+                            || categories.treasures() || categories.artifacts())) {
                         tips.pair(Material.CRAFTING_TABLE, item -> PlacedItems.moveTool(item.getType()),
-                                "With a crafting table in your offhand, sneak-right-click with a lead or piston to repeat a display of samples, plants, lanterns or treasures using your own matching set.");
+                                "With a crafting table in your offhand, sneak-right-click with a lead or piston to repeat a display of samples, plants, lanterns, artifacts or treasures using your own matching set.");
                     }
                 }
                 if (tips.includes(GuideTarget.CYCLE) || tips.includes(GuideTarget.SWAP)) {
@@ -369,7 +374,7 @@ enum PlayerGuide {
                             "Hold your shopping list with a chest in your offhand. Aim at a surface and press sneak to count loose supplies plus packed boxes and bundles.");
                 }
                 if (displays && placed && tips.includes(GuideTarget.SUPPLIES)) {
-                    tips.add(Material.PAPER, "Aim at a miniature palette, tabletop plants, lanterns or treasures with paper and press sneak to count your matching supplies and complete sets.");
+                    tips.add(Material.PAPER, "Aim at a miniature palette, tabletop plants, lanterns, artifacts or treasures with paper and press sneak to count your matching supplies and complete sets.");
                 }
                 if (displays && placed && tips.includes(GuideTarget.DISCS) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.PAPER, "Aim at a disc collection with paper and press sneak to compare track lengths and comparator outputs.");

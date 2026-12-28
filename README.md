@@ -26,7 +26,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | --- | --- |
 | Find a control or hide an effect | [Guide](#in-game-guide) · [Personal visibility](#personal-visibility) · [Placement settings](#placement-settings) |
 | Organize storage | [Shelves](#shelves) · [Shopping lists](#search-with-a-shopping-list) · [Packed boxes](#check-a-packed-box-or-bundle) |
-| Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Lanterns](#tabletop-lanterns) |
+| Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Artifacts](#tabletop-artifacts) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
@@ -68,7 +68,7 @@ Put a **compass in your offhand**, hold the item you’re looking for in your ma
 
 For **directions in private chat**, hold a sample or shopping list and run `/lumiview locate`. You’ll get the material, left/middle/right slot, direction, distance and height of the closest visible match. Use `/lumiview locate missing` to skip shopping list entries you already have. Both commands work without a compass or sneaking.
 
-**Restock a tabletop arrangement.** Empty your main hand, aim at a group of building samples, plants, lanterns or treasures within six blocks and run `/lumiview locate missing`. You’ll see how many of each piece you still need for one set and the nearest visible shelf slot for each exact match. The count includes your offhand. A renamed piece needs the same name and item details. Groups with hidden names or tooltips stay private.
+**Restock a tabletop arrangement.** Empty your main hand, aim at a group of building samples, plants, lanterns, artifacts or treasures within six blocks and run `/lumiview locate missing`. You’ll see how many of each piece you still need for one set and the nearest visible shelf slot for each exact match. The count includes your offhand. A renamed piece needs the same name and item details. Groups with hidden names or tooltips stay private.
 
 For a visual check, keep your main hand empty, hold a **recovery compass in your offhand** and sneak while aiming at the arrangement. Shelf previews of missing pieces sparkle just for you. Collect enough of a piece and its sparkles stop. Look away to end the search.
 
@@ -126,7 +126,7 @@ Locked boxes, unresolved loot tables, concealed contents and items with hidden n
 
 ## Placement settings
 
-With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples`, `place-plants`, `place-lanterns`, `place-discs` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
+With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples`, `place-plants`, `place-lanterns`, `place-discs`, `place-artifacts` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
 
 For books, food, treasures and bottles, right-click an existing display with the item in either hand to add to it. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
 
@@ -156,11 +156,11 @@ In Survival only one replacement is used. The old piece joins a matching stack o
 
 Keep both positions within six blocks. The new spot needs a solid top at the same height and room for the items. When your offhand is empty, the destination must also be empty. Each removal and placement must pass protection checks, and both categories must allow placement. A denied move leaves both spots unchanged.
 
-**Repeat an arrangement with a crafting table in your offhand.** Sneak-right-click a group of building samples, plants, lanterns or treasures with a lead to build a second group one block toward you. Use a piston to build one block away. The original stays put, and the second group keeps its order and facing.
+**Repeat an arrangement with a crafting table in your offhand.** Sneak-right-click a group of building samples, plants, lanterns, artifacts or treasures with a lead to build a second group one block toward you. Use a piston to build one block away. The original stays put, and the second group keeps its order and facing.
 
 Carry one complete set in your hotbar or inventory, including matching names and other item details. Aim at the original and press sneak with paper in your main hand to count sets first. Survival spends one set only after every piece passes placement checks and the new group saves. Creative requires the set and keeps it. Both tools stay in your hands. Set `repeat-displays: false` to turn this off.
 
-**Sneak-right-click a bottle, food item, disc, miniature plant, lantern, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
+**Sneak-right-click a bottle, food item, disc, artifact, miniature plant, lantern, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
 
 The brush takes no damage. Names, effects, facing and the new order survive restarts. A soft brushing sound confirms the swap. Use a feather on a book pile instead.
 
@@ -171,6 +171,14 @@ The brush takes no damage. Names, effects, facing and the new order survive rest
 Use a brush to swap neighbors or a stick in your main hand to turn the discs. Right-click with empty hands to pick up one. In Survival, sneak-punch with an empty main hand to retrieve the whole collection. Each placed disc costs one in Survival. Names, order and facing survive restarts.
 
 **Hold paper, aim at a disc and press sneak** to compare the collection. A private list shows each track’s description, length and jukebox comparator output. It skips hidden tooltips and concealed playback details. The check takes no items and leaves the discs silent. It requires `world-displays` and `redstone-labels`.
+
+## Tabletop artifacts
+
+**Put a stick in your offhand and a pottery sherd, smithing template or banner pattern in your main hand.** Sneak-right-click a solid top. Add up to four finds in any combination. Try a Heart sherd beside a Bolt template and a Flow banner pattern.
+
+Use a brush to swap neighbors, turn the collection with a stick or pick up a single piece with empty hands. Survival placement costs one item. Names, order and facing survive restarts. Aim at a collection with paper and press sneak to count matching sets. Use `/lv locate missing` with an empty main hand to find missing pieces on nearby shelves.
+
+To [price template copies](#copy-a-smithing-template), pick the template back up and press sneak at a crafting table. Set `place-artifacts: false` to disable new artifact displays and additions.
 
 ## Tabletop lanterns
 

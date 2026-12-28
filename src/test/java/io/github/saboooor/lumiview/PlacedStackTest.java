@@ -26,7 +26,7 @@ class PlacedStackTest {
     @Test
     void eachPickupTargetStaysOnTheTableAndClearOfEveryOtherTarget() {
         for (Material type : List.of(Material.APPLE, Material.GLASS_BOTTLE, Material.DIAMOND, Material.RED_WOOL, Material.POPPY,
-                Material.MUSIC_DISC_13, Material.LANTERN)) {
+                Material.MUSIC_DISC_13, Material.LANTERN, Material.PRIZE_POTTERY_SHERD)) {
             for (int size = 1; size <= PlacedStack.MAX_ITEMS; size++) {
                 var group = new PlacedStack(java.util.Collections.nCopies(size, item(type, null, 1)));
                 for (int i = 0; i < size; i++) {
@@ -90,6 +90,34 @@ class PlacedStackTest {
         assertSame(meta, four.items().get(1).getItemMeta());
         assertEquals(3, four.without(1).items().size());
         assertTrue(four.without(1).items().stream().allMatch(it -> it.getType() == Material.MUSIC_DISC_MELLOHI));
+    }
+
+    @Test
+    void collectionsMixArtifactsPreserveNamesAndStaySeparateFromOtherFlatItems() {
+        var meta = mock(ItemMeta.class);
+        var sherd = item(Material.PRIZE_POTTERY_SHERD, meta, 4);
+        var banner = item(Material.GLOBE_BANNER_PATTERN, null, 1);
+        var trim = item(Material.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE, null, 1);
+        var upgrade = item(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE, null, 1);
+        var collection = new PlacedStack(List.of(sherd), 0).add(banner).add(trim);
+        assertTrue(collection.usesItemDisplay());
+        assertTrue(collection.showsSupplies());
+        assertFalse(collection.discs());
+        assertFalse(collection.foods());
+        assertEquals(4, sherd.getAmount());
+        assertEquals(1, collection.items().getFirst().getAmount());
+        for (Material type : List.of(Material.MUSIC_DISC_5, Material.COOKIE, Material.BRICK, Material.DECORATED_POT)) {
+            var other = item(type, null, 1);
+            assertFalse(collection.canAdd(other));
+            assertSame(collection, collection.replace(0, other));
+            assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(sherd, other)));
+        }
+        var group = collection.add(upgrade).quarterTurn(true).brush(0, false);
+        assertEquals(270, group.rotation());
+        assertFalse(group.canAdd(sherd));
+        assertSame(meta, group.items().get(1).getItemMeta());
+        assertEquals(List.of(Material.GLOBE_BANNER_PATTERN, Material.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE,
+                Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE), group.without(1).items().stream().map(ItemStack::getType).toList());
     }
 
     @Test

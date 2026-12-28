@@ -12,7 +12,7 @@ shelf-stock-counts: false
 # Zero or negative keeps only the first page visible.
 shelf-page-seconds: 0
 placed-items: true
-# With an offhand crafting table, repeat a sample, plant, treasure or lantern group from carried supplies.
+# With an offhand crafting table, repeat a sample, plant, treasure, artifact or lantern group from carried supplies.
 repeat-displays: true
 # Use fewer block displays per book and bottle in dense builds. Does not change saved items.
 compact-models: false
@@ -24,6 +24,8 @@ place-treasures: true
 place-tools: true
 # A stick in the offhand lets you lay up to four music discs flat on a solid top.
 place-discs: true
+# A stick in the offhand also lets you group pottery sherds, smithing templates and banner patterns.
+place-artifacts: true
 # Sneak with a stick in the offhand to place up to four miniature building samples together.
 place-samples: true
 # A flower pot in the offhand lets you place up to four miniature plants on a solid top.
