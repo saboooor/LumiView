@@ -16,6 +16,7 @@ import org.bukkit.Rotation;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.ChiseledBookshelf;
 import org.bukkit.block.Orientation;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
@@ -377,6 +378,36 @@ class RedstoneLabelsTest {
         checkOutput(Material.WATER, fill, -1);
         checkOutput(Material.LAVA, fill, -1);
         checkOutput(Material.CHEST, basic, -1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1,None", "0,Top left", "1,Top middle", "2,Top right", "3,Bottom left",
+            "4,Bottom middle", "5,Bottom right"})
+    void shelfOutputTracksTheLastSlotEvenAfterRemovingABook(int slot, String last) {
+        var shelf = mock(ChiseledBookshelf.class);
+        var data = mock(org.bukkit.block.data.type.ChiseledBookshelf.class);
+        when(block.getType()).thenReturn(Material.CHISELED_BOOKSHELF);
+        when(block.getBlockData()).thenReturn(data);
+        when(block.getState(false)).thenReturn(shelf);
+        when(shelf.getLastInteractedSlot()).thenReturn(slot);
+        assertTrue(RedstoneLabels.supports(Material.CHISELED_BOOKSHELF, data));
+        verify(block, never()).getState(anyBoolean());
+        assertEquals(Component.text("Last slot · " + last + "\nComparator output · " + (slot + 1) + "/15",
+                NamedTextColor.RED), RedstoneLabels.reading(block));
+        verify(shelf).getLastInteractedSlot();
+        verifyNoMoreInteractions(shelf);
+        verifyNoInteractions(data);
+    }
+
+    @Test
+    void missingAndOutOfRangeLastSlotsStaySilent() {
+        var shelf = mock(ChiseledBookshelf.class);
+        when(block.getType()).thenReturn(Material.CHISELED_BOOKSHELF);
+        when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.ChiseledBookshelf.class));
+        when(block.getState(false)).thenReturn(null, shelf);
+        when(shelf.getLastInteractedSlot()).thenReturn(-2, 6);
+        for (int check = 0; check < 3; check++) assertNull(RedstoneLabels.reading(block));
+        verify(shelf, never()).getInventory();
     }
 
     private void checkOutput(Material type, BlockData data, int expected) {

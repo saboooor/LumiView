@@ -144,6 +144,18 @@ class GuideTargetTest {
     }
 
     @Test
+    void chiseledBookshelfSignalsAreIndependentOfPermissionToReadBooks() {
+        when(block.getType()).thenReturn(Material.CHISELED_BOOKSHELF);
+        config.set("read-chiseled-books", false);
+        var page = here();
+        assertTrue(page.contains("last slot"));
+        assertFalse(page.contains("signed book"));
+        config.set("redstone-labels", false);
+        assertFalse(here().contains("last slot"));
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @Test
     void frameSignalHelpFollowsTheCircuitSettingIndependentlyOfHoverText() {
         var frame = lookAt(org.bukkit.entity.ItemFrame.class);
         when(frame.isVisible()).thenReturn(false, true);

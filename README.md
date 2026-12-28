@@ -178,6 +178,8 @@ Use the same tools to trace an item sorter. Hoppers show their output direction 
 
 To plan a comparator circuit, try a cake, hive, bee nest, composter, cauldron, respawn anchor, End portal frame or copper bulb. The reading shows the signal a comparator can pick up, out of 15. A full cake starts at 14 and loses two per slice. A copper bulb outputs 15 while lit, even after its input turns off.
 
+**Aim at a chiseled bookshelf with a redstone torch and press sneak** to see its last used slot and comparator output. A fresh shelf reads 0. The top row gives 1 through 3 and the bottom row gives 4 through 6, left to right. Removing a book also sets the signal. This check leaves the books alone and works with `read-chiseled-books: false`.
+
 **Aim at an item frame with a redstone torch and press sneak** to read its signal without rotating it. Empty frames read 0. The eight rotation steps of a filled frame read 1 through 8. This also works on glow frames. Fixed frames are marked. The value belongs to the frame itself. A comparator still needs the correct placement to detect it.
 
 ## Personal visibility

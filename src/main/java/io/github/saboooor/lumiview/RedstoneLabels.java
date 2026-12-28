@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -8,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.ChiseledBookshelf;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
@@ -42,6 +44,8 @@ import org.bukkit.inventory.ItemStack;
 
 /** Feedback for manual adjustments and private, read-only circuit checks. */
 final class RedstoneLabels implements Listener, SneakInspections.Tool {
+    private static final List<String> SHELF_SLOTS = List.of("None", "Top left", "Top middle", "Top right",
+            "Bottom left", "Bottom middle", "Bottom right");
     private final LumiViewPlugin plugin;
     private final ActivityLabels labels;
 
@@ -121,7 +125,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
     static boolean supports(Material type, BlockData data) {
         return data instanceof Powerable || data instanceof AnaloguePowerable || data instanceof Piston
                 || data instanceof Hopper || data instanceof Dispenser || data instanceof Crafter || isLight(type)
-                || comparatorOutput(type, data) >= 0;
+                || type == Material.CHISELED_BOOKSHELF || comparatorOutput(type, data) >= 0;
     }
 
     // Only use visible block properties. Never open a container to estimate its output.
@@ -154,6 +158,13 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
 
     // Block#getBlockPower reports power from neighbours. Read the component itself.
     private static String signal(Block block, BlockData data) {
+        if (data instanceof org.bukkit.block.data.type.ChiseledBookshelf) {
+            if (!(block.getState(false) instanceof ChiseledBookshelf shelf)) return null;
+            // The comparator remembers the last slot, including after the book is taken.
+            int signal = shelf.getLastInteractedSlot() + 1;
+            if (signal < 0 || signal >= SHELF_SLOTS.size()) return null;
+            return "Last slot · " + SHELF_SLOTS.get(signal) + "\nComparator output · " + signal + "/15";
+        }
         if (data instanceof Hopper hopper) return output(hopper.getFacing(), hopper.isEnabled() ? "Enabled" : "Locked");
         if (data instanceof Dispenser dispenser) {
             return output(dispenser.getFacing(), dispenser.isTriggered() ? "Triggered" : "Untriggered");

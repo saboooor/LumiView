@@ -274,7 +274,11 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.CIRCUIT) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
-                    tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
+                    if (tips.targets() != null && tips.includes(GuideTarget.BOOKSHELF)) {
+                        tips.add(Material.REDSTONE_TORCH, "Press sneak with a redstone torch to check the last slot used and its comparator signal.");
+                    } else {
+                        tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
+                    }
                 }
                 if (tips.includes(GuideTarget.FRAME) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.REDSTONE_TORCH, "Aim at an item frame with a redstone torch and press sneak to check its signal without turning it.");
