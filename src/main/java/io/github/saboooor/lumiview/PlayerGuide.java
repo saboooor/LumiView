@@ -318,7 +318,8 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.CIRCUIT) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
-                    if (tips.targets() == null || !tips.includes(GuideTarget.BOOKSHELF) && !tips.includes(GuideTarget.JUKEBOX)) {
+                    if (tips.targets() == null || !tips.includes(GuideTarget.BOOKSHELF)
+                            && !tips.includes(GuideTarget.JUKEBOX) && !tips.includes(GuideTarget.LECTERN)) {
                         tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
                     }
                     if (tips.includes(GuideTarget.BOOKSHELF)) {
@@ -326,6 +327,9 @@ enum PlayerGuide {
                     }
                     if (tips.includes(GuideTarget.JUKEBOX)) {
                         tips.add(Material.REDSTONE_TORCH, "Aim at a jukebox and press sneak with a redstone torch to check disc length and signal.");
+                    }
+                    if (tips.includes(GuideTarget.LECTERN)) {
+                        tips.add(Material.REDSTONE_TORCH, "Aim at a lectern and press sneak with a redstone torch to check the comparator output without turning the page.");
                     }
                     if (tips.targets() == null) {
                         tips.add(item -> item.getType() == Material.REDSTONE_TORCH || FlatItemModel.isDisc(item.getType()),

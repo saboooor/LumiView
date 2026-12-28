@@ -145,6 +145,17 @@ class GuideTargetTest {
     }
 
     @Test
+    void theLecternGuideExplainsItsSignalWithoutReadingTheBook() {
+        when(block.getType()).thenReturn(Material.LECTERN);
+        when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Lectern.class));
+        assertTrue(here().contains("lectern"));
+        assertTrue(here().contains("comparator output"));
+        config.set("redstone-labels", false);
+        assertFalse(here().contains("comparator output"));
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @Test
     void chiseledBookshelfSignalsAreIndependentOfPermissionToReadBooks() {
         when(block.getType()).thenReturn(Material.CHISELED_BOOKSHELF);
         config.set("read-chiseled-books", false);

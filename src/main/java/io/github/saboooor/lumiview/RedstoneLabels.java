@@ -12,6 +12,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.ChiseledBookshelf;
 import org.bukkit.block.Jukebox;
+import org.bukkit.block.Lectern;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
@@ -184,6 +185,19 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         return "Output · " + face.name().toLowerCase(Locale.ROOT) + "\n" + state;
     }
 
+    private static String lecternSignal(Block block, boolean hasBook, String pulse) {
+        if (!hasBook) return pulse + "\nComparator output · 0/15";
+        if (!(block.getState(false) instanceof Lectern lectern)) return pulse;
+        ItemStack book = lectern.getInventory().getItem(0);
+        if (book == null || book.isEmpty() || ItemComponents.hidesBookName(book)) return pulse;
+        int pages = BookReading.pageCount(book);
+        int page = lectern.getPage();
+        if (pages < 0 || page < 0 || page >= Math.max(1, pages)) return pulse;
+        // Vanilla divides the zero-based page by the last page as a float before scaling.
+        int output = pages <= 1 ? 15 : 1 + (int) (page / (float) (pages - 1) * 14);
+        return pulse + "\nComparator output · " + output + "/15";
+    }
+
     // Block#getBlockPower reports power from neighbours. Read the component itself.
     private static String signal(Block block, BlockData data) {
         if (data instanceof org.bukkit.block.data.type.ChiseledBookshelf) {
@@ -226,6 +240,9 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
             return output >= 0 ? "Comparator output · " + output + "/15" : null;
         }
         String state = powerable.isPowered() ? "Powered" : "Unpowered";
+        if (data instanceof org.bukkit.block.data.type.Lectern lectern) {
+            return lecternSignal(block, lectern.hasBook(), state);
+        }
         if (data instanceof Observer observer) {
             BlockFace face = observer.getFacing();
             return "Watches · " + face.name().toLowerCase(Locale.ROOT) + "\n" + output(face.getOppositeFace(), state);

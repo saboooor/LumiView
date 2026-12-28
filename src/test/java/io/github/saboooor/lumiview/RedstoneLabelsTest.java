@@ -3,6 +3,8 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.datacomponent.item.WritableBookContent;
+import java.util.Collections;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -18,6 +20,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.ChiseledBookshelf;
 import org.bukkit.block.Jukebox;
+import org.bukkit.block.Lectern;
 import org.bukkit.block.Orientation;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
@@ -46,6 +49,7 @@ import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -399,6 +403,70 @@ class RedstoneLabelsTest {
         verify(shelf).getLastInteractedSlot();
         verifyNoMoreInteractions(shelf);
         verifyNoInteractions(data);
+    }
+
+    @Test
+    void anEmptyLecternHasNoComparatorOutputAndNeedsNoBlockEntity() {
+        var data = mock(org.bukkit.block.data.type.Lectern.class);
+        when(block.getBlockData()).thenReturn(data);
+        assertTrue(RedstoneLabels.supports(Material.LECTERN, data));
+        assertEquals(Component.text("Unpowered\nComparator output · 0/15", NamedTextColor.RED),
+                RedstoneLabels.reading(block));
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,0,15", "1,0,15", "2,0,1", "2,1,15", "3,1,8", "9,1,2", "15,9,10", "100,98,14", "100,99,15"})
+    void pageOutputIsIndependentOfTheLecternPulse(int pages, int page, int output) {
+        var data = mock(org.bukkit.block.data.type.Lectern.class);
+        when(block.getBlockData()).thenReturn(data);
+        when(data.isPowered()).thenReturn(false, true);
+        when(data.hasBook()).thenReturn(true);
+        var stand = mock(Lectern.class);
+        var inventory = mock(Inventory.class);
+        var book = mock(ItemStack.class);
+        when(block.getState(false)).thenReturn(stand);
+        when(stand.getInventory()).thenReturn(inventory);
+        when(stand.getPage()).thenReturn(page);
+        when(inventory.getItem(0)).thenReturn(book);
+        try (var components = mockStatic(ItemComponents.class)) {
+            var content = mock(WritableBookContent.class);
+            components.when(() -> ItemComponents.draft(book)).thenReturn(content);
+            when(content.pages()).thenReturn(Collections.nCopies(pages, null));
+            String reading = "\nComparator output · " + output + "/15";
+            assertEquals(Component.text("Unpowered" + reading, NamedTextColor.RED), RedstoneLabels.reading(block));
+            assertEquals(Component.text("Powered" + reading, NamedTextColor.RED), RedstoneLabels.reading(block));
+            verify(stand, never()).setPage(anyInt());
+            verify(book, never()).effectiveName();
+            verify(book, never()).getItemMeta();
+        }
+    }
+
+    @Test
+    void unavailableHiddenOrChangingBooksKeepOnlyThePublicPulseReading() {
+        var data = mock(org.bukkit.block.data.type.Lectern.class);
+        when(block.getBlockData()).thenReturn(data);
+        when(data.hasBook()).thenReturn(true);
+        var stand = mock(Lectern.class);
+        var inventory = mock(Inventory.class);
+        var book = mock(ItemStack.class);
+        when(block.getState(false)).thenReturn(null, stand);
+        when(stand.getInventory()).thenReturn(inventory);
+        when(inventory.getItem(0)).thenReturn(null, book);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesBookName(book)).thenReturn(true, false);
+            var power = Component.text("Unpowered", NamedTextColor.RED);
+            for (int i = 0; i < 3; i++) assertEquals(power, RedstoneLabels.reading(block));
+            verify(stand, never()).getPage();
+            components.verify(() -> ItemComponents.writtenBook(book), never());
+            assertEquals(power, RedstoneLabels.reading(block));
+            var content = mock(WritableBookContent.class);
+            components.when(() -> ItemComponents.draft(book)).thenReturn(content);
+            when(content.pages()).thenReturn(Collections.nCopies(8, null));
+            when(stand.getPage()).thenReturn(-1, 8);
+            assertEquals(power, RedstoneLabels.reading(block));
+            assertEquals(power, RedstoneLabels.reading(block));
+        }
     }
 
     @Test

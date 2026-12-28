@@ -348,6 +348,8 @@ After you deposit an item into a pot, a separate hint shows how full it is. Set 
 
 With `world-displays` enabled, a lectern shows the book’s name and reading progress, such as **Journal · p.3/12**. Both signed books and books in progress are supported. If the page count is unavailable, the label shows just the current page beside the name.
 
+**Aim at a lectern with a redstone torch and press sneak** to see the page-turn pulse and comparator output separately. An empty lectern reads 0. A three-page book gives 1, 8 and 15 as you turn its pages. A one-page book gives 15. You can check the signal without opening the book or causing a pulse. This requires `redstone-labels`.
+
 ## Inventory activity settings
 
 Ender chest previews are private to the player viewing that inventory, even when two people use the same block. LumiView skips public click animations and transfer labels for Ender chests, player inventories, personal crafting grids and creative inventories.

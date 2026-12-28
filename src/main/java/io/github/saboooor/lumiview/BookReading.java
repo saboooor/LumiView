@@ -60,11 +60,12 @@ record BookReading(boolean chiseled, boolean framed) implements Listener {
     }
 
     // Lecterns prefer signed content if a custom item carries both components.
+    // An empty draft is a valid book with zero pages. Missing content returns -1.
     static int pageCount(ItemStack book) {
         var signed = ItemComponents.writtenBook(book);
         if (signed != null) return signed.pages().size();
         var draft = ItemComponents.draft(book);
-        return draft == null ? 0 : draft.pages().size();
+        return draft == null ? -1 : draft.pages().size();
     }
 
     private static boolean usingFeather(Player player) {
