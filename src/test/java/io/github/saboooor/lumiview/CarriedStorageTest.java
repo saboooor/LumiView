@@ -20,10 +20,16 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.WritableBookMeta;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 class CarriedStorageTest {
+    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
     private final Component title = Component.text("Supplies");
+
+    @AfterEach
+    void closeRegistry() { components.close(); }
 
     private static ItemStack item(String name, int amount) {
         var item = mock(ItemStack.class);
@@ -79,16 +85,13 @@ class CarriedStorageTest {
         when(iron.getType()).thenReturn(Material.IRON_INGOT);
         var spare = item("Backup Pick", 1);
         when(spare.getType()).thenReturn(Material.STONE_PICKAXE);
-        var name = mock(ItemMeta.class);
-        when(spare.hasItemMeta()).thenReturn(true);
-        when(spare.getItemMeta()).thenReturn(name);
-        when(name.customName()).thenReturn(Component.text("Backup Pick"));
+        components.when(() -> ItemComponents.customName(spare)).thenReturn(Component.text("Backup Pick"));
         contents.addAll(List.of(iron, spare, iron));
         var matches = new ShelfSearch(mock(ItemStack.class), List.of("iron", "backup"));
         var plain = PlainTextComponentSerializer.plainText();
         assertEquals("Supplies · Matches\nIron × 26\nBackup Pick × 1",
                 plain.serialize(CarriedStorage.summary(title, contents, matches)));
-        when(name.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesTooltip(spare)).thenReturn(true);
         assertEquals("Supplies\nNo matches", plain.serialize(CarriedStorage.summary(title, List.of(spare), matches)));
         assertEquals("Supplies\nNo matches", plain.serialize(CarriedStorage.summary(title, List.of(), matches)));
     }
@@ -103,7 +106,6 @@ class CarriedStorageTest {
         var list = item("Shopping list", 1);
         var book = mock(WritableBookMeta.class);
         when(list.getType()).thenReturn(Material.WRITABLE_BOOK);
-        when(list.hasItemMeta()).thenReturn(true);
         when(list.getItemMeta()).thenReturn(book);
         when(book.getPageCount()).thenReturn(2);
         when(book.getPage(1)).thenReturn("?Iron\n?book\n?pick\n?iron\n?oak log");
@@ -128,21 +130,12 @@ class CarriedStorageTest {
         when(iron.getType()).thenReturn(Material.IRON_INGOT);
         var named = item("Iron Pick", 1);
         when(named.getType()).thenReturn(Material.IRON_PICKAXE);
-        var name = mock(ItemMeta.class);
-        when(named.hasItemMeta()).thenReturn(true);
-        when(named.getItemMeta()).thenReturn(name);
-        when(name.customName()).thenReturn(Component.text("Iron Pick"));
+        components.when(() -> ItemComponents.customName(named)).thenReturn(Component.text("Iron Pick"));
         var hidden = item("Hidden", 2);
-        var concealed = mock(ItemMeta.class);
-        when(hidden.hasItemMeta()).thenReturn(true);
-        when(hidden.getItemMeta()).thenReturn(concealed);
-        when(concealed.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesTooltip(hidden)).thenReturn(true);
         var oak = item("Oak", 4);
         when(oak.getType()).thenReturn(Material.STONE);
-        when(oak.hasItemMeta()).thenReturn(true);
-        var custom = mock(ItemMeta.class);
-        when(oak.getItemMeta()).thenReturn(custom);
-        when(custom.customName()).thenReturn(Component.text("Oak_Log sample"));
+        components.when(() -> ItemComponents.customName(oak)).thenReturn(Component.text("Oak_Log sample"));
         when(inventory.getHeldItemSlot()).thenReturn(2);
         when(inventory.getStorageContents()).thenReturn(new ItemStack[]{iron, named, list, null, hidden, iron, oak});
         tool.inspect(player, list);
@@ -163,11 +156,8 @@ class CarriedStorageTest {
         String prefix = "💎".repeat(24);
         var inventory = mock(PlayerInventory.class);
         var item = item("Diamond", 2);
-        var meta = mock(ItemMeta.class);
         when(item.getType()).thenReturn(Material.DIAMOND);
-        when(item.hasItemMeta()).thenReturn(true);
-        when(item.getItemMeta()).thenReturn(meta);
-        when(meta.customName()).thenReturn(Component.text(prefix + " gem"));
+        components.when(() -> ItemComponents.customName(item)).thenReturn(Component.text(prefix + " gem"));
         when(inventory.getStorageContents()).thenReturn(new ItemStack[]{null, item});
         var search = new ShelfSearch(mock(ItemStack.class), List.of(prefix + " mineral"));
         assertEquals("On hand · 0/1\n" + prefix + "… × 0", PlainTextComponentSerializer.plainText()
@@ -185,10 +175,9 @@ class CarriedStorageTest {
         when(inventory.getItemInOffHand()).thenReturn(list);
         when(held.getType()).thenReturn(Material.SHULKER_BOX);
         when(list.getType()).thenReturn(Material.WRITABLE_BOOK);
-        when(list.hasItemMeta()).thenReturn(true);
         when(list.getItemMeta()).thenReturn(book);
         when(book.getPageCount()).thenReturn(1);
-        when(book.isHideTooltip()).thenReturn(false, true);
+        components.when(() -> ItemComponents.hidesTooltip(list)).thenReturn(false, true);
         when(book.getPage(1)).thenReturn("gather ?iron");
         var labels = mock(ActivityLabels.class);
         var tool = new CarriedStorage(labels);

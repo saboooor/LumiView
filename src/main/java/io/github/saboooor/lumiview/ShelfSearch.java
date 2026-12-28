@@ -1,7 +1,9 @@
 package io.github.saboooor.lumiview;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
@@ -10,11 +12,13 @@ import org.bukkit.inventory.meta.WritableBookMeta;
 
 /** Match public shelf previews or the searcher's own items against a sample or shopping list. */
 record ShelfSearch(ItemStack sample, List<String> terms) {
+    // Searches run on the server thread. Cache only the finite set of material names.
+    private static final Map<Material, Target> MATERIALS = new EnumMap<>(Material.class);
+
     static ShelfSearch from(ItemStack held) {
-        if (held.isEmpty()) return null;
-        var meta = held.hasItemMeta() ? held.getItemMeta() : null;
-        if (meta != null && meta.isHideTooltip()) return null;
-        if (held.getType() == Material.WRITABLE_BOOK && meta instanceof WritableBookMeta book && book.getPageCount() > 0) {
+        if (held.isEmpty() || ItemComponents.hidesTooltip(held)) return null;
+        if (held.getType() == Material.WRITABLE_BOOK && held.getItemMeta() instanceof WritableBookMeta book
+                && book.getPageCount() > 0) {
             var terms = book.getPage(1).lines().map(String::stripLeading)
                     .filter(line -> line.startsWith("?"))
                     .map(line -> normalize(line.substring(1))).filter(term -> !term.isEmpty())
@@ -58,10 +62,9 @@ record ShelfSearch(ItemStack sample, List<String> terms) {
     }
 
     private static Target target(ItemStack item) {
-        var meta = item.hasItemMeta() ? item.getItemMeta() : null;
-        if (meta != null && meta.isHideTooltip()) return null;
-        var name = meta == null ? null : meta.customName();
-        return new Target(normalize(item.getType().name()),
-                name == null ? "" : normalize(PlainTextComponentSerializer.plainText().serialize(name)));
+        if (ItemComponents.hidesTooltip(item)) return null;
+        var plain = MATERIALS.computeIfAbsent(item.getType(), type -> new Target(normalize(type.name()), ""));
+        var name = ItemComponents.customName(item);
+        return name == null ? plain : new Target(plain.material(), normalize(PlainTextComponentSerializer.plainText().serialize(name)));
     }
 }

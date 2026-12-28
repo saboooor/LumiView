@@ -24,7 +24,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.ShelfInventory;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.WritableBookMeta;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -171,23 +170,16 @@ class ShelfUpdatesTest {
         var held = searchWithCompass();
         var list = mock(WritableBookMeta.class);
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
-        when(held.hasItemMeta()).thenReturn(true);
         when(held.getItemMeta()).thenReturn(list);
         when(list.getPageCount()).thenReturn(2);
         when(list.getPage(1)).thenReturn("Reminder\n?iron INGOT\n?backup pick", "?coal");
         when(display.getType()).thenReturn(Material.IRON_INGOT);
         var tool = mock(ItemStack.class);
-        var name = mock(ItemMeta.class);
         when(tool.getType()).thenReturn(Material.DIAMOND_PICKAXE);
-        when(tool.hasItemMeta()).thenReturn(true);
-        when(tool.getItemMeta()).thenReturn(name);
-        when(name.customName()).thenReturn(Component.text("Backup ").append(Component.text("Pickaxe")));
+        components.when(() -> ItemComponents.customName(tool)).thenReturn(Component.text("Backup ").append(Component.text("Pickaxe")));
         var hidden = mock(ItemStack.class);
-        var meta = mock(ItemMeta.class);
         when(hidden.getType()).thenReturn(Material.IRON_INGOT);
-        when(hidden.hasItemMeta()).thenReturn(true);
-        when(hidden.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesTooltip(hidden)).thenReturn(true);
         when(plugin.shelfPreview(live)).thenReturn(List.of(display, tool, hidden));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
@@ -202,7 +194,7 @@ class ShelfUpdatesTest {
             verify(world, times(2)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
             verify(live, never()).getInventory();
             verify(held, never()).isSimilar(any());
-            verify(meta, never()).customName();
+            components.verify(() -> ItemComponents.customName(hidden), never());
             verify(list, never()).getPage(2);
             verify(list, never()).setPage(anyInt(), anyString());
             verify(viewer, never()).sendMessage(any(Component.class));
@@ -214,10 +206,7 @@ class ShelfUpdatesTest {
         var search = new ShelfUpdates(plugin, 0, true);
         search.track(first);
         var sample = searchWithCompass();
-        var hidden = mock(ItemMeta.class);
-        when(hidden.isHideTooltip()).thenReturn(true);
-        when(sample.hasItemMeta()).thenReturn(true, false);
-        when(sample.getItemMeta()).thenReturn(hidden);
+        components.when(() -> ItemComponents.hidesTooltip(sample)).thenReturn(true, false);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             search.refresh();
@@ -250,7 +239,6 @@ class ShelfUpdatesTest {
         var held = searchWithCompass();
         var list = mock(WritableBookMeta.class);
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
-        when(held.hasItemMeta()).thenReturn(true);
         when(held.getItemMeta()).thenReturn(list);
         when(list.getPageCount()).thenReturn(1);
         when(list.getPage(1)).thenReturn("?iron");
@@ -263,10 +251,10 @@ class ShelfUpdatesTest {
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             search.refresh();
-            verify(display, never()).hasItemMeta();
+            components.verify(() -> ItemComponents.hidesTooltip(display), never());
             verify(display, never()).getType();
             search.refresh();
-            verify(display).hasItemMeta();
+            components.verify(() -> ItemComponents.hidesTooltip(display));
             verify(viewer).spawnParticle(Particle.HAPPY_VILLAGER, ShelfUpdates.slotAnchor(first, face, 0), 2, .04, .04, .04, 0);
         }
     }

@@ -1,11 +1,14 @@
 package io.github.saboooor.lumiview;
 
 import io.papermc.paper.datacomponent.DataComponentType;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
+import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
+import org.bukkit.inventory.ItemStack;
 
-/** Resolve Paper component types once, after the server registries are available. */
+/** Access Paper item components without copying unrelated item metadata. */
 final class ItemComponents {
     private ItemComponents() {}
 
@@ -21,4 +24,11 @@ final class ItemComponents {
     }
 
     static List<DataComponentType> privateTypes() { return Model.PRIVATE; }
+
+    static boolean hidesTooltip(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        return display != null && display.hideTooltip();
+    }
+
+    static Component customName(ItemStack item) { return item.getData(DataComponentTypes.CUSTOM_NAME); }
 }

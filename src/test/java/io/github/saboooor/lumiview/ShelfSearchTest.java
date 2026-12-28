@@ -10,18 +10,23 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.WritableBookMeta;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 class ShelfSearchTest {
+    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
     private final WritableBookMeta meta = mock(WritableBookMeta.class);
     private final ItemStack book = mock(ItemStack.class);
     private final ItemStack target = mock(ItemStack.class);
 
+    @AfterEach
+    void closeRegistry() { components.close(); }
+
     @BeforeEach
     void setup() {
         when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
-        when(book.hasItemMeta()).thenReturn(true);
         when(book.getItemMeta()).thenReturn(meta);
         when(meta.getPageCount()).thenReturn(2);
     }
@@ -46,20 +51,42 @@ class ShelfSearchTest {
         var search = ShelfSearch.from(book);
         assertEquals(12, search.terms().size());
         assertEquals("item10", search.terms().getLast());
-        var preview = mock(WritableBookMeta.class);
         when(target.getType()).thenReturn(Material.WRITABLE_BOOK);
-        when(target.hasItemMeta()).thenReturn(true);
-        when(target.getItemMeta()).thenReturn(preview);
-        when(preview.customName()).thenReturn(Component.text("My diary"), Component.text("* Important"));
+        components.when(() -> ItemComponents.customName(target)).thenReturn(Component.text("My diary"), Component.text("* Important"));
         assertFalse(search.matches(target));
         assertTrue(search.matches(target));
-        verify(preview, never()).getPages();
-        verify(preview, never()).getPage(anyInt());
+        verify(target, never()).getItemMeta();
+        verify(target, never()).hasItemMeta();
+    }
+
+    @Test
+    void stackNamesAndHiddenFlagsAreNeverCachedByMaterial() {
+        when(meta.getPage(1)).thenReturn("?copper\n?spare");
+        var search = ShelfSearch.from(book);
+        when(target.getType()).thenReturn(Material.DIAMOND_AXE);
+        components.when(() -> ItemComponents.customName(target)).thenReturn(Component.text("Spare"), null,
+                Component.text("Spare"));
+        components.when(() -> ItemComponents.hidesTooltip(target)).thenReturn(false, false, true, false);
+        assertTrue(search.matches(target));
+        assertFalse(search.matches(target));
+        assertFalse(search.matches(target));
+        assertTrue(search.matches(target));
+    }
+
+    @Test
+    void comparingAPackedSampleDoesNotMaterializeItsInventoryOrTooltip() {
+        when(book.getType()).thenReturn(Material.BLUE_SHULKER_BOX);
+        when(book.isSimilar(target)).thenReturn(true);
+        assertTrue(ShelfSearch.from(book).matches(target));
+        verify(book, never()).getItemMeta();
+        verify(book, never()).hasItemMeta();
+        components.verify(() -> ItemComponents.customName(book), never());
+        verifyNoInteractions(target);
     }
 
     @Test
     void hiddenSignedEmptyAndOrdinaryBooksDoNotStartAList() {
-        when(meta.isHideTooltip()).thenReturn(true, false);
+        components.when(() -> ItemComponents.hidesTooltip(book)).thenReturn(true, false);
         assertNull(ShelfSearch.from(book));
         when(book.getType()).thenReturn(Material.WRITTEN_BOOK, Material.WRITABLE_BOOK);
         when(book.isSimilar(target)).thenReturn(true);
