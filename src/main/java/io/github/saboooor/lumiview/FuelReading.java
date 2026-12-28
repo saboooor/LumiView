@@ -27,7 +27,11 @@ record FuelReading(ActivityLabels labels) implements SneakInspections.Tool {
         int ticks = ticksPerItem(type, ItemComponents.burnDuration(sample));
         if (ticks <= 0) return;
         int standard = type == Material.FURNACE ? 200 : 100;
-        labels.showPrivateText(player, Sightline.label(eye, hit), reading(sample.getAmount(), ticks, standard), 100);
+        int count = sample.getAmount();
+        Component text = reading(count, ticks, standard);
+        var batch = ProcessingTimers.batch(furnace);
+        if (batch != null) text = text.appendNewline().append(requirements(batch, ticks, count));
+        labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
     }
 
     // Fast cooking rounds down each piece separately, before counting the stack.
@@ -41,5 +45,12 @@ record FuelReading(ActivityLabels labels) implements SneakInspections.Tool {
         String spare = extra == 0 ? "" : " + " + extra + (extra == 1 ? " tick" : " ticks");
         return Component.text("Fuel × " + count + " · " + ActivityLabels.duration(burn), NamedTextColor.GOLD)
                 .appendNewline().append(Component.text("Standard cooks · " + burn / standard + spare, NamedTextColor.AQUA));
+    }
+
+    static Component requirements(ProcessingTimers.Batch batch, int ticks, int count) {
+        long needed = Math.ceilDiv(batch.extraTicks(), ticks);
+        String summary = "Batch × " + batch.count() + " · " + (needed == 0 ? "Current burn covers all" : "Needs " + needed + " fuel");
+        if (needed <= count) return Component.text(summary, NamedTextColor.GREEN);
+        return Component.text(summary + "\nOffhand short by " + (needed - count), NamedTextColor.YELLOW);
     }
 }

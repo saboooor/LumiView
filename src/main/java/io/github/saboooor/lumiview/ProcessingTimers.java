@@ -54,17 +54,29 @@ record ProcessingTimers(LumiViewPlugin plugin, ActivityLabels labels, boolean fu
         boolean active = elapsed > 0 && elapsed < total;
         String next = active ? "Cooking · " + ActivityLabels.duration(total - elapsed) + "\n" : "";
         Component result = Component.text(next + "Burn · " + ActivityLabels.duration(burn), NamedTextColor.GOLD);
-        if (!batch || !active) return result;
+        var load = batch ? batch(furnace, burn, elapsed, total) : null;
+        if (load == null) return result;
+        return result.appendNewline().append(Component.text(
+                        "Batch · " + load.count() + " in " + ActivityLabels.duration(load.remaining()), NamedTextColor.WHITE))
+                .appendNewline().append(Component.text("This burn · " + load.covered() + "/" + load.count(),
+                        load.covered() == load.count() ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+    }
+
+    record Batch(int count, long remaining, long covered, long extraTicks) {}
+
+    static Batch batch(Furnace furnace) {
+        return batch(furnace, furnace.getBurnTime(), furnace.getCookTime(), furnace.getCookTimeTotal());
+    }
+
+    private static Batch batch(Furnace furnace, int burn, int elapsed, int total) {
+        if (burn <= 0 || elapsed <= 0 || elapsed >= total) return null;
         var input = furnace.getSnapshotInventory().getSmelting();
-        if (input == null || input.isEmpty() || ItemComponents.hidesName(input)) return result;
+        if (input == null || input.isEmpty() || ItemComponents.hidesName(input)) return null;
         int count = input.getAmount();
         long remaining = (long) total * count - elapsed;
         // The furnace decrements its burn timer before it advances the recipe on the next tick.
-        long covered = Math.min(count, (elapsed + (long) burn - 1) / total);
-        return result.appendNewline().append(Component.text("Batch · " + count + " in " + ActivityLabels.duration(remaining),
-                        NamedTextColor.WHITE))
-                .appendNewline().append(Component.text("This burn · " + covered + "/" + count,
-                        covered == count ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+        int usable = burn - 1;
+        return new Batch(count, remaining, Math.min(count, ((long) elapsed + usable) / total), Math.max(0, remaining - usable));
     }
 
     private static Component brewingTime(BrewingStand stand) {
