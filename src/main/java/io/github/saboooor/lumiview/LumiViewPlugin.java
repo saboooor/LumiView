@@ -42,7 +42,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
-            "locate", "privacy");
+            "locate", "privacy", "measure");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -286,6 +286,19 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             HologramGroup.privacy(player, label, args);
             return true;
         }
+        if (action.equals("measure")) {
+            if (args.length > 2 || args.length == 2 && !args[1].equalsIgnoreCase("clear")) {
+                player.sendMessage(Component.text("/" + label + " measure [clear]", NamedTextColor.GRAY));
+            } else if (activityLabels == null || !getConfig().getBoolean("block-measurements", true)) {
+                player.sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
+            } else if (args.length == 2) {
+                activityLabels.clearMeasurement(player);
+                player.sendMessage(Component.text("Measurement cleared.", NamedTextColor.GRAY));
+            } else {
+                player.sendMessage(activityLabels.recallMeasurement(player, label));
+            }
+            return true;
+        }
         if (action.equals("locate")) {
             boolean find = args.length > 2 && args[1].equalsIgnoreCase("find");
             boolean missing = args.length == 2 && args[1].equalsIgnoreCase("missing");
@@ -352,6 +365,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "pin" -> SpyglassPins.OPTIONS;
                 case "locate" -> List.of("missing", "find");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
+                case "measure" -> List.of("clear");
                 default -> HologramGroup.OPTIONS;
             };
         } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {

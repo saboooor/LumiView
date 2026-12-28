@@ -52,10 +52,12 @@ class PluginResourcesTest {
         var presentation = plugin.onTabComplete(player, command, "lumiview", new String[]{"present", ""});
         var pin = plugin.onTabComplete(player, command, "lumiview", new String[]{"pin", ""});
         var privacy = plugin.onTabComplete(player, command, "lumiview", new String[]{"privacy", ""});
-        var controls = actions.stream().filter(action -> !List.of("help", "present", "pin", "locate", "privacy")
+        var measure = plugin.onTabComplete(player, command, "lumiview", new String[]{"measure", ""});
+        var controls = actions.stream().filter(action -> !List.of("help", "present", "pin", "locate", "privacy", "measure")
                 .contains(action)).toList();
         assertEquals(List.of("stop", "16", "64"), presentation);
-        assertEquals("/lumiview locate [missing]\n/lumiview locate find <words...>\n/lumiview privacy [" + String.join("|", privacy)
+        assertEquals("/lumiview measure [" + String.join("|", measure)
+                + "]\n/lumiview locate [missing]\n/lumiview locate find <words...>\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
                 + ">\n/lumiview present [stop|amount]\n/lumiview help ["
                 + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n/lumiview <" + String.join("|", controls)
@@ -121,12 +123,20 @@ class PluginResourcesTest {
         when(plugin.getLogger()).thenReturn(logger);
         doCallRealMethod().when(plugin).onEnable();
         doCallRealMethod().when(plugin).onDisable();
+        doCallRealMethod().when(plugin).onCommand(any(), any(), anyString(), any());
         var manager = mock(PluginManager.class);
         var scheduler = mock(BukkitScheduler.class);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             plugin.onEnable();
+            var viewer = mock(Player.class);
+            var command = mock(Command.class);
+            when(command.getName()).thenReturn("lumiview");
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"MEASURE"}));
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "CLEAR"}));
+            verify(viewer, times(2)).sendMessage(any(net.kyori.adventure.text.Component.class));
+            verify(viewer, never()).getInventory();
             verify(manager, never()).registerEvents(isA(BookReading.class), any());
             verify(manager).registerEvents(isA(ShelfUpdates.class), same(plugin));
             verify(manager).registerEvents(isA(PlacedItems.class), same(plugin));

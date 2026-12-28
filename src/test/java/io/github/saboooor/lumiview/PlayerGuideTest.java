@@ -371,6 +371,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("glowstone dust"));
         assertTrue(page("explore").contains("repeater positions"));
         assertTrue(page("explore").contains("border"));
+        assertTrue(page("explore").contains("/lv measure"));
         assertTrue(page("explore").contains("/lv pin share"));
         assertTrue(page("explore").contains("/lv pin copy"));
         assertTrue(page("explore").contains("lowered spyglass"));
@@ -404,6 +405,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         config.set("portal-estimates", false);
         assertFalse(page("explore").contains("portal"));
         config.set("block-measurements", false);
+        assertFalse(page("explore").contains("/lv measure"));
         assertFalse(page("explore").contains("string"));
         assertFalse(page("explore").contains("glow ink sac"));
         assertFalse(page("explore").contains("glowstone dust"));

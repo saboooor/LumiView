@@ -489,6 +489,7 @@ enum PlayerGuide {
                 if (!displays) break;
                 if (tips.targets() == null && config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
+                    tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies.");
                     tips.either(tips.offhand() ? ItemComponents::visibleBlock : item -> item.getType() == Material.STRING,
                             "Measure with string and a block in your offhand to check fill and shell costs. Flat walls and floors show the border cost.");
                     tips.pair(Material.GLOW_INK_SAC, Material.STRING, "Measure with string and mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");

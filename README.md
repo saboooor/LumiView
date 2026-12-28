@@ -321,7 +321,9 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 The plan assumes power 15 at the first dust, default repeater delays and no side inputs. A 32-block row takes **30 dust and two repeaters**, on blocks **16 and 31**. The second repeater moves back one block so the row ends with dust at power 15. The reading includes the final power and delay in redstone ticks.
 
-Press sneak while aiming at open sky with the string to reset. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
+**Run `/lumiview measure` within one minute** to recall the last two-corner measurement in private chat. Swap the item in your offhand and click **Refresh** to redraw the shape, find the center or check your current supplies. You can put away the string. Refresh keeps the original timer and leaves any new first corner alone. Spans from a reusable spyglass marker stay separate.
+
+Press sneak while aiming at open sky with the string or run `/lumiview measure clear` to reset both the first corner and the saved result. They also clear on death, changing worlds, disconnecting or hiding activity. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
 
 ## Check the lighting
 

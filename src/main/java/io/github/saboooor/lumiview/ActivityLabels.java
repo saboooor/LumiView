@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -69,6 +70,7 @@ final class ActivityLabels implements Listener {
     private final List<Transient> animations = new ArrayList<>();
     private final Map<UUID, Transient> inspections = new HashMap<>();
     private final Map<UUID, Transient> measurements = new HashMap<>();
+    private final LinkedHashMap<UUID, Survey> surveys = new LinkedHashMap<>();
     private static final int TRANSFER_COOLDOWN_TICKS = 10;
     private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
     private long tick;
@@ -94,6 +96,8 @@ final class ActivityLabels implements Listener {
             entityId = 0;
         }
     }
+
+    private record Survey(Location first, Location last, long expiresAt) {}
 
     // Keep selections and tallies on their displays so they share the same lifetime.
     private static final class Corner extends Transient {
@@ -617,6 +621,8 @@ final class ActivityLabels implements Listener {
     void measure(Player player, Location point, Location block) {
         if (measurements.get(player.getUniqueId()) instanceof Corner first
                 && first.start.getWorld() == block.getWorld()) {
+            // Retain coordinates only. A replay must use the current sample and current inventory.
+            surveys.putLast(player.getUniqueId(), new Survey(first.start, block, tick + 1200));
             showPrivate(measurements, player, point, BlockMeasurements.measure(first.start, block, player),
                     new Transient(sender.nextEntityId(), tick + 100));
         } else {
@@ -625,7 +631,22 @@ final class ActivityLabels implements Listener {
         }
     }
 
+    Component recallMeasurement(Player player, String label) {
+        if (!HologramGroup.ACTIVITY.visibleTo(player)) {
+            return Component.text("Show holograms and activity to use measurements.", NamedTextColor.GRAY);
+        }
+        var survey = surveys.get(player.getUniqueId());
+        if (survey == null || player.isDead() || !survey.first.isWorldLoaded() || survey.first.getWorld() != player.getWorld()) {
+            return Component.text("Mark two corners with string to measure a build.", NamedTextColor.GRAY);
+        }
+        String time = duration(survey.expiresAt - tick);
+        return Component.text("Last measurement · " + time + " left ", NamedTextColor.AQUA)
+                .append(Component.text("[Refresh]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand("/" + label + " measure")))
+                .appendNewline().append(BlockMeasurements.measure(survey.first, survey.last, player));
+    }
+
     void clearMeasurement(Player player) {
+        surveys.remove(player.getUniqueId());
         var previous = measurements.remove(player.getUniqueId());
         if (previous != null) previous.destroy(sender);
     }
@@ -710,6 +731,9 @@ final class ActivityLabels implements Listener {
         while (!transferCooldowns.isEmpty() && transferCooldowns.firstEntry().getValue() <= tick) {
             transferCooldowns.pollFirstEntry();
         }
+        while (!surveys.isEmpty() && surveys.firstEntry().getValue().expiresAt <= tick) {
+            surveys.pollFirstEntry();
+        }
         if (!privateLabels.isEmpty()) tickList(privateLabels.values().iterator());
         tickList(active.values().iterator());
         tickList(bites.values().iterator());
@@ -755,6 +779,7 @@ final class ActivityLabels implements Listener {
 
     // Quitting or changing worlds already cleared the client. Hiding and instant respawns need explicit removal.
     private void removeViewer(UUID id, Player viewer) {
+        surveys.remove(id);
         for (var personal : List.of(privateLabels, inspections, measurements)) {
             Transient entry = personal.remove(id);
             if (entry != null && viewer != null) sender.destroy(viewer, entry.entityId);
@@ -786,6 +811,7 @@ final class ActivityLabels implements Listener {
         inspections.clear();
         measurements.values().forEach(entry -> entry.destroy(sender));
         measurements.clear();
+        surveys.clear();
         transferCooldowns.clear();
     }
 }

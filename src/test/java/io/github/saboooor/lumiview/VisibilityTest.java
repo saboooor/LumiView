@@ -245,7 +245,7 @@ class VisibilityTest {
         }
         verify(player, never()).getPersistentDataContainer();
         assertTrue(HologramGroup.GLOBAL.visibleTo(player));
-        assertEquals(List.of("toggle", "show", "hide", "status", "help", "present", "pin", "locate", "privacy"),
+        assertEquals(List.of("toggle", "show", "hide", "status", "help", "present", "pin", "locate", "privacy", "measure"),
                 plugin.onTabComplete(player, command, "lv", new String[]{""}));
         assertEquals(List.of("show", "status"), plugin.onTabComplete(player, command, "lv", new String[]{"S"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"z"}).isEmpty());
@@ -258,6 +258,11 @@ class VisibilityTest {
         assertEquals(List.of("find"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "F"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"locate", "find", ""}).isEmpty());
         assertEquals(List.of("on", "off"), plugin.onTabComplete(player, command, "lv", new String[]{"PRIVACY", "o"}));
+        assertEquals(List.of("clear"), plugin.onTabComplete(player, command, "lv", new String[]{"MEASURE", "C"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure"}));
+        verify(player).sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "other"}));
+        verify(player).sendMessage(Component.text("/lv measure [clear]", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "FIND", "oak", "log"}));
         verify(player, times(2)).sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -131,6 +132,82 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
         verify(string, never()).setAmount(anyInt());
         assertFalse(sneak.isCancelled());
+    }
+
+    private void loadWorld() {
+        UUID worldId = UUID.randomUUID();
+        when(world.getUID()).thenReturn(worldId);
+        bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+        when(player.getWorld()).thenReturn(world);
+    }
+
+    @Test
+    void replayUsesCurrentSuppliesAndModifiersWithoutTakingOverANewCornerOrExtendingTheMinute() {
+        loadWorld();
+        var plain = PlainTextComponentSerializer.plainText();
+        var last = first.clone().add(8, 0, 8);
+        labels.measure(player, first, first);
+        labels.measure(player, last, last);
+        for (int i = 0; i < 50; i++) labels.refresh();
+        verify(sender).destroy(player, 13);
+        when(sample.getType()).thenReturn(Material.LEAD);
+        var preview = labels.recallMeasurement(player, "lv");
+        assertEquals("Last measurement · 55s left [Refresh]\nX 9 · Y 1 · Z 9\n81 blocks\nCircle · Rim 24 · Filled 69",
+                plain.serialize(preview));
+        assertEquals(ClickEvent.runCommand("/lv measure"), preview.children().getFirst().clickEvent());
+        verify(player, times(24)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        for (int i = 50; i < 599; i++) labels.refresh();
+        labels.measure(player, second, second);
+        verifyCorner(14);
+        when(sample.getType()).thenReturn(Material.STONE);
+        when(sample.getMaxStackSize()).thenReturn(64);
+        when(sample.getAmount()).thenReturn(31, 32);
+        components.when(() -> ItemComponents.visibleBlock(sample)).thenReturn(true);
+        assertTrue(plain.serialize(labels.recallMeasurement(player, "lv")).endsWith("Have 31 · Fill needs 50 · Border needs 1"));
+        assertTrue(plain.serialize(labels.recallMeasurement(player, "lv")).endsWith("Have 32 · Fill needs 49 · Border ready"));
+        labels.refresh();
+        assertTrue(plain.serialize(labels.recallMeasurement(player, "lv")).startsWith("Mark two corners"));
+        labels.measure(player, first, first);
+        assertTrue(plain.serialize(labels.recallMeasurement(player, "lv")).contains("60 blocks"));
+        verify(sender).destroy(player, 14);
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"air", "clear", "death", "forget", "disable", "world", "unloaded", "hidden", "other"})
+    void clearedOrInaccessibleSurveysCannotReadAnOffhandOrEmitParticles(String reason) {
+        loadWorld();
+        labels.measure(player, first, first);
+        labels.measure(player, second, second);
+        clearInvocations(inventory);
+        Player viewer = player;
+        switch (reason) {
+            case "air" -> {
+                when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean())).thenReturn(null);
+                tool.onSneak(sneak);
+            }
+            case "clear" -> labels.clearMeasurement(player);
+            case "death" -> {
+                var event = mock(PlayerDeathEvent.class);
+                when(event.getEntity()).thenReturn(player);
+                labels.onDeath(event);
+            }
+            case "forget" -> labels.forgetViewer(id);
+            case "disable" -> labels.disable();
+            case "world" -> when(player.getWorld()).thenReturn(otherWorld);
+            case "unloaded" -> bukkit.when(() -> Bukkit.getWorld(any(UUID.class))).thenReturn(null);
+            case "hidden" -> HologramGroup.ACTIVITY.setHidden(player, true);
+            case "other" -> {
+                viewer = mock(Player.class);
+                when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+            }
+        }
+        var text = PlainTextComponentSerializer.plainText().serialize(labels.recallMeasurement(viewer, "lv"));
+        assertTrue(text.startsWith(reason.equals("hidden") ? "Show holograms" : "Mark two corners"), text);
+        verify(inventory, never()).getItemInOffHand();
+        verify(viewer, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
     }
 
     @Test
