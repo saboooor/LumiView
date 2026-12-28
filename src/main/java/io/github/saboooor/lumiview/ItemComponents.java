@@ -84,6 +84,17 @@ final class ItemComponents {
 
     static Component customName(ItemStack item) { return item.getData(DataComponentTypes.CUSTOM_NAME); }
 
+    static ArmorStyle armorStyle(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display)) return null;
+        var trim = hides(display, DataComponentTypes.TRIM) ? null : item.getData(DataComponentTypes.TRIM);
+        var dye = hides(display, DataComponentTypes.DYED_COLOR) ? null : item.getData(DataComponentTypes.DYED_COLOR);
+        if (trim == null && dye == null) return null;
+        var armor = trim == null ? null : trim.armorTrim();
+        return new ArmorStyle(armor == null ? null : armor.getPattern().description(),
+                armor == null ? null : armor.getMaterial().description(), dye == null ? null : dye.color());
+    }
+
     static boolean visibleBlock(ItemStack item) {
         return !item.isEmpty() && item.getType().isBlock() && !hidesName(item);
     }

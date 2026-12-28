@@ -17,6 +17,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
@@ -246,6 +247,20 @@ class GuideTargetTest {
         assertFalse(here().contains("sneak-punch"));
         assertTrue(here().contains("sneak-punch"));
         verify(placed, never()).hoverTarget(any());
+    }
+
+    @Test
+    void suggestsDesignsOnlyAtVisibleNonMarkerStandsWhenEnabled() {
+        var stand = lookAt(ArmorStand.class);
+        when(stand.isVisible()).thenReturn(true);
+        config.set("hover-labels", false);
+        assertTrue(here().contains("trim patterns"));
+        config.set("armor-designs", false);
+        assertFalse(here().contains("trim patterns"));
+        config.set("armor-designs", true);
+        when(stand.isMarker()).thenReturn(true);
+        assertFalse(here().contains("trim patterns"));
+        verify(stand, never()).getItem(any());
     }
 
     private static PlacedStack display(Material type, int count) {

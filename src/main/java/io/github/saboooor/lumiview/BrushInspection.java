@@ -12,28 +12,40 @@ import org.bukkit.block.Block;
 import org.bukkit.block.DecoratedPot;
 import org.bukkit.block.DecoratedPot.Side;
 import org.bukkit.block.banner.Pattern;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BannerMeta;
 
 /** Read visible decorations without touching block contents, loot or custom names. */
-record BrushInspection(ActivityLabels labels, boolean pots, boolean banners) implements SneakInspections.Tool {
+record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boolean armor) implements SneakInspections.Tool {
     private static final int LOOM_LIMIT = 6;
 
     @Override
     public void inspect(Player player, ItemStack held) {
         Material main = held.getType();
         if (main != Material.BRUSH) {
-            boolean supported = main == Material.DECORATED_POT ? pots : banners && hasDesign(main);
+            boolean supported = main == Material.DECORATED_POT ? pots : banners && hasDesign(main)
+                    || armor && ArmorStyle.supports(main);
             if (!supported || player.getInventory().getItemInOffHand().getType() != Material.BRUSH) return;
         }
         var eye = player.getEyeLocation();
-        var hit = Sightline.block(player, eye, 6);
+        var hit = Sightline.trace(player, eye, 6, armor && main == Material.BRUSH ? ArmorStand.class : null);
         if (hit == null) return;
+        if (hit.getHitEntity() instanceof ArmorStand stand) {
+            Component text = ArmorStyle.outfit(stand);
+            if (text != null) {
+                // Keep the outfit below the per-slot hover tooltip above the stand's head.
+                var point = hit.getHitPosition().toLocation(eye.getWorld()).subtract(eye.getDirection().multiply(.2));
+                point.setY(stand.getY() + stand.getHeight() * .35);
+                labels.showPrivateText(player, point, text, 100);
+            }
+            return;
+        }
         Component text = switch (main) {
             case BRUSH -> reading(hit.getHitBlock(), player);
             case DECORATED_POT -> heldRecipe(held);
-            default -> design(held, player);
+            default -> hasDesign(main) ? design(held, player) : ArmorStyle.reading(held);
         };
         if (text != null) labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
     }

@@ -427,6 +427,14 @@ Hold **honeycomb** in your main hand, aim within six blocks and **press sneak wi
 
 Only you see the reading. It respects `/lumiview hide activity` and requires `world-displays`. Set `wax-inspection: false` to disable it.
 
+## Armor designs
+
+**Hold a brush, aim at a visible armor stand within six blocks and press sneak.** A private list shows each decorated piece from head to feet. Trim patterns and materials use their in-game names. Dyed pieces show a color swatch and the exact hex color, including leading zeros.
+
+To check a piece before displaying it, **hold it in your main hand with the brush in your offhand**. Aim at a nearby surface and press sneak. Try dyed leather boots, trimmed diamond armor or dyed wolf armor. Neither gesture changes equipment or uses brush durability.
+
+Plain pieces, concealed names and hidden tooltips are skipped. Trim and dye visibility are respected separately. The readings require `world-displays` and `armor-designs` and respect `/lumiview hide activity`.
+
 ## Banner patterns
 
 **Aim at a standing or wall banner with a brush in your main hand and press sneak** within six blocks. A private reading shows the base color and numbers the pattern layers in loom order. The colors and patterns use your client's language. Designs with more than six layers show the first six and a count of the rest.

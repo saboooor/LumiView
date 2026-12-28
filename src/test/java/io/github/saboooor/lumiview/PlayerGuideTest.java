@@ -162,7 +162,7 @@ class PlayerGuideTest extends ItemComponentFixture {
     @CsvSource({"COMPASS,Matching previews", "COMPASS,book and quill", "RECOVERY_COMPASS,missing supplies",
             "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
             "STRING,spyglass", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
-            "CHEST,loose supplies",
+            "CHEST,loose supplies", "BRUSH,trim and dye color",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})
     void offhandTipsShowTheMatchingPartner(Material material, String tip) {
         when(secondary.getType()).thenReturn(material);
@@ -217,6 +217,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
+            "LEATHER_BOOTS,trim and dye color", "DIAMOND_CHESTPLATE,trim and dye color",
             "CLOCK,next full moon", "BOOK,next full moon",
             "MUSIC_DISC_WAIT,disc length", "MUSIC_DISC_CREATOR_MUSIC_BOX,disc length",
             "MUSIC_DISC_STAL,display up to four discs",

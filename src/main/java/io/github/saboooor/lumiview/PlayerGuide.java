@@ -377,6 +377,13 @@ enum PlayerGuide {
                                 "Hold a decorated pot in your main hand with a brush in your offhand. Aim at a surface and press sneak for the recipe.");
                     }
                 }
+                if (displays && tips.includes(GuideTarget.STAND) && config.getBoolean("armor-designs", true)) {
+                    tips.add(Material.BRUSH, "Aim at an armor stand with a brush and press sneak for trim patterns, materials and dye colors.");
+                    if (tips.targets() == null) {
+                        tips.pair(Material.BRUSH, item -> ArmorStyle.supports(item.getType()),
+                                "Hold armor with a brush in your offhand. Aim at a surface and press sneak to read its trim and dye color.");
+                    }
+                }
                 if (displays && tips.includes(GuideTarget.BANNER) && config.getBoolean("banner-patterns", true)) {
                     tips.add(Material.BRUSH, "Aim at a banner with a brush and press sneak for its loom layers.");
                     if (tips.targets() == null) {

@@ -154,8 +154,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             boolean pots = config.getBoolean("pot-recipes", true);
             boolean banners = config.getBoolean("banner-patterns", true);
-            if (pots || banners) {
-                inspections.add(new BrushInspection(activityLabels, pots, banners));
+            boolean armor = config.getBoolean("armor-designs", true);
+            if (pots || banners || armor) {
+                inspections.add(new BrushInspection(activityLabels, pots, banners, armor));
             }
             boolean anvils = config.getBoolean("anvil-estimates", true);
             boolean grindstones = config.getBoolean("grindstone-estimates", true);

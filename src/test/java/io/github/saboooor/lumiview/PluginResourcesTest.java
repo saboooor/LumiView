@@ -104,6 +104,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("light-readings"));
         assertTrue(config.getBoolean("pot-recipes"));
         assertTrue(config.getBoolean("banner-patterns"));
+        assertTrue(config.getBoolean("armor-designs"));
         assertTrue(config.getBoolean("wax-inspection"));
         assertTrue(config.getBoolean("anvil-estimates"));
         assertTrue(config.getBoolean("grindstone-estimates"));
