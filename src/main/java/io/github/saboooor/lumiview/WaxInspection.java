@@ -37,11 +37,15 @@ record WaxInspection(ActivityLabels labels) implements SneakInspections.Tool {
         return copperBlock(type);
     }
 
+    static boolean isCopper(Material type) {
+        return type.name().startsWith("WAXED_") || Material.getMaterial("WAXED_" + type.name()) != null;
+    }
+
     static Component copperBlock(Material type) {
+        if (!isCopper(type)) return null;
         String name = type.name();
         boolean waxed = name.startsWith("WAXED_");
         if (waxed) name = name.substring("WAXED_".length());
-        else if (Material.getMaterial("WAXED_" + name) == null) return null;
         // Lightning rods and golem statues follow the same prefixes as the building blocks.
         var stage = name.startsWith("EXPOSED_") ? WeatheringCopperState.EXPOSED
                 : name.startsWith("WEATHERED_") ? WeatheringCopperState.WEATHERED

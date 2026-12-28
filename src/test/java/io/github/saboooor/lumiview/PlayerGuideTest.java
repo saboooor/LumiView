@@ -8,7 +8,9 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -29,6 +31,7 @@ class PlayerGuideTest {
     @BeforeEach
     void setup() {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(player.getEyeLocation()).thenReturn(new Location(mock(World.class), 0, 64, 0));
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInMainHand()).thenReturn(held);
@@ -40,7 +43,7 @@ class PlayerGuideTest {
     void reset() { HologramGroup.clear(); }
 
     private String page(String topic) {
-        return PlainTextComponentSerializer.plainText().serialize(PlayerGuide.page("lv", topic, config, player));
+        return PlainTextComponentSerializer.plainText().serialize(PlayerGuide.page("lv", topic, config, player, null));
     }
 
     @Test
@@ -49,16 +52,16 @@ class PlayerGuideTest {
         var links = menu.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(PlayerGuide.TOPICS.stream().map(name -> ClickEvent.runCommand("/lv help " + name)).toList(), links);
         for (String topic : PlayerGuide.TOPICS) {
-            var detail = PlayerGuide.page("lv", topic, config, player);
+            var detail = PlayerGuide.page("lv", topic, config, player, null);
             assertTrue(detail.children().stream().anyMatch(line -> ClickEvent.runCommand("/lv help").equals(line.clickEvent())));
             assertTrue(page(topic).contains("• "));
         }
-        assertEquals(menu, PlayerGuide.page("lv", "not-a-page", config, player));
+        assertEquals(menu, PlayerGuide.page("lv", "not-a-page", config, player, null));
     }
 
     @Test
     void heldRefreshUsesTheCurrentItemAndNeverPublishesIt() {
-        var page = PlayerGuide.page("lv", "held", config, player);
+        var page = PlayerGuide.page("lv", "held", config, player, null);
         var clicks = page.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.runCommand("/lv help held")), clicks);
         assertTrue(page("held").contains("animal"));
@@ -120,7 +123,7 @@ class PlayerGuideTest {
     void showsIndependentSavedChoicesDuringGlobalHideAndUsesExplicitActions() {
         HologramGroup.DROPS.setHidden(player, true);
         HologramGroup.GLOBAL.setHidden(player, true);
-        var settings = PlayerGuide.page("lv", "SeTTings", config, player);
+        var settings = PlayerGuide.page("lv", "SeTTings", config, player, null);
         var links = settings.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of("help", "help settings", "show", "hide hover", "show drops", "hide blocks",
                 "hide workstations", "hide activity").stream().map(s -> ClickEvent.runCommand("/lv " + s)).toList(), links);
@@ -222,8 +225,9 @@ class PlayerGuideTest {
         }
         verify(player, times(3)).sendMessage(PlayerGuide.menu("lv"));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"hElP", "pLaCe"}));
-        verify(player).sendMessage(PlayerGuide.page("lv", "place", config, player));
+        verify(player).sendMessage(PlayerGuide.page("lv", "place", config, player, null));
         assertEquals(List.of("edit", "explore"), plugin.onTabComplete(player, command, "lv", new String[]{"HELP", "E"}));
+        assertEquals(List.of("held", "here"), plugin.onTabComplete(player, command, "lv", new String[]{"HELP", "HE"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"help", "drops"}).isEmpty());
         verify(player, never()).getPersistentDataContainer();
     }

@@ -1,0 +1,78 @@
+package io.github.saboooor.lumiview;
+
+import java.util.EnumSet;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.AnaloguePowerable;
+import org.bukkit.block.data.Powerable;
+import org.bukkit.block.data.type.Piston;
+import org.bukkit.entity.AbstractVillager;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.CopperGolem;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Wolf;
+
+/** Match the visible target to guide topics without inspecting inventories or block entities. */
+enum GuideTarget {
+    SHELF, BOOKSHELF, DISPLAY, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
+    PLANT, BERRIES, ANIMAL, WOLF, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, ANVIL, ANCHOR;
+
+    static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
+        var targets = EnumSet.noneOf(GuideTarget.class);
+        if (viewer.isDead()) return targets;
+        var hit = Sightline.trace(viewer, viewer.getEyeLocation(), 6, Entity.class);
+        if (hit == null) return targets;
+        if (hit.getHitBlock() != null) {
+            classify(hit.getHitBlock(), targets);
+            return targets;
+        }
+        switch (hit.getHitEntity()) {
+            case Interaction box when placed != null && placed.isHitbox(box) -> targets.add(DISPLAY);
+            case ItemFrame frame when frame.isVisible() -> targets.add(FRAME);
+            case ArmorStand stand when stand.isVisible() && !stand.isMarker() -> targets.add(STAND);
+            case Player other when other.canSee(viewer) -> targets.add(PLAYER);
+            case AbstractVillager trader -> targets.add(TRADER);
+            case CopperGolem golem -> targets.add(WAX);
+            case Animals animal -> {
+                targets.add(ANIMAL);
+                if (animal instanceof Wolf) targets.add(WOLF);
+                if (animal instanceof Sheep) targets.add(HARVEST);
+            }
+            default -> {}
+        }
+        return targets;
+    }
+
+    private static void classify(Block block, EnumSet<GuideTarget> targets) {
+        Material type = block.getType();
+        if (ShelfUpdates.isShelf(type)) targets.add(SHELF);
+        if (type.name().endsWith("_BANNER")) targets.add(BANNER);
+        if (type.name().endsWith("_SIGN") || WaxInspection.isCopper(type)) targets.add(WAX);
+        var data = block.getBlockData();
+        if (data instanceof Powerable || data instanceof AnaloguePowerable || data instanceof Piston
+                || RedstoneLabels.isLight(type)) targets.add(CIRCUIT);
+        switch (type) {
+            case CHISELED_BOOKSHELF -> targets.add(BOOKSHELF);
+            case DECORATED_POT -> targets.add(POT);
+            case CAMPFIRE, SOUL_CAMPFIRE -> targets.add(CAMPFIRE);
+            case FURNACE, BLAST_FURNACE, SMOKER -> targets.add(FURNACE);
+            case BREWING_STAND -> targets.add(BREWING);
+            case ANVIL, CHIPPED_ANVIL, DAMAGED_ANVIL -> targets.add(ANVIL);
+            case RESPAWN_ANCHOR -> targets.add(ANCHOR);
+            case BEE_NEST, BEEHIVE, PUMPKIN -> targets.add(HARVEST);
+            case SWEET_BERRY_BUSH, CAVE_VINES, CAVE_VINES_PLANT -> {
+                targets.add(BERRIES);
+                targets.add(HARVEST);
+            }
+            case FARMLAND, TURTLE_EGG, SNIFFER_EGG, TORCHFLOWER, ATTACHED_MELON_STEM, ATTACHED_PUMPKIN_STEM,
+                    WHEAT, CARROTS, POTATOES, BEETROOTS, MELON_STEM, PUMPKIN_STEM, NETHER_WART, COCOA,
+                    TORCHFLOWER_CROP, PITCHER_CROP -> targets.add(PLANT);
+            default -> {}
+        }
+    }
+}

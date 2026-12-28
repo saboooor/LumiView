@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
@@ -17,7 +18,7 @@ import org.bukkit.inventory.ItemStack;
 enum PlayerGuide {
     SHELVES("Shelves"), PLACE("Place items"), EDIT("Edit displays"),
     INSPECT("Inspect"), FARM("Farm"), WORKSHOP("Workshop"),
-    EXPLORE("Explore"), HELD("In hand"), SETTINGS("Settings");
+    EXPLORE("Explore"), HELD("In hand"), HERE("Looking at"), SETTINGS("Settings");
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
     private final String title;
@@ -42,20 +43,22 @@ enum PlayerGuide {
                 "Type /" + label + " help and press Tab for topics.", NamedTextColor.GRAY));
     }
 
-    static Component page(String label, String topic, ConfigurationSection config, Player player) {
+    static Component page(String label, String topic, ConfigurationSection config, Player player, PlacedItems placed) {
         for (PlayerGuide page : values()) {
             if (!page.topic().equalsIgnoreCase(topic)) continue;
             Component text = Component.text("LumiView · " + page.title + "  ", NamedTextColor.GOLD)
                     .append(button("All topics", "/" + label + " help"));
             if (page == SETTINGS) return settings(text, label, player);
             List<String> lines = new ArrayList<>();
-            if (page == HELD) {
-                text = text.append(Component.space()).append(button("Refresh", "/" + label + " help held"));
-                var tips = new Tips(player.getInventory().getItemInMainHand(), lines);
+            if (page == HELD || page == HERE) {
+                text = text.append(Component.space()).append(button("Refresh", "/" + label + " help " + page.topic()));
+                var tips = new Tips(page == HELD ? player.getInventory().getItemInMainHand() : null,
+                        page == HERE ? GuideTarget.at(player, placed) : null, lines);
                 for (var source : values()) source.collect(label, config, tips);
-                if (lines.isEmpty()) lines.add("No special controls for this item. Switch items and refresh.");
+                if (lines.isEmpty()) lines.add(page == HELD ? "No special controls for this item. Switch items and refresh."
+                        : "Aim at a shelf, crop, animal or workstation within six blocks and refresh.");
             } else {
-                page.collect(label, config, new Tips(null, lines));
+                page.collect(label, config, new Tips(null, null, lines));
                 if (lines.isEmpty()) lines.add("This feature is disabled on this server.");
             }
             for (String line : lines) {
@@ -86,8 +89,12 @@ enum PlayerGuide {
         return text;
     }
 
-    // Each gesture has one description for its topic and the filtered In hand page.
-    private record Tips(ItemStack held, List<String> lines) {
+    // The topic pages and both contextual lookups use the same instructions and server settings.
+    private record Tips(ItemStack held, EnumSet<GuideTarget> targets, List<String> lines) {
+        boolean includes(GuideTarget target) {
+            return targets == null || targets.contains(target);
+        }
+
         void add(String text) {
             if (held == null) lines.add(text);
         }
@@ -106,10 +113,10 @@ enum PlayerGuide {
         boolean placed = config.getBoolean("placed-items", true);
         switch (this) {
             case SHELVES -> {
-                if (config.getBoolean("read-chiseled-books", false)) {
+                if (tips.includes(GuideTarget.BOOKSHELF) && config.getBoolean("read-chiseled-books", false)) {
                     tips.add(Material.FEATHER, "Sneak-right-click a signed book on a chiseled bookshelf with a feather. Empty your offhand first.");
                 }
-                if (!config.getBoolean("shelves", true)) break;
+                if (!tips.includes(GuideTarget.SHELF) || !config.getBoolean("shelves", true)) break;
                 tips.add("Face an empty shelf away from the container behind it. Match the front of a chest.");
                 tips.add("Right-click the shelf to open storage. Pair shelves on a double chest for six slots.");
                 if (config.getBoolean("shelf-finder", true)) {
@@ -119,7 +126,7 @@ enum PlayerGuide {
                 if (config.getInt("shelf-page-seconds", 0) > 0) tips.add("Wait for the next page to see more items.");
             }
             case PLACE -> {
-                if (!placed) break;
+                if (!placed || tips.targets() != null) break;
                 var categories = new PlacedItems.Categories(config);
                 if (categories.books()) {
                     tips.add(BookModel::isBook, "Right-click a solid top with a book. Stack up to four.");
@@ -140,7 +147,7 @@ enum PlayerGuide {
                 }
             }
             case EDIT -> {
-                if (!placed) break;
+                if (!placed || !tips.includes(GuideTarget.DISPLAY)) break;
                 tips.add(ItemStack::isEmpty, "Right-click with empty hands or punch to pick up one item.");
                 tips.add(ItemStack::isEmpty, "In Survival, sneak-punch with an empty main hand to collect a whole group.");
                 tips.add(Material.STICK, "Empty your offhand and sneak-right-click with a stick to turn a display, except bottles.");
@@ -152,79 +159,96 @@ enum PlayerGuide {
             }
             case INSPECT -> {
                 if (config.getBoolean("hover-labels", true)) {
-                    String items = placed ? "shelf slots or placed items" : "shelf slots";
-                    tips.add(ItemStack::isEmpty, "Aim at " + items + ". Sneak to inspect frames and armor stands.");
-                    tips.add(Material.CLOCK, "Sneak and aim at a framed clock to read world time and moon phase.");
-                    if (config.getBoolean("item-presentations", true)) {
+                    if (tips.includes(GuideTarget.SHELF) || tips.includes(GuideTarget.BOOKSHELF)) {
+                        tips.add(ItemStack::isEmpty, "Aim at a shelf slot to see its tooltip.");
+                    }
+                    if (placed && tips.includes(GuideTarget.DISPLAY)) {
+                        tips.add(ItemStack::isEmpty, "Aim at a placed item to see its tooltip.");
+                    }
+                    if (tips.includes(GuideTarget.FRAME) || tips.includes(GuideTarget.STAND)) {
+                        tips.add(ItemStack::isEmpty, "Sneak to inspect frames and armor stands.");
+                    }
+                    if (tips.includes(GuideTarget.FRAME)) {
+                        tips.add(Material.CLOCK, "Sneak and aim at a framed clock to read world time and moon phase.");
+                    }
+                    if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("item-presentations", true)) {
                         tips.add(item -> !item.isEmpty() && PacketHolograms.tooltipItem(item) != null,
                                 "Use /" + label + " present to show your held item for 20 seconds. Sneak and aim at a presenter to inspect it.");
                     }
                 }
-                if (displays && config.getBoolean("trader-inspection", true)) {
+                if (displays && tips.includes(GuideTarget.TRADER) && config.getBoolean("trader-inspection", true)) {
                     tips.add(Material.EMERALD, "Aim at a villager or wandering trader with an emerald and press sneak.");
                 }
-                if (displays && config.getBoolean("pot-recipes", true)) {
+                if (displays && tips.includes(GuideTarget.POT) && config.getBoolean("pot-recipes", true)) {
                     tips.add(Material.BRUSH, "Aim at a decorated pot with a brush and press sneak to see its crafting recipe.");
                 }
-                if (displays && config.getBoolean("banner-patterns", true)) {
+                if (displays && tips.includes(GuideTarget.BANNER) && config.getBoolean("banner-patterns", true)) {
                     tips.add(Material.BRUSH, "Aim at a banner with a brush and press sneak for its loom layers.");
                 }
-                if (displays && config.getBoolean("wax-inspection", true)) {
+                if (displays && tips.includes(GuideTarget.WAX) && config.getBoolean("wax-inspection", true)) {
                     tips.add(Material.HONEYCOMB, "Hold honeycomb and press sneak to check wax on copper blocks, copper golems or signs.");
                 }
             }
             case FARM -> {
                 if (!displays) break;
-                if (config.getBoolean("farm-inspection", true)) {
-                    tips.add(ItemStack::isEmpty, "Sneak-right-click crops, farmland or eggs with both hands empty.");
+                if ((tips.includes(GuideTarget.PLANT) || tips.includes(GuideTarget.BERRIES)) && config.getBoolean("farm-inspection", true)) {
+                    if (tips.includes(GuideTarget.PLANT)) {
+                        tips.add(ItemStack::isEmpty, "Sneak-right-click crops, farmland or eggs with both hands empty.");
+                    }
                     tips.add(Material.BONE_MEAL, "Aim at crops, soil, eggs or berry plants with bone meal and press sneak.");
                 }
-                if (config.getBoolean("animal-inspection", true)) {
+                if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");
-                    tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");
+                    if (tips.includes(GuideTarget.WOLF)) {
+                        tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");
+                    }
                 }
-                if (config.getBoolean("harvest-hints", true)) {
-                    tips.add(Material.SHEARS, "Harvest berries or shear sheep to see a private tally.");
+                if (tips.includes(GuideTarget.HARVEST) && config.getBoolean("harvest-hints", true)) {
+                    tips.add(Material.SHEARS, "Pick berries or use shears on sheep, hives or pumpkins to see a private tally.");
                 }
             }
             case WORKSHOP -> {
                 if (!displays) break;
                 List<String> timers = new ArrayList<>();
-                timers.add("lit campfires");
-                if (config.getBoolean("furnaces", true)) timers.add("burning furnaces");
-                if (config.getBoolean("brewing-stands", true)) timers.add("active brewing stands");
-                tips.add(Material.CLOCK, "Sneak-right-click with a clock for timers on " + String.join(" or ", timers) + ".");
-                if (config.getBoolean("redstone-labels", true)) {
+                if (tips.includes(GuideTarget.CAMPFIRE)) timers.add("lit campfires");
+                if (tips.includes(GuideTarget.FURNACE) && config.getBoolean("furnaces", true)) timers.add("burning furnaces");
+                if (tips.includes(GuideTarget.BREWING) && config.getBoolean("brewing-stands", true)) timers.add("active brewing stands");
+                if (!timers.isEmpty()) {
+                    tips.add(Material.CLOCK, "Sneak-right-click with a clock for timers on " + String.join(" or ", timers) + ".");
+                }
+                if (tips.includes(GuideTarget.CIRCUIT) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
                     tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to check circuits or read a note block silently.");
                 }
-                if (config.getBoolean("anvil-estimates", true)) {
+                if (tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true)) {
                     tips.add(item -> item.hasItemMeta() && RepairEstimates.repairTarget(item) != null,
                             "Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand.");
                 }
             }
             case EXPLORE -> {
                 if (!displays) break;
-                if (config.getBoolean("block-measurements", true)) {
+                if (tips.targets() == null && config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
                     tips.add(Material.STRING, "Put a block in your offhand for stack and hollow shell estimates.");
                 }
-                if (config.getBoolean("spyglass-pins", true)) {
-                    tips.add(Material.SPYGLASS, "Press sneak while zoomed with a spyglass. Follow your distance marker for 30 seconds.");
-                    tips.add(Material.SPYGLASS, "Mark empty sky or use /" + label + " pin clear to clear it early.");
+                if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("spyglass-pins", true)) {
+                    if (tips.targets() == null) {
+                        tips.add(Material.SPYGLASS, "Press sneak while zoomed with a spyglass. Follow your distance marker for 30 seconds.");
+                        tips.add(Material.SPYGLASS, "Mark empty sky or use /" + label + " pin clear to clear it early.");
+                    }
                     if (config.getBoolean("pin-sharing", true)) {
                         tips.add(Material.SPYGLASS, "Use /" + label + " pin share to offer this marker. Aim at a nearby sharer and use /"
                                 + label + " pin copy to follow theirs.");
                     }
                 }
-                if (config.getBoolean("compass-readings", true)) {
+                if (tips.targets() == null && config.getBoolean("compass-readings", true)) {
                     tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,
                             "Aim at a surface and press sneak with a recovery or lodestone compass for a bearing.");
                 }
-                if (config.getBoolean("fishing-hints", true)) {
+                if (tips.targets() == null && config.getBoolean("fishing-hints", true)) {
                     tips.add(Material.FISHING_ROD, "Watch your bobber for a bite cue and your catch.");
                 }
-                if (config.getBoolean("anchor-charge-hints", true)) {
+                if (tips.includes(GuideTarget.ANCHOR) && config.getBoolean("anchor-charge-hints", true)) {
                     tips.add(Material.GLOWSTONE, "Charge a respawn anchor with glowstone to see its charges.");
                 }
             }

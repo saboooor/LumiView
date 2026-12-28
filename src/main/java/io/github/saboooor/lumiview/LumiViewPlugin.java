@@ -251,7 +251,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         }
         String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         if (args.length == 0 || action.equals("help")) {
-            player.sendMessage(args.length == 2 ? PlayerGuide.page(label, args[1], getConfig(), player) : PlayerGuide.menu(label));
+            player.sendMessage(args.length == 2
+                    ? PlayerGuide.page(label, args[1], getConfig(), player, placedItems) : PlayerGuide.menu(label));
             return true;
         }
         if (action.equals("present")) {

@@ -91,13 +91,17 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         return text;
     }
 
+    static boolean isLight(Material type) {
+        return switch (type) {
+            case REDSTONE_LAMP, REDSTONE_TORCH, REDSTONE_WALL_TORCH -> true;
+            default -> false;
+        };
+    }
+
     // Block#getBlockPower reports power from neighbours. Read the component itself.
     private static String signal(Block block, BlockData data) {
         if (data instanceof Piston piston) return piston.isExtended() ? "Extended" : "Retracted";
-        if (data instanceof Lightable light && switch (block.getType()) {
-            case REDSTONE_LAMP, REDSTONE_TORCH, REDSTONE_WALL_TORCH -> true;
-            default -> false;
-        }) return light.isLit() ? "Lit" : "Unlit";
+        if (data instanceof Lightable light && isLight(block.getType())) return light.isLit() ? "Lit" : "Unlit";
         if (data instanceof AnaloguePowerable analogue) {
             String signal = "Signal · " + analogue.getPower() + "/" + analogue.getMaximumPower();
             if (data instanceof DaylightDetector) return setting(data) + "\n" + signal;
