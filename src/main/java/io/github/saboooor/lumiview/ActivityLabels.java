@@ -71,7 +71,7 @@ final class ActivityLabels implements Listener {
     private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
     private long tick;
 
-    private static final class Transient {
+    private static class Transient {
         final Set<UUID> viewers = new HashSet<>();
         int entityId;
         long expiresAt;
@@ -90,6 +90,23 @@ final class ActivityLabels implements Listener {
             }
             viewers.clear();
             entityId = 0;
+        }
+    }
+
+    // Keeping the tally on its display gives it the same expiry, hide and disconnect rules.
+    private static final class Harvest extends Transient {
+        final ItemStack sample;
+        long count;
+
+        Harvest(int id, long expiresAt, ItemStack sample, long count) {
+            super(id, expiresAt);
+            this.sample = sample.clone();
+            this.count = count;
+        }
+
+        Component text() {
+            return Component.text("Harvest · ", NamedTextColor.GREEN).append(sample.effectiveName())
+                    .append(Component.text(" × " + count, NamedTextColor.GRAY));
         }
     }
 
@@ -570,12 +587,27 @@ final class ActivityLabels implements Listener {
 
     void showPrivateText(Player player, Location location, Component text, int durationTicks) {
         if (!HologramGroup.ACTIVITY.visibleTo(player)) return;
+        showPrivate(player, location, text, new Transient(sender.nextEntityId(), tick + durationTicks));
+    }
+
+    void showHarvest(Player player, Location location, ItemStack item, long amount) {
+        if (!HologramGroup.ACTIVITY.visibleTo(player)) return;
+        if (privateLabels.get(player.getUniqueId()) instanceof Harvest harvest && harvest.sample.isSimilar(item)) {
+            harvest.count += amount;
+            harvest.expiresAt = tick + 40;
+            sender.teleport(player, harvest.entityId, location);
+            sender.updateText(player, harvest.entityId, harvest.text());
+            return;
+        }
+        Harvest harvest = new Harvest(sender.nextEntityId(), tick + 40, item, amount);
+        showPrivate(player, location, harvest.text(), harvest);
+    }
+
+    private void showPrivate(Player player, Location location, Component text, Transient entry) {
         UUID viewer = player.getUniqueId();
-        Transient previous = privateLabels.remove(viewer);
+        Transient previous = privateLabels.put(viewer, entry);
         if (previous != null) previous.destroy(sender);
-        Transient entry = new Transient(sender.nextEntityId(), tick + durationTicks);
         entry.viewers.add(viewer);
-        privateLabels.put(viewer, entry);
         sender.spawnText(player, entry.entityId, UUID.randomUUID(), location, text, BACKGROUND_ARGB, 0f,
                 TEXT_SCALE, Display.Billboard.CENTER);
     }

@@ -164,6 +164,12 @@ Use the same gesture on turtle or sniffer eggs to see their hatch stage. Turtle 
 
 Adult chickens show the time until their next egg, except for chicken jockeys. Sheep show shearing readiness and goats show remaining horns. Bees carrying nectar, turtles carrying or laying eggs, and mooshrooms ready to give suspicious stew also show that status. The reading leaves the animal and any resources untouched.
 
+## Harvest totals
+
+Pick sweet or glow berries, shear a sheep or hive, or carve a pumpkin with shears. Only you see the harvest total above the last target. Harvest the same item again within two seconds to add to that total. A different item starts a new count, and mixed drops show a single item total. Items with hidden tooltips are excluded.
+
+This counts the drops Paper reports during harvesting. Picking the items up is separate. Use `/lumiview hide activity` to hide these hints or set `harvest-hints: false` to disable them server-wide. This requires `world-displays`.
+
 ## Verification
 
 Run `./gradlew lint` to check production and test sources for Java compiler warnings. Warnings fail this task, except for dependency class files and annotation processing. Use `./gradlew clean lint build` to run it alongside a clean build and the full test suite.

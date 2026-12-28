@@ -80,12 +80,13 @@ class ModuleSettingsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"true, true", "true, false", "false, true"})
-    void anchorHintsRequireBothSettings(boolean displays, boolean hints) {
+    @CsvSource({"true, true, false", "true, false, true", "false, true, true", "true, true, true"})
+    void privateHintsHonorTheirOwnSettingsAndTheWorldDisplaySwitch(boolean displays, boolean anchors, boolean harvest) {
         LumiViewPlugin plugin = mock(LumiViewPlugin.class);
         FileConfiguration config = mock(FileConfiguration.class);
         when(config.getBoolean("world-displays", true)).thenReturn(displays);
-        when(config.getBoolean("anchor-charge-hints", true)).thenReturn(hints);
+        when(config.getBoolean("anchor-charge-hints", true)).thenReturn(anchors);
+        when(config.getBoolean("harvest-hints", true)).thenReturn(harvest);
         when(plugin.getConfig()).thenReturn(config);
         doCallRealMethod().when(plugin).onEnable();
         var manager = mock(PluginManager.class);
@@ -94,7 +95,8 @@ class ModuleSettingsTest {
             bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             plugin.onEnable();
-            verify(manager, times(displays && hints ? 1 : 0)).registerEvents(isA(AnchorCharges.class), same(plugin));
+            verify(manager, times(displays && anchors ? 1 : 0)).registerEvents(isA(AnchorCharges.class), same(plugin));
+            verify(manager, times(displays && harvest ? 1 : 0)).registerEvents(isA(HarvestHints.class), same(plugin));
         }
     }
 
