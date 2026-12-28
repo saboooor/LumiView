@@ -64,6 +64,7 @@ class GuideTargetTest {
             "DECORATED_POT,crafting recipe", "RED_WALL_BANNER,loom layers", "RESPAWN_ANCHOR,glowstone",
             "SOUL_CAMPFIRE,lit campfires", "SMOKER,burning furnaces", "BREWING_STAND,brewing stands",
             "CHIPPED_ANVIL,damaged gear", "REDSTONE_LAMP,redstone torch", "STONE,within six blocks",
+            "LAVA_CAULDRON,comparator signals", "GREEN_CANDLE_CAKE,comparator signals",
             "OBSIDIAN,flint and steel", "NETHER_PORTAL,flint and steel", "CRYING_OBSIDIAN,within six blocks"})
     void offersRelevantControlsWithoutReadingOrChangingInventories(Material type, String action) {
         when(block.getType()).thenReturn(type);

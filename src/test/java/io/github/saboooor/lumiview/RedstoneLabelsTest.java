@@ -18,16 +18,21 @@ import org.bukkit.block.Orientation;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Lightable;
+import org.bukkit.block.data.type.Beehive;
+import org.bukkit.block.data.type.Cake;
 import org.bukkit.block.data.type.Comparator;
 import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.block.data.type.Crafter;
 import org.bukkit.block.data.type.DaylightDetector;
 import org.bukkit.block.data.type.Dispenser;
+import org.bukkit.block.data.type.EndPortalFrame;
 import org.bukkit.block.data.type.Hopper;
 import org.bukkit.block.data.type.Observer;
 import org.bukkit.block.data.type.Piston;
 import org.bukkit.block.data.type.Repeater;
+import org.bukkit.block.data.type.RespawnAnchor;
 import org.bukkit.block.data.type.Switch;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -258,7 +263,8 @@ class RedstoneLabelsTest {
         when(piston.isExtended()).thenReturn(false, true);
         when(block.getType()).thenReturn(Material.COPPER_BULB);
         when(block.getBlockData()).thenReturn(bulb, bulb, piston, piston);
-        for (String expected : new String[]{"Lit · Unpowered", "Unlit · Powered", "Retracted", "Extended"}) {
+        for (String expected : new String[]{"Lit · Unpowered\nComparator output · 15/15",
+                "Unlit · Powered\nComparator output · 0/15", "Retracted", "Extended"}) {
             assertEquals(Component.text(expected, NamedTextColor.RED), RedstoneLabels.reading(block));
         }
         verify(block, never()).getBlockPower();
@@ -274,6 +280,60 @@ class RedstoneLabelsTest {
         assertEquals(Component.text("Unlit", NamedTextColor.RED), RedstoneLabels.reading(block));
         assertEquals(Component.text("Lit", NamedTextColor.RED), RedstoneLabels.reading(block));
         assertNull(RedstoneLabels.reading(block));
+    }
+
+    @Test
+    void comparesVisibleFoodHoneyChargesAndEyesWithoutLookingUpBlockEntities() {
+        var cake = mock(Cake.class);
+        when(cake.getMaximumBites()).thenReturn(6);
+        for (int bites = 0; bites <= 6; bites++) {
+            when(cake.getBites()).thenReturn(bites);
+            checkOutput(Material.CAKE, cake, 14 - bites * 2);
+        }
+        var hive = mock(Beehive.class);
+        when(hive.getHoneyLevel()).thenReturn(4);
+        checkOutput(Material.BEEHIVE, hive, 4);
+        checkOutput(Material.BEE_NEST, hive, 4);
+        var anchor = mock(RespawnAnchor.class);
+        when(anchor.getMaximumCharges()).thenReturn(4);
+        int[] outputs = {0, 3, 7, 11, 15};
+        for (int level = 0; level < outputs.length; level++) {
+            when(anchor.getCharges()).thenReturn(level);
+            checkOutput(Material.RESPAWN_ANCHOR, anchor, outputs[level]);
+        }
+        var frame = mock(EndPortalFrame.class);
+        checkOutput(Material.END_PORTAL_FRAME, frame, 0);
+        when(frame.hasEye()).thenReturn(true);
+        checkOutput(Material.END_PORTAL_FRAME, frame, 15);
+    }
+
+    @Test
+    void comparesCauldronsCandleCakesAndCompostButNeverLiquidSourcesOrChests() {
+        var basic = mock(BlockData.class);
+        checkOutput(Material.CAULDRON, basic, 0);
+        checkOutput(Material.LAVA_CAULDRON, basic, 3);
+        checkOutput(Material.CANDLE_CAKE, basic, 14);
+        checkOutput(Material.PINK_CANDLE_CAKE, mock(Lightable.class), 14);
+        var fill = mock(Levelled.class);
+        when(fill.getLevel()).thenReturn(2);
+        checkOutput(Material.WATER_CAULDRON, fill, 2);
+        checkOutput(Material.POWDER_SNOW_CAULDRON, fill, 2);
+        when(fill.getLevel()).thenReturn(8);
+        checkOutput(Material.COMPOSTER, fill, 8);
+        checkOutput(Material.WATER, fill, -1);
+        checkOutput(Material.LAVA, fill, -1);
+        checkOutput(Material.CHEST, basic, -1);
+    }
+
+    private void checkOutput(Material type, BlockData data, int expected) {
+        when(block.getType()).thenReturn(type);
+        when(block.getBlockData()).thenReturn(data);
+        assertEquals(expected >= 0, RedstoneLabels.supports(type, data));
+        assertEquals(expected < 0 ? null : Component.text("Comparator output · " + expected + "/15", NamedTextColor.RED),
+                RedstoneLabels.reading(block));
+        verify(block, never()).getBlockPower();
+        verify(block, never()).getState();
+        verify(block, never()).getState(anyBoolean());
     }
 
     @Test

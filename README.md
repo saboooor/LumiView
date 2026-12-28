@@ -160,6 +160,8 @@ To check a circuit without clicking, **hold a redstone torch, aim at a component
 
 Use the same tools to trace an item sorter. Hoppers show their output direction and whether they're locked. Droppers, dispensers and crafters show their output direction and trigger state. Crafters also indicate when they're crafting. Observers show which side they watch and which side sends a pulse. These readings use visible block states and never inspect inventory contents.
 
+To plan a comparator circuit, try a cake, hive, bee nest, composter, cauldron, respawn anchor, End portal frame or copper bulb. The reading shows the signal a comparator can pick up, out of 15. A full cake starts at 14 and loses two per slice. A copper bulb outputs 15 while lit, even after its input turns off.
+
 ## Personal visibility
 
 Open **`/lumiview help settings`** to see your saved choices in chat. Click **Show** or **Hide** on one row, then **Refresh** to see the updated list. You can edit individual groups while the global switch is off.
