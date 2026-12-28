@@ -27,7 +27,7 @@ final class PotionModel {
     record Offset(float x, float z) {}
 
     static Offset offset(int count, int index) {
-        if (count < 1 || count > PlacedStack.MAX_BOTTLES || index < 0 || index >= count) {
+        if (count < 1 || count > PlacedStack.MAX_ITEMS || index < 0 || index >= count) {
             throw new IllegalArgumentException("Invalid bottle position");
         }
         if (count == 1) return new Offset(0, 0);

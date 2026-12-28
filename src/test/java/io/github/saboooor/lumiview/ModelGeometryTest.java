@@ -57,7 +57,7 @@ class ModelGeometryTest {
 
     @Test
     void treasurePickupTargetsAreSeparateAndWithinTheSupport() {
-        for (int count = 1; count <= PlacedStack.MAX_TREASURES; count++) {
+        for (int count = 1; count <= PlacedStack.MAX_ITEMS; count++) {
             for (int i = 0; i < count; i++) {
                 var position = TreasureModel.offset(count, i);
                 assertTrue(Math.abs(position.x()) + TreasureModel.WIDTH / 2 <= .5);

@@ -8,10 +8,7 @@ import org.bukkit.inventory.ItemStack;
 
 /** A group of items of one kind, with book piles ordered bottom first. */
 final class PlacedStack {
-    static final int MAX_BOOKS = 4;
-    static final int MAX_BOTTLES = 4;
-    static final int MAX_FOODS = 4;
-    static final int MAX_TREASURES = 4;
+    static final int MAX_ITEMS = 4;
     private static final int LEGACY_MAX_BOOKS = 8;
     // Groups of four are stored row by row. Walk the outside clockwise from above.
     private static final int[] CLOCKWISE = {1, 3, 0, 2};
@@ -34,13 +31,14 @@ final class PlacedStack {
         else if (PlacedItems.isBottle(items.getFirst())) kind = Kind.BOTTLES;
         else if (ToolModel.isTool(items.getFirst())) kind = Kind.TOOL;
         else kind = Kind.TREASURES;
-        List<ItemStack> copies = new ArrayList<>();
+        if (kind != Kind.BOOKS && items.size() > MAX_ITEMS) throw new IllegalArgumentException("Too many placed items");
+        List<ItemStack> copies = new ArrayList<>(items.size());
         for (ItemStack item : items) {
             boolean valid = switch (kind) {
                 case BOOKS -> true;
-                case FOODS -> items.size() <= MAX_FOODS && FoodModel.isFood(item);
-                case BOTTLES -> items.size() <= MAX_BOTTLES && PlacedItems.isBottle(item);
-                case TREASURES -> items.size() <= MAX_TREASURES && TreasureModel.isTreasure(item);
+                case FOODS -> FoodModel.isFood(item);
+                case BOTTLES -> PlacedItems.isBottle(item);
+                case TREASURES -> TreasureModel.isTreasure(item);
                 case TOOL -> items.size() == 1;
             };
             if (!valid) throw new IllegalArgumentException("Invalid or mixed placed item group");
@@ -109,11 +107,12 @@ final class PlacedStack {
     }
 
     boolean canAdd(ItemStack item) {
+        if (items.size() >= MAX_ITEMS) return false;
         return switch (kind) {
-            case BOOKS -> items.size() < MAX_BOOKS && BookModel.isBook(item);
-            case FOODS -> items.size() < MAX_FOODS && !BookModel.isBook(item) && FoodModel.isFood(item);
-            case BOTTLES -> items.size() < MAX_BOTTLES && PlacedItems.isBottle(item);
-            case TREASURES -> items.size() < MAX_TREASURES && TreasureModel.isTreasure(item);
+            case BOOKS -> BookModel.isBook(item);
+            case FOODS -> !BookModel.isBook(item) && FoodModel.isFood(item);
+            case BOTTLES -> PlacedItems.isBottle(item);
+            case TREASURES -> TreasureModel.isTreasure(item);
             case TOOL -> false;
         };
     }
@@ -127,11 +126,11 @@ final class PlacedStack {
 
     // Older releases allowed eight books. Keep those records readable until their chunks load.
     List<ItemStack> overflow() {
-        return items.size() <= MAX_BOOKS ? List.of() : items.subList(MAX_BOOKS, items.size());
+        return items.size() <= MAX_ITEMS ? List.of() : items.subList(MAX_ITEMS, items.size());
     }
 
     PlacedStack limited() {
-        return items.size() <= MAX_BOOKS ? this : new PlacedStack(items.subList(0, MAX_BOOKS), rotation);
+        return items.size() <= MAX_ITEMS ? this : new PlacedStack(items.subList(0, MAX_ITEMS), rotation);
     }
 
     PlacedStack without(int index) {

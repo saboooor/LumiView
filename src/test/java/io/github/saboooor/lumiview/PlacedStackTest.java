@@ -78,7 +78,7 @@ class PlacedStackTest {
     void capsBookStacksAndTracksDoubleThicknessHeight() {
         ItemStack book = item(Material.BOOK, mock(ItemMeta.class), 64);
         PlacedStack stack = new PlacedStack(List.of(book));
-        for (int count = 1; count < PlacedStack.MAX_BOOKS; count++) {
+        for (int count = 1; count < PlacedStack.MAX_ITEMS; count++) {
             assertTrue(stack.canAdd(book));
             stack = stack.add(book);
         }

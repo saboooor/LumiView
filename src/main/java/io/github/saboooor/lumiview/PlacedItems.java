@@ -175,7 +175,7 @@ final class PlacedItems implements Listener {
     }
 
     private static boolean fits(Block target, PlacedStack stack) {
-        return stack.items().size() <= PlacedStack.MAX_BOOKS && clearSpace(target, stack.height());
+        return stack.items().size() <= PlacedStack.MAX_ITEMS && clearSpace(target, stack.height());
     }
 
     private static boolean loaded(Location location) {
