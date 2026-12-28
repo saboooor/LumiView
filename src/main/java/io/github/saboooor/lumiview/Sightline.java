@@ -103,16 +103,20 @@ final class Sightline {
     }
 
     static double loadedRange(Location eye, Vector direction, double maximum, Player viewer) {
-        int chunkX = eye.getBlockX() >> 4, chunkZ = eye.getBlockZ() >> 4;
+        // Paper's voxel traversal extends the segment by 1e-7 of its length at both ends.
+        double margin = maximum * 1e-7;
+        double dx = direction.getX(), dz = direction.getZ();
+        int chunkX = Location.locToBlock(eye.getX() - margin * dx) >> 4;
+        int chunkZ = Location.locToBlock(eye.getZ() - margin * dz) >> 4;
         var world = eye.getWorld();
         if (!available(world, viewer, chunkX, chunkZ)) return 0;
-        double dx = direction.getX(), dz = direction.getZ();
         double nextX = boundary(eye.getX(), chunkX, dx);
         double nextZ = boundary(eye.getZ(), chunkZ, dz);
-        while (Math.min(nextX, nextZ) <= maximum) {
+        while (Math.min(nextX, nextZ) <= maximum + margin) {
             double distance = Math.min(nextX, nextZ);
-            // A voxel trace can visit either side of an exact corner before the diagonal.
-            if (nextX == nextZ && (!available(world, viewer, chunkX + (dx > 0 ? 1 : -1), chunkZ)
+            // Rounding can change which side of a corner the voxel trace visits first.
+            if (Math.abs(nextX - nextZ) <= 1e-7
+                    && (!available(world, viewer, chunkX + (dx > 0 ? 1 : -1), chunkZ)
                     || !available(world, viewer, chunkX, chunkZ + (dz > 0 ? 1 : -1)))) {
                 return Math.max(0, distance - .001);
             }

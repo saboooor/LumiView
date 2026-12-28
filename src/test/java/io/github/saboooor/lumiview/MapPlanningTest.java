@@ -127,7 +127,7 @@ class MapPlanningTest extends ItemComponentFixture {
         tool.inspect(player, map);
         verify(player, never()).getEyeLocation();
         var world = mock(World.class);
-        when(player.getEyeLocation()).thenReturn(new Location(world, 0, 64, 0));
+        when(player.getEyeLocation()).thenReturn(new Location(world, .5, 64, .5));
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         tool.inspect(player, map);
         verify(player).isChunkSent(0L);

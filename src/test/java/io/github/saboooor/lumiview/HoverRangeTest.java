@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import java.util.List;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -46,6 +47,32 @@ class HoverRangeTest {
         assertEquals(.999, loadedRange(eye, new Vector(0, 0, 1)), 1e-9);
         assertEquals(5, loadedRange(eye, new Vector(0, -1, 0)));
         assertEquals(0, loadedRange(new Location(world, -16, 64, -4), new Vector(-1, 0, 0)));
+    }
+
+    @Test
+    void checksTheExtraBlocksVisitedAtBothEndsOfAPaperRay() {
+        var world = mock(World.class);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var east = new Vector(1, 0, 0);
+        assertEquals(0, loadedRange(new Location(world, 0, 64, 8), east));
+        assertEquals(5, loadedRange(new Location(world, .000001, 64, 8), east));
+        assertTrue(loadedRange(new Location(world, 10.9999999, 64, 8), east) < 5);
+        assertEquals(5, loadedRange(new Location(world, 10.999999, 64, 8), east));
+        when(world.isChunkLoaded(-1, 0)).thenReturn(true);
+        assertEquals(5, loadedRange(new Location(world, 0, 64, 8), east));
+        assertTrue(loadedRange(new Location(world, -10.9999999, 64, 8), new Vector(-1, 0, 0)) < 5);
+    }
+
+    @Test
+    void roundingAtACornerCannotSkipAnUnsentSide() {
+        var world = mock(World.class);
+        var viewer = mock(Player.class);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        when(viewer.isChunkSent(anyLong())).thenReturn(true);
+        when(viewer.isChunkSent(Chunk.getChunkKey(0, 1))).thenReturn(false);
+        var eye = new Location(world, 15, 64, Math.nextDown(15.0));
+        assertTrue(Sightline.loadedRange(eye, new Vector(1, 0, 1).normalize(), 5, viewer) < 2);
+        assertEquals(5, Sightline.loadedRange(eye, new Vector(1, 0, .999).normalize(), 5, viewer));
     }
 
     @Test
