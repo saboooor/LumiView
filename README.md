@@ -405,6 +405,8 @@ Hold the item in your main hand and run **`/lumiview present`**. For 20 seconds,
 
 **Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count matches material, so renamed oak logs count too. It turns green when they have enough. The requester never sees anyone’s count. No items move.
 
+**Helping with a request?** Aim at the person asking from within five blocks. Run **`/lumiview locate request`** for directions to up to three matching [shelf previews](#find-a-matching-shelf). Or sneak while aiming at them with an **empty main hand** and a **compass in your offhand**. Matching slots sparkle for you. The search checks the exact material, including renamed stacks. A stripped oak log won't match an oak log. Only active quantity requests work, and you need `shelves` and `shelf-finder` enabled. The requester gets no shelf or location information.
+
 Click **Stop**, run `/lumiview present stop`, or change hotbar slots to end it early. Changing the item or its count, becoming invisible, dying, changing worlds, disconnecting or hiding hover labels also ends it. Walls block the reading. Items with hidden tooltips are ineligible. Both players need `hover` enabled. Set `item-presentations: false` to disable this interaction independently of other hover labels.
 
 ## Hover labels

@@ -224,6 +224,67 @@ class ShelfUpdatesTest extends ItemComponentFixture {
     }
 
     @Test
+    void anEmptyHandAndCompassHighlightEveryVisibleVariantOfARequestedMaterialOnly() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var held = searchWithCompass();
+        when(held.isEmpty()).thenReturn(true);
+        when(plugin.requestedSupply(viewer)).thenReturn(Material.OAK_LOG);
+        var renamed = mock(ItemStack.class);
+        var stripped = mock(ItemStack.class);
+        when(renamed.getType()).thenReturn(Material.OAK_LOG);
+        when(display.getType()).thenReturn(Material.OAK_LOG);
+        when(stripped.getType()).thenReturn(Material.STRIPPED_OAK_LOG);
+        when(plugin.shelfPreview(live)).thenReturn(List.of(display, stripped, renamed));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+            components.when(() -> ItemComponents.hidesName(renamed)).thenReturn(true);
+            search.refresh();
+            when(plugin.requestedSupply(viewer)).thenReturn(null);
+            search.refresh();
+            when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.RECOVERY_COMPASS);
+            search.refresh();
+        }
+        verify(viewer, times(2)).spawnParticle(Particle.HAPPY_VILLAGER,
+                ShelfUpdates.slotAnchor(first, BlockFace.NORTH, 0), 2, .04, .04, .04, 0);
+        verify(viewer).spawnParticle(Particle.HAPPY_VILLAGER,
+                ShelfUpdates.slotAnchor(first, BlockFace.NORTH, 2), 2, .04, .04, .04, 0);
+        verify(plugin, times(3)).requestedSupply(viewer);
+        verify(world, times(3)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+        verify(held, never()).isSimilar(any());
+        components.verify(() -> ItemComponents.customName(any()), never());
+    }
+
+    @Test
+    void requestDirectionsRequireAVisibleRequestAndAnUnlockedShelf() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var storage = publicStorage();
+        assertEquals(Component.text("Aim at a player requesting supplies within five blocks.", NamedTextColor.GRAY),
+                search.locateRequest(viewer));
+        var data = (org.bukkit.block.data.type.Shelf) live.getBlockData();
+        when(data.getFacing()).thenReturn(BlockFace.NORTH);
+        when(viewer.getLocation()).thenReturn(new Location(world, -1.5, 63, 2));
+        when(viewer.getEyeLocation()).thenReturn(new Location(world, -1.5, 65, 2));
+        var material = mock(Material.class);
+        when(material.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(display.getType()).thenReturn(material);
+        when(plugin.requestedSupply(viewer)).thenReturn(material);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+        }
+        assertEquals(Component.translatable("block.minecraft.oak_log", NamedTextColor.GREEN)
+                .append(Component.text(" · Left slot · S · 3 blocks · 1 above", NamedTextColor.WHITE)), search.locateRequest(viewer));
+        when(storage.isLocked()).thenReturn(true);
+        assertEquals(Component.text("No matching shelf previews in sight within 12 blocks.", NamedTextColor.GRAY),
+                search.locateRequest(viewer));
+        verify(viewer, never()).getInventory();
+        verify(storage, never()).getInventory();
+    }
+
+    @Test
     void aTypedSearchListsThreeSlotsInDistanceOrderWithoutReadingEitherInventory() {
         var search = new ShelfUpdates(plugin, 0, true);
         search.track(first);

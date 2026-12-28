@@ -9,6 +9,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.BrewingStand;
@@ -262,6 +263,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (spyglassPins != null) spyglassPins.forgetViewer(id);
     }
 
+    private boolean presentationsEnabled() {
+        return hoverLabels != null && getConfig().getBoolean("item-presentations", true);
+    }
+
+    Material requestedSupply(Player viewer) {
+        return presentationsEnabled() ? hoverLabels.presentations.requestedType(viewer) : null;
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!command.getName().equalsIgnoreCase("lumiview")) return false;
@@ -302,20 +311,25 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (action.equals("locate")) {
             boolean find = args.length > 2 && args[1].equalsIgnoreCase("find");
             boolean missing = args.length == 2 && args[1].equalsIgnoreCase("missing");
-            if (args.length != 1 && !missing && !find) {
-                player.sendMessage(Component.text("/" + label + " locate [missing]", NamedTextColor.GRAY)
+            boolean request = args.length == 2 && args[1].equalsIgnoreCase("request");
+            if (args.length != 1 && !missing && !find && !request) {
+                player.sendMessage(Component.text("/" + label + " locate [missing|request]", NamedTextColor.GRAY)
                         .appendNewline().append(Component.text("/" + label + " locate find <words...>")));
             } else if (shelves == null || !shelves.finderEnabled()) {
                 player.sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
             } else if (find) {
                 player.sendMessage(shelves.find(player, String.join(" ", List.of(args).subList(2, args.length))));
+            } else if (request && !presentationsEnabled()) {
+                player.sendMessage(Component.text("Item presentations are disabled on this server.", NamedTextColor.GRAY));
+            } else if (request) {
+                player.sendMessage(shelves.locateRequest(player));
             } else {
                 player.sendMessage(shelves.locate(player, missing));
             }
             return true;
         }
         if (action.equals("present")) {
-            if (hoverLabels == null || !getConfig().getBoolean("item-presentations", true)) {
+            if (!presentationsEnabled()) {
                 player.sendMessage(Component.text("Item presentations are disabled on this server.", NamedTextColor.GRAY));
             } else {
                 hoverLabels.presentations.command(player, label, args);
@@ -363,7 +377,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "help" -> PlayerGuide.TOPICS;
                 case "present" -> List.of("stop", "16", "64");
                 case "pin" -> SpyglassPins.OPTIONS;
-                case "locate" -> List.of("missing", "find");
+                case "locate" -> List.of("missing", "find", "request");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
                 case "measure" -> List.of("clear");
                 default -> HologramGroup.OPTIONS;

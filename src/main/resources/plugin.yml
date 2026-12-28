@@ -10,7 +10,7 @@ commands:
     description: Browse controls, recall measurements, locate shelf items, share markers, present items and manage holograms and inventory privacy.
     usage: |-
       /lumiview measure [clear]
-      /lumiview locate [missing]
+      /lumiview locate [missing|request]
       /lumiview locate find <words...>
       /lumiview privacy [on|off|status]
       /lumiview pin <status|share|copy|stop|clear>

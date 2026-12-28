@@ -15,7 +15,15 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 /** Match public shelf previews or the searcher's own items against a sample or shopping list. */
-record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
+record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms, Material requestedType) {
+    ShelfSearch(ItemStack sample, List<Term> terms) {
+        this(sample, terms, null);
+    }
+
+    static ShelfSearch request(Material type) {
+        return type == null ? null : new ShelfSearch(null, List.of(), type);
+    }
+
     record Term(String phrase, int requested) {
         boolean complete(long count) { return count >= Math.max(1, requested); }
     }
@@ -67,6 +75,7 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
     }
 
     boolean matches(ItemStack preview) {
+        if (requestedType != null) return preview.getType() == requestedType && !ItemComponents.hidesName(preview);
         return terms.isEmpty() ? sample.isSimilar(preview) : matchesText(target(preview));
     }
 

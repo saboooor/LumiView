@@ -163,7 +163,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
             "STRING,spyglass", "NAME_TAG,label your marker", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
             "CHEST,loose supplies", "BRUSH,trim and dye color", "REDSTONE,repeater positions", "PAPER,batch time",
-            "PAPER,firework", "LEAD,circle",
+            "PAPER,firework", "LEAD,circle", "COMPASS,locate request",
             "LEATHER_HORSE_ARMOR,dye slots", "WOLF_ARMOR,dye slots", "HOPPER,move one piece",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})
     void offhandTipsShowTheMatchingPartner(Material material, String tip) {
@@ -246,6 +246,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(empty.contains("sneak-punch"));
         assertTrue(empty.contains("farmland"));
         assertFalse(empty.contains("/lv present"));
+        assertTrue(empty.contains("/lv locate request"));
         when(held.getAmount()).thenReturn(1);
         when(held.getType()).thenReturn(Material.IRON_AXE);
         when(held.isEmpty()).thenReturn(false);
@@ -350,11 +351,16 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("shelves").contains("recovery compass"));
         assertTrue(page("shelves").contains("/lv locate missing"));
         assertTrue(page("shelves").contains("/lv locate find oak log"));
+        assertTrue(page("inspect").contains("/lv locate request"));
+        config.set("item-presentations", false);
+        assertFalse(page("inspect").contains("/lv locate request"));
+        config.set("item-presentations", true);
         when(held.getType()).thenReturn(Material.RECOVERY_COMPASS);
         assertTrue(page("held").contains("missing supplies"));
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
         assertTrue(page("held").contains("missing supplies"));
         config.set("shelf-finder", false);
+        assertFalse(page("inspect").contains("/lv locate request"));
         assertFalse(page("shelves").contains("locate"));
         assertFalse(page("held").contains("missing supplies"));
         assertTrue(page("edit").contains("signed book"));

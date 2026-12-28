@@ -57,7 +57,7 @@ class PluginResourcesTest {
                 .contains(action)).toList();
         assertEquals(List.of("stop", "16", "64"), presentation);
         assertEquals("/lumiview measure [" + String.join("|", measure)
-                + "]\n/lumiview locate [missing]\n/lumiview locate find <words...>\n/lumiview privacy [" + String.join("|", privacy)
+                + "]\n/lumiview locate [missing|request]\n/lumiview locate find <words...>\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
                 + ">\n/lumiview present [stop|amount]\n/lumiview help ["
                 + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n/lumiview <" + String.join("|", controls)

@@ -163,7 +163,8 @@ final class ShelfUpdates implements Listener {
         if (!missingOnly && compass != Material.COMPASS) return;
         ItemStack held = inventory.getItemInMainHand();
         if (missingOnly && held.getType() != Material.WRITABLE_BOOK) return;
-        ShelfSearch search = ShelfSearch.from(viewer, held);
+        ShelfSearch search = held.isEmpty() && !missingOnly
+                ? ShelfSearch.request(plugin.requestedSupply(viewer)) : ShelfSearch.from(viewer, held);
         if (missingOnly && search != null) search = search.missing(inventory);
         if (search == null) return;
         Location eye = viewer.getEyeLocation();
@@ -175,6 +176,15 @@ final class ShelfUpdates implements Listener {
     }
 
     boolean finderEnabled() { return finder; }
+
+    Component locateRequest(Player viewer) {
+        if (!HologramGroup.HOVER.visibleTo(viewer)) return HIDDEN;
+        var search = ShelfSearch.request(plugin.requestedSupply(viewer));
+        if (search == null) {
+            return Component.text("Aim at a player requesting supplies within five blocks.", NamedTextColor.GRAY);
+        }
+        return directions(viewer, search, 3);
+    }
 
     Component locate(Player viewer, boolean missingOnly) {
         if (!HologramGroup.HOVER.visibleTo(viewer)) return HIDDEN;
@@ -269,7 +279,8 @@ final class ShelfUpdates implements Listener {
                     matches.add(new Match(point, slot, distance));
                     if (matches.size() > SEARCH_LIMIT) matches.remove();
                 }
-                if (search.terms().isEmpty()) break; // Only an exact sample is unique on a shelf.
+                // Several differently named stacks can match one requested material.
+                if (search.sample() != null && search.terms().isEmpty()) break;
             }
         }
     }

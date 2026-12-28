@@ -68,13 +68,29 @@ final class ItemPresentations {
         tick += HoverLabels.PERIOD;
         active.entrySet().removeIf(entry -> {
             Presentation show = entry.getValue();
-            if (tick >= show.until()) return true;
-            Player owner = Bukkit.getPlayer(entry.getKey());
-            if (!eligible(owner)) return true;
-            var inventory = owner.getInventory();
-            return show.slot() != inventory.getHeldItemSlot()
-                    || !PacketHolograms.sameStack(show.sample(), inventory.getItemInMainHand());
+            return tick >= show.until() || !current(Bukkit.getPlayer(entry.getKey()), show);
         });
+    }
+
+    private static boolean current(Player owner, Presentation show) {
+        if (!eligible(owner)) return false;
+        var inventory = owner.getInventory();
+        return show.slot() == inventory.getHeldItemSlot()
+                && PacketHolograms.sameStack(show.sample(), inventory.getItemInMainHand());
+    }
+
+    // A helper can search only for the explicitly requested material. Never pass along the offered stack.
+    Material requestedType(Player viewer) {
+        if (active.isEmpty() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return null;
+        var owner = Sightline.entity(viewer, Player.class, 5);
+        if (owner == null) return null;
+        var show = offer(owner, viewer);
+        if (show == null || show.requested() == 0) return null;
+        if (!current(owner, show)) {
+            stop(owner);
+            return null;
+        }
+        return show.sample().getType();
     }
 
     Presentation offer(Player owner, Player viewer) {

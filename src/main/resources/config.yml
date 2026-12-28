@@ -2,7 +2,8 @@
 shelves: true
 # Private sparkles for samples and book-and-quill shopping lists with an offhand compass.
 # A recovery compass highlights only shopping list entries the player still needs.
-# Also enables /lumiview locate [missing] and /lumiview locate find <words...> for private directions.
+# Enables /lumiview locate [missing|request] and /lumiview locate find <words...> for private directions.
+# With item presentations, helpers can aim at a requester with an empty main hand and offhand compass.
 shelf-finder: true
 # Allow anyone who can see a shelf preview to check the matching stock total.
 shelf-stock-counts: false

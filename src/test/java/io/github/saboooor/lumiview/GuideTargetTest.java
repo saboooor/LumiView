@@ -242,6 +242,7 @@ class GuideTargetTest {
         assertTrue(page.contains("pin copy"));
         assertTrue(page.contains("lowered spyglass"));
         assertTrue(page.contains("/lv present"));
+        assertTrue(page.contains("/lv locate request"));
         verify(friend, never()).getInventory();
         var box = lookAt(Interaction.class);
         var stack = display(Material.DIAMOND, 2);

@@ -256,6 +256,7 @@ class VisibilityTest {
         assertEquals(List.of("copy", "clear"), plugin.onTabComplete(player, command, "lv", new String[]{"PIN", "C"}));
         assertEquals(List.of("missing"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "M"}));
         assertEquals(List.of("find"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "F"}));
+        assertEquals(List.of("request"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "R"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"locate", "find", ""}).isEmpty());
         assertEquals(List.of("on", "off"), plugin.onTabComplete(player, command, "lv", new String[]{"PRIVACY", "o"}));
         assertEquals(List.of("clear"), plugin.onTabComplete(player, command, "lv", new String[]{"MEASURE", "C"}));
@@ -265,10 +266,12 @@ class VisibilityTest {
         verify(player).sendMessage(Component.text("/lv measure [clear]", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "FIND", "oak", "log"}));
-        verify(player, times(2)).sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "REQUEST"}));
+        verify(player, times(3)).sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "find"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "missing", "oak"}));
-        verify(player, times(2)).sendMessage(Component.text("/lv locate [missing]", NamedTextColor.GRAY)
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "request", "extra"}));
+        verify(player, times(3)).sendMessage(Component.text("/lv locate [missing|request]", NamedTextColor.GRAY)
                 .appendNewline().append(Component.text("/lv locate find <words...>")));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"pin", "share"}));
         verify(player).sendMessage(Component.text("Spyglass markers are disabled on this server.", NamedTextColor.GRAY));

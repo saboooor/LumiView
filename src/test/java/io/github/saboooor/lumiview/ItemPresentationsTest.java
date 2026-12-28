@@ -44,6 +44,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
     @Mock private SpyglassPins markers;
     @Mock private ActivityLabels activity;
     @Mock private MobLabels animals;
+    @Mock private ShelfUpdates shelves;
     @InjectMocks private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final YamlConfiguration config = new YamlConfiguration();
     private final Command command = mock(Command.class);
@@ -103,6 +104,80 @@ class ItemPresentationsTest extends ItemComponentFixture {
 
     private void present() {
         assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"PRESENT"}));
+    }
+
+    private void aimAtOwner() {
+        when(world.rayTrace(any(), any(), eq(5d), any(), eq(false), eq(0d), any())).thenAnswer(call -> {
+            Predicate<Entity> filter = call.getArgument(6);
+            return filter.test(owner) ? new RayTraceResult(new Vector(4, 65, 6), owner) : null;
+        });
+        when(copy.getType()).thenReturn(Material.OAK_LOG);
+        doCallRealMethod().when(plugin).requestedSupply(viewer);
+    }
+
+    @Test
+    void locateRequestRequiresBothModulesAndNeverSendsResultsToTheOwner() {
+        when(shelves.finderEnabled()).thenReturn(true);
+        var result = Component.text("Middle slot");
+        when(shelves.locateRequest(viewer)).thenReturn(result);
+        String[] args = {"locate", "REQUEST"};
+        config.set("item-presentations", false);
+        plugin.onCommand(viewer, command, "lv", args);
+        verify(shelves, never()).locateRequest(any());
+        config.set("item-presentations", true);
+        plugin.onCommand(viewer, command, "lv", args);
+        verify(viewer).sendMessage(result);
+        verify(owner, never()).sendMessage(any(Component.class));
+        verify(viewer, never()).getInventory();
+    }
+
+    @Test
+    void onlyAnExplicitQuantityAllowsNearbyHelpersToSearchByMaterial() {
+        assertNull(labels.presentations.requestedType(viewer));
+        verify(viewer, never()).getEyeLocation();
+        aimAtOwner();
+        present();
+        assertNull(plugin.requestedSupply(viewer));
+        verify(owner).getInventory();
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "64"});
+        assertEquals(Material.OAK_LOG, plugin.requestedSupply(viewer));
+        config.set("item-presentations", false);
+        assertNull(plugin.requestedSupply(viewer));
+        config.set("item-presentations", true);
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "stop"});
+        assertNull(plugin.requestedSupply(viewer));
+        verify(viewer, never()).getInventory();
+        verify(inventory, never()).getStorageContents();
+        verify(copy, never()).computeTooltipLines(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"wall", "distant", "untracked", "invisible", "hidden-owner", "hidden-helper", "changed",
+            "slot", "owner-off", "helper-off", "dead", "timeout"})
+    void shelfRequestsCheckConsentAndVisibilityAgainBetweenHoverUpdates(String reason) {
+        aimAtOwner();
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "16"});
+        switch (reason) {
+            case "wall" -> when(world.rayTrace(any(), any(), eq(5d), any(), eq(false), eq(0d), any()))
+                    .thenReturn(new RayTraceResult(new Vector(4, 65, 4)));
+            case "distant" -> when(world.rayTrace(any(), any(), eq(5d), any(), eq(false), eq(0d), any()))
+                    .thenReturn(new RayTraceResult(new Vector(4, 65, 8.01), owner));
+            case "untracked" -> when(owner.isTrackedBy(viewer)).thenReturn(false);
+            case "invisible" -> when(owner.isInvisible()).thenReturn(true);
+            case "hidden-owner" -> when(viewer.canSee((Entity) owner)).thenReturn(false);
+            case "hidden-helper" -> when(owner.canSee(viewer)).thenReturn(false);
+            case "changed" -> when(held.getAmount()).thenReturn(2, 3);
+            case "slot" -> when(inventory.getHeldItemSlot()).thenReturn(2, 0);
+            case "owner-off" -> HologramGroup.HOVER.setHidden(owner, true);
+            case "helper-off" -> HologramGroup.HOVER.setHidden(viewer, true);
+            case "dead" -> when(owner.isDead()).thenReturn(true);
+            case "timeout" -> {
+                for (int i = 0; i < 200; i++) labels.presentations.refresh();
+            }
+        }
+        assertNull(plugin.requestedSupply(viewer));
+        assertNull(plugin.requestedSupply(viewer));
+        verify(copy, never()).getType();
     }
 
     @ParameterizedTest
