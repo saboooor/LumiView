@@ -392,8 +392,8 @@ final class ItemComponents {
         return wear(item, WearUse.GLIDE);
     }
 
-    static Wear brushWear(ItemStack item) {
-        return item.getAmount() == 1 ? wear(item, WearUse.BRUSH) : null;
+    static Wear toolWear(ItemStack item) {
+        return item.getAmount() == 1 ? wear(item, WearUse.TOOL) : null;
     }
 
     static boolean arrow(Material type) {
@@ -461,7 +461,7 @@ final class ItemComponents {
         return wear;
     }
 
-    private enum WearUse { REPAIR, GLIDE, BRUSH }
+    private enum WearUse { REPAIR, GLIDE, TOOL }
 
     private static Wear wear(ItemStack item, WearUse use) {
         Integer damage = item.getData(DataComponentTypes.DAMAGE);

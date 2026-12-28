@@ -36,12 +36,14 @@ import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.MagmaCube;
 import org.bukkit.entity.MushroomCow;
+import org.bukkit.entity.Pig;
 import org.bukkit.entity.Piglin;
 import org.bukkit.entity.PiglinBrute;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sniffer;
+import org.bukkit.entity.Strider;
 import org.bukkit.entity.SulfurCube;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
@@ -338,6 +340,22 @@ class GuideTargetTest extends ItemComponentFixture {
         assertFalse(here().contains("sulfur cube"));
         verify(cube, never()).getAge();
         verify(cube, never()).getEquipped();
+    }
+
+    @Test
+    void steeringTipsMatchTheMountWithoutInspectingItsBoost() {
+        holding(Material.CARROT_ON_A_STICK, Material.AIR);
+        var pig = lookAt(Pig.class);
+        assertTrue(match().contains("estimate boosts"));
+        assertFalse(here().contains("shivering"));
+        verify(pig, never()).hasSaddle();
+        var strider = lookAt(Strider.class);
+        assertFalse(match().contains("estimate boosts"));
+        holding(Material.WARPED_FUNGUS_ON_A_STICK, Material.AIR);
+        assertTrue(match().contains("shivering"));
+        verify(strider, never()).getBoostTicks();
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("estimate boosts"));
     }
 
     @Test

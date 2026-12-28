@@ -33,6 +33,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sniffer;
 import org.bukkit.entity.Sittable;
+import org.bukkit.entity.Steerable;
 import org.bukkit.entity.SulfurCube;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.Tameable;
@@ -133,6 +134,15 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             if (target instanceof AbstractVillager trader) inspect(player, trader, eye);
             if (target instanceof ZombieVillager zombie && visibleMob(player, zombie)) {
                 player.sendActionBar(TraderStatus.cure(zombie));
+            }
+            return;
+        }
+        if (animals && MountBoost.tool(held)) {
+            if (ItemComponents.hidesName(item)) return;
+            var mount = aimedMob(player, Steerable.class);
+            if (mount != null) {
+                var reading = MountBoost.reading(mount, item, player.getGameMode() == GameMode.CREATIVE);
+                if (reading != null) player.sendActionBar(reading);
             }
             return;
         }
@@ -475,7 +485,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         // Even a rolled-up adult can be brushed. The last use can break the brush.
         var ready = Component.text("Armadillo · Can brush", NamedTextColor.GREEN);
         if (creative) return ready.append(Component.text(" · No wear in Creative", NamedTextColor.AQUA));
-        var wear = ItemComponents.brushWear(brush);
+        var wear = ItemComponents.toolWear(brush);
         if (wear == null || wear.remaining() == 0) return ready;
         int uses = Math.ceilDiv(wear.remaining(), 16);
         return ready.append(uses == 1 ? Component.text(" · Brush may break", NamedTextColor.GOLD)

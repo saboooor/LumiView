@@ -1040,6 +1040,12 @@ enum PlayerGuide {
                 tips.add(Material.AXOLOTL_BUCKET, "Aim at an axolotl with a bucket of axolotl and press sneak to compare variants without releasing it.");
             }
         }
+        if (tips.includes(GuideTarget.PIG)) {
+            tips.add(Material.CARROT_ON_A_STICK, "Aim a carrot on a stick at a pig and press sneak to check its saddle and estimate boosts before riding.");
+        }
+        if (tips.includes(GuideTarget.STRIDER)) {
+            tips.add(Material.WARPED_FUNGUS_ON_A_STICK, "Aim warped fungus on a stick at a strider and press sneak to check for shivering and estimate boosts before riding.");
+        }
         if (tips.includes(GuideTarget.BEE)) {
             tips.add(item -> item.getType() == Material.BEEHIVE || item.getType() == Material.BEE_NEST,
                     "Aim a beehive or bee nest at a bee and press sneak to check its saved hive, nectar and hive delay.");

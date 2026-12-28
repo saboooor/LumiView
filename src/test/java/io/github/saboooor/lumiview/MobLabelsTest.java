@@ -55,6 +55,7 @@ import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sniffer;
+import org.bukkit.entity.Strider;
 import org.bukkit.entity.SulfurCube;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
@@ -653,7 +654,7 @@ class MobLabelsTest {
         var adult = aimedAnimal(mock(Armadillo.class), Material.BRUSH);
         when(adult.getAge()).thenReturn(200);
         try (var components = mockStatic(ItemComponents.class)) {
-            components.when(() -> ItemComponents.brushWear(clock)).thenReturn(new ItemComponents.Wear(0, left));
+            components.when(() -> ItemComponents.toolWear(clock)).thenReturn(new ItemComponents.Wear(0, left));
             new BrushInspection(null, false, false, true, true, true).inspect(viewer, clock);
             verify(viewer).sendActionBar(Component.text("Armadillo · Can brush", NamedTextColor.GREEN)
                     .append(Component.text(" · " + detail, left <= 16 ? NamedTextColor.GOLD : NamedTextColor.AQUA)));
@@ -683,7 +684,7 @@ class MobLabelsTest {
             components.verifyNoInteractions();
             tool.inspect(viewer, clock);
             verify(viewer).sendActionBar(ready);
-            components.verify(() -> ItemComponents.brushWear(clock));
+            components.verify(() -> ItemComponents.toolWear(clock));
         }
     }
 
@@ -788,6 +789,71 @@ class MobLabelsTest {
                     any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any());
             labels.inspect(viewer, clock);
             verify(ghast).getAge();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"25, 4 boosts", "15, 3 boosts", "14, 2 boosts", "8, 2 boosts", "7, Last boost", "1, Last boost"})
+    void aPigCanUseTheLastPartOfARodEvenBelowTheNormalCost(int left, String expected) {
+        var pig = aimedAnimal(mock(Pig.class), Material.CARROT_ON_A_STICK);
+        when(pig.getSteerMaterial()).thenReturn(Material.CARROT_ON_A_STICK);
+        when(pig.isAdult()).thenReturn(true);
+        when(pig.hasSaddle()).thenReturn(true);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.toolWear(clock)).thenReturn(new ItemComponents.Wear(25 - left, 25));
+            labels.inspect(viewer, clock);
+        }
+        var text = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(viewer).sendActionBar(text.capture());
+        assertEquals("Pig · Saddled · " + expected + " at base cost", PlainTextComponentSerializer.plainText().serialize(text.getValue()));
+        verify(pig, never()).setBoostTicks(anyInt());
+        verify(pig, never()).setSaddle(anyBoolean());
+        verify(clock, never()).setAmount(anyInt());
+        verifyNoInteractions(sender);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, Boost ~7s", "119, Boost ~2s", "120, Boost ~1s", "139, Boost ~1s", "140, Boost ending", "141, Boost ending"})
+    void shiveringStridersShowRemainingBoostAndOneDurabilityPerUse(int elapsed, String expected) {
+        var strider = mock(Strider.class);
+        when(clock.getType()).thenReturn(Material.WARPED_FUNGUS_ON_A_STICK);
+        when(strider.getSteerMaterial()).thenReturn(Material.WARPED_FUNGUS_ON_A_STICK);
+        when(strider.isAdult()).thenReturn(true);
+        when(strider.hasSaddle()).thenReturn(true);
+        when(strider.getBoostTicks()).thenReturn(140);
+        when(strider.getCurrentBoostTicks()).thenReturn(elapsed);
+        when(strider.isShivering()).thenReturn(true);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.toolWear(clock)).thenReturn(new ItemComponents.Wear(87, 100));
+            assertEquals("Strider · Shivering · " + expected + " · 13 boosts at base cost",
+                    PlainTextComponentSerializer.plainText().serialize(MountBoost.reading(strider, clock, false)));
+        }
+        verify(strider, never()).setCurrentBoostTicks(anyInt());
+    }
+
+    @Test
+    void steeringChecksRespectAgePrivacyTheAnimalSettingAndCreativeMode() {
+        var pig = aimedAnimal(mock(Pig.class), Material.WARPED_FUNGUS_ON_A_STICK);
+        when(pig.getSteerMaterial()).thenReturn(Material.CARROT_ON_A_STICK);
+        try (var components = mockStatic(ItemComponents.class)) {
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            components.when(() -> ItemComponents.hidesName(clock)).thenReturn(true, false);
+            labels.inspect(viewer, clock);
+            when(pig.isTrackedBy(viewer)).thenReturn(false, true);
+            labels.inspect(viewer, clock);
+            verify(pig, never()).getSteerMaterial();
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Piglet · Wait until grown", NamedTextColor.YELLOW));
+            when(pig.isAdult()).thenReturn(true);
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Pig · Use a carrot on a stick", NamedTextColor.YELLOW));
+            verify(pig, never()).hasSaddle();
+            when(clock.getType()).thenReturn(Material.CARROT_ON_A_STICK);
+            var plain = PlainTextComponentSerializer.plainText();
+            assertEquals("Pig · No saddle · No wear in Creative", plain.serialize(MountBoost.reading(pig, clock, true)));
+            components.verify(() -> ItemComponents.toolWear(clock), never());
+            assertEquals("Pig · No saddle", plain.serialize(MountBoost.reading(pig, clock, false)));
+            verify(pig, never()).getBoostTicks();
         }
     }
 
