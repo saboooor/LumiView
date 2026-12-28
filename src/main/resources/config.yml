@@ -109,6 +109,7 @@ moon-calendar: true
 firework-readings: true
 # Press sneak with offhand paper to check a trident, a loaded crossbow or the next arrow stack.
 # Aim at a crafting table with a lingering potion and offhand arrows to preview tipped arrows.
+# Plan ordinary arrows with flint and an offhand feather, or spectral arrows with dust and an arrow.
 # Show private target scores and range. Offhand book and quill records a five-hit card.
 projectile-readings: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.

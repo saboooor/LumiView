@@ -5,8 +5,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -22,6 +25,10 @@ import org.bukkit.inventory.view.StonecutterView;
 
 /** Snapshot the player's own table before the server returns the inputs. No recipes or grids are retained. */
 record CraftingNotes(ActivityLabels labels, boolean templateCopies, boolean anvils) implements Listener {
+    static boolean canPreview(Player player, World world, NamespacedKey key) {
+        return player.hasDiscoveredRecipe(key) || Boolean.FALSE.equals(world.getGameRuleValue(GameRules.LIMITED_CRAFTING));
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onClose(InventoryCloseEvent event) {
         if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;

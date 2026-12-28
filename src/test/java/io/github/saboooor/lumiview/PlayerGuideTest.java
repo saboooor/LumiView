@@ -355,6 +355,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "BRUSH,STRING,two pieces on one display",
             "BRUSH,IRON_CHAIN,two visible displays",
             "POTION,NETHER_WART,standard mix", "SPLASH_POTION,DRAGON_BREATH,standard mix",
+            "FLINT,FEATHER,ordinary arrows", "GLOWSTONE_DUST,ARROW,spectral arrows",
             "LINGERING_POTION,ARROW,tipped arrows", "SPYGLASS,ARROW,from your marker", "SPYGLASS,LEATHER_BOOTS,from your marker",
             "BLUE_BUNDLE,LEATHER,pack a display", "GUNPOWDER,PAPER,flight levels",
             "RED_BUNDLE,WOLF_ARMOR,bundle of 1–8 dyes", "BUNDLE,LEATHER_BOOTS,bundle of 1–8 dyes"})

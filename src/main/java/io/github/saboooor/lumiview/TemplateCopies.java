@@ -3,7 +3,6 @@ package io.github.saboooor.lumiview;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
@@ -54,8 +53,7 @@ record TemplateCopies(ActivityLabels labels, PlacedItems placed) implements Snea
 
     static List<Material> availableCenters(Player player, Material template, Location point) {
         var key = template.getKey();
-        if (!player.hasDiscoveredRecipe(key)
-                && !Boolean.FALSE.equals(point.getWorld().getGameRuleValue(GameRules.LIMITED_CRAFTING))) return List.of();
+        if (!CraftingNotes.canPreview(player, point.getWorld(), key)) return List.of();
         return centers(player.getServer().getRecipe(key), template);
     }
 

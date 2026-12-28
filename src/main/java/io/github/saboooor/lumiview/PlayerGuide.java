@@ -930,6 +930,10 @@ enum PlayerGuide {
                 }
                 boolean projectiles = config.getBoolean("projectile-readings", true);
                 if (projectiles && tips.includes(GuideTarget.CRAFTING)) {
+                    tips.pair(Material.FEATHER, Material.FLINT,
+                            "Hold flint with an offhand feather. Aim at a crafting table and press sneak to check plain sticks and plan ordinary arrows.");
+                    tips.pair(Material.ARROW, Material.GLOWSTONE_DUST,
+                            "Hold glowstone dust with an offhand arrow. Aim at a crafting table and press sneak to plan spectral arrows.");
                     tips.pair(Material.ARROW, Material.LINGERING_POTION,
                             "Hold a lingering potion with ordinary arrows in your offhand. Aim at a crafting table and press sneak to preview tipped arrows and check supplies.");
                 }

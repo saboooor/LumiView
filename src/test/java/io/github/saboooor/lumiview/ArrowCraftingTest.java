@@ -45,6 +45,8 @@ class ArrowCraftingTest extends ItemComponentFixture {
         when(arrow.asOne()).thenReturn(single);
         when(potion.getType()).thenReturn(Material.LINGERING_POTION);
         when(potion.asOne()).thenReturn(potion);
+        when(player.hasDiscoveredRecipe(Material.ARROW.getKey())).thenReturn(true);
+        when(player.hasDiscoveredRecipe(Material.SPECTRAL_ARROW.getKey())).thenReturn(true);
         when(player.hasDiscoveredRecipe(Material.TIPPED_ARROW.getKey())).thenReturn(true);
         when(server.getCraftingRecipe(any(), eq(world))).thenReturn(recipe);
         when(recipe.getKey()).thenReturn(Material.TIPPED_ARROW.getKey());
@@ -74,6 +76,82 @@ class ArrowCraftingTest extends ItemComponentFixture {
         verify(other, never()).getAmount();
         verify(arrow, never()).setAmount(anyInt());
         verify(potion, never()).setAmount(anyInt());
+    }
+
+    private static ItemStack sample(Material type, int amount) {
+        var stack = mock(ItemStack.class);
+        when(stack.getType()).thenReturn(type);
+        when(stack.getAmount()).thenReturn(amount);
+        when(stack.asOne()).thenReturn(stack);
+        when(stack.isSimilar(stack)).thenReturn(true);
+        return stack;
+    }
+
+    @Test
+    void ordinaryArrowsUseTheVerticalRecipeAndOnlyPlainSticks() {
+        var plain = mock(ShapedRecipe.class);
+        when(server.getCraftingRecipe(any(), eq(world))).thenReturn(plain);
+        when(plain.getKey()).thenReturn(Material.ARROW.getKey());
+        when(plain.getResult()).thenReturn(output);
+        when(output.getType()).thenReturn(Material.ARROW);
+        when(output.getAmount()).thenReturn(4);
+        var flint = sample(Material.FLINT, 7);
+        var feather = sample(Material.FEATHER, 5);
+        var stick = mock(ItemStack.class);
+        var named = mock(ItemStack.class);
+        when(stick.getType()).thenReturn(Material.STICK);
+        when(named.getType()).thenReturn(Material.STICK);
+        when(stick.isSimilar(stick)).thenReturn(true);
+        when(stick.getAmount()).thenReturn(2);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{flint, named}, new ItemStack[]{stick, flint, named});
+        try (var stacks = mockStatic(ItemStack.class)) {
+            stacks.when(() -> ItemStack.of(Material.STICK)).thenReturn(stick);
+            var serializer = PlainTextComponentSerializer.plainText();
+            assertTrue(serializer.serialize(ArrowCrafting.shaped(player, flint, feather)).endsWith("Need 1 plain stick"));
+            var ready = serializer.serialize(ArrowCrafting.shaped(player, flint, feather));
+            assertTrue(ready.endsWith("Flint 7 · Sticks 2 · Feathers 5\nCan make 8"), ready);
+            verify(named, never()).getAmount();
+            var grid = ArgumentCaptor.forClass(ItemStack[].class);
+            verify(server, times(2)).getCraftingRecipe(grid.capture(), eq(world));
+            assertArrayEquals(new ItemStack[]{null, flint, null, null, stick, null, null, feather, null}, grid.getValue());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,1,Need 3 more dust", "3,8,Need 1 more dust", "8,20,Can make 4", "64,3,Can make 6"})
+    void spectralArrowsUseACrossAndCountBothInputs(int dust, int arrows, String expected) {
+        var spectral = mock(ShapedRecipe.class);
+        when(server.getCraftingRecipe(any(), eq(world))).thenReturn(spectral);
+        when(spectral.getKey()).thenReturn(Material.SPECTRAL_ARROW.getKey());
+        when(spectral.getResult()).thenReturn(output);
+        when(output.getType()).thenReturn(Material.SPECTRAL_ARROW);
+        when(output.getAmount()).thenReturn(2);
+        var powder = sample(Material.GLOWSTONE_DUST, dust);
+        when(arrow.getAmount()).thenReturn(arrows);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{null, powder});
+        var line = ArrowCrafting.shaped(player, powder, arrow);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(line).endsWith(expected));
+        var grid = ArgumentCaptor.forClass(ItemStack[].class);
+        verify(server).getCraftingRecipe(grid.capture(), eq(world));
+        assertArrayEquals(new ItemStack[]{null, powder, null, powder, single, powder, null, powder, null}, grid.getValue());
+    }
+
+    @Test
+    void lockedReplacedAndCustomArrowRecipesNeverReadSupplies() {
+        var powder = sample(Material.GLOWSTONE_DUST, 4);
+        try (var access = mockStatic(CraftingNotes.class)) {
+            assertNull(ArrowCrafting.shaped(player, powder, arrow));
+            access.verify(() -> CraftingNotes.canPreview(player, world, Material.SPECTRAL_ARROW.getKey()));
+        }
+        verifyNoInteractions(server);
+        var changed = mock(ShapedRecipe.class);
+        when(server.getCraftingRecipe(any(), eq(world))).thenReturn(null, recipe, changed);
+        when(changed.getKey()).thenReturn(Material.ARROW.getKey(), Material.SPECTRAL_ARROW.getKey());
+        when(changed.getResult()).thenReturn(output);
+        when(output.getType()).thenReturn(Material.ARROW, Material.SPECTRAL_ARROW);
+        when(output.hasItemMeta()).thenReturn(true);
+        for (int i = 0; i < 5; i++) assertNull(ArrowCrafting.shaped(player, powder, arrow));
+        verify(inventory, never()).getStorageContents();
     }
 
     @Test

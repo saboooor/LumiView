@@ -450,6 +450,20 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void arrowPlansMatchBothHandsAndRespectProjectileSettings() {
+        when(block.getType()).thenReturn(Material.CRAFTING_TABLE);
+        var inventory = holding(Material.FLINT, Material.FEATHER);
+        assertTrue(match().contains("ordinary arrows"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.GLOWSTONE_DUST);
+        assertFalse(match().contains("spectral arrows"));
+        when(inventory.getItemInOffHand().getType()).thenReturn(Material.ARROW);
+        assertTrue(match().contains("spectral arrows"));
+        config.set("projectile-readings", false);
+        assertFalse(here().contains("ordinary arrows"));
+        assertFalse(match().contains("spectral arrows"));
+    }
+
+    @Test
     void brewingTipsRequireAnEnabledStandAndMatchingHands() {
         when(block.getType()).thenReturn(Material.BREWING_STAND);
         var hands = holding(Material.LINGERING_POTION, Material.REDSTONE);
