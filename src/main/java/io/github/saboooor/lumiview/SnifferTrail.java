@@ -5,7 +5,6 @@ import java.util.HashSet;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
@@ -51,9 +50,7 @@ final class SnifferTrail {
             var point = site.toBlockLocation().add(.5, 1.1, .5);
             double distance = eye.distance(point);
             if (!(distance > 0 && distance <= 12) || !seen.add(point)) continue;
-            var direction = point.toVector().subtract(eye.toVector()).normalize();
-            if (Sightline.loadedRange(eye, direction, distance, viewer) < distance) continue;
-            if (world.rayTraceBlocks(eye, direction, distance, FluidCollisionMode.NEVER, true) != null) continue;
+            if (!Sightline.clear(viewer, eye, point, distance, true)) continue;
             BlockOutline.dot(viewer, point, MARKER);
             marked++;
         }

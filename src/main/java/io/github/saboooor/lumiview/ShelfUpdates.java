@@ -16,7 +16,6 @@ import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -305,10 +304,8 @@ final class ShelfUpdates implements Listener {
     }
 
     private static boolean visible(Player viewer, Location eye, Match match) {
-        var ray = match.point().toVector().subtract(eye.toVector());
         double distance = Math.sqrt(match.distanceSquared());
-        return distance >= .01 && Sightline.loadedRange(eye, ray.normalize(), distance, viewer) >= distance
-                && eye.getWorld().rayTraceBlocks(eye, ray, distance, FluidCollisionMode.NEVER, false) == null;
+        return distance >= .01 && Sightline.clear(viewer, eye, match.point(), distance, false);
     }
 
     private static void collect(Group group, Location eye, ShelfSearch search, PriorityQueue<Match> matches) {

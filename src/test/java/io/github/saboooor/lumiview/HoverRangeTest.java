@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -47,6 +48,24 @@ class HoverRangeTest {
         assertEquals(.999, loadedRange(eye, new Vector(0, 0, 1)), 1e-9);
         assertEquals(5, loadedRange(eye, new Vector(0, -1, 0)));
         assertEquals(0, loadedRange(new Location(world, -16, 64, -4), new Vector(-1, 0, 0)));
+    }
+
+    @Test
+    void markerChecksReuseTheMeasuredDistanceAndPreserveBothLocations() {
+        var world = mock(World.class);
+        var viewer = mock(Player.class);
+        var eye = new Location(world, 1, 64, 4);
+        var point = new Location(world, 4, 68, 4);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(viewer.isChunkSent(0L)).thenReturn(true);
+        assertFalse(Sightline.clear(viewer, eye, eye, 0, false));
+        assertFalse(Sightline.clear(viewer, eye, point, Double.NaN, false));
+        assertFalse(Sightline.clear(viewer, eye, new Location(mock(World.class), 4, 68, 4), 5, false));
+        verifyNoInteractions(world);
+        assertTrue(Sightline.clear(viewer, eye, point, 5, true));
+        verify(world).rayTraceBlocks(eye, new Vector(.6, .8, 0), 5, FluidCollisionMode.NEVER, true);
+        assertEquals(new Location(world, 1, 64, 4), eye);
+        assertEquals(new Location(world, 4, 68, 4), point);
     }
 
     @Test

@@ -102,6 +102,15 @@ final class Sightline {
         return point.clone().add(face.getDirection().multiply(face == BlockFace.DOWN ? .5 : .1));
     }
 
+    // Marker searches already measure each candidate for range or distance order.
+    static boolean clear(Player viewer, Location eye, Location point, double distance, boolean ignorePassable) {
+        if (!(distance > 0) || !Double.isFinite(distance) || point.getWorld() != eye.getWorld()) return false;
+        var direction = new Vector(point.getX() - eye.getX(), point.getY() - eye.getY(), point.getZ() - eye.getZ())
+                .multiply(1 / distance);
+        return loadedRange(eye, direction, distance, viewer) >= distance
+                && eye.getWorld().rayTraceBlocks(eye, direction, distance, FluidCollisionMode.NEVER, ignorePassable) == null;
+    }
+
     static double loadedRange(Location eye, Vector direction, double maximum, Player viewer) {
         // Paper's voxel traversal extends the segment by 1e-7 of its length at both ends.
         double margin = maximum * 1e-7;
