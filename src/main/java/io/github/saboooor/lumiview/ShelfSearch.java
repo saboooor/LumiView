@@ -11,7 +11,6 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.meta.WritableBookMeta;
 
 /** Match public shelf previews or the searcher's own items against a sample or shopping list. */
 record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
@@ -23,9 +22,14 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
 
     static ShelfSearch from(ItemStack held) {
         if (held.isEmpty() || ItemComponents.hidesTooltip(held)) return null;
-        if (held.getType() == Material.WRITABLE_BOOK && held.getItemMeta() instanceof WritableBookMeta book
-                && book.getPageCount() > 0) {
-            return list(held, book.getPage(1));
+        var draft = held.getType() == Material.WRITABLE_BOOK ? ItemComponents.draft(held) : null;
+        if (draft != null) {
+            var pages = draft.pages();
+            if (!pages.isEmpty()) {
+                // Access just the first page of Paper's lazy view. Match its writable page limit.
+                String first = pages.getFirst().raw();
+                return list(held, first.length() > 1024 ? first.substring(0, 1024) : first);
+            }
         }
         return new ShelfSearch(held, List.of());
     }

@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.*;
 
 import io.papermc.paper.datacomponent.DataComponentType;
+import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
+import io.papermc.paper.text.Filtered;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -24,7 +26,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.ShelfInventory;
-import org.bukkit.inventory.meta.WritableBookMeta;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.RayTraceResult;
@@ -168,11 +169,11 @@ class ShelfUpdatesTest {
         var search = new ShelfUpdates(plugin, 0, true);
         search.track(first);
         var held = searchWithCompass();
-        var list = mock(WritableBookMeta.class);
+        var list = mock(WritableBookContent.class);
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
-        when(held.getItemMeta()).thenReturn(list);
-        when(list.getPageCount()).thenReturn(2);
-        when(list.getPage(1)).thenReturn("Reminder\n?64x iron INGOT\n?backup pick", "?coal");
+        components.when(() -> ItemComponents.draft(held)).thenReturn(list);
+        when(list.pages()).thenReturn(List.of(Filtered.of("Reminder\n?64x iron INGOT\n?backup pick", null)))
+                .thenReturn(List.of(Filtered.of("?coal", null)));
         when(display.getType()).thenReturn(Material.IRON_INGOT);
         var tool = mock(ItemStack.class);
         when(tool.getType()).thenReturn(Material.DIAMOND_PICKAXE);
@@ -195,8 +196,8 @@ class ShelfUpdatesTest {
             verify(live, never()).getInventory();
             verify(held, never()).isSimilar(any());
             components.verify(() -> ItemComponents.customName(hidden), never());
-            verify(list, never()).getPage(2);
-            verify(list, never()).setPage(anyInt(), anyString());
+            verify(held, never()).getItemMeta();
+            verify(held, never()).setItemMeta(any());
             verify(viewer, never()).sendMessage(any(Component.class));
         }
     }
@@ -237,11 +238,10 @@ class ShelfUpdatesTest {
         var search = new ShelfUpdates(plugin, 0, true);
         search.track(first);
         var held = searchWithCompass();
-        var list = mock(WritableBookMeta.class);
+        var list = mock(WritableBookContent.class);
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
-        when(held.getItemMeta()).thenReturn(list);
-        when(list.getPageCount()).thenReturn(1);
-        when(list.getPage(1)).thenReturn("?iron");
+        components.when(() -> ItemComponents.draft(held)).thenReturn(list);
+        when(list.pages()).thenReturn(List.of(Filtered.of("?iron", null)));
         when(display.getType()).thenReturn(Material.IRON_INGOT);
         var data = (org.bukkit.block.data.type.Shelf) live.getBlockData();
         when(data.getFacing()).thenReturn(face);
