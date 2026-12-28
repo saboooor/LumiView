@@ -34,6 +34,8 @@ world-displays: true
 spyglass-pins: true
 # With string in hand, press sneak at two corners to measure their inclusive dimensions and volume.
 block-measurements: true
+# Aim at a nearby surface and press sneak with a recovery or lodestone compass.
+compass-readings: true
 # Press sneak while aiming at an anvil with damaged gear and its repair material in the offhand.
 anvil-estimates: true
 # Sneak-right-click with a clock for a private age, breeding and farm resource check.

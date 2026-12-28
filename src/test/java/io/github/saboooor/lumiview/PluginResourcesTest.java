@@ -73,6 +73,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("item-presentations"));
         assertTrue(config.getBoolean("spyglass-pins"));
         assertTrue(config.getBoolean("block-measurements"));
+        assertTrue(config.getBoolean("compass-readings"));
         assertTrue(config.getBoolean("anvil-estimates"));
         assertTrue(config.getBoolean("farm-inspection"));
         assertTrue(config.getBoolean("trader-inspection"));
@@ -98,6 +99,7 @@ class PluginResourcesTest {
             verify(manager).registerEvents(isA(ProcessingTimers.class), same(plugin));
             verify(manager).registerEvents(isA(SpyglassPins.class), same(plugin));
             verify(manager).registerEvents(isA(BlockMeasurements.class), same(plugin));
+            verify(manager).registerEvents(isA(CompassReading.class), same(plugin));
             verify(manager).registerEvents(isA(AnvilEstimate.class), same(plugin));
             verify(manager).registerEvents(isA(FarmInspection.class), same(plugin));
             verify(manager).registerEvents(isA(MobLabels.class), same(plugin));

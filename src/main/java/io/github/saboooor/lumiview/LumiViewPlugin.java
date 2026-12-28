@@ -123,6 +123,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (config.getBoolean("block-measurements", true)) {
                 Bukkit.getPluginManager().registerEvents(new BlockMeasurements(activityLabels), this);
             }
+            if (config.getBoolean("compass-readings", true)) {
+                Bukkit.getPluginManager().registerEvents(new CompassReading(activityLabels), this);
+            }
             if (config.getBoolean("anvil-estimates", true)) {
                 Bukkit.getPluginManager().registerEvents(new AnvilEstimate(activityLabels), this);
             }

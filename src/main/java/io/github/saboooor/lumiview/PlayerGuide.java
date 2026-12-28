@@ -200,6 +200,10 @@ enum PlayerGuide {
                     tips.add(Material.SPYGLASS, "Press sneak while zoomed with a spyglass. Follow your distance marker for 30 seconds.");
                     tips.add(Material.SPYGLASS, "Mark empty sky to clear the marker early.");
                 }
+                if (config.getBoolean("compass-readings", true)) {
+                    tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,
+                            "Aim at a surface and press sneak with a recovery or lodestone compass for a bearing.");
+                }
                 if (config.getBoolean("fishing-hints", true)) {
                     tips.add(Material.FISHING_ROD, "Watch your bobber for a bite cue and your catch.");
                 }

@@ -139,6 +139,12 @@ Look through a spyglass and **press sneak while zoomed in** to mark a visible bl
 
 Mark another spot to replace it, or repeat the gesture on empty sky to clear it. The marker disappears within two blocks of the point or after 30 seconds. It never loads distant chunks. Use `/lumiview hide activity` to hide it or set `spyglass-pins: false` to disable it server-wide. This feature requires `world-displays`.
 
+## Compass readings
+
+**Aim at a surface within six blocks and press sneak** with a recovery compass or a compass bound to a lodestone in your main hand. Only you see the reading. A recovery compass uses your last death. A lodestone compass uses its bound point. The bearing is measured from your feet, even when you aim at a wall.
+
+For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. Ordinary compasses, untracked custom targets and hidden tooltips give no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
+
 ## Fishing
 
 When a fish bites, **Bite!** appears above your bobber for up to one second. Reeling in or missing the catch clears it early. A successful catch briefly shows the item's name, count for stacks, and any fishing XP at the bobber's last position. Items with hidden tooltips stay private.

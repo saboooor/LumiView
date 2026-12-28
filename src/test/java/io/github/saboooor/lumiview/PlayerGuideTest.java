@@ -81,7 +81,8 @@ class PlayerGuideTest {
     @ParameterizedTest
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
-            "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor"})
+            "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
+            "RECOVERY_COMPASS,bearing"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));
@@ -156,6 +157,9 @@ class PlayerGuideTest {
         config.set("shelves", true);
         assertFalse(page("shelves").contains("compass"));
         assertTrue(page("explore").contains("string"));
+        assertTrue(page("explore").contains("bearing"));
+        config.set("compass-readings", false);
+        assertFalse(page("explore").contains("bearing"));
         config.set("block-measurements", false);
         assertFalse(page("explore").contains("string"));
         assertTrue(page("farm").contains("bone meal"));

@@ -1,0 +1,152 @@
+package io.github.saboooor.lumiview;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.CompassMeta;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.MockedStatic;
+
+class CompassReadingTest {
+    private final World world = mock(World.class);
+    private final Player player = mock(Player.class);
+    private final ItemStack held = mock(ItemStack.class);
+    private final ActivityLabels labels = mock(ActivityLabels.class);
+    private final CompassReading compass = new CompassReading(labels);
+    private final PlayerToggleSneakEvent sneak = new PlayerToggleSneakEvent(player, true);
+    private final Location point = new Location(world, 2, 65, 4.9);
+    private MockedStatic<Bukkit> bukkit;
+
+    @BeforeEach
+    void setup() {
+        var inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInMainHand()).thenReturn(held);
+        when(held.getType()).thenReturn(Material.RECOVERY_COMPASS);
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(player.getLocation()).thenReturn(new Location(world, 2.75, 64, 1.25));
+        when(player.getEyeLocation()).thenReturn(new Location(world, 2, 65, 1));
+        when(player.isChunkSent(0L)).thenReturn(true);
+        UUID worldId = UUID.randomUUID();
+        when(world.getUID()).thenReturn(worldId);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        Block surface = mock(Block.class);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(2, 65, 5), surface, BlockFace.NORTH));
+        bukkit = mockStatic(Bukkit.class);
+        bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+    }
+
+    @AfterEach
+    void reset() {
+        bukkit.close();
+        HologramGroup.clear();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,-1,N", "3,-3,NE", "1,0,E", "2,2,SE", "0,1,S", "-4,4,SW", "-1,0,W", "-1,-1,NW"})
+    void bearingsFollowTheMinecraftAxes(int x, int z, String expected) {
+        var origin = new Location(world, -.3, 0, -2.8);
+        String actual = CompassReading.bearing(origin, origin.clone().add(x, 0, z));
+        assertTrue(actual.startsWith(expected + " · "), actual);
+    }
+
+    @Test
+    void projectsThePlayersOwnReadingFromTheirFeetWithoutLoadingTheDestination() {
+        when(player.getLastDeathLocation()).thenReturn(new Location(world, 17, 58, -19));
+        compass.onSneak(sneak);
+        verify(labels).showInspection(player, point, Component.text("Last death", NamedTextColor.AQUA)
+                .append(Component.newline()).append(Component.text("NE · 25 blocks · 6 below", NamedTextColor.GREEN)));
+        verify(world, never()).isChunkLoaded(1, -2);
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+        verify(player, never()).setCompassTarget(any());
+        assertFalse(sneak.isCancelled());
+    }
+
+    @Test
+    void handlesTheSameBlockVerticalOffsetsAndRoundedDistance() {
+        Location origin = new Location(world, 2, 0, -3);
+        assertEquals("Here", CompassReading.bearing(origin, origin.clone()));
+        assertEquals("11 above", CompassReading.bearing(origin, origin.clone().add(0, 11, 0)));
+        assertEquals("5 below", CompassReading.bearing(origin, origin.clone().add(0, -5, 0)));
+        assertEquals("E · 1 block", CompassReading.bearing(origin, origin.clone().add(1, 0, 0)));
+        assertEquals("SW · 4 blocks · 1 above", CompassReading.bearing(origin, origin.clone().add(-3, 1, 3)));
+    }
+
+    @Test
+    void otherWorldMissingAndUnloadedLocationsDoNotRevealAPosition() {
+        var other = mock(World.class);
+        UUID otherId = UUID.randomUUID();
+        when(other.getUID()).thenReturn(otherId);
+        bukkit.when(() -> Bukkit.getWorld(otherId)).thenReturn(other);
+        when(player.getLastDeathLocation()).thenReturn(null, new Location(other, 51, -20, 900), new Location(null, 30, 3, 2));
+        for (int i = 0; i < 3; i++) compass.onSneak(sneak);
+        verify(labels, times(3)).showInspection(player, point, Component.text("Last death", NamedTextColor.AQUA)
+                .append(Component.newline()).append(Component.text("No signal here", NamedTextColor.GRAY)));
+        verify(player, never()).getLocation();
+    }
+
+    @Test
+    void requiresAVisibleTrackedLodestoneAndIgnoresOrdinaryCompasses() {
+        when(held.getType()).thenReturn(Material.COMPASS);
+        compass.onSneak(sneak);
+        var meta = mock(CompassMeta.class);
+        when(held.hasItemMeta()).thenReturn(true);
+        when(held.getItemMeta()).thenReturn(meta);
+        compass.onSneak(sneak);
+        when(meta.hasLodestone()).thenReturn(true);
+        compass.onSneak(sneak);
+        when(meta.isLodestoneTracked()).thenReturn(true);
+        when(meta.isHideTooltip()).thenReturn(true, false);
+        compass.onSneak(sneak);
+        verify(meta, never()).getLodestone();
+        verifyNoInteractions(labels);
+        when(meta.getLodestone()).thenReturn(new Location(world, 2, 80, 1));
+        compass.onSneak(sneak);
+        verify(labels).showInspection(player, point, Component.text("Lodestone", NamedTextColor.AQUA)
+                .append(Component.newline()).append(Component.text("16 above", NamedTextColor.GREEN)));
+        verify(player, never()).getLastDeathLocation();
+    }
+
+    @Test
+    void requiresAVisibleSurfaceAndAnIntentionalSneak() {
+        compass.onSneak(new PlayerToggleSneakEvent(player, false));
+        when(player.isDead()).thenReturn(true, false);
+        compass.onSneak(sneak);
+        when(player.hasActiveItem()).thenReturn(true, false);
+        compass.onSneak(sneak);
+        HologramGroup.ACTIVITY.setHidden(player, true);
+        compass.onSneak(sneak);
+        HologramGroup.ACTIVITY.setHidden(player, false);
+        when(held.getType()).thenReturn(Material.CLOCK, Material.RECOVERY_COMPASS);
+        compass.onSneak(sneak);
+        verify(player, never()).getEyeLocation();
+        when(player.isChunkSent(0L)).thenReturn(false, true);
+        compass.onSneak(sneak);
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean())).thenReturn(null);
+        compass.onSneak(sneak);
+        verify(player, never()).getLastDeathLocation();
+        verifyNoInteractions(labels);
+    }
+}
