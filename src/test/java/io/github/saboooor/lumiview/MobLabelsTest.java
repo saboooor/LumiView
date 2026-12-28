@@ -19,6 +19,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Cat;
@@ -28,6 +29,7 @@ import org.bukkit.entity.Donkey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Llama;
 import org.bukkit.entity.Mule;
 import org.bukkit.entity.MushroomCow;
@@ -50,6 +52,7 @@ import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class MobLabelsTest {
@@ -227,7 +230,7 @@ class MobLabelsTest {
         return aimedAnimal(mock(Horse.class), Material.SADDLE);
     }
 
-    private <T extends Animals> T aimedAnimal(T target, Material held) {
+    private <T extends LivingEntity> T aimedAnimal(T target, Material held) {
         when(target.getUniqueId()).thenReturn(UUID.randomUUID());
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         when(target.getWorld()).thenReturn(world);
@@ -244,6 +247,46 @@ class MobLabelsTest {
         when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.CLOCK);
         when(clock.getType()).thenReturn(held);
         return target;
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "true,true,0,Dancing · Duplication ready,green",
+        "false,true,0,Needs music · Off cooldown,aqua",
+        "true,true,80,Dancing · Duplication ready,green",
+        "true,false,0,Dancing · Duplication unavailable,yellow",
+        "false,false,-1,Needs music · Duplication unavailable,yellow",
+        "true,false,1,Dancing · 1s cooldown,yellow",
+        "false,false,1181,Needs music · 1m 0s cooldown,yellow",
+        "true,false,6000,Dancing · 5m 0s cooldown,yellow"
+    })
+    void aShardChecksTheActualDuplicationFlagAndRoundsUpTheCooldown(
+            boolean dancing, boolean allowed, long ticks, String text, String color) {
+        var allay = aimedAnimal(mock(Allay.class), Material.AMETHYST_SHARD);
+        when(allay.isDancing()).thenReturn(dancing);
+        when(allay.canDuplicate()).thenReturn(allowed);
+        when(allay.getDuplicationCooldown()).thenReturn(ticks);
+        tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+        verify(viewer).sendActionBar(Component.text("Allay · " + text, NamedTextColor.NAMES.value(color)));
+        verify(allay, never()).duplicateAllay();
+        verify(allay, never()).getInventory();
+        verify(allay, never()).getJukebox();
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void hiddenDisabledOrStaleAllaysGiveNoDuplicationReading() {
+        var allay = aimedAnimal(mock(Allay.class), Material.AMETHYST_SHARD);
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        when(allay.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        when(allay.isTrackedBy(viewer)).thenReturn(false, true);
+        labels.inspect(viewer, clock);
+        when(allay.isValid()).thenReturn(false);
+        labels.inspect(viewer, clock);
+        verify(allay, never()).canDuplicate();
+        verify(allay, never()).getDuplicationCooldown();
+        verify(viewer, never()).sendActionBar(any(Component.class));
     }
 
     private void swapToComparison() {

@@ -17,6 +17,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Allay;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Horse;
@@ -289,6 +290,17 @@ class GuideTargetTest {
         assertFalse(here().contains("mark its traits"));
         verify(horse, never()).getAttribute(any());
         verify(horse, never()).getInventory();
+    }
+
+    @Test
+    void allayHelpRespectsAnimalSettingsWithoutReadingTheCooldown() {
+        var allay = lookAt(Allay.class);
+        assertTrue(here().contains("amethyst shard"));
+        assertFalse(here().contains("breeding"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("amethyst shard"));
+        verify(allay, never()).canDuplicate();
+        verify(allay, never()).getEquipment();
     }
 
     @Test

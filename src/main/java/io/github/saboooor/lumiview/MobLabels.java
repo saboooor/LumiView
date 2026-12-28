@@ -14,6 +14,7 @@ import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.AbstractVillager;
+import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Breedable;
@@ -105,6 +106,11 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
+        if (animals && held == Material.AMETHYST_SHARD) {
+            var allay = Sightline.entity(player, Allay.class, 6);
+            if (allay != null && visiblePoint(player, allay) != null) player.sendActionBar(duplication(allay));
+            return;
+        }
         if (animals && (held == Material.SADDLE || held == Material.WHEAT)
                 && player.getInventory().getItemInOffHand().getType() == Material.CLOCK) {
             mark(player, held);
@@ -116,6 +122,18 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         else return;
         var target = Sightline.entity(player, type, 6);
         if (target != null) inspect(player, target);
+    }
+
+    private static Component duplication(Allay allay) {
+        boolean dancing = allay.isDancing();
+        String prefix = dancing ? "Allay · Dancing · " : "Allay · Needs music · ";
+        if (allay.canDuplicate()) {
+            return dancing ? Component.text(prefix + "Duplication ready", NamedTextColor.GREEN)
+                    : Component.text(prefix + "Off cooldown", NamedTextColor.AQUA);
+        }
+        long ticks = allay.getDuplicationCooldown();
+        String wait = ticks > 0 ? ActivityLabels.duration(ticks) + " cooldown" : "Duplication unavailable";
+        return Component.text(prefix + wait, NamedTextColor.YELLOW);
     }
 
     private void mark(Player player, Material held) {

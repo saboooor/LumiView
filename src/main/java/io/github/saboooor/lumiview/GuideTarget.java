@@ -4,6 +4,7 @@ import java.util.EnumSet;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.AbstractVillager;
+import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Cat;
@@ -21,7 +22,7 @@ enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
-    ARCHAEOLOGY;
+    ARCHAEOLOGY, ALLAY;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -53,6 +54,7 @@ enum GuideTarget {
             case ArmorStand stand when stand.isVisible() && !stand.isMarker() -> targets.add(STAND);
             case Player other when other.canSee(viewer) -> targets.add(PLAYER);
             case AbstractVillager trader -> targets.add(TRADER);
+            case Allay allay -> targets.add(ALLAY);
             case CopperGolem golem -> targets.add(WAX);
             case Animals animal -> {
                 targets.add(ANIMAL);

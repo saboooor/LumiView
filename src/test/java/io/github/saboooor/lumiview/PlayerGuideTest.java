@@ -87,6 +87,14 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void heldShardHelpDisappearsWhenAnimalReadingsAreOff() {
+        when(held.getType()).thenReturn(Material.AMETHYST_SHARD);
+        assertTrue(page("held").contains("duplication"));
+        config.set("animal-inspection", false);
+        assertFalse(page("held").contains("duplication"));
+    }
+
+    @Test
     void theGuideShowsPetCollarsOnlyForVisibleDyeSamples() {
         when(held.getType()).thenReturn(Material.CLOCK);
         when(secondary.getType()).thenReturn(Material.BLUE_DYE);

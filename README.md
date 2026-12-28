@@ -784,6 +784,8 @@ Quotes skip hidden items and leave the book untouched. Forced closes and custom 
 
 For a hands-off check, **hold the clock, aim at a nearby animal and press sneak**. This works up to six blocks away and leaves tamed mounts’ inventories closed. Walls block the reading.
 
+**Check an allay before spending an amethyst shard.** Hold the shard in your main hand, aim at an allay within six blocks and press sneak without clicking. Play a disc in a nearby jukebox and check again. The action bar turns green when the allay is dancing and ready to duplicate. After a duplication, check either allay for its remaining cooldown. This uses the same animal settings and leaves your stack untouched.
+
 **Put a bowl in your offhand while holding the clock** to check what you can feed the animal. Try carrying wheat, carrots and seeds, then inspect a cow, a pig and a chicken. Your private list shows up to three food types and counts from your hotbar and inventory. It skips hidden items and packed supplies. Check again after restocking. The list follows what the animal recognizes as food. Age, taming and cooldowns can still affect feeding or breeding.
 
 Check your own **wolf, cat or parrot** the same way to see current and maximum hearts and whether it is sitting. Hearts turn red at a quarter health or below. Only the owner sees these details. Pressing sneak leaves the pet's pose unchanged.

@@ -551,6 +551,9 @@ enum PlayerGuide {
                                 "Aim at a hive or bee nest with shears or a glass bottle and press sneak. Check smoke and honey. A lime arrow marks a clear exit, orange a blocked one.");
                     }
                 }
+                if (tips.includes(GuideTarget.ALLAY) && config.getBoolean("animal-inspection", true)) {
+                    tips.add(Material.AMETHYST_SHARD, "Aim at an allay with an amethyst shard and press sneak to check dancing and duplication cooldown.");
+                }
                 if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");
                     tips.pair(Material.BOWL, Material.CLOCK, "With a clock in your main hand and a bowl in your offhand, aim at an animal and press sneak to see which foods you carry for it.");
