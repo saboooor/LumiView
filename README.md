@@ -409,6 +409,8 @@ Build all the towers first, including both ends. Then work inward from each towe
 
 Swap the offhand stack and run `/lv measure` to change height. **Copy list** covers the whole route. For longer walks, refresh near each section to see up to 32 towers at a time. On a wall or box, scaffolding still works as a regular sample block.
 
+**Check a walkway as you build.** Aim at placed scaffolding within six blocks, hold bamboo in your main hand and press sneak. A tower on sturdy ground shows six more blocks of horizontal reach. Four steps out along a single arm, it shows two. At six steps, add support before extending farther. This reads the current block’s support distance. Other towers can support the next section. Your saved measurement stays available.
+
 ### Plan stairs
 
 With leather boots in your offhand, use string to mark the floor blocks at the bottom and top. The plan leaves those blocks in place. Orange dots mark upright stairs, aqua dots mark full blocks and a larger lime dot marks a level turn. Each dot sits just above the planned surface. Face uphill when placing stairs.

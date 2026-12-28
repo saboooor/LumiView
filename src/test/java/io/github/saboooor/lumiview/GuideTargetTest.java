@@ -301,6 +301,21 @@ class GuideTargetTest {
     }
 
     @Test
+    void bambooReachAppliesOnlyToVisibleScaffoldingWhenMeasurementsAreEnabled() {
+        var inventory = holding(Material.BAMBOO, Material.AIR);
+        when(block.getType()).thenReturn(Material.SCAFFOLDING);
+        assertTrue(here().contains("bamboo"));
+        assertTrue(match().contains("horizontal reach"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.STICK);
+        assertFalse(match().contains("horizontal reach"));
+        when(block.getType()).thenReturn(Material.STONE);
+        assertFalse(here().contains("horizontal reach"));
+        when(block.getType()).thenReturn(Material.SCAFFOLDING);
+        config.set("block-measurements", false);
+        assertFalse(here().contains("horizontal reach"));
+    }
+
+    @Test
     void checkingABedOrAnchorNeverQueriesThePlayersSpawnWhileReadingHelp() {
         for (var type : List.of(Material.RESPAWN_ANCHOR, Material.RED_BED, Material.STRAW_BED)) {
             when(block.getType()).thenReturn(type);

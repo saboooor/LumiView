@@ -839,6 +839,9 @@ enum PlayerGuide {
             }
             case EXPLORE -> {
                 if (!displays) break;
+                if (tips.includes(GuideTarget.SCAFFOLDING) && config.getBoolean("block-measurements", true)) {
+                    tips.add(Material.BAMBOO, "Aim at scaffolding with bamboo and press sneak to check its remaining horizontal reach without new supports.");
+                }
                 if (tips.targets() == null && config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
                     tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies. Click Copy list for rails, wire, scaffolding or torches.");

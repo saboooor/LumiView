@@ -21,6 +21,7 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.Scaffolding;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -651,6 +652,41 @@ class BlockMeasurementsTest extends ItemComponentFixture {
             assertEquals(319.5, point.getY());
             assertEquals(Integer.MIN_VALUE + i + .5, point.getZ());
         }
+    }
+
+    @Test
+    void bambooChecksAScaffoldWithoutChangingTheSavedCorners() {
+        loadWorld();
+        labels.measure(player, first, first);
+        labels.measure(player, second, second);
+        var size = labels.lastSize(player);
+        assertNotNull(size);
+        var scaffold = mock(Scaffolding.class);
+        when(scaffold.getDistance()).thenReturn(4);
+        when(scaffold.getMaximumDistance()).thenReturn(7);
+        when(target.getType()).thenReturn(Material.SCAFFOLDING);
+        when(target.getBlockData()).thenReturn(scaffold);
+        when(string.getType()).thenReturn(Material.BAMBOO);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(2, 66, 5), target, BlockFace.NORTH)).thenReturn(null);
+        tool.onSneak(sneak);
+        tool.onSneak(sneak);
+        verify(player).sendActionBar(Component.text("Support distance 4 · 2 more horizontally", NamedTextColor.AQUA));
+        verify(scaffold, never()).setDistance(anyInt());
+        verify(target, never()).setBlockData(any());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        assertEquals(size, labels.lastSize(player));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,7,6 more horizontally,aqua", "5,7,1 more horizontally,yellow",
+            "6,7,Add support to extend,gold", "7,7,Unsupported,red", "2,5,2 more horizontally,aqua"})
+    void scaffoldReachUsesTheFirstUnstableDistance(int distance, int limit, String hint, String color) {
+        var scaffold = mock(Scaffolding.class);
+        when(scaffold.getDistance()).thenReturn(distance);
+        when(scaffold.getMaximumDistance()).thenReturn(limit);
+        assertEquals(Component.text("Support distance " + distance + " · " + hint, NamedTextColor.NAMES.value(color)),
+                ScaffoldWalk.reach(scaffold));
     }
 
     @Test

@@ -8,6 +8,7 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.block.data.type.Scaffolding;
 import org.bukkit.entity.Player;
 
 /** One level walkway with a climbable tower at each end. Build inward from the towers. */
@@ -15,6 +16,15 @@ record ScaffoldWalk(long length, int height) {
     // Each tower supports six steps in either direction. The two farthest steps can meet.
     private static final int MAX_SPAN = 13;
     private static final int WINDOW = 32;
+
+    static Component reach(Scaffolding scaffold) {
+        int distance = scaffold.getDistance();
+        int left = scaffold.getMaximumDistance() - 1 - distance;
+        String text = "Support distance " + distance + " · ";
+        if (left < 0) return Component.text(text + "Unsupported", NamedTextColor.RED);
+        if (left == 0) return Component.text(text + "Add support to extend", NamedTextColor.GOLD);
+        return Component.text(text + left + " more horizontally", left == 1 ? NamedTextColor.YELLOW : NamedTextColor.AQUA);
+    }
 
     int towerCount() {
         return Math.toIntExact(1 + Math.ceilDiv(length - 1, MAX_SPAN));

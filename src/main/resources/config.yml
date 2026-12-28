@@ -84,6 +84,7 @@ pin-sharing: true
 # An offhand water bucket marks a centered irrigation grid on a level field.
 # An offhand lead traces circles, ovals and wall arches on a flat selection 3–31 blocks per side.
 # Measure a level row with offhand scaffolding. The stack count sets the walkway height.
+# Press sneak with bamboo to check horizontal reach on placed scaffolding.
 # Hold 2–64 sticks in the offhand to space that many posts along a straight row or column.
 # An offhand arrow marks a diagonal. A spectral arrow connects the blocks along their faces.
 # Offhand redstone dust plans repeaters along level supports. A lime turn stays dust.

@@ -7,6 +7,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.data.type.Scaffolding;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -15,6 +16,14 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
     @Override
     public void inspect(Player player, ItemStack held) {
         Material type = held.getType();
+        if (type == Material.BAMBOO) {
+            var hit = Sightline.block(player, player.getEyeLocation(), 6);
+            if (hit != null && hit.getHitBlock().getType() == Material.SCAFFOLDING
+                    && hit.getHitBlock().getBlockData() instanceof Scaffolding scaffold) {
+                player.sendActionBar(ScaffoldWalk.reach(scaffold));
+            }
+            return;
+        }
         if (type == Material.STRING) mark(player, 12, null);
         if (type != Material.GLOW_INK_SAC) return;
         Material other = player.getInventory().getItemInOffHand().getType();
