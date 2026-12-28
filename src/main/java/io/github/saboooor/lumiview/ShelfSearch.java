@@ -44,7 +44,11 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
         return missing.isEmpty() ? null : new ShelfSearch(missing, List.of(), null);
     }
 
-    record Term(String phrase, int requested) {
+    record Term(String phrase, int requested, boolean asciiInput) {
+        Term(String phrase, int requested) {
+            this(phrase, requested, ItemIds.ascii(phrase));
+        }
+
         boolean complete(long count) { return count >= Math.max(1, requested); }
 
         String itemId() {
@@ -52,7 +56,7 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
         }
     }
 
-    private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,8})[x×]\\s+(.+)");
+    private static final Pattern QUANTITY = Pattern.compile("([1-9][0-9]{0,8})[xX×]\\s+(.+)");
     // Searches run on the server thread. Cache only the finite set of material names.
     private static final Map<Material, Target> MATERIALS = new EnumMap<>(Material.class);
 
@@ -96,7 +100,7 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
             if (line.isEmpty()) continue;
             more = line.equals("+page");
             if (!line.startsWith("?")) continue;
-            String phrase = normalize(line.substring(1));
+            String phrase = clean(line.substring(1));
             if (phrase.isEmpty()) continue;
             int requested = 0;
             var quantity = QUANTITY.matcher(phrase);
@@ -104,32 +108,43 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
                 requested = Integer.parseInt(quantity.group(1));
                 phrase = quantity.group(2);
             }
-            phrase = selector(phrase);
-            if (phrase.isEmpty()) continue;
+            var term = selector(phrase, requested);
+            if (term == null) continue;
             entry = true;
-            terms.putIfAbsent(phrase, new Term(phrase, requested));
+            terms.putIfAbsent(term.phrase(), term);
         }
         return entry && more && !truncated && terms.size() < MAX_TERMS;
     }
 
+    private static String clean(String value) {
+        return value.replace('_', ' ').strip();
+    }
+
     private static String normalize(String value) {
-        return value.replace('_', ' ').strip().toLowerCase(Locale.ROOT);
+        return clean(value).toLowerCase(Locale.ROOT);
     }
 
     // Use one key for the short and namespaced forms, distinct from a partial name search.
-    private static String selector(String phrase) {
+    private static Term selector(String input, int requested) {
+        if (input.isEmpty()) return null;
+        // A Unicode name can lowercase to an ASCII word. Keep searching names without sharing it as an ID.
+        boolean ascii = ItemIds.ascii(input);
+        String phrase = input.toLowerCase(Locale.ROOT);
         boolean exact = phrase.startsWith("=");
         if (exact) phrase = phrase.substring(1).stripLeading();
         if (phrase.startsWith("minecraft:")) {
             exact = true;
             phrase = phrase.substring("minecraft:".length()).stripLeading();
         }
-        return exact && !phrase.isEmpty() ? "=" + phrase : phrase;
+        if (!exact) return new Term(phrase, requested, ascii);
+        // Once stripped, a second namespace must never become valid when sharing this goal.
+        if (!ascii || phrase.indexOf(':') >= 0 || phrase.isEmpty()) return null;
+        return new Term("=" + phrase, requested, true);
     }
 
     static ShelfSearch phrase(String words) {
-        String phrase = selector(normalize(words));
-        return phrase.isEmpty() ? null : new ShelfSearch(null, List.of(new Term(phrase, 0)));
+        var term = selector(clean(words), 0);
+        return term == null ? null : new ShelfSearch(null, List.of(term));
     }
 
     boolean matches(ItemStack preview) {

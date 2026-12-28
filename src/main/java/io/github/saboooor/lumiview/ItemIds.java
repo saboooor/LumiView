@@ -14,7 +14,14 @@ final class ItemIds {
         return type.name().toLowerCase(Locale.ROOT);
     }
 
+    // Check before case conversion. Some Unicode letters can expand into a different ASCII item ID.
+    static boolean ascii(String name) {
+        for (int i = 0; i < name.length(); i++) if (name.charAt(i) > 127) return false;
+        return true;
+    }
+
     static Material parse(String name) {
+        if (!ascii(name)) return null;
         String key = name.toUpperCase(Locale.ROOT);
         if (key.startsWith("MINECRAFT:")) key = key.substring("MINECRAFT:".length());
         if (key.startsWith("LEGACY_")) return null;
@@ -45,7 +52,9 @@ final class ItemIds {
     }
 
     static List<String> complete(NavigableSet<String> names, String[] args, int first) {
-        String input = words(args, first, args.length).toLowerCase(Locale.ROOT);
+        String raw = words(args, first, args.length);
+        if (!ascii(raw)) return List.of();
+        String input = raw.toLowerCase(Locale.ROOT);
         String namespace = input.startsWith("minecraft:") ? "minecraft:" : "";
         String prefix = input.substring(namespace.length());
         // The client only replaces the final word, including when earlier words use spaces.

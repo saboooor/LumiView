@@ -757,6 +757,34 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @Test
+    void malformedExactGoalsCannotTurnIntoDifferentSharedItems() {
+        var wood = mock(Material.class);
+        when(wood.name()).thenReturn("OAK_LOG");
+        when(wood.isItem()).thenReturn(true);
+        var draft = mock(WritableBookContent.class);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.draft(held)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?1x =minecraft:minecraft:oak_log\n?2x =oaK_log\n?9x oaK_log\n?3x =oak_log", null)));
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+            var shared = RequestPlan.share(owner, held);
+            assertEquals(ClickEvent.copyToClipboard("?3x =oak_log"), shared.children().getLast().clickEvent());
+        }
+    }
+
+    @Test
+    void typedIdsDoNotFoldLookalikesOrExpandIntoOtherMaterials() {
+        try (var types = mockStatic(Material.class)) {
+            for (var input : List.of("glaß", "ſtone", "ıron_ingot", "mınecraft:stone")) {
+                assertNull(ItemIds.parse(input), input);
+            }
+            types.verifyNoInteractions();
+        }
+        var items = new java.util.TreeSet<>(List.of("kelp"));
+        assertTrue(ItemIds.complete(items, new String[]{"present", "1", "Ke"}, 2).isEmpty());
+    }
+
+    @Test
     void tabCompletionKeepsTheNamespaceAndOnlyReplacesTheLastWord() {
         var items = new java.util.TreeSet<>(List.of("light_blue_terracotta", "light_blue_wool", "light_gray_wool", "oak_log"));
         assertEquals(List.of("minecraft:oak_log"),

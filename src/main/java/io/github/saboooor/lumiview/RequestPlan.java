@@ -60,7 +60,7 @@ final class RequestPlan {
         var needs = new LinkedHashMap<Material, Long>();
         if (search != null) {
             for (var term : search.terms()) {
-                if (term.requested() == 0) continue;
+                if (term.requested() == 0 || !term.asciiInput()) continue;
                 var type = ItemIds.parse(term.itemId());
                 if (type != null) needs.putIfAbsent(type, (long) term.requested());
             }

@@ -237,6 +237,17 @@ class ShelfSearchTest extends ItemComponentFixture {
     }
 
     @Test
+    void exactIdsRejectInvalidNamespacesAndUnicodeButNamesStillMatch() {
+        assertNull(ShelfSearch.phrase("minecraft:minecraft:oak_log"));
+        assertNull(ShelfSearch.phrase("=oaK_log"));
+        var list = ShelfSearch.list(book, "?2X =oaK_log\n?3X =OAK_LOG\n?4× Café");
+        assertEquals(List.of(new ShelfSearch.Term("=oak log", 3), new ShelfSearch.Term("café", 4)), list.terms());
+        when(target.getType()).thenReturn(Material.STONE);
+        components.when(() -> ItemComponents.customName(target)).thenReturn(Component.text("Mon CAFÉ"));
+        assertTrue(list.matches(target));
+    }
+
+    @Test
     void nonQuantitiesRemainLiteralAndLargeDigitsCannotOverflow() {
         var search = ShelfSearch.list(book, "?0x glass\n?16x\n?64x64 map\n?999999999999999999999x brick\n?999999999x red wool");
         assertEquals(List.of(new ShelfSearch.Term("0x glass", 0), new ShelfSearch.Term("16x", 0),
