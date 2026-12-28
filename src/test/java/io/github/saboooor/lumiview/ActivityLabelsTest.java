@@ -98,14 +98,14 @@ class ActivityLabelsTest {
 
     @ParameterizedTest
     @CsvSource({
-            "NOTHING, true, 0, 0",
-            "DROP_ONE_SLOT, true, 0, 0",
-            "PICKUP_HALF, true, 1, 0",
-            "PLACE_ONE, true, 0, 1",
-            "SWAP_WITH_CURSOR, true, 1, 1",
-            "PLACE_ALL, false, 0, 0"
+            "NOTHING, true, 0",
+            "DROP_ONE_SLOT, true, 0",
+            "PICKUP_ALL, true, 1",
+            "PICKUP_HALF, false, 0",
+            "SWAP_WITH_CURSOR, false, 0",
+            "PLACE_ALL, false, 0"
     })
-    void onlyAnimatesTransfersInTheRequestedDirection(InventoryAction action, boolean inTop, int out, int in) {
+    void onlyFullPickupsFromTheTopAnimateImmediately(InventoryAction action, boolean inTop, int expected) {
         ActivityLabels labels = mock(ActivityLabels.class);
         doCallRealMethod().when(labels).onInventoryClick(any());
         InventoryClickEvent event = mock(InventoryClickEvent.class);
@@ -116,7 +116,7 @@ class ActivityLabelsTest {
         Location base = new Location(world, 3, 64, 5);
         Location center = base.clone().add(.5, 1, .5);
         Location hand = new Location(world, 5, 65.1, 5);
-        ItemStack current = mock(ItemStack.class), cursor = mock(ItemStack.class);
+        ItemStack current = mock(ItemStack.class);
         when(event.getView()).thenReturn(view);
         when(view.getTopInventory()).thenReturn(top);
         when(top.getLocation()).thenReturn(base);
@@ -125,12 +125,11 @@ class ActivityLabelsTest {
         when(event.getClickedInventory()).thenReturn(inTop ? top : mock(Inventory.class));
         when(event.getAction()).thenReturn(action);
         when(event.getCurrentItem()).thenReturn(current);
-        when(event.getCursor()).thenReturn(cursor);
 
         labels.onInventoryClick(event);
-        verify(labels, times(out)).animateItem(base, center, hand, current, .26f, 6);
-        verify(labels, times(in)).animateItem(base, hand, center, inTop ? cursor : current, .26f, 6);
-        verify(labels, times(out + in)).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, times(expected)).animateItem(base, center, hand, current, .26f, 6);
+        verify(labels, times(expected)).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(event, never()).getCursor();
     }
 
     @Test

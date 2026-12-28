@@ -443,23 +443,16 @@ final class ActivityLabels implements Listener {
             afterClick(player, blockCenter, hand -> transfer(loc, blockCenter, hand, collection.collectedBy(player)));
             return;
         }
-        if (action == InventoryAction.HOTBAR_SWAP) {
-            if (inTop) animateHotbarSwap(event, top, player, loc, blockCenter);
-            return;
-        }
-        if (!InventoryVisibility.canDisplay(top)) return;
         if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
-            animateShiftClick(event, top, clicked, player, loc, blockCenter);
+            if (InventoryVisibility.canDisplay(top)) animateShiftClick(event, top, clicked, player, loc, blockCenter);
         } else if (inTop) {
             switch (action) {
-                case PICKUP_ALL, PICKUP_SOME, PICKUP_HALF, PICKUP_ONE ->
-                        transfer(loc, blockCenter, playerHand, event.getCurrentItem());
-                case PLACE_ALL, PLACE_SOME, PLACE_ONE ->
-                        transfer(loc, playerHand, blockCenter, event.getCursor());
-                case SWAP_WITH_CURSOR -> {
-                    transfer(loc, blockCenter, playerHand, event.getCurrentItem());
-                    transfer(loc, playerHand, blockCenter, event.getCursor());
+                case PICKUP_ALL -> {
+                    // A recipe result can immediately refill with another identical stack.
+                    if (InventoryVisibility.canDisplay(top)) transfer(loc, blockCenter, playerHand, event.getCurrentItem());
                 }
+                case PICKUP_SOME, PICKUP_HALF, PICKUP_ONE, PLACE_ALL, PLACE_SOME, PLACE_ONE,
+                        SWAP_WITH_CURSOR, HOTBAR_SWAP -> animateSlotClick(event, top, player, loc, blockCenter);
                 default -> { } // No definite transfer between this slot and the player.
             }
         }
@@ -519,23 +512,41 @@ final class ActivityLabels implements Listener {
         });
     }
 
-    private void animateHotbarSwap(InventoryClickEvent event, Inventory top, Player player,
+    private void animateSlotClick(InventoryClickEvent event, Inventory top, Player player,
             Location origin, Location center) {
         int slot = event.getSlot();
-        if (plugin == null || slot < 0 || slot >= top.getSize() || !center.isChunkLoaded()
-                || !InventoryVisibility.isPublicStorage(top)) return;
+        InventoryAction action = event.getAction();
+        Predicate<Inventory> visible = action == InventoryAction.HOTBAR_SWAP
+                ? InventoryVisibility::isPublicStorage : InventoryVisibility::canDisplay;
+        if (plugin == null || slot < 0 || slot >= top.getSize() || !center.isChunkLoaded() || !visible.test(top)) return;
         ItemStack current = event.getCurrentItem();
         ItemStack before = current == null || current.isEmpty() ? null : current.clone();
-        // The swap can be rejected by the slot. Observe only what entered public storage,
-        // without reading or broadcasting the player's hotbar or offhand contents.
+        // Paper estimates PLACE actions even for empty slots that reject the offered item.
+        // Only animate the public slot's contents, never the cursor, hotbar or offhand.
         afterClick(player, center, hand -> {
-            if (!top.equals(player.getOpenInventory().getTopInventory())
-                    || !InventoryVisibility.isPublicStorage(top)) return;
+            if (!top.equals(player.getOpenInventory().getTopInventory()) || !visible.test(top)) return;
             ItemStack after = top.getItem(slot);
-            boolean similar = before != null && after != null && before.isSimilar(after);
-            if (!similar || before.getAmount() > after.getAmount()) transfer(origin, center, hand, before);
-            if (!similar || before.getAmount() < after.getAmount()) transfer(origin, hand, center, after);
+            if (after != null && after.isEmpty()) after = null;
+            if (action == InventoryAction.HOTBAR_SWAP || action == InventoryAction.SWAP_WITH_CURSOR) {
+                boolean similar = before != null && after != null && before.isSimilar(after);
+                if (!similar || before.getAmount() > after.getAmount()) transfer(origin, center, hand, before);
+                if (!similar || before.getAmount() < after.getAmount()) transfer(origin, hand, center, after);
+                return;
+            }
+            switch (action) {
+                case PLACE_ALL, PLACE_SOME, PLACE_ONE -> transfer(origin, hand, center, difference(after, before, action));
+                case PICKUP_SOME, PICKUP_HALF, PICKUP_ONE -> transfer(origin, center, hand, difference(before, after, action));
+                default -> { }
+            }
         });
+    }
+
+    private static ItemStack difference(ItemStack larger, ItemStack smaller, InventoryAction action) {
+        if (larger == null || (smaller != null && !larger.isSimilar(smaller))) return null;
+        int moved = larger.getAmount() - (smaller == null ? 0 : smaller.getAmount());
+        if (moved <= 0) return null;
+        if ((action == InventoryAction.PLACE_ONE || action == InventoryAction.PICKUP_ONE) && moved != 1) return null;
+        return smaller == null ? larger : larger.asQuantity(moved);
     }
 
     void animateItem(Location key, Location from, Location to, ItemStack item, float scale, int interpolationTicks) {

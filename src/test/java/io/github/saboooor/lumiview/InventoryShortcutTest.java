@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -77,6 +78,85 @@ class InventoryShortcutTest {
         verify(scheduler).runTask(same(plugin), task.capture());
         verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
         return task.getValue();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = InventoryAction.class, names = {"PLACE_ALL", "PLACE_ONE", "PLACE_SOME"})
+    void anEmptySlotCanRejectTheCursorEvenWhenPaperReportsAPlacement(InventoryAction action) {
+        when(event.getAction()).thenReturn(action);
+        when(event.getCurrentItem()).thenReturn(null);
+        var cursor = mock(ItemStack.class);
+        when(event.getCursor()).thenReturn(cursor);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            task.run();
+            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            when(top.getItem(3)).thenReturn(after);
+            when(after.getAmount()).thenReturn(1);
+            task.run();
+            verify(labels).animateItem(base, hand, center, after, .26f, 6);
+            verify(event, never()).getCursor();
+            verifyNoInteractions(cursor);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PICKUP_HALF, 7, 3", "PICKUP_ONE, 65, 64", "PICKUP_SOME, 68, 64",
+            "PLACE_ONE, 11, 12", "PLACE_SOME, 60, 64", "PLACE_ALL, 21, 35"})
+    void partialClicksUseOnlyTheConfirmedChangeInTheTopSlot(InventoryAction action, int start, int end) {
+        when(event.getAction()).thenReturn(action);
+        when(before.getAmount()).thenReturn(start);
+        when(after.getAmount()).thenReturn(end);
+        when(before.isSimilar(after)).thenReturn(true);
+        when(after.isSimilar(before)).thenReturn(true);
+        ItemStack moved = mock(ItemStack.class);
+        boolean incoming = end > start;
+        when((incoming ? after : before).asQuantity(Math.abs(start - end))).thenReturn(moved);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            when(top.getItem(3)).thenReturn(after);
+            task.run();
+            verify(labels).animateItem(base, incoming ? hand : center, incoming ? center : hand, moved, .26f, 6);
+            verify(labels).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(before, never()).setAmount(anyInt());
+            verify(after, never()).setAmount(anyInt());
+            verify(event, never()).getCursor();
+        }
+    }
+
+    @Test
+    void aPlacementCannotAnimateARemovalOrAnUnrelatedReplacement() {
+        when(event.getAction()).thenReturn(InventoryAction.PLACE_ONE);
+        when(before.getAmount()).thenReturn(5);
+        when(after.getAmount()).thenReturn(6);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            when(top.getItem(3)).thenReturn(null, after);
+            task.run();
+            task.run();
+            when(after.isSimilar(before)).thenReturn(true);
+            when(after.getAmount()).thenReturn(3, 5, 9);
+            task.run();
+            task.run();
+            task.run();
+            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        }
+    }
+
+    @Test
+    void cursorSwapsUseTheTwoPublicStacksAndRecheckProtection() {
+        when(event.getAction()).thenReturn(InventoryAction.SWAP_WITH_CURSOR);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            when(top.getItem(3)).thenReturn(after);
+            when(barrel.isLocked()).thenReturn(true, false);
+            task.run();
+            verify(top, never()).getItem(anyInt());
+            task.run();
+            verify(labels).animateItem(base, center, hand, before, .26f, 6);
+            verify(labels).animateItem(base, hand, center, after, .26f, 6);
+            verify(event, never()).getCursor();
+        }
     }
 
     @ParameterizedTest
