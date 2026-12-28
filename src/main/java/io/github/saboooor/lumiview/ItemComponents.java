@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.BundleContents;
 import io.papermc.paper.datacomponent.item.Fireworks;
 import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.ItemEnchantments;
@@ -37,10 +38,11 @@ final class ItemComponents {
                 .map(Registry.DATA_COMPONENT_TYPE::getOrThrow).toList();
         // Paper exposes the lock component through its registry without a typed accessor.
         static final DataComponentType LOCK = Registry.DATA_COMPONENT_TYPE.getOrThrow(NamespacedKey.minecraft("lock"));
+        static final DataComponentType BEES = Registry.DATA_COMPONENT_TYPE.getOrThrow(NamespacedKey.minecraft("bees"));
     }
 
     static List<ItemStack> packedContents(ItemStack item) {
-        boolean bundle = item.getType().name().endsWith("BUNDLE");
+        boolean bundle = CarriedStorage.bundle(item.getType());
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, bundle ? DataComponentTypes.BUNDLE_CONTENTS : DataComponentTypes.CONTAINER)) {
             return null;
@@ -52,6 +54,21 @@ final class ItemComponents {
         }
         var contents = item.getData(DataComponentTypes.CONTAINER);
         return contents == null ? null : contents.contents();
+    }
+
+    static ItemStack fillBundle(ItemStack bundle, List<ItemStack> pieces) {
+        if (!CarriedStorage.bundle(bundle.getType()) || bundle.getAmount() != 1 || bundle.getMaxStackSize() != 1) return null;
+        var contents = packedContents(bundle);
+        if (contents == null || !contents.isEmpty() || !DisplaySupplies.fitsBundle(pieces)) return null;
+        // One slot per piece keeps the arrangement in order, even with repeated samples.
+        for (var piece : pieces) {
+            if (piece.hasData(Model.BEES)
+                    || piece.hasData(DataComponentTypes.BUNDLE_CONTENTS) || piece.hasData(DataComponentTypes.CONTAINER)
+                    || piece.hasData(DataComponentTypes.CONTAINER_LOOT) || piece.hasData(Model.LOCK)) return null;
+        }
+        var packed = bundle.clone();
+        packed.setData(DataComponentTypes.BUNDLE_CONTENTS, BundleContents.bundleContents(pieces));
+        return packed;
     }
 
     static List<DataComponentType> privateTypes(ItemStack item) {

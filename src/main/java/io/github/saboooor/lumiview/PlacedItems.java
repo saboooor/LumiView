@@ -104,6 +104,7 @@ final class PlacedItems implements Listener {
     private final Categories categories;
     private final boolean compactModels;
     private final boolean repeatDisplays;
+    private final boolean bundleDisplays;
     private final File file;
     private final NamespacedKey modelKey;
     private final PlacementIndex placements = new PlacementIndex();
@@ -128,6 +129,7 @@ final class PlacedItems implements Listener {
         categories = new Categories(config);
         compactModels = config.getBoolean("compact-models", false);
         repeatDisplays = config.getBoolean("repeat-displays", true);
+        bundleDisplays = config.getBoolean("bundle-displays", true);
         file = new File(plugin.getDataFolder(), "potions.yml");
         modelKey = new NamespacedKey(plugin, "potion_model");
     }
@@ -330,7 +332,56 @@ final class PlacedItems implements Listener {
         event.setCancelled(true);
         if (reserved.contains(hit.position())) return;
         Player player = event.getPlayer();
+        if (bundleDisplays && player.isSneaking()) {
+            var held = player.getInventory().getItemInMainHand();
+            if (bundleGesture(player, held)) {
+                pack(player, hit.position(), held);
+                return;
+            }
+        }
         retrieve(player, hit.position(), hit.index(), collectingGroup(player));
+    }
+
+    private static boolean bundleGesture(Player player, ItemStack held) {
+        return held != null && !held.isEmpty() && CarriedStorage.bundle(held.getType())
+                && player.getInventory().getItemInOffHand().getType() == Material.LEATHER;
+    }
+
+    private static boolean holdingBundle(Player player, int slot, ItemStack before) {
+        var inventory = player.getInventory();
+        return player.isSneaking() && inventory.getHeldItemSlot() == slot
+                && inventory.getItemInOffHand().getType() == Material.LEATHER
+                && PacketHolograms.sameStack(before, inventory.getItemInMainHand());
+    }
+
+    private void pack(Player player, Position position, ItemStack held) {
+        var stack = placements.get(position);
+        if (player.getGameMode() != GameMode.SURVIVAL || !player.isOnline() || player.isDead()
+                || stack == null || !canMove(stack) || !DisplaySupplies.visible(stack)) return;
+        var target = editableBlock(player, position, stack, true);
+        if (target == null) return;
+        int slot = player.getInventory().getHeldItemSlot();
+        var before = held.clone();
+        var filled = ItemComponents.fillBundle(before, stack.items());
+        if (filled == null) {
+            String hint = DisplaySupplies.fitsBundle(stack.items()) ? "Use one empty bundle."
+                    : "These pieces won't fit in one bundle.";
+            player.sendActionBar(Component.text(hint, NamedTextColor.YELLOW));
+            return;
+        }
+        reserved.add(position);
+        try {
+            var breaking = new BlockBreakEvent(target, player);
+            breaking.setDropItems(false);
+            if (!authorized(breaking, player, GameMode.SURVIVAL, target.getLocation())
+                    || !holdingBundle(player, slot, before) || editableBlock(player, position, stack, true) == null
+                    || !store(position, null)) return;
+            player.getInventory().setItemInMainHand(filled);
+            rebuild(position, null);
+            player.sendActionBar(Component.text("Display packed · " + stack.items().size(), NamedTextColor.GREEN));
+        } finally {
+            reserved.remove(position);
+        }
     }
 
     private static boolean collectingGroup(Player player) {

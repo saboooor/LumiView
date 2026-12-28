@@ -354,11 +354,17 @@ enum PlayerGuide {
                             "With a slimeball in your offhand, sneak-right-click with a lead or piston to make two neighboring displays trade places.");
                     tips.pair(Material.IRON_CHAIN, item -> PlacedItems.moveTool(item.getType()),
                             "With an iron chain in your offhand, sneak-right-click with a lead or piston to trade matching slots across two displays of the same kind and size. Book piles trade top books.");
-                    if (tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("repeat-displays", true)
+                    if (tips.includes(GuideTarget.SUPPLIES)
                             && (categories.samples() || categories.plants() || categories.lanterns()
                             || categories.treasures() || categories.artifacts())) {
-                        tips.pair(Material.CRAFTING_TABLE, item -> PlacedItems.moveTool(item.getType()),
-                                "With a crafting table in your offhand, sneak-right-click with a lead or piston to repeat a display of samples, plants, lanterns, artifacts or treasures using your own matching set.");
+                        if (config.getBoolean("repeat-displays", true)) {
+                            tips.pair(Material.CRAFTING_TABLE, item -> PlacedItems.moveTool(item.getType()),
+                                    "With a crafting table in your offhand, sneak-right-click with a lead or piston to repeat a display of samples, plants, lanterns, artifacts or treasures using your own matching set.");
+                        }
+                        if (config.getBoolean("bundle-displays", true)) {
+                            tips.pair(Material.LEATHER, item -> CarriedStorage.bundle(item.getType()),
+                                    "In Survival, sneak-punch with an empty bundle and offhand leather to pack a display of samples, plants, lanterns, artifacts or treasures.");
+                        }
                     }
                 }
                 if (tips.includes(GuideTarget.CYCLE) || tips.includes(GuideTarget.SWAP)) {

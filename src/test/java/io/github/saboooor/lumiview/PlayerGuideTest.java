@@ -63,6 +63,10 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("offhand").contains("repeat a display"));
         config.set("repeat-displays", false);
         assertFalse(page("offhand").contains("repeat a display"));
+        when(secondary.getType()).thenReturn(Material.LEATHER);
+        assertTrue(page("offhand").contains("pack a display"));
+        config.set("bundle-displays", false);
+        assertFalse(page("offhand").contains("pack a display"));
     }
 
     @Test
@@ -183,7 +187,8 @@ class PlayerGuideTest extends ItemComponentFixture {
             "LEAD,SLIME_BALL,trade places", "STICKY_PISTON,SLIME_BALL,trade places", "CLOCK,GOLDEN_CARROT,foal traits",
             "CLOCK,FEATHER,jump height", "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots",
             "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs",
-            "SPYGLASS,ARROW,from your marker", "SPYGLASS,LEATHER_BOOTS,from your marker"})
+            "SPYGLASS,ARROW,from your marker", "SPYGLASS,LEATHER_BOOTS,from your marker",
+            "BLUE_BUNDLE,LEATHER,pack a display"})
     void suggestsASwapOnlyWhenItWouldEnableACombination(Material main, Material other, String tip) {
         when(held.getType()).thenReturn(other);
         when(secondary.getType()).thenReturn(main);
@@ -475,7 +480,8 @@ class PlayerGuideTest extends ItemComponentFixture {
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));
-        assertFalse(page("held").contains("sneak-punch"));
+        assertFalse(page("held").contains("sneak-punch with an empty main hand"));
+        assertEquals(CarriedStorage.bundle(material), page("held").contains("pack a display"));
     }
 
     @Test

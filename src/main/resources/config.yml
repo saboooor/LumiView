@@ -14,6 +14,8 @@ shelf-page-seconds: 0
 placed-items: true
 # With an offhand crafting table, repeat a sample, plant, treasure, artifact or lantern group from carried supplies.
 repeat-displays: true
+# In Survival, pack a whole display into an empty bundle with leather in the offhand.
+bundle-displays: true
 # Use fewer block displays per book and bottle in dense builds. Does not change saved items.
 compact-models: false
 # Control new placements and additions while existing models remain retrievable.

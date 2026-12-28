@@ -17,8 +17,11 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
 
     static boolean supports(Material type) {
         String name = type.name();
-        return !name.startsWith("LEGACY_") && (type == Material.SHULKER_BOX || name.endsWith("_SHULKER_BOX")
-                || type == Material.BUNDLE || name.endsWith("_BUNDLE"));
+        return bundle(type) || type == Material.SHULKER_BOX || !name.startsWith("LEGACY_") && name.endsWith("_SHULKER_BOX");
+    }
+
+    static boolean bundle(Material type) {
+        return type == Material.BUNDLE || type != null && type.name().endsWith("_BUNDLE");
     }
 
     @Override

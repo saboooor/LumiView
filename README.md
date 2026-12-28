@@ -146,6 +146,10 @@ Books keep their colored covers, pages and spine, with less ornamentation. Bottl
 
 ## Rearrange a group
 
+**Pack a display for travel.** In Survival, hold an empty bundle with leather in your offhand. Sneak-punch a group of building samples, plants, lanterns, artifacts or treasures. Every piece moves into the bundle in display order, even with a full inventory. Keep the leather. Colored and renamed bundles work too.
+
+The entire set must fit. For example, one banner pattern needs a bundle to itself. An occupied bundle, a hidden piece, a disabled category or a denied removal leaves the display in place. Set `bundle-displays: false` to disable the gesture.
+
 **Put paper in your offhand to reverse an edit.** Sneak-right-click with a stick to turn the other way, a feather to bring the bottom book to the top, or a brush to swap counterclockwise. To undo a brush swap, aim at the piece you moved in its new spot. The paper stays in your hand. Empty your offhand to go forward again.
 
 **Replace one piece** by holding an item of the same category in your main hand and a brush in your offhand. Sneak-right-click the piece to exchange it. Try changing one flower in a full garden, swapping a bottle for a potion or replacing the top book. The other pieces and the display’s orientation stay put.

@@ -21,6 +21,29 @@ class DisplaySuppliesTest {
     }
 
     @Test
+    void aWholeDisplayMustFitIncludingMixedStackLimits() {
+        var single = emeralds(1);
+        var half = emeralds(1);
+        var third = emeralds(1);
+        var sixth = emeralds(1);
+        var small = emeralds(1);
+        when(single.getMaxStackSize()).thenReturn(1);
+        when(half.getMaxStackSize()).thenReturn(2);
+        when(third.getMaxStackSize()).thenReturn(3);
+        when(sixth.getMaxStackSize()).thenReturn(6);
+        when(small.getMaxStackSize()).thenReturn(99);
+        assertTrue(DisplaySupplies.fitsBundle(List.of(single)));
+        assertFalse(DisplaySupplies.fitsBundle(List.of(single, small)));
+        assertTrue(DisplaySupplies.fitsBundle(List.of(half, third, sixth)));
+        assertFalse(DisplaySupplies.fitsBundle(List.of(half, third, sixth, small)));
+        assertTrue(DisplaySupplies.fitsBundle(List.of(small, small, small, small)));
+        assertFalse(DisplaySupplies.fitsBundle(List.of(small, small, small, small, small)));
+        assertFalse(DisplaySupplies.fitsBundle(List.of()));
+        when(small.getAmount()).thenReturn(2);
+        assertFalse(DisplaySupplies.fitsBundle(List.of(small)));
+    }
+
+    @Test
     void repeatedPiecesShareAStackThenUseTheNextExactMatch() {
         var sample = emeralds(1);
         var pattern = new PlacedStack(List.of(sample, sample, sample), 270);

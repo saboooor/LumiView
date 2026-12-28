@@ -16,6 +16,20 @@ record DisplaySupplies(PlacedStack display, List<Slot> slots) {
         return group.showsSupplies() && group.items().stream().noneMatch(ItemComponents::hidesName);
     }
 
+    static boolean fitsBundle(List<ItemStack> pieces) {
+        if (pieces.isEmpty() || pieces.size() > PlacedStack.MAX_ITEMS) return false;
+        // Add a fraction of 1 / stack limit per piece. Four factors of at most 99 fit in an int.
+        int used = 0, capacity = 1;
+        for (var piece : pieces) {
+            int limit = piece.getMaxStackSize();
+            if (piece.getAmount() != 1 || limit < 1 || limit > 99) return false;
+            used = used * limit + capacity;
+            capacity *= limit;
+            if (used > capacity) return false;
+        }
+        return true;
+    }
+
     static List<Supply> count(List<ItemStack> samples, PlayerInventory inventory) {
         // Placed pieces are detached single items. Keep the order of first appearance.
         var visible = new LinkedHashMap<ItemStack, Integer>();

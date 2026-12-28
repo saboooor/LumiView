@@ -93,6 +93,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("place-plants"));
         assertTrue(config.getBoolean("place-lanterns"));
         assertTrue(config.getBoolean("repeat-displays"));
+        assertTrue(config.getBoolean("bundle-displays"));
         assertTrue(config.getBoolean("place-discs"));
         assertTrue(config.getBoolean("place-artifacts"));
         assertTrue(config.getBoolean("carried-storage"));

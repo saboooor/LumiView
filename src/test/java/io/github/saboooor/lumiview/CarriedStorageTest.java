@@ -371,6 +371,7 @@ class CarriedStorageTest extends ItemComponentFixture {
         verifyNoInteractions(labels);
         try (var storage = mockStatic(CarriedStorage.class)) {
             storage.when(() -> CarriedStorage.supports(Material.RED_BUNDLE)).thenCallRealMethod();
+            storage.when(() -> CarriedStorage.bundle(Material.RED_BUNDLE)).thenCallRealMethod();
             storage.when(() -> CarriedStorage.preview(held, null)).thenReturn(null, title);
             tool.inspect(player, held);
             verifyNoInteractions(labels);

@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -424,6 +425,77 @@ class DisplayRotationTest {
         verify(player).swingHand(EquipmentSlot.HAND);
         verify(tool, never()).setAmount(anyInt());
         verify(inventory, never()).addItem(any(ItemStack.class));
+        verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    @Test
+    void aSurvivalBundleTakesAnEntireGroupInOneProtectedEdit() throws IOException {
+        place(Material.GOLD_INGOT);
+        place(Material.EMERALD);
+        var original = items.displayAt(hitbox);
+        var bundle = offer(Material.BLUE_BUNDLE);
+        var leather = item(Material.LEATHER);
+        when(inventory.getItemInMainHand()).thenReturn(bundle);
+        when(inventory.getItemInOffHand()).thenReturn(leather);
+        var filled = item(Material.BLUE_BUNDLE);
+        var hit = new PrePlayerAttackEntityEvent(player, hitbox, true);
+        doAnswer(call -> {
+            assertFalse(call.<BlockBreakEvent>getArgument(0).isDropItems());
+            items.attack(new PrePlayerAttackEntityEvent(player, hitbox, true));
+            assertNull(items.displayAt(hitbox));
+            return null;
+        }).when(manager).callEvent(any(BlockBreakEvent.class));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.fillBundle(bundle, original.items())).thenReturn(filled);
+            items.attack(hit);
+        }
+        assertTrue(hit.isCancelled());
+        assertNull(items.displayAt(hitbox));
+        assertFalse(Files.readString(folder.resolve("potions.yml")).contains("world:"));
+        verify(manager).callEvent(any(BlockBreakEvent.class));
+        verify(inventory).setItemInMainHand(filled);
+        verify(inventory, never()).addItem(any(ItemStack[].class));
+        verify(world, never()).dropItemNaturally(any(), any());
+        verify(leather, never()).setAmount(anyInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"denied", "slot", "changed", "leather", "capacity", "creative", "hidden", "save", "unsupported"})
+    void failedPackingNeverFallsThroughToAPickupOrEmptiesTheHand(String reason) throws IOException {
+        place(reason.equals("unsupported") ? Material.BOOK : Material.DIAMOND);
+        var original = items.displayAt(hitbox);
+        var file = folder.resolve("potions.yml");
+        var before = Files.readString(file);
+        var bundle = offer(Material.BUNDLE);
+        var leather = item(Material.LEATHER);
+        var filled = item(Material.BUNDLE);
+        when(inventory.getItemInMainHand()).thenReturn(bundle);
+        when(inventory.getItemInOffHand()).thenReturn(leather);
+        if (reason.equals("creative")) when(player.getGameMode()).thenReturn(GameMode.CREATIVE);
+        if (reason.equals("save")) Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        doAnswer(call -> {
+            switch (reason) {
+                case "denied" -> call.<BlockBreakEvent>getArgument(0).setCancelled(true);
+                case "slot" -> when(inventory.getHeldItemSlot()).thenReturn(2);
+                case "changed" -> when(bundle.isSimilar(bundle)).thenReturn(false);
+                case "leather" -> when(inventory.getItemInOffHand()).thenReturn(stick);
+                default -> { }
+            }
+            return null;
+        }).when(manager).callEvent(any(BlockBreakEvent.class));
+        var hit = new PrePlayerAttackEntityEvent(player, hitbox, true);
+        try (var components = mockStatic(ItemComponents.class)) {
+            if (reason.equals("hidden")) components.when(() -> ItemComponents.hidesName(original.top())).thenReturn(true);
+            if (!reason.equals("capacity")) components.when(() -> ItemComponents.fillBundle(bundle, original.items())).thenReturn(filled);
+            items.attack(hit);
+        }
+        if (reason.equals("capacity")) verify(player).sendActionBar(
+                Component.text("These pieces won't fit in one bundle.", NamedTextColor.YELLOW));
+        assertTrue(hit.isCancelled());
+        assertSame(original, items.displayAt(hitbox));
+        assertEquals(before, Files.readString(file));
+        verify(inventory, never()).setItemInMainHand(any());
+        verify(inventory, never()).addItem(any(ItemStack[].class));
         verify(world, never()).dropItemNaturally(any(), any());
     }
 
