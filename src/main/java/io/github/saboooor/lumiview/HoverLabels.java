@@ -136,38 +136,8 @@ final class HoverLabels implements Listener {
         return nearest;
     }
 
-    // Clip both ray traces and the shelf samples before the first unloaded column.
     static double loadedRange(Location eye, Vector direction) {
-        int chunkX = eye.getBlockX() >> 4, chunkZ = eye.getBlockZ() >> 4;
-        var world = eye.getWorld();
-        if (!world.isChunkLoaded(chunkX, chunkZ)) return 0;
-        double dx = direction.getX(), dz = direction.getZ();
-        double nextX = boundary(eye.getX(), chunkX, dx);
-        double nextZ = boundary(eye.getZ(), chunkZ, dz);
-        while (Math.min(nextX, nextZ) <= RANGE) {
-            double distance = Math.min(nextX, nextZ);
-            // A voxel trace can visit either side of an exact corner before the diagonal.
-            if (nextX == nextZ && (!world.isChunkLoaded(chunkX + (dx > 0 ? 1 : -1), chunkZ)
-                    || !world.isChunkLoaded(chunkX, chunkZ + (dz > 0 ? 1 : -1)))) {
-                return Math.max(0, distance - .001);
-            }
-            if (nextX == distance) {
-                chunkX += dx > 0 ? 1 : -1;
-                nextX += 16 / Math.abs(dx);
-            }
-            if (nextZ == distance) {
-                chunkZ += dz > 0 ? 1 : -1;
-                nextZ += 16 / Math.abs(dz);
-            }
-            if (!world.isChunkLoaded(chunkX, chunkZ)) return Math.max(0, distance - .001);
-        }
-        return RANGE;
-    }
-
-    private static double boundary(double coordinate, int chunk, double direction) {
-        if (direction == 0) return Double.POSITIVE_INFINITY;
-        double edge = (chunk + (direction > 0 ? 1 : 0)) * 16.0;
-        return (edge - coordinate) / direction;
+        return Sightline.loadedRange(eye, direction, RANGE, null);
     }
 
     static boolean visible(double distance, double obstruction) { return distance <= obstruction + .025; }

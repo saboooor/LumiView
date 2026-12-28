@@ -80,13 +80,15 @@ class ModuleSettingsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"true, true, false", "true, false, true", "false, true, true", "true, true, true"})
-    void privateHintsHonorTheirOwnSettingsAndTheWorldDisplaySwitch(boolean displays, boolean anchors, boolean harvest) {
+    @CsvSource({"true,true,false,false", "true,false,true,true", "false,true,true,true", "true,true,true,true"})
+    void privateHintsHonorTheirOwnSettingsAndTheWorldDisplaySwitch(boolean displays, boolean anchors,
+            boolean harvest, boolean pins) {
         LumiViewPlugin plugin = mock(LumiViewPlugin.class);
         FileConfiguration config = mock(FileConfiguration.class);
         when(config.getBoolean("world-displays", true)).thenReturn(displays);
         when(config.getBoolean("anchor-charge-hints", true)).thenReturn(anchors);
         when(config.getBoolean("harvest-hints", true)).thenReturn(harvest);
+        when(config.getBoolean("spyglass-pins", true)).thenReturn(pins);
         when(plugin.getConfig()).thenReturn(config);
         doCallRealMethod().when(plugin).onEnable();
         var manager = mock(PluginManager.class);
@@ -97,6 +99,7 @@ class ModuleSettingsTest {
             plugin.onEnable();
             verify(manager, times(displays && anchors ? 1 : 0)).registerEvents(isA(AnchorCharges.class), same(plugin));
             verify(manager, times(displays && harvest ? 1 : 0)).registerEvents(isA(HarvestHints.class), same(plugin));
+            verify(manager, times(displays && pins ? 1 : 0)).registerEvents(isA(SpyglassPins.class), same(plugin));
         }
     }
 

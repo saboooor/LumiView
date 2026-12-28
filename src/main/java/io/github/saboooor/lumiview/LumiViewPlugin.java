@@ -50,6 +50,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private BrewingStandLabels brewingStandLabels;
     private WorkstationLabels workstationLabels;
     private AnimalLabels animalLabels;
+    private SpyglassPins spyglassPins;
     private TileDisplayLabels tileDisplayLabels;
     private ActivityLabels activityLabels;
     private boolean shelfStockCounts;
@@ -97,6 +98,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getScheduler().runTaskTimer(this, () -> workstationLabels.refresh(), 2L, 2L);
         }
         if (config.getBoolean("world-displays", true)) {
+            if (config.getBoolean("spyglass-pins", true)) {
+                spyglassPins = new SpyglassPins(PacketHolograms.INSTANCE);
+                Bukkit.getPluginManager().registerEvents(spyglassPins, this);
+                Bukkit.getScheduler().runTaskTimer(this, spyglassPins::refresh, SpyglassPins.PERIOD, SpyglassPins.PERIOD);
+            }
             if (config.getBoolean("animal-inspection", true)) {
                 animalLabels = new AnimalLabels(PacketHolograms.INSTANCE);
                 Bukkit.getPluginManager().registerEvents(animalLabels, this);
@@ -137,6 +143,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         disableModule(activityLabels, ActivityLabels::disable);
         disableModule(tileDisplayLabels, TileDisplayLabels::disable);
         disableModule(animalLabels, AnimalLabels::disable);
+        disableModule(spyglassPins, SpyglassPins::disable);
         disableModule(workstationLabels, WorkstationLabels::disable);
         disableModule(brewingStandLabels, BrewingStandLabels::disable);
         disableModule(furnaceLabels, FurnaceLabels::disable);
@@ -150,6 +157,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         activityLabels = null;
         tileDisplayLabels = null;
         animalLabels = null;
+        spyglassPins = null;
         workstationLabels = null;
         brewingStandLabels = null;
         furnaceLabels = null;
@@ -195,6 +203,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (workstationLabels != null) workstationLabels.forgetViewer(id);
         if (tileDisplayLabels != null) tileDisplayLabels.forgetViewer(id);
         if (activityLabels != null) activityLabels.forgetViewer(id);
+        if (spyglassPins != null) spyglassPins.forgetViewer(id);
     }
 
     @Override

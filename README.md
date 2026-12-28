@@ -97,6 +97,12 @@ Add a group name to any of the four commands to adjust just that group. For exam
 
 Your choices survive reconnects and server restarts. The global `/lumiview hide` switch remembers your group choices, and `/lumiview show` restores only the groups you enabled. Server settings still apply. All four commands use the `lumiview.toggle` permission, granted by default. Shelf previews and placed models remain visible.
 
+## Spyglass markers
+
+Look through a spyglass and **press sneak while zoomed in** to mark a visible block face up to 64 blocks away. Lower the spyglass and walk toward the marker. The distance updates in whole blocks, measured from your eyes to the point you aimed at. Only you see it.
+
+Mark another spot to replace it, or repeat the gesture on empty sky to clear it. The marker disappears within two blocks of the point or after 30 seconds. It never loads distant chunks. Use `/lumiview hide activity` to hide it or set `spyglass-pins: false` to disable it server-wide. This feature requires `world-displays`.
+
 ## Fishing
 
 When a fish bites, **Bite!** appears above your bobber for up to one second. Reeling in or missing the catch clears it early. A successful catch briefly shows the item's name, count for stacks, and any fishing XP at the bobber's last position. Items with hidden tooltips stay private.

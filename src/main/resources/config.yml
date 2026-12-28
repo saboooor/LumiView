@@ -23,6 +23,8 @@ brewing-stands: true
 # Includes open hopper, dropper and dispenser blocks. Locked and unopened loot inventories stay hidden.
 workstations: true
 world-displays: true
+# Press sneak while using a spyglass to mark a visible point and follow its distance for 30 seconds.
+spyglass-pins: true
 # Sneak-right-click with a clock for a private age, breeding and farm resource check.
 animal-inspection: true
 

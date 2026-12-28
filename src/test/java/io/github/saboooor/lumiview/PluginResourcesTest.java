@@ -63,6 +63,7 @@ class PluginResourcesTest {
         assertFalse(config.getBoolean("shelf-stock-counts", true));
         assertFalse(config.getBoolean("read-placed-books", true));
         assertTrue(config.getBoolean("place-treasures"));
+        assertTrue(config.getBoolean("spyglass-pins"));
         assertEquals(0, config.getInt("shelf-page-seconds", -1));
 
         var plugin = mock(LumiViewPlugin.class);
@@ -82,6 +83,7 @@ class PluginResourcesTest {
             verify(manager).registerEvents(isA(ShelfUpdates.class), same(plugin));
             verify(manager).registerEvents(isA(PlacedItems.class), same(plugin));
             verify(manager).registerEvents(isA(ProcessingTimers.class), same(plugin));
+            verify(manager).registerEvents(isA(SpyglassPins.class), same(plugin));
             var tasks = ArgumentCaptor.forClass(Runnable.class);
             verify(scheduler, atLeastOnce()).runTaskTimer(same(plugin), tasks.capture(), anyLong(), anyLong());
             tasks.getAllValues().forEach(Runnable::run);
