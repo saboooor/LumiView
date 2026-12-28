@@ -258,12 +258,16 @@ final class ItemComponents {
         return data == null || data.enchantments().isEmpty();
     }
 
-    static GrindstoneReading grinding(ItemStack item) {
+    static ItemEnchantments visibleEnchantments(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, DataComponentTypes.ENCHANTMENTS, DataComponentTypes.STORED_ENCHANTMENTS)) {
             return null;
         }
-        var data = item.getData(enchantments(item));
+        return item.getData(enchantments(item));
+    }
+
+    static GrindstoneReading grinding(ItemStack item) {
+        var data = visibleEnchantments(item);
         if (data == null) return null;
         int cost = 0, removed = 0, curses = 0;
         for (var entry : data.enchantments().entrySet()) {

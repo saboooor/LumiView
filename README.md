@@ -774,7 +774,9 @@ Aim at a visible wandering trader the same way to check its departure timer. The
 
 **Take price notes.** Keep a book and quill in your offhand. Open a villager or wandering trader’s trading window, select some rows in the sidebar and close the window yourself. Only you see the last five distinct selections in chat. Select the same row again to refresh it. You can check prices without buying anything.
 
-Each quote gives the row number, the price you saw including discounts, any second ingredient, the result and the trades left **when you selected it**. Prices and stock can change afterward. Quotes use item types and quantities, skip hidden items and leave the book untouched. Forced closes and custom shop windows give no notes. The same trader and activity settings apply.
+Each quote gives the row number, the price you saw including discounts, any second ingredient, the result and the trades left **when you selected it**. Prices and stock can change afterward. An enchanted result shows up to two visible enchantments with their levels and a count of any others. Try comparing two librarians’ books.
+
+Quotes skip hidden items and leave the book untouched. Forced closes and custom shop windows give no notes. The same trader and activity settings apply.
 
 ## Checking animals
 
