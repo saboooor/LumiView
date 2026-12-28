@@ -45,7 +45,7 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean book
             var name = BookReading.sharedCover(item, ItemComponents.writtenBook(item));
             result = result.appendNewline().append(name)
                     .append(Component.text(" · " + food.nutrition(), NamedTextColor.GREEN))
-                    .append(Component.text(" · " + Math.round(food.saturation() * 10.0) / 10.0, NamedTextColor.AQUA));
+                    .append(Component.text(" · " + FoodReading.points(food.saturation()), NamedTextColor.AQUA));
         }
         return result;
     }

@@ -165,7 +165,9 @@ Sneak-right-click a solid block’s top face with food in either hand to set it 
 
 **Hold paper, aim at a dish and press sneak** to compare the menu. Each row shows one serving’s food points and saturation, in display order. Try bread, a baked potato and a golden carrot. Two food points fill one hunger icon. These are base values before caps or extra effects. The menu skips concealed items and leaves the meal in place.
 
-The private menu requires `placed-items`, `world-displays` and `food-readings`. Use `/lumiview hide activity` to hide personal readings.
+**Hold food in your main hand and paper in your offhand**, aim at a surface within six blocks and press sneak to preview one serving without eating it. At 18 food and 3.5 saturation, bread shows **18 → 20** and **3.5 → 9.5**. Saturation caps at the new food level. At full hunger, ordinary meals show **Full**. Foods you can still eat, such as a golden apple, keep showing the estimate. Extra effects and server adjustments can change the result.
+
+Both private readings require `world-displays` and `food-readings`. The tabletop menu also requires `placed-items`. Use `/lumiview hide activity` to hide personal readings.
 
 ## Placeable bottles
 

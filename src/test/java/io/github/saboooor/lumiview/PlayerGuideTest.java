@@ -49,6 +49,24 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void theServingPreviewIsIndependentOfTabletopPlacement() {
+        when(held.getType()).thenReturn(Material.HONEY_BOTTLE);
+        config.set("placed-items", false);
+        assertFalse(page("held").contains("one serving"));
+        var food = mock(io.papermc.paper.datacomponent.item.FoodProperties.class);
+        components.when(() -> ItemComponents.food(held)).thenReturn(food);
+        assertTrue(page("held").contains("one serving"));
+        when(held.getType()).thenReturn(Material.PAPER);
+        assertTrue(page("held").contains("one serving"));
+        assertFalse(page("held").contains("tabletop food"));
+        config.set("food-readings", false);
+        assertFalse(page("inspect").contains("one serving"));
+        config.set("food-readings", true);
+        config.set("world-displays", false);
+        assertFalse(page("inspect").contains("one serving"));
+    }
+
+    @Test
     void paperHelpIncludesDiscCollectionsOnlyWhenInspectionsAreEnabled() {
         when(held.getType()).thenReturn(Material.PAPER);
         assertTrue(page("held").contains("disc collection"));
