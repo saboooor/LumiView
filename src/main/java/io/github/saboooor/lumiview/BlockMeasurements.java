@@ -123,8 +123,8 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
         boolean estimate = false;
         switch (sample.getType()) {
             case STRING -> {
-                var stairs = inventory.getItemInMainHand();
-                if (GableRoof.tool(stairs)) guide = GableRoof.preview(player, minimum(first, last), span, stairs.getType(), chatParts);
+                var roof = inventory.getItemInMainHand();
+                if (GableRoof.tool(roof)) guide = GableRoof.preview(player, minimum(first, last), span, roof.getType(), chatParts);
             }
             case GLOW_INK_SAC -> span.draw(player, first, last);
             case GLOWSTONE_DUST -> {

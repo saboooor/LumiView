@@ -184,9 +184,14 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         var plain = PlainTextComponentSerializer.plainText();
         when(sample.getType()).thenReturn(Material.RESIN_BRICK_STAIRS);
         var result = labels.recallMeasurement(player, "lv");
-        assertTrue(plain.serialize(result).endsWith("Gable · Ridge N–S · 4 high\n66 stairs + 11 slabs"));
+        assertTrue(plain.serialize(result).endsWith("Gable · Ridge N–S · 3.5 high\n66 stairs + 11 slabs"));
         assertTrue(result.children().stream().anyMatch(c -> ClickEvent.copyToClipboard(
                 "?66x =resin_brick_stairs\n?11x =resin_brick_slab").equals(c.clickEvent())));
+        when(sample.getType()).thenReturn(Material.SMOOTH_STONE_SLAB);
+        var lower = labels.recallMeasurement(player, "lv");
+        assertTrue(plain.serialize(lower).endsWith("Gable · Ridge N–S · 2 high\n77 slabs"));
+        assertTrue(lower.children().stream().anyMatch(c -> ClickEvent.copyToClipboard(
+                "?77x =smooth_stone_slab").equals(c.clickEvent())));
         components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
         assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("Gable"));
         verify(sample, never()).setAmount(anyInt());

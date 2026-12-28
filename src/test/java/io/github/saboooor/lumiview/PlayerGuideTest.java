@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class PlayerGuideTest extends ItemComponentFixture {
     // Location only holds a weak reference. Keep the eye's world alive throughout the guide traversal.
@@ -386,14 +387,15 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(direct.contains(tip), direct);
     }
 
-    @Test
-    void stairAndStringHandOrderSeparatesRoofPlanningFromBlockEstimates() {
-        when(held.getType()).thenReturn(Material.OAK_STAIRS);
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"OAK_STAIRS", "BRICK_SLAB"})
+    void handOrderSeparatesRoofPlanningFromBlockEstimates(Material tool) {
+        when(held.getType()).thenReturn(tool);
         when(secondary.getType()).thenReturn(Material.STRING);
         assertTrue(page("hands").contains("gable roof"));
         assertFalse(page("hands").contains("fill and shell"));
         when(held.getType()).thenReturn(Material.STRING);
-        when(secondary.getType()).thenReturn(Material.OAK_STAIRS);
+        when(secondary.getType()).thenReturn(tool);
         components.when(() -> ItemComponents.visibleBlock(secondary)).thenReturn(true);
         assertTrue(page("hands").contains("fill and shell"));
         assertFalse(page("hands").contains("gable roof"));

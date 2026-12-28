@@ -10,41 +10,46 @@ import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-/** One stair per rise on both slopes, with bottom slabs capping an odd width. */
-record GableRoof(long width, long length, boolean east) {
+/** Both slopes rise inward, either a full stair or half a block per row. */
+record GableRoof(long width, long length, boolean east, boolean slabs) {
     private static final Particle.DustOptions STAIR = new Particle.DustOptions(Color.ORANGE, 1.6f);
-    private static final Particle.DustOptions CAP = new Particle.DustOptions(Color.AQUA, 1.8f);
+    private static final Particle.DustOptions LOWER = new Particle.DustOptions(Color.AQUA, 1.8f);
+    private static final Particle.DustOptions UPPER = new Particle.DustOptions(Color.LIME, 1.8f);
 
     static boolean tool(ItemStack item) {
-        return item != null && item.getType().name().endsWith("_STAIRS") && NoteItems.visible(item);
+        if (item == null) return false;
+        String type = item.getType().name();
+        return (type.endsWith("_STAIRS") || type.endsWith("_SLAB")) && NoteItems.visible(item);
     }
 
-    static Component preview(Player player, Location min, BlockMeasurements.Size span, Material stairs,
+    static Component preview(Player player, Location min, BlockMeasurements.Size span, Material sample,
                              Map<Material, Long> parts) {
         long width = Math.min(span.x(), span.z()), length = Math.max(span.x(), span.z());
         if (span.y() != 1 || width < 2) {
             return Component.text("Roof · Mark a level rectangle at least 2 × 2", NamedTextColor.GOLD);
         }
-        long rise = (width + 1) / 2;
-        if (min.getBlockY() + rise >= min.getWorld().getMaxHeight()) {
+        boolean slabs = sample.name().endsWith("_SLAB");
+        long halves = slabs ? (width + 1) / 2 : width;
+        if (min.getBlockY() + (halves + 1) / 2 >= min.getWorld().getMaxHeight()) {
             return Component.text("Roof exceeds the height limit", NamedTextColor.GOLD);
         }
         if (width > Long.MAX_VALUE / length) return Component.text("Roof too large", NamedTextColor.GOLD);
         boolean east = span.x() >= span.z();
-        boolean odd = width % 2 != 0;
-        long count = (width - width % 2) * length;
+        boolean cap = !slabs && width % 2 != 0;
+        long count = (cap ? width - 1 : width) * length;
         if (parts != null) {
-            var slab = odd ? Material.getMaterial(stairs.name().replace("_STAIRS", "_SLAB")) : null;
-            if (!odd || slab != null) {
-                parts.put(stairs, count);
-                if (odd) parts.put(slab, length);
+            var slab = cap ? Material.getMaterial(sample.name().replace("_STAIRS", "_SLAB")) : null;
+            if (!cap || slab != null) {
+                parts.put(sample, count);
+                if (cap) parts.put(slab, length);
             }
         }
-        new GableRoof(width, length, east).draw(player, min);
+        new GableRoof(width, length, east, slabs).draw(player, min);
         String heading = east ? "E–W" : "N–S";
+        String rise = halves / 2 + (halves % 2 == 0 ? "" : ".5");
         var roof = Component.text("Gable · Ridge " + heading + " · " + rise + " high", NamedTextColor.GOLD);
-        return roof.appendNewline().append(Component.text(count + " stairs" + (odd ? " + " + length + " slabs" : ""),
-                NamedTextColor.GREEN));
+        String cost = slabs ? count + " slabs" : count + " stairs" + (cap ? " + " + length + " slabs" : "");
+        return roof.appendNewline().append(Component.text(cost, NamedTextColor.GREEN));
     }
 
     private void draw(Player player, Location min) {
@@ -70,9 +75,12 @@ record GableRoof(long width, long length, boolean east) {
 
     private void mark(Player player, Location min, long step, long row) {
         long opposite = width - 1 - row;
-        boolean cap = row == opposite;
-        double y = 1 + Math.min(row, opposite) + (cap ? .25 : .5);
+        long depth = Math.min(row, opposite);
+        boolean stair = !slabs && row != opposite;
+        long halfSteps = slabs ? depth : depth * 2;
+        double y = 1 + halfSteps * .5 + (stair ? .5 : .25);
+        var marker = stair ? STAIR : halfSteps % 2 == 0 ? LOWER : UPPER;
         var point = min.clone().add((east ? step : row) + .5, y, (east ? row : step) + .5);
-        BlockOutline.dot(player, point, cap ? CAP : STAIR);
+        BlockOutline.dot(player, point, marker);
     }
 }

@@ -94,7 +94,7 @@ pin-sharing: true
 # An offhand arrow marks a diagonal. A spectral arrow connects the blocks along their faces.
 # Offhand redstone dust plans repeaters along level supports. A lime turn stays dust.
 # Leather boots plan stairs. A minecart marks a track with level ends and a flat curve.
-# Stairs in the main hand with string in the offhand plan a gable roof on a level footprint.
+# Stairs or slabs in the main hand with offhand string plan a gable roof on a level footprint.
 # A furnace minecart marks direct redstone inputs on a track made with powered rails.
 # With spyglass-pins enabled, zoom with string in your offhand for corners up to 64 blocks away.
 # To redraw, press sneak with a glow ink sac and offhand string. Offhand paper checks a sharing player.

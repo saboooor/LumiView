@@ -41,7 +41,8 @@ class GableRoofTest {
     void theGableRisesFromEitherSideWithSlabsOnlyAtAnOddCenter(int x, int z, int dots) {
         int width = Math.min(x, z), length = Math.max(x, z);
         String heading = x >= z ? "E–W" : "N–S";
-        assertTrue(plan(x, 1, z).startsWith("Gable · Ridge " + heading + " · " + (width + 1) / 2 + " high"));
+        String height = (width / 2) + (width % 2 == 0 ? "" : ".5");
+        assertTrue(plan(x, 1, z).startsWith("Gable · Ridge " + heading + " · " + height + " high"));
         assertEquals((width / 2L) * 2 * length, parts.get(Material.OAK_STAIRS));
         assertEquals(width % 2L * length, parts.getOrDefault(Material.OAK_SLAB, 0L));
         var points = ArgumentCaptor.forClass(Location.class);
@@ -59,6 +60,29 @@ class GableRoofTest {
             assertEquals(73 + Math.min(row, width - row - 1) + (cap ? .25 : .5), point.getY());
         }
         verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void slabRoofsRiseHalfABlockAtATimeAndFollowTheActualBuildLimit() {
+        when(world.getMaxHeight()).thenReturn(75);
+        var roof = GableRoof.preview(viewer, min, new BlockMeasurements.Size(7, 1, 11), Material.OAK_SLAB, parts);
+        assertEquals("Gable · Ridge N–S · 2 high\n77 slabs", PlainTextComponentSerializer.plainText().serialize(roof));
+        assertEquals(java.util.Map.of(Material.OAK_SLAB, 77L), parts);
+        var points = ArgumentCaptor.forClass(Location.class);
+        var colors = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(viewer, times(37)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), colors.capture());
+        double[] heights = {73.25, 73.75, 74.25, 74.75, 74.25, 73.75, 73.25};
+        for (int i = 0; i < 37; i++) {
+            var point = points.getAllValues().get(i);
+            int row = point.getBlockX() - min.getBlockX();
+            assertEquals(heights[row], point.getY());
+            assertEquals(row % 2 == 0 ? Color.AQUA : Color.LIME, colors.getAllValues().get(i).getColor());
+        }
+        parts.clear();
+        var above = GableRoof.preview(viewer, min, new BlockMeasurements.Size(11, 1, 9), Material.OAK_SLAB, parts);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(above).contains("height limit"));
+        assertTrue(parts.isEmpty());
     }
 
     @Test

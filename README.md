@@ -435,7 +435,9 @@ Hold **stairs in your main hand and string in your offhand**. Aim at opposite co
 
 Orange dots show stairs rising inward from both sides. The ridge follows the longer side, running east–west on a square. Odd widths leave a central row for bottom slabs, marked in aqua. A 7 × 11 roof needs 66 stairs and 11 matching slabs. An 8 × 11 roof needs 88 stairs.
 
-Walk along the ridge and refresh `/lv measure` to see the cross section near you and **Copy list** for the full roof. The guide shows up to 32 blocks across and 16 along. Swap hands for the ordinary block estimate. You can also try the roof on a shared measurement with your own stairs and string.
+For a lower roof, **switch the stairs to slabs** and refresh `/lv measure`. Start with bottom slabs at both eaves. Alternate bottom (aqua) and top (lime) slabs as you work inward. The same 7 × 11 footprint takes 77 slabs and rises 2 blocks. The stair version rises 3.5 blocks including its ridge.
+
+Walk along the ridge and refresh `/lv measure` to see the cross section near you and **Copy list** for the full roof. The guide shows up to 32 blocks across and 16 along. Swap hands for the ordinary block estimate. You can also try the roof on a shared measurement with your own stairs or slabs and string.
 
 ### Plan stairs
 
