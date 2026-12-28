@@ -3,6 +3,9 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.datacomponent.item.WritableBookContent;
+import io.papermc.paper.datacomponent.item.WrittenBookContent;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -21,8 +24,6 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.BookMeta;
-import org.bukkit.inventory.meta.WritableBookMeta;
 import org.junit.jupiter.api.Test;
 
 class TileDisplayLabelsTest {
@@ -133,10 +134,13 @@ class TileDisplayLabelsTest {
         when(lectern.getInventory()).thenReturn(lecternInv);
         when(lecternInv.getItem(0)).thenReturn(book);
         when(lectern.getPage()).thenReturn(2);
-        var lecternSnap = TileDisplayLabels.snapshot(lectern, base);
-        assertNotNull(lecternSnap);
-        assertEquals(Component.text("Journal").append(Component.text(" · p.3", NamedTextColor.GRAY)),
-                lecternSnap.text());
+        try (var components = mockStatic(ItemComponents.class)) {
+            var lecternSnap = TileDisplayLabels.snapshot(lectern, base);
+            assertNotNull(lecternSnap);
+            assertEquals(Component.text("Journal").append(Component.text(" · p.3", NamedTextColor.GRAY)),
+                    lecternSnap.text());
+            components.verify(() -> ItemComponents.draft(book));
+        }
     }
 
     @Test
@@ -151,19 +155,45 @@ class TileDisplayLabelsTest {
         Component name = Component.text("Trail log", NamedTextColor.GOLD);
         when(item.effectiveName()).thenReturn(name);
         when(inventory.getItem(0)).thenReturn(item);
-        for (WritableBookMeta book : List.of(mock(WritableBookMeta.class), mock(BookMeta.class))) {
-            when(item.getItemMeta()).thenReturn(book);
-            when(book.getPageCount()).thenReturn(12);
+        var signed = mock(WrittenBookContent.class);
+        var draft = mock(WritableBookContent.class);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.writtenBook(item)).thenReturn(null, signed);
+            components.when(() -> ItemComponents.draft(item)).thenReturn(draft);
+            when(draft.pages()).thenReturn(Collections.nCopies(12, null));
+            when(signed.pages()).thenReturn(Collections.nCopies(12, null)).thenReturn(List.of());
             when(lectern.getPage()).thenReturn(0, 11, 2);
             assertEquals(name.append(Component.text(" · p.1/12", NamedTextColor.GRAY)),
                     TileDisplayLabels.snapshot(lectern, base).text());
             assertEquals(name.append(Component.text(" · p.12/12", NamedTextColor.GRAY)),
                     TileDisplayLabels.snapshot(lectern, base).text());
-            when(book.getPageCount()).thenReturn(0);
             assertEquals(name.append(Component.text(" · p.3", NamedTextColor.GRAY)),
                     TileDisplayLabels.snapshot(lectern, base).text());
-            verify(book, times(3)).getPageCount();
-            verifyNoMoreInteractions(book);
+            verify(draft).pages();
+            verify(signed, times(2)).pages();
+            verifyNoMoreInteractions(signed, draft);
+            verify(item, never()).getItemMeta();
+            verify(item, never()).hasItemMeta();
+        }
+    }
+
+    @Test
+    void aBookWithBothComponentsUsesTheSignedCountWithoutInspectingTheDraft() {
+        var lectern = mock(Lectern.class);
+        var inventory = mock(Inventory.class);
+        var book = mock(ItemStack.class);
+        when(lectern.getInventory()).thenReturn(inventory);
+        when(inventory.getItem(0)).thenReturn(book);
+        when(book.effectiveName()).thenReturn(Component.text("Finished"));
+        try (var components = mockStatic(ItemComponents.class)) {
+            var signed = mock(WrittenBookContent.class);
+            components.when(() -> ItemComponents.writtenBook(book)).thenReturn(signed);
+            when(signed.pages()).thenReturn(Collections.nCopies(7, null));
+            var result = TileDisplayLabels.snapshot(lectern, new Location(null, 1, 2, 3));
+            assertEquals(Component.text("Finished").append(Component.text(" · p.1/7", NamedTextColor.GRAY)), result.text());
+            components.verify(() -> ItemComponents.draft(book), never());
+            verify(signed).pages();
+            verifyNoMoreInteractions(signed);
         }
     }
 

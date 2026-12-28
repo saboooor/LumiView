@@ -3,6 +3,8 @@ package io.github.saboooor.lumiview;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
+import io.papermc.paper.datacomponent.item.WritableBookContent;
+import io.papermc.paper.datacomponent.item.WrittenBookContent;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
@@ -40,4 +42,8 @@ final class ItemComponents {
     }
 
     static Component customName(ItemStack item) { return item.getData(DataComponentTypes.CUSTOM_NAME); }
+
+    static WrittenBookContent writtenBook(ItemStack item) { return item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT); }
+
+    static WritableBookContent draft(ItemStack item) { return item.getData(DataComponentTypes.WRITABLE_BOOK_CONTENT); }
 }

@@ -45,7 +45,12 @@ class HiddenWorldLabelsTest {
         Inventory inventory = mock(Inventory.class);
         when(lectern.getInventory()).thenReturn(inventory);
         when(inventory.getItem(0)).thenReturn(hidden);
-        assertNull(TileDisplayLabels.snapshot(lectern, base));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesTooltip(hidden)).thenReturn(true);
+            assertNull(TileDisplayLabels.snapshot(lectern, base));
+            components.verify(() -> ItemComponents.writtenBook(hidden), never());
+            components.verify(() -> ItemComponents.draft(hidden), never());
+        }
         verify(lectern, never()).getPage();
         verify(hidden, never()).effectiveName();
     }

@@ -16,7 +16,6 @@ import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.WritableBookMeta;
 import org.bukkit.potion.PotionEffect;
 
 /** Client-side holograms and item previews for supported block entities. */
@@ -116,10 +115,10 @@ final class TileDisplayLabels extends BlockLabels {
     }
 
     private static Snapshot lecternSnapshot(Lectern lectern, Location base) {
-        ItemStack book = PacketHolograms.tooltipItem(lectern.getInventory().getItem(0));
-        if (book == null || book.isEmpty()) return null;
+        ItemStack book = lectern.getInventory().getItem(0);
+        if (book == null || book.isEmpty() || ItemComponents.hidesTooltip(book)) return null;
         int page = lectern.getPage() + 1;
-        int pages = book.getItemMeta() instanceof WritableBookMeta meta ? meta.getPageCount() : 0;
+        int pages = BookReading.pageCount(book);
         String progress = pages > 0 ? page + "/" + pages : Integer.toString(page);
         Component text = book.effectiveName().append(Component.text(" · p." + progress, NamedTextColor.GRAY));
         return new Snapshot(text, base.clone().add(.5, 1.25, .5), Display.Billboard.CENTER, null, null);

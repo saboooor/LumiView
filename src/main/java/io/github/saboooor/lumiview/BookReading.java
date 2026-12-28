@@ -26,6 +26,14 @@ import org.bukkit.util.RayTraceResult;
 record BookReading(boolean chiseled, boolean framed) implements Listener {
     record Slot(int index, ItemStack book) {}
 
+    // Lecterns prefer signed content if a custom item carries both components.
+    static int pageCount(ItemStack book) {
+        var signed = ItemComponents.writtenBook(book);
+        if (signed != null) return signed.pages().size();
+        var draft = ItemComponents.draft(book);
+        return draft == null ? 0 : draft.pages().size();
+    }
+
     private static boolean usingFeather(Player player) {
         if (!player.isSneaking()) return false;
         var inventory = player.getInventory();
