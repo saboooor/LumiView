@@ -1,0 +1,91 @@
+package io.github.saboooor.lumiview;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.logging.Logger;
+import org.bukkit.Bukkit;
+import org.bukkit.Server;
+import org.bukkit.command.Command;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.permissions.PermissionDefault;
+import org.bukkit.plugin.PluginDescriptionFile;
+import org.bukkit.plugin.PluginManager;
+import org.bukkit.scheduler.BukkitScheduler;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
+
+/** Exercise the resources Gradle actually processes for a fresh installation. */
+class PluginResourcesTest {
+    @Test
+    void descriptorDeclaresThePluginDependencyAndMatchesCommandCompletions() throws Exception {
+        PluginDescriptionFile info;
+        try (var stream = LumiViewPlugin.class.getResourceAsStream("/plugin.yml")) {
+            assertNotNull(stream);
+            info = new PluginDescriptionFile(stream);
+        }
+        assertEquals(LumiViewPlugin.class.getName(), info.getMain());
+        assertFalse(info.getVersion().contains("${"));
+        assertTrue(info.getDepend().contains("packetevents"));
+
+        var command = mock(Command.class);
+        when(command.getName()).thenReturn("lumiview");
+        var plugin = mock(LumiViewPlugin.class, CALLS_REAL_METHODS);
+        var player = mock(Player.class);
+        var actions = plugin.onTabComplete(player, command, "lumiview", new String[]{""});
+        var groups = plugin.onTabComplete(player, command, "lumiview", new String[]{"status", ""});
+        var declaration = info.getCommands().get("lumiview");
+        assertNotNull(declaration);
+        assertEquals("/lumiview <" + String.join("|", actions) + "> [" + String.join("|", groups) + "]",
+                declaration.get("usage"));
+        assertEquals("lumiview.toggle", declaration.get("permission"));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            var server = mock(Server.class);
+            when(server.getPluginManager()).thenReturn(mock(PluginManager.class));
+            bukkit.when(Bukkit::getServer).thenReturn(server);
+            assertTrue(info.getPermissions().stream().anyMatch(permission ->
+                    permission.getName().equals("lumiview.toggle") && permission.getDefault() == PermissionDefault.TRUE));
+        }
+    }
+
+    @Test
+    void freshInstallKeepsExtraDetailsPrivateAndRunsScheduledTasks(@TempDir Path directory) throws Exception {
+        var config = new YamlConfiguration();
+        try (var stream = LumiViewPlugin.class.getResourceAsStream("/config.yml")) {
+            assertNotNull(stream);
+            config.load(new InputStreamReader(stream, StandardCharsets.UTF_8));
+        }
+        assertFalse(config.getBoolean("shelf-stock-counts", true));
+        assertFalse(config.getBoolean("read-placed-books", true));
+        assertEquals(0, config.getInt("shelf-page-seconds", -1));
+
+        var plugin = mock(LumiViewPlugin.class);
+        when(plugin.getConfig()).thenReturn(config);
+        when(plugin.getDataFolder()).thenReturn(directory.toFile());
+        when(plugin.namespace()).thenReturn("lumiview");
+        var logger = mock(Logger.class);
+        when(plugin.getLogger()).thenReturn(logger);
+        doCallRealMethod().when(plugin).onEnable();
+        doCallRealMethod().when(plugin).onDisable();
+        var manager = mock(PluginManager.class);
+        var scheduler = mock(BukkitScheduler.class);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            plugin.onEnable();
+            verify(manager).registerEvents(isA(ShelfUpdates.class), same(plugin));
+            verify(manager).registerEvents(isA(PlacedItems.class), same(plugin));
+            verify(manager).registerEvents(isA(ProcessingTimers.class), same(plugin));
+            var tasks = ArgumentCaptor.forClass(Runnable.class);
+            verify(scheduler, atLeastOnce()).runTaskTimer(same(plugin), tasks.capture(), anyLong(), anyLong());
+            tasks.getAllValues().forEach(Runnable::run);
+            plugin.onDisable();
+            verifyNoInteractions(logger);
+        }
+    }
+}
