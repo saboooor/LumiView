@@ -387,7 +387,7 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 **Use a spectral arrow for a connected border.** Orange dots add the steps needed for every block to share a face with the next. Across a 5 × 5 floor, the ordinary arrow marks five blocks and the spectral arrow marks nine. Swap arrows and click **Refresh** on `/lumiview measure` to compare.
 
-Both lines can rise, cross a floor or span all three axes at once. Long lines show up to 64 positions nearest your second mark, with the full count in the reading. Neither tool checks for obstacles or headroom.
+Both lines can rise, cross a floor or span all three axes at once. Long lines initially show the last 64 positions. **Walk along the line and refresh `/lv measure`** to mark the stretch near you. The chat message counts the marked positions from your first block. Follow the same plan with `/lv measure view` while a nearby builder shares it. Check for obstacles and headroom yourself.
 
 ### Plan stairs
 

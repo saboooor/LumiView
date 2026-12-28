@@ -569,6 +569,57 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void arrowRefreshCanReachTheStartingBlockWithoutRedrawingEveryPosition() {
+        loadWorld();
+        var end = first.clone().add(19_000_000, 0, -13_000_000);
+        labels.measure(player, first, first);
+        labels.measure(player, end, end);
+        when(sample.getType()).thenReturn(Material.SPECTRAL_ARROW);
+        when(player.getEyeLocation()).thenReturn(first);
+        var report = labels.recallMeasurement(player, "lv");
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(report).endsWith("Marked 1–64 from first"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(64)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d), eq(0d),
+                eq(0d), any(Particle.DustOptions.class));
+        var last = points.getAllValues().getLast();
+        assertEquals(first.getBlockX(), last.getBlockX());
+        assertEquals(first.getBlockZ(), last.getBlockZ());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ARROW,128,66–129", "SPECTRAL_ARROW,200,138–201"})
+    void refreshingAtTheMiddleOfARoofShowsAnUnbrokenSliceOfTheOriginalPath(Material type, int distance, String range) {
+        loadWorld();
+        var end = first.clone().add(192, 96, -48);
+        labels.measure(player, first, first);
+        labels.measure(player, end, end);
+        when(sample.getType()).thenReturn(type);
+        when(player.getEyeLocation()).thenReturn(first.clone().add(96, 48, -24));
+        var report = labels.recallMeasurement(player, "lv");
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(report).endsWith("Marked " + range + " from first"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(64)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d), eq(0d),
+                eq(0d), any(Particle.DustOptions.class));
+        Location previous = null;
+        for (var point : points.getAllValues()) {
+            int x = point.getBlockX() - first.getBlockX();
+            int y = point.getBlockY() - first.getBlockY();
+            int z = point.getBlockZ() - first.getBlockZ();
+            if (type == Material.ARROW) {
+                assertEquals(distance, x);
+                assertEquals(Math.round(x * .5), y);
+                assertEquals(Math.round(x * -.25), z);
+            } else {
+                assertEquals(distance, x + y - z);
+                if (previous != null) assertEquals(1, previous.distanceSquared(point));
+            }
+            distance--;
+            previous = point;
+        }
+        verify(inventory, never()).getStorageContents();
+    }
+
+    @Test
     void connectedLineCountsBothEndsIncludingSingleBlocksAndVeryDistantMarks() {
         when(sample.getType()).thenReturn(Material.SPECTRAL_ARROW);
         var plain = PlainTextComponentSerializer.plainText();

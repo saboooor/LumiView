@@ -1,6 +1,5 @@
 package io.github.saboooor.lumiview;
 
-import java.math.BigInteger;
 import java.util.Map;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
@@ -79,10 +78,7 @@ record GradedPath(long rise, long run, long landing, Kind kind) {
         if (index >= run) return rise;
         // Round the cumulative rise. Skipping the corner keeps the path level when turning.
         long slot = landing > 0 && index >= landing ? index - 1 : index;
-        long count = slots();
-        if (slot <= (Long.MAX_VALUE - count / 2) / rise) return (rise * slot + count / 2) / count;
-        return BigInteger.valueOf(rise).multiply(BigInteger.valueOf(slot)).add(BigInteger.valueOf(count / 2))
-                .divide(BigInteger.valueOf(count)).longValueExact();
+        return BlockLine.offset(rise, slot, slots());
     }
 
     private void draw(Player viewer, Location low, long dx, long dz, boolean xFirst, RailPower power) {

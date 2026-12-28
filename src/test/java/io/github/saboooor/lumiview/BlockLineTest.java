@@ -29,9 +29,10 @@ class BlockLineTest {
                 for (int z = 0; z <= 20; z++) {
                     long[] lengths = {x, y, z};
                     var forward = new int[x + y + z];
-                    var moved = new int[3];
+                    var moved = new long[3];
                     double last = 0;
                     for (int i = 0; i < forward.length; i++) {
+                        assertArrayEquals(moved, BlockLine.crossings(lengths, i, true));
                         int axis = BlockLine.nextAxis(lengths, moved, true);
                         assertTrue(moved[axis] < lengths[axis]);
                         double crossing = (moved[axis] + .5) / lengths[axis];
@@ -40,14 +41,34 @@ class BlockLineTest {
                         forward[i] = axis;
                         moved[axis]++;
                     }
-                    assertArrayEquals(new int[]{x, y, z}, moved);
-                    var reverse = new int[3];
+                    assertArrayEquals(new long[]{x, y, z}, moved);
+                    var reverse = new long[3];
                     for (int i = forward.length - 1; i >= 0; i--) {
+                        assertArrayEquals(reverse, BlockLine.crossings(lengths, forward.length - 1 - i, false));
                         int axis = BlockLine.nextAxis(lengths, reverse, false);
                         assertEquals(forward[i], axis);
                         reverse[axis]++;
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    void jumpingNearTheFarEndAgreesWithWalkingBackwardsEvenAcrossTheIntegerRange() {
+        long full = (long) Integer.MAX_VALUE - Integer.MIN_VALUE;
+        for (long[] lengths : new long[][]{{full, full, full}, {full, full - 1, full / 2}, {full, 0, full - 3}}) {
+            long steps = lengths[0] + lengths[1] + lengths[2];
+            long[] fromEnd = new long[3];
+            for (int i = 0; i <= 128; i++) {
+                var jumped = BlockLine.crossings(lengths, steps - i, true);
+                for (int axis = 0; axis < 3; axis++) {
+                    assertEquals(lengths[axis] - fromEnd[axis], jumped[axis]);
+                    long delta = lengths[axis];
+                    assertEquals(delta + BlockLine.offset(-delta, i, full), BlockLine.offset(delta, full - i, full));
+                    assertEquals(-delta + BlockLine.offset(delta, i, full), BlockLine.offset(-delta, full - i, full));
+                }
+                fromEnd[BlockLine.nextAxis(lengths, fromEnd, false)]++;
             }
         }
     }
