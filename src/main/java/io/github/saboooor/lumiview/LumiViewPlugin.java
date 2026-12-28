@@ -341,7 +341,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (!presentationsEnabled()) {
                 player.sendMessage(Component.text("Item presentations are disabled on this server.", NamedTextColor.GRAY));
             } else {
-                hoverLabels.presentations.command(player, label, args);
+                hoverLabels.presentations.command(player, label, args,
+                        getConfig().getBoolean("block-measurements", true) ? activityLabels : null);
             }
             return true;
         }
@@ -384,7 +385,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         else if (args.length == 2 && ACTIONS.contains(args[0].toLowerCase(Locale.ROOT))) {
             options = switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "help" -> PlayerGuide.TOPICS;
-                case "present" -> List.of("stop", "16", "64");
+                case "present" -> List.of("stop", "16", "64", "fill", "shell", "border");
                 case "pin" -> SpyglassPins.OPTIONS;
                 case "locate" -> List.of("missing", "find", "request");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;

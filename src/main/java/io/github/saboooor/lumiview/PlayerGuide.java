@@ -408,6 +408,10 @@ enum PlayerGuide {
                     if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("item-presentations", true)) {
                         tips.add(item -> !item.isEmpty() && !ItemComponents.hidesName(item),
                                 "Use /" + label + " present to show your held item for 20 seconds. Add a quantity to request supplies. Sneak and aim at a presenter to inspect it.");
+                        if (displays && config.getBoolean("block-measurements", true)) {
+                            tips.add(ItemComponents::visibleBlock, "After measuring, hold a block in your main hand. Use /" + label
+                                    + " present fill, shell or border to request just the missing blocks for 20 seconds.");
+                        }
                         if (config.getBoolean("shelves", true) && config.getBoolean("shelf-finder", true)) {
                             tips.pair(Material.COMPASS, ItemStack::isEmpty,
                                     "Aim at a player requesting supplies and use /" + label + " locate request. For shelf sparkles, sneak with a compass in your offhand and your main hand empty.");

@@ -1,6 +1,9 @@
 package io.github.saboooor.lumiview;
 
+import java.math.BigInteger;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -27,17 +30,21 @@ final class ItemPresentations {
     private final Map<UUID, Presentation> active = new HashMap<>();
     private long tick;
 
-    void command(Player owner, String label, String[] args) {
+    void command(Player owner, String label, String[] args, ActivityLabels measurements) {
         if (args.length == 2 && args[1].equalsIgnoreCase("stop")) {
             stop(owner);
             owner.sendMessage(Component.text("Item presentation off.", NamedTextColor.GRAY));
             return;
         }
         int requested = 0;
+        BigInteger required = null;
         if (args.length == 2 && args[1].matches("[1-9][0-9]{0,8}")) {
             requested = Integer.parseInt(args[1]);
+        } else if (args.length == 2 && List.of("fill", "shell", "border").contains(args[1].toLowerCase(Locale.ROOT))) {
+            required = buildingCost(owner, label, args[1], measurements);
+            if (required == null) return;
         } else if (args.length != 1) {
-            owner.sendMessage(Component.text("Use /" + label + " present [stop|amount]. Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
+            owner.sendMessage(Component.text("Use /" + label + " present [stop|amount|fill|shell|border]. Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
             return;
         }
         stop(owner);
@@ -47,7 +54,23 @@ final class ItemPresentations {
         }
         var inventory = owner.getInventory();
         var held = inventory.getItemInMainHand();
-        if (held.isEmpty() || ItemComponents.hidesName(held)) {
+        if (required != null) {
+            if (!ItemComponents.visibleBlock(held)) {
+                owner.sendMessage(Component.text("Hold a block with a visible tooltip in your main hand.", NamedTextColor.GRAY));
+                return;
+            }
+            long carried = MatchingStacks.carried(inventory.getStorageContents(), inventory.getItemInOffHand(), held);
+            var shortfall = required.subtract(BigInteger.valueOf(carried));
+            if (shortfall.signum() <= 0) {
+                owner.sendMessage(Component.text("You already carry enough matching blocks.", NamedTextColor.GREEN));
+                return;
+            }
+            if (shortfall.compareTo(BigInteger.valueOf(999_999_999)) > 0) {
+                owner.sendMessage(Component.text("That request is too large. Request up to 999999999 blocks at a time.", NamedTextColor.GRAY));
+                return;
+            }
+            requested = shortfall.intValueExact();
+        } else if (held.isEmpty() || ItemComponents.hidesName(held)) {
             owner.sendMessage(Component.text("Hold an item with a visible tooltip.", NamedTextColor.GRAY));
             return;
         }
@@ -56,6 +79,23 @@ final class ItemPresentations {
                 : "Requesting " + requested + " of this type for 20 seconds. Nearby players can sneak and aim at you. ";
         owner.sendMessage(Component.text(message, NamedTextColor.GREEN).append(Component.text("[Stop]", NamedTextColor.AQUA)
                 .clickEvent(ClickEvent.runCommand("/" + label + " present stop"))));
+    }
+
+    private static BigInteger buildingCost(Player owner, String label, String shape, ActivityLabels measurements) {
+        if (measurements == null) {
+            owner.sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
+            return null;
+        }
+        var size = measurements.lastSize(owner);
+        if (size == null) {
+            owner.sendMessage(Component.text("Show activity and mark two corners with string first.", NamedTextColor.GRAY));
+            return null;
+        }
+        if (shape.equalsIgnoreCase("fill")) return size.fill();
+        if (shape.equalsIgnoreCase(size.outline())) return size.outside(size.fill());
+        owner.sendMessage(Component.text("This selection has no " + shape.toLowerCase(Locale.ROOT) + ". Check /" + label
+                + " measure or use /" + label + " present fill.", NamedTextColor.GRAY));
+        return null;
     }
 
     private static boolean eligible(Player player) {

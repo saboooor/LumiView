@@ -149,6 +149,7 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         labels.measure(player, first, first);
         labels.measure(player, last, last);
         for (int i = 0; i < 50; i++) labels.refresh();
+        assertEquals(new BlockMeasurements.Size(9, 1, 9), labels.lastSize(player));
         verify(sender).destroy(player, 13);
         when(sample.getType()).thenReturn(Material.LEAD);
         var preview = labels.recallMeasurement(player, "lv");
@@ -168,6 +169,7 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         assertTrue(plain.serialize(labels.recallMeasurement(player, "lv")).endsWith("Have 32 · Fill needs 49 · Border ready"));
         labels.refresh();
         assertTrue(plain.serialize(labels.recallMeasurement(player, "lv")).startsWith("Mark two corners"));
+        assertNull(labels.lastSize(player));
         labels.measure(player, first, first);
         assertTrue(plain.serialize(labels.recallMeasurement(player, "lv")).contains("60 blocks"));
         verify(sender).destroy(player, 14);
@@ -204,6 +206,7 @@ class BlockMeasurementsTest extends ItemComponentFixture {
             }
         }
         var text = PlainTextComponentSerializer.plainText().serialize(labels.recallMeasurement(viewer, "lv"));
+        assertNull(labels.lastSize(viewer));
         assertTrue(text.startsWith(reason.equals("hidden") ? "Show holograms" : "Mark two corners"), text);
         verify(inventory, never()).getItemInOffHand();
         verify(viewer, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),

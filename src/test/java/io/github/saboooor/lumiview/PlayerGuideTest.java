@@ -177,6 +177,18 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void measuredRequestsRequireMeasurementsAndPublicPresentations() {
+        components.when(() -> ItemComponents.visibleBlock(held)).thenReturn(true);
+        assertTrue(page("held").contains("/lv present fill"));
+        assertTrue(page("inspect").contains("/lv present fill"));
+        config.set("block-measurements", false);
+        assertFalse(page("held").contains("/lv present fill"));
+        config.set("block-measurements", true);
+        config.set("item-presentations", false);
+        assertFalse(page("inspect").contains("/lv present fill"));
+    }
+
+    @Test
     void compostAdviceRecognizesAnOffhandSampleAndFollowsFarmSettings() {
         when(held.getType()).thenReturn(Material.BONE_MEAL);
         when(secondary.getType()).thenReturn(Material.WHEAT_SEEDS);

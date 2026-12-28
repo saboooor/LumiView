@@ -639,12 +639,24 @@ final class ActivityLabels implements Listener {
         }
     }
 
+    private Survey currentSurvey(Player player) {
+        var survey = surveys.get(player.getUniqueId());
+        return survey != null && !player.isDead() && survey.first.isWorldLoaded() && survey.first.getWorld() == player.getWorld()
+                ? survey : null;
+    }
+
+    BlockMeasurements.Size lastSize(Player player) {
+        if (!HologramGroup.ACTIVITY.visibleTo(player)) return null;
+        var survey = currentSurvey(player);
+        return survey == null ? null : BlockMeasurements.Size.between(survey.first, survey.last);
+    }
+
     Component recallMeasurement(Player player, String label) {
         if (!HologramGroup.ACTIVITY.visibleTo(player)) {
             return Component.text("Show holograms and activity to use measurements.", NamedTextColor.GRAY);
         }
-        var survey = surveys.get(player.getUniqueId());
-        if (survey == null || player.isDead() || !survey.first.isWorldLoaded() || survey.first.getWorld() != player.getWorld()) {
+        var survey = currentSurvey(player);
+        if (survey == null) {
             return Component.text("Mark two corners with string to measure a build.", NamedTextColor.GRAY);
         }
         String time = duration(survey.expiresAt - tick);

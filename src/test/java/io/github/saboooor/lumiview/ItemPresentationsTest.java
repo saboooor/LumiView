@@ -31,6 +31,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -188,6 +189,69 @@ class ItemPresentationsTest extends ItemComponentFixture {
         assertEquals(0, labels.presentations.offer(owner, viewer).requested());
         verify(owner).getInventory();
         verify(held).clone();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"FILL,5,3,4,48", "shell,5,3,4,42", "BoRdEr,5,1,4,2", "border,1,5,4,2", "border,5,4,1,2",
+            "fill,1000000011,1,1,999999999"})
+    void buildersCanRequestExactlyTheShortfallWithoutSharingTheirSurvey(String shape, long x, long y, long z, int missing) {
+        when(activity.lastSize(owner)).thenReturn(new BlockMeasurements.Size(x, y, z));
+        components.when(() -> ItemComponents.visibleBlock(held)).thenReturn(true);
+        var more = stack(Material.STONE, 7);
+        var named = stack(Material.STONE, 63);
+        var offhand = stack(Material.STONE, 2);
+        when(held.getType()).thenReturn(Material.STONE);
+        when(held.isSimilar(held)).thenReturn(true);
+        when(held.isSimilar(more)).thenReturn(true);
+        when(held.isSimilar(offhand)).thenReturn(true);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held, null, more, named});
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", shape}));
+        var offer = labels.presentations.offer(owner, viewer);
+        assertNotNull(offer);
+        assertSame(copy, offer.sample());
+        assertEquals(missing, offer.requested());
+        assertEquals(400, offer.until());
+        verify(activity).lastSize(owner);
+        verifyNoMoreInteractions(activity);
+        verifyNoInteractions(sender);
+        verify(viewer, never()).getInventory();
+        verify(held, never()).setAmount(anyInt());
+        verify(offhand, never()).setAmount(anyInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"none", "disabled", "invisible", "hidden", "excess", "enough", "huge", "flat", "narrow", "solid"})
+    void invalidOrUnnecessaryBuildRequestsShareNothing(String reason) {
+        var size = new BlockMeasurements.Size(5, 4, 3);
+        String shape = "fill";
+        switch (reason) {
+            case "none" -> size = null;
+            case "disabled" -> config.set("block-measurements", false);
+            case "invisible" -> when(owner.isInvisible()).thenReturn(true);
+            case "hidden" -> {}
+            case "excess" -> size = new BlockMeasurements.Size(1, 1, 1);
+            case "enough" -> size = new BlockMeasurements.Size(3, 1, 1);
+            case "huge" -> size = new BlockMeasurements.Size(4_294_967_296L, 400, 4_294_967_296L);
+            case "flat" -> {
+                size = new BlockMeasurements.Size(5, 1, 4);
+                shape = "shell";
+            }
+            case "narrow" -> {
+                size = new BlockMeasurements.Size(5, 1, 2);
+                shape = "border";
+            }
+            case "solid" -> shape = "border";
+            default -> fail(reason);
+        }
+        when(activity.lastSize(owner)).thenReturn(size);
+        components.when(() -> ItemComponents.visibleBlock(held)).thenReturn(!reason.equals("hidden"));
+        when(held.isSimilar(held)).thenReturn(true);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held});
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", shape}));
+        assertNull(labels.presentations.offer(owner, viewer));
+        verify(held, never()).clone();
+        if (!List.of("excess", "enough", "huge").contains(reason)) verify(inventory, never()).getStorageContents();
     }
 
     private static ItemStack stack(Material type, int amount) {
