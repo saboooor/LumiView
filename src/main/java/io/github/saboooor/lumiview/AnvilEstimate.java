@@ -34,8 +34,15 @@ record AnvilEstimate(ActivityLabels labels) implements Listener {
         if (estimate != null) labels.showPrivateText(player, base.add(.5, 1.15, .5), estimate, 60);
     }
 
+    static Damageable repairTarget(ItemStack gear) {
+        if (!(gear.getItemMeta() instanceof Damageable meta) || !meta.hasDamage()
+                || meta.isHideTooltip() || meta.isUnbreakable() || HoverLabels.durability(gear, null) == null) return null;
+        return meta;
+    }
+
     static Component estimate(ItemStack gear, int available) {
-        if (!(gear.getItemMeta() instanceof Damageable meta) || meta.isHideTooltip() || meta.isUnbreakable()) return null;
+        Damageable meta = repairTarget(gear);
+        if (meta == null) return null;
         int maximum = meta.hasMaxDamage() ? meta.getMaxDamage() : gear.getType().getMaxDurability();
         int damage = meta.getDamage();
         // Vanilla rounds down per material, so even four pieces may leave some damage.

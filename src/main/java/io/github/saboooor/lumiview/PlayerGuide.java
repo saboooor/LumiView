@@ -12,7 +12,6 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
 
 /** A short chat guide. Navigation only runs help commands and respects the alias used. */
 enum PlayerGuide {
@@ -187,8 +186,7 @@ enum PlayerGuide {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
                 }
                 if (config.getBoolean("anvil-estimates", true)) {
-                    tips.add(item -> item.hasItemMeta() && item.getItemMeta() instanceof Damageable gear
-                                    && gear.hasDamage() && !gear.isUnbreakable() && !gear.isHideTooltip(),
+                    tips.add(item -> item.hasItemMeta() && AnvilEstimate.repairTarget(item) != null,
                             "Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand.");
                 }
             }

@@ -105,6 +105,8 @@ class PlayerGuideTest {
         when(held.getItemMeta()).thenReturn(meta);
         assertFalse(page("held").contains("anvil"));
         when(meta.hasDamage()).thenReturn(true);
+        assertFalse(page("held").contains("anvil"));
+        when(held.computeTooltipLines(any(), any())).thenReturn(List.of(Component.translatable("item.durability")));
         assertTrue(page("held").contains("anvil"));
         when(meta.isHideTooltip()).thenReturn(true);
         assertFalse(page("held").contains("/lv present"));

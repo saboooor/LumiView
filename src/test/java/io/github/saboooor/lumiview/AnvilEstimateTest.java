@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -44,6 +45,8 @@ class AnvilEstimateTest {
         when(inventory.getItemInOffHand()).thenReturn(material);
         when(gear.isRepairableBy(material)).thenReturn(true);
         when(gear.getItemMeta()).thenReturn(meta);
+        when(gear.computeTooltipLines(any(), any())).thenReturn(List.of(Component.translatable("item.durability")));
+        when(meta.hasDamage()).thenReturn(true);
         when(meta.hasMaxDamage()).thenReturn(true);
         when(meta.getMaxDamage()).thenReturn(250);
         when(meta.getDamage()).thenReturn(249);
@@ -98,6 +101,13 @@ class AnvilEstimateTest {
         when(material.hasItemMeta()).thenReturn(true);
         when(material.getItemMeta()).thenReturn(hidden);
         when(hidden.isHideTooltip()).thenReturn(true);
+        listener.onSneak(sneak);
+        verifyNoInteractions(labels);
+    }
+
+    @Test
+    void skipsItemsThatSuppressOnlyTheDurabilityLine() {
+        when(gear.computeTooltipLines(any(), any())).thenReturn(List.of(Component.text("Secret tool")));
         listener.onSneak(sneak);
         verifyNoInteractions(labels);
     }

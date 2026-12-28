@@ -235,19 +235,24 @@ final class HoverLabels implements Listener {
         return result;
     }
 
+    // Let Paper honor hidden damage components. Never include the other debug lines.
+    static Component durability(ItemStack item, Player player) {
+        for (Component line : item.computeTooltipLines(ADVANCED, player).reversed()) {
+            if (line instanceof TranslatableComponent translated && translated.key().equals("item.durability")) {
+                return line;
+            }
+        }
+        return null;
+    }
+
     static Component text(Target target, Player player) {
         ItemStack item = target.item();
         var meta = item.hasItemMeta() ? item.getItemMeta() : null;
         if (meta != null && meta.isHideTooltip()) return null;
         Component tooltip = text(item, player);
         if (meta instanceof Damageable gear && gear.hasDamage() && !gear.isUnbreakable()) {
-            // Let Paper honor hidden damage components. Never include the other debug lines.
-            for (Component line : item.computeTooltipLines(ADVANCED, player).reversed()) {
-                if (line instanceof TranslatableComponent translated && translated.key().equals("item.durability")) {
-                    tooltip = tooltip.append(Component.newline()).append(line);
-                    break;
-                }
-            }
+            Component line = durability(item, player);
+            if (line != null) tooltip = tooltip.append(Component.newline()).append(line);
         }
         if (target.stored() > 0) {
             return tooltip.append(Component.newline()).append(Component.text(target.stored() + " stored", NamedTextColor.GRAY));

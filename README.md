@@ -201,7 +201,7 @@ These settings leave workstation previews, dispenser effects, note blocks and ot
 
 Hold **damaged gear in your main hand and a matching repair material in your offhand**. Aim at an anvil within six blocks and press sneak without clicking. A private three-second estimate shows the durability you could restore, the material needed for a full repair and the amount in your offhand. Try an iron pickaxe and iron ingots. The anvil stays closed and both hands stay unchanged.
 
-The estimate uses vanilla material repairs, including each item's custom maximum durability. Combining two tools, XP costs, prior work penalties and server-specific recipes are outside this estimate. Unbreakable gear, hidden tooltips and incompatible materials give no reading. Use `/lumiview hide activity` or set `anvil-estimates: false` to turn it off. This requires `world-displays`.
+The estimate uses vanilla material repairs, including each item's custom maximum durability. Combining two tools, XP costs, prior work penalties and server-specific recipes are outside this estimate. Unbreakable gear, hidden tooltips, hidden durability and incompatible materials give no reading. Use `/lumiview hide activity` or set `anvil-estimates: false` to turn it off. This requires `world-displays`.
 
 With `workstations` enabled, an **open anvil** shows nearby viewers the menu’s level cost and how many repair materials it will use. The label says **Too expensive** when the operation reaches the server’s repair limit for the player using the anvil.
 
