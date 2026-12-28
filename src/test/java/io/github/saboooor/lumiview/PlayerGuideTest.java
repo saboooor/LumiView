@@ -162,6 +162,7 @@ class PlayerGuideTest extends ItemComponentFixture {
     @CsvSource({"COMPASS,Matching previews", "COMPASS,book and quill", "RECOVERY_COMPASS,missing supplies",
             "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
             "STRING,spyglass", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
+            "CHEST,loose supplies",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})
     void offhandTipsShowTheMatchingPartner(Material material, String tip) {
         when(secondary.getType()).thenReturn(material);

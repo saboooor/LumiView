@@ -315,6 +315,8 @@ enum PlayerGuide {
                             "Use a book and quill with ?iron in your offhand to search a held box or bundle. Use ?64x stone for packing goals. Aim and press sneak.");
                     tips.pair(Material.PAPER, Material.WRITABLE_BOOK,
                             "Write ?64x oak log for a quantity. Hold your shopping list with paper in your offhand. Aim at a surface and press sneak to check what you carry.");
+                    tips.pair(Material.CHEST, Material.WRITABLE_BOOK,
+                            "Hold your shopping list with a chest in your offhand. Aim at a surface and press sneak to count loose supplies plus packed boxes and bundles.");
                 }
                 if (displays && placed && tips.includes(GuideTarget.PALETTE)) {
                     tips.add(Material.PAPER, "Aim at a miniature palette with paper and press sneak to count your matching supplies.");

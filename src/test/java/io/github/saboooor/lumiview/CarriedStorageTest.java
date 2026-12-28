@@ -160,6 +160,62 @@ class CarriedStorageTest extends ItemComponentFixture {
     }
 
     @Test
+    void aChestChecksLooseItemsAndOneLayerOfPackedSuppliesFromOneInventorySnapshot() {
+        var labels = mock(ActivityLabels.class);
+        var tool = new CarriedStorage(labels);
+        var player = mock(Player.class);
+        var world = mock(World.class);
+        var inventory = mock(PlayerInventory.class);
+        var list = item("Shopping list", 1);
+        var book = mock(WritableBookContent.class);
+        when(list.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.draft(list)).thenReturn(book);
+        when(book.pages()).thenReturn(List.of(Filtered.of("?64x stone\n?bundle\n?chest\n?book", null)));
+        var offhand = item("Chest", 1);
+        when(offhand.getType()).thenReturn(Material.ENDER_CHEST, Material.CHEST);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        when(player.getEyeLocation()).thenReturn(new Location(world, 1, 65, 2));
+        when(player.isChunkSent(0L)).thenReturn(true);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(1, 65, 4), mock(Block.class), BlockFace.NORTH));
+        var box = item("Blue box", 2);
+        var bundle = item("Bag", 1);
+        var nested = item("Nested", 1);
+        var locked = item("Locked", 1);
+        var stone = item("Stone", 12);
+        var packed = item("Stone", 20);
+        var hidden = item("Secret", 32);
+        when(box.getType()).thenReturn(Material.BLUE_SHULKER_BOX);
+        when(bundle.getType()).thenReturn(Material.BUNDLE);
+        when(nested.getType()).thenReturn(Material.YELLOW_BUNDLE);
+        when(locked.getType()).thenReturn(Material.SHULKER_BOX);
+        when(stone.getType()).thenReturn(Material.STONE);
+        when(packed.getType()).thenReturn(Material.STONE);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        components.when(() -> ItemComponents.packedContents(box)).thenReturn(List.of(packed, nested, hidden));
+        components.when(() -> ItemComponents.packedContents(bundle)).thenReturn(List.of(stone));
+        components.when(() -> ItemComponents.packedContents(locked)).thenReturn(null);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{stone, box, list, null, locked, bundle});
+        when(inventory.getHeldItemSlot()).thenReturn(2);
+        tool.inspect(player, list);
+        verifyNoInteractions(labels);
+        verify(inventory, never()).getStorageContents();
+        tool.inspect(player, list);
+        var text = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(labels).showPrivateText(same(player), any(), text.capture(), eq(100));
+        assertEquals("On hand + packed · 2/4\nstone × 64/64\nbundle × 3\nchest × 0\nbook × 0",
+                PlainTextComponentSerializer.plainText().serialize(text.getValue()));
+        components.verify(() -> ItemComponents.packedContents(nested), never());
+        verify(inventory).getStorageContents();
+        verify(inventory, never()).getArmorContents();
+        verify(box, never()).getItemMeta();
+        verify(player, never()).getEnderChest();
+        verify(hidden, never()).getType();
+    }
+
+    @Test
     void longChecklistNamesUseTheFullPhraseForMatchingAndNeverSplitASurrogatePair() {
         String prefix = "💎".repeat(24);
         var inventory = mock(PlayerInventory.class);

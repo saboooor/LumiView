@@ -90,7 +90,11 @@ Edit the list to change your search. Ordinary notes are ignored. With no search 
 
 **Put a recovery compass in your offhand** and sneak with your shopping list to find only what’s missing. For `?64x oak log`, logs sparkle while you carry 63 and stop at 64. Spend a log and the sparkles return. An ordinary compass still finds all matches. Both searches use `shelf-finder`.
 
-Each phrase counts independently. For example, one iron pickaxe counts once under `?iron` and once under `?pick`. The checklist counts visible items in your storage slots and hotbar. It skips the list itself, armor, your offhand and the contents of packed boxes and bundles. This uses `world-displays` and `carried-storage` and works even with shelves disabled.
+Each phrase counts independently. For example, one iron pickaxe counts once under `?iron` and once under `?pick`. The checklist counts visible items in your storage slots and hotbar. It skips the list itself, armor and your offhand. The paper check and missing-item searches leave packed contents out.
+
+**Put a regular chest in your offhand** to include visible items inside all your carried shulker boxes and bundles. Hold the list, aim at a surface and press sneak. With 12 stone loose, 40 in a box and 12 in a bundle, `?64x stone` turns green under **On hand + packed**. Containers inside other containers count as items and stay closed. Locked boxes, unresolved loot and concealed contents stay out of the totals.
+
+Both checklist gestures use `world-displays` and `carried-storage` and work even with shelves disabled.
 
 ### Rotating shelf previews
 

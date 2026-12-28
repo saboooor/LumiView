@@ -1,13 +1,11 @@
 package io.github.saboooor.lumiview;
 
-import io.papermc.paper.datacomponent.DataComponentTypes;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -15,7 +13,6 @@ import org.bukkit.inventory.PlayerInventory;
 /** Private shopping lists and packing lists for the viewer's own supplies. */
 record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     private static final int ROWS = 5;
-    private static final NamespacedKey LOCK = NamespacedKey.minecraft("lock");
 
     static boolean supports(Material type) {
         String name = type.name();
@@ -30,7 +27,7 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         if (!checklist && !supports(main)) return;
         var offhand = player.getInventory().getItemInOffHand();
         Material type = offhand.getType();
-        if (type != Material.PAPER && (checklist || type != Material.WRITABLE_BOOK)) return;
+        if (type != Material.PAPER && type != (checklist ? Material.CHEST : Material.WRITABLE_BOOK)) return;
         ShelfSearch search = null;
         if (checklist || type == Material.WRITABLE_BOOK) {
             search = ShelfSearch.from(player, checklist ? held : offhand);
@@ -39,12 +36,31 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
-        var text = checklist ? checklist(search, player.getInventory()) : preview(held, search);
+        Component text;
+        if (!checklist) text = preview(held, search);
+        else if (type == Material.CHEST) text = withPacked(search, player.getInventory());
+        else text = checklist(search, player.getInventory());
         if (text != null) labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
     }
 
     static Component checklist(ShelfSearch search, PlayerInventory inventory) {
         return progress(search, search.onHand(inventory), search.hasGoals() ? "Ready · " : "On hand · ");
+    }
+
+    static Component withPacked(ShelfSearch search, PlayerInventory inventory) {
+        var storage = Arrays.asList(inventory.getStorageContents());
+        int held = inventory.getHeldItemSlot();
+        long[] totals = search.count(storage, held);
+        for (int slot = 0; slot < storage.size(); slot++) {
+            var box = storage.get(slot);
+            if (slot == held || box == null || box.isEmpty() || !supports(box.getType())) continue;
+            var contents = ItemComponents.packedContents(box);
+            if (contents == null || contents.isEmpty()) continue;
+            // Unpack one level only. Contents are per item, including custom stackable boxes.
+            long[] packed = search.packed(contents);
+            for (int i = 0; i < totals.length; i++) totals[i] += packed[i] * box.getAmount();
+        }
+        return progress(search, totals, "On hand + packed · ");
     }
 
     private static Component progress(ShelfSearch search, long[] counts, String heading) {
@@ -64,18 +80,8 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     }
 
     static Component preview(ItemStack held, ShelfSearch search) {
-        boolean bundle = held.getType().name().endsWith("BUNDLE");
-        var display = held.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        if (ItemComponents.hidesName(display) || ItemComponents.hides(display,
-                bundle ? DataComponentTypes.BUNDLE_CONTENTS : DataComponentTypes.CONTAINER)) return null;
-        // Paper exposes the lock component through its registry without a typed accessor.
-        if (held.hasData(DataComponentTypes.CONTAINER_LOOT) || held.hasData(Registry.DATA_COMPONENT_TYPE.getOrThrow(LOCK))) return null;
-        if (bundle) {
-            var contents = held.getData(DataComponentTypes.BUNDLE_CONTENTS);
-            return contents == null ? null : summary(BookReading.sharedCover(held), contents.contents(), search);
-        }
-        var contents = held.getData(DataComponentTypes.CONTAINER);
-        return contents == null ? null : summary(BookReading.sharedCover(held), contents.contents(), search);
+        var contents = ItemComponents.packedContents(held);
+        return contents == null ? null : summary(BookReading.sharedCover(held), contents, search);
     }
 
     static Component summary(Component title, List<ItemStack> contents, ShelfSearch search) {

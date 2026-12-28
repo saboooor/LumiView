@@ -28,6 +28,23 @@ final class ItemComponents {
     private static final class Model {
         static final List<DataComponentType> PRIVATE = PRIVATE_KEYS.stream().map(NamespacedKey::minecraft)
                 .map(Registry.DATA_COMPONENT_TYPE::getOrThrow).toList();
+        // Paper exposes the lock component through its registry without a typed accessor.
+        static final DataComponentType LOCK = Registry.DATA_COMPONENT_TYPE.getOrThrow(NamespacedKey.minecraft("lock"));
+    }
+
+    static List<ItemStack> packedContents(ItemStack item) {
+        boolean bundle = item.getType().name().endsWith("BUNDLE");
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, bundle ? DataComponentTypes.BUNDLE_CONTENTS : DataComponentTypes.CONTAINER)) {
+            return null;
+        }
+        if (item.hasData(DataComponentTypes.CONTAINER_LOOT) || item.hasData(Model.LOCK)) return null;
+        if (bundle) {
+            var contents = item.getData(DataComponentTypes.BUNDLE_CONTENTS);
+            return contents == null ? null : contents.contents();
+        }
+        var contents = item.getData(DataComponentTypes.CONTAINER);
+        return contents == null ? null : contents.contents();
     }
 
     static List<DataComponentType> privateTypes(ItemStack item) {

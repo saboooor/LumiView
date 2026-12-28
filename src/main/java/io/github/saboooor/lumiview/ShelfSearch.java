@@ -96,7 +96,7 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
         return count(contents, -1);
     }
 
-    private long[] count(List<ItemStack> items, int skip) {
+    long[] count(List<ItemStack> items, int skip) {
         long[] counts = new long[terms.size()];
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack item = items.get(slot);
