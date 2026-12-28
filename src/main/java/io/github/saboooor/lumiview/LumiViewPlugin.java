@@ -1,18 +1,11 @@
 package io.github.saboooor.lumiview;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
-import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.BrewingStand;
@@ -46,7 +39,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> VISIBILITY_ACTIONS = List.of("toggle", "show", "hide", "status");
-    private final Set<Location> shelves = new HashSet<>();
+    private ShelfUpdates shelves;
     private PlacedItems placedItems;
     private HoverLabels hoverLabels;
     private DroppedItemLabels droppedItemLabels;
@@ -56,17 +49,20 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private AnimalLabels animalLabels;
     private TileDisplayLabels tileDisplayLabels;
     private ActivityLabels activityLabels;
-    private boolean shelvesEnabled = true;
     private boolean shelfStockCounts;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         var config = getConfig();
-        shelvesEnabled = config.getBoolean("shelves", true);
         shelfStockCounts = config.getBoolean("shelf-stock-counts", false);
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getOnlinePlayers().forEach(HologramGroup::restore);
+        if (config.getBoolean("shelves", true)) {
+            shelves = new ShelfUpdates(this);
+            Bukkit.getPluginManager().registerEvents(shelves, this);
+            Bukkit.getScheduler().runTaskTimer(this, shelves::refresh, 1L, 10L);
+        }
         if (config.getBoolean("placed-items", true)) {
             placedItems = new PlacedItems(this, new PlacedItems.Categories(config));
             Bukkit.getPluginManager().registerEvents(placedItems, this);
@@ -124,9 +120,6 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 for (Chunk chunk : world.getLoadedChunks()) scan(chunk);
             });
         }
-        if (shelvesEnabled) {
-            Bukkit.getScheduler().runTaskTimer(this, () -> sendShelves(shelves, true), 1L, 10L);
-        }
     }
 
     @Override
@@ -141,9 +134,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (hoverLabels != null) hoverLabels.disable();
         if (placedItems != null) placedItems.disable();
         HologramGroup.clear();
-        // Restore real shelf inventories on clients when disabling or reloading.
-        sendShelves(shelves, false);
-        shelves.clear();
+        if (shelves != null) {
+            shelves.disable();
+            shelves = null;
+        }
     }
 
     @EventHandler
@@ -165,6 +159,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     // The client discards its entities even if this UUID is back before the next refresh.
     private void forgetDisplays(Player player) {
         var id = player.getUniqueId();
+        if (shelves != null) shelves.forgetViewer(id);
         if (droppedItemLabels != null) droppedItemLabels.forgetViewer(id);
         if (furnaceLabels != null) furnaceLabels.forgetViewer(id);
         if (brewingStandLabels != null) brewingStandLabels.forgetViewer(id);
@@ -209,7 +204,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     }
 
     private boolean tracksBlockEntities() {
-        return shelvesEnabled || furnaceLabels != null || brewingStandLabels != null || tileDisplayLabels != null;
+        return shelves != null || furnaceLabels != null || brewingStandLabels != null || tileDisplayLabels != null;
     }
 
     private void scan(Chunk chunk) {
@@ -219,7 +214,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     }
 
     private void track(BlockState state) {
-        if (shelvesEnabled && state instanceof Shelf) shelves.add(state.getLocation());
+        if (shelves != null && state instanceof Shelf) shelves.track(state.getLocation());
         else if (furnaceLabels != null && state instanceof Furnace) furnaceLabels.track(state.getLocation());
         else if (brewingStandLabels != null && state instanceof BrewingStand) brewingStandLabels.track(state.getLocation());
         else if (tileDisplayLabels != null && TileDisplayLabels.isSupported(state)) tileDisplayLabels.track(state.getLocation());
@@ -230,14 +225,12 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onUnload(ChunkUnloadEvent event) {
-        Chunk chunk = event.getChunk();
-        shelves.removeIf(loc -> loc.getWorld().equals(chunk.getWorld())
-                && loc.getBlockX() >> 4 == chunk.getX() && loc.getBlockZ() >> 4 == chunk.getZ());
+        if (shelves != null) shelves.unload(event.getChunk());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onWorldUnload(WorldUnloadEvent event) {
-        shelves.removeIf(loc -> loc.getWorld().equals(event.getWorld()));
+        if (shelves != null) shelves.unload(event.getWorld());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -260,52 +253,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     private boolean empty(Shelf shelf) { return shelf.getInventory().isEmpty(); }
 
-    private record ShelfChunk(World world, int x, int z) {
-        List<Player> viewers() {
-            long key = Chunk.getChunkKey(x, z);
-            return world.getPlayersSeeingChunk(x, z).stream().filter(player -> player.isChunkSent(key)).toList();
-        }
-    }
-
-    void sendShelves(Set<Location> locations, boolean includePreviews) {
-        Map<ShelfChunk, List<Player>> audiences = new HashMap<>();
-        Iterator<Location> iterator = locations.iterator();
-        while (iterator.hasNext()) {
-            Location location = iterator.next();
-            if (!location.isWorldLoaded() || !location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
-                iterator.remove();
-                continue;
-            }
-            ShelfChunk chunk = new ShelfChunk(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4);
-            List<Player> viewers = audiences.computeIfAbsent(chunk, ShelfChunk::viewers);
-            Block block = location.getBlock();
-            if (viewers.isEmpty()) {
-                // Still prune replaced shelves in permanently loaded chunks.
-                if (!(block.getBlockData() instanceof org.bukkit.block.data.type.Shelf)) iterator.remove();
-                continue;
-            }
-            // Only this state is edited for the outgoing packet. Keep it detached from the live shelf.
-            if (!(block.getState() instanceof Shelf shelf)) {
-                iterator.remove();
-                continue;
-            }
-            if (includePreviews && empty(shelf)) {
-                ItemStack[] items = shelfItems(shelf);
-                if (items.length > 0) {
-                    var snapshot = shelf.getSnapshotInventory();
-                    for (int slot = 0; slot < items.length; slot++) snapshot.setItem(slot, items[slot]);
-                }
-            }
-            // Sending the actual snapshot also clears a previous preview after unlinking.
-            for (Player viewer : viewers) viewer.sendBlockUpdate(location, shelf);
-        }
-    }
-
-    ItemStack[] shelfItems(Shelf shelf) {
-        if (!empty(shelf)) return shelf.getInventory().getContents();
+    List<ItemStack> shelfPreview(Shelf shelf) {
+        if (!empty(shelf)) return List.of();
         PreviewSource source = previewSource(shelf);
-        return source == null ? new ItemStack[0]
-                : PreviewItems.select(source.contents(), source.offset()).toArray(ItemStack[]::new);
+        return source == null ? List.of() : PreviewItems.select(source.contents(), source.offset());
     }
 
     PreviewItems.Stock shelfStock(Shelf shelf, int slot) {
@@ -321,7 +272,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private record PreviewSource(Inventory contents, int offset) {}
 
     private PreviewSource previewSource(Shelf shelf) {
-        if (!shelvesEnabled) return null;
+        if (shelves == null) return null;
         Container container = containerBehind(shelf);
         if (container == null || !safeToPreview(container)) return null;
         Inventory inventory = container.getInventory();
@@ -380,10 +331,12 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(PlayerInteractEvent event) {
-        if (!shelvesEnabled || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
+        if (shelves == null || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
                 || !(event.getClickedBlock().getState(false) instanceof Shelf shelf)) return;
         Container container = containerBehind(shelf);
         if (container == null || !empty(shelf)) return;
+        // A denied or redirected click can make the server resend the real block entity.
+        shelves.invalidate(event.getClickedBlock());
         if (placedItems != null && placedItems.handlesPlacement(event)) return;
         boolean denied = event.useInteractedBlock() == Event.Result.DENY;
         event.setUseInteractedBlock(Event.Result.DENY);

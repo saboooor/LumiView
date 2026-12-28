@@ -50,7 +50,8 @@ class ModuleSettingsTest {
         doCallRealMethod().when(plugin).onEnable();
         doCallRealMethod().when(plugin).onInteract(any());
         doCallRealMethod().when(plugin).onPlace(any());
-        doCallRealMethod().when(plugin).shelfItems(any());
+        doCallRealMethod().when(plugin).shelfPreview(any());
+        doCallRealMethod().when(plugin).shelfStock(any(), anyInt());
 
         BukkitScheduler scheduler = mock(BukkitScheduler.class);
         PluginManager manager = mock(PluginManager.class);
@@ -80,11 +81,14 @@ class ModuleSettingsTest {
         Shelf shelf = mock(Shelf.class);
         ShelfInventory inventory = mock(ShelfInventory.class);
         when(shelf.getInventory()).thenReturn(inventory);
-        when(inventory.isEmpty()).thenReturn(true, false);
-        ItemStack[] real = {mock(ItemStack.class)};
-        when(inventory.getContents()).thenReturn(real);
-        assertEquals(0, plugin.shelfItems(shelf).length);
-        assertSame(real, plugin.shelfItems(shelf));
+        when(inventory.isEmpty()).thenReturn(true);
+        assertTrue(plugin.shelfPreview(shelf).isEmpty());
+        when(inventory.isEmpty()).thenReturn(false);
+        ItemStack real = mock(ItemStack.class);
+        when(inventory.getItem(0)).thenReturn(real);
+        assertTrue(plugin.shelfPreview(shelf).isEmpty());
+        assertSame(real, plugin.shelfStock(shelf, 0).item());
+        verify(inventory, never()).getContents();
         verify(shelf, never()).getBlockData();
     }
 }

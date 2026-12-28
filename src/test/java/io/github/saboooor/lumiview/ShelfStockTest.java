@@ -37,7 +37,7 @@ class ShelfStockTest {
     @BeforeEach
     void setUp() {
         doCallRealMethod().when(plugin).onEnable();
-        doCallRealMethod().when(plugin).shelfItems(any());
+        doCallRealMethod().when(plugin).shelfPreview(any());
         doCallRealMethod().when(plugin).shelfStock(any(), anyInt());
         when(shelf.getInventory()).thenReturn(real);
         when(real.isEmpty()).thenReturn(true);
@@ -77,7 +77,7 @@ class ShelfStockTest {
         var preview = slots.listIterator();
         var hover = slots.listIterator();
         when(storage.iterator()).thenReturn(preview).thenReturn(hover);
-        assertEquals(3, plugin.shelfItems(shelf).length);
+        assertEquals(3, plugin.shelfPreview(shelf).size());
         assertEquals(0, plugin.shelfStock(shelf, 0).total());
         assertEquals(3, preview.nextIndex());
         assertEquals(1, hover.nextIndex());
@@ -112,7 +112,7 @@ class ShelfStockTest {
             when(contents[i].clone()).thenReturn(previews[i]);
         }
         when(storage.iterator()).thenAnswer(call -> Arrays.asList(contents).listIterator());
-        assertArrayEquals(Arrays.copyOf(previews, 3), plugin.shelfItems(shelf));
+        assertEquals(Arrays.asList(previews).subList(0, 3), plugin.shelfPreview(shelf));
         verify(right, never()).getBlock();
 
         Block partner = mock(Block.class), front = mock(Block.class);
@@ -131,8 +131,8 @@ class ShelfStockTest {
         when(front.getRelative(BlockFace.SOUTH)).thenReturn(partner);
         when(partner.getWorld()).thenReturn(world);
         when(partner.getState(false)).thenReturn(left);
-        assertArrayEquals(Arrays.copyOfRange(previews, 3, 6), plugin.shelfItems(shelf));
-        assertArrayEquals(Arrays.copyOf(previews, 3), plugin.shelfItems(shelf));
+        assertEquals(Arrays.asList(previews).subList(3, 6), plugin.shelfPreview(shelf));
+        assertEquals(Arrays.asList(previews).subList(0, 3), plugin.shelfPreview(shelf));
         verify(front, never()).getState();
         verify(pair, never()).getLeftSide();
         verify(pair, never()).getRightSide();

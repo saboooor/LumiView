@@ -1,11 +1,9 @@
 package io.github.saboooor.lumiview;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.HashSet;
+import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -13,86 +11,183 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Shelf;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShelfInventory;
+import org.bukkit.plugin.PluginManager;
+import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class ShelfUpdatesTest {
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
+    private final ShelfUpdates updates = new ShelfUpdates(plugin);
     private final World world = mock(World.class);
     private final Block block = mock(Block.class);
-    private final Shelf shelf = mock(Shelf.class);
-    private final ShelfInventory real = mock(ShelfInventory.class), snapshot = mock(ShelfInventory.class);
+    private final Shelf live = mock(Shelf.class), outgoing = mock(Shelf.class);
+    private final ShelfInventory snapshot = mock(ShelfInventory.class);
     private final Player viewer = mock(Player.class), waiting = mock(Player.class);
     private final Location first = new Location(world, -2, 64, 5);
     private final Location second = new Location(world, -1, 64, 5);
+    private final ItemStack display = mock(ItemStack.class);
 
     @BeforeEach
     void setUp() {
-        doCallRealMethod().when(plugin).sendShelves(anySet(), anyBoolean());
-        when(world.getUID()).thenReturn(UUID.randomUUID());
         when(world.isChunkLoaded(-1, 0)).thenReturn(true);
         when(world.getBlockAt(any(Location.class))).thenReturn(block);
-        when(block.getState()).thenReturn(shelf);
-        when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Shelf.class));
-        when(shelf.getInventory()).thenReturn(real);
-        when(shelf.getSnapshotInventory()).thenReturn(snapshot);
-        when(real.isEmpty()).thenReturn(true);
+        when(block.getState(false)).thenReturn(live);
+        when(block.getState()).thenReturn(outgoing);
+        when(block.getWorld()).thenReturn(world);
+        when(block.getX()).thenReturn(-2);
+        when(block.getLocation()).thenReturn(first);
+        when(live.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Shelf.class));
+        when(outgoing.getSnapshotInventory()).thenReturn(snapshot);
+        when(plugin.shelfPreview(live)).thenReturn(List.of(display));
+        when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(waiting.getUniqueId()).thenReturn(UUID.randomUUID());
         when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(true);
         when(world.getPlayersSeeingChunk(-1, 0)).thenReturn(List.of(viewer, waiting));
+        updates.track(first);
+    }
+
+    @Test
+    void discoversExistingShelvesAndRestoresRealContentsOnShutdown() {
+        var manager = mock(PluginManager.class);
+        var scheduler = mock(BukkitScheduler.class);
+        var config = mock(FileConfiguration.class);
+        when(config.getBoolean("shelves", true)).thenReturn(true);
+        when(plugin.getConfig()).thenReturn(config);
+        doCallRealMethod().when(plugin).onEnable();
+        doCallRealMethod().when(plugin).onDisable();
+        var chunk = mock(Chunk.class);
+        when(world.getLoadedChunks()).thenReturn(new Chunk[]{chunk});
+        when(chunk.getTileEntities(false)).thenReturn(new Shelf[]{live});
+        when(live.getLocation()).thenReturn(first);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            bukkit.when(Bukkit::getWorlds).thenReturn(List.of(world));
+            plugin.onEnable();
+            verify(manager).registerEvents(isA(ShelfUpdates.class), same(plugin));
+            var task = ArgumentCaptor.forClass(Runnable.class);
+            verify(scheduler).runTaskTimer(same(plugin), task.capture(), eq(1L), eq(10L));
+            task.getValue().run();
+            verify(viewer).sendBlockUpdate(first, outgoing);
+            plugin.onDisable();
+            task.getValue().run();
+            verify(viewer, times(2)).sendBlockUpdate(first, outgoing);
+            verify(snapshot).setItem(0, display);
+            verify(plugin).shelfPreview(live);
+        }
     }
 
     @Test
     void looksUpViewersOncePerChunkAndOnlyChangesSnapshots() {
-        ItemStack display = mock(ItemStack.class);
-        when(plugin.shelfItems(shelf)).thenReturn(new ItemStack[]{display});
-        try (var bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(() -> Bukkit.getWorld(world.getUID())).thenReturn(world);
-            plugin.sendShelves(Set.of(first, second), true);
-        }
+        updates.track(second);
+        updates.refresh();
         verify(world).getPlayersSeeingChunk(-1, 0);
         verify(world, never()).getPlayers();
         verify(viewer).isChunkSent(Chunk.getChunkKey(-1, 0));
-        verify(viewer).sendBlockUpdate(first, shelf);
-        verify(viewer).sendBlockUpdate(second, shelf);
+        verify(viewer).sendBlockUpdate(first, outgoing);
+        verify(viewer).sendBlockUpdate(second, outgoing);
         verify(waiting, never()).sendBlockUpdate(any(), any());
         verify(snapshot, times(2)).setItem(0, display);
-        verify(real, never()).setItem(anyInt(), any());
+        verify(live, never()).getSnapshotInventory();
+        verify(outgoing, never()).getInventory();
     }
 
     @Test
-    void skipsUnwatchedSnapshotsAndRechecksViewersWhenRestoringRealContents() {
+    void checksEveryPassButSerializesStablePreviewsOnlyForPeriodicRepairs() {
+        updates.refresh();
+        for (int i = 0; i < 100; i++) updates.refresh();
+        verify(plugin, times(101)).shelfPreview(live);
+        verify(block, times(11)).getState();
+        verify(viewer, times(11)).sendBlockUpdate(first, outgoing);
+    }
+
+    @Test
+    void sendsItemAndPowerChangesAndClearsThePreviewOnceWhenAccessIsLost() {
+        updates.refresh();
+        ItemStack changed = mock(ItemStack.class);
+        when(plugin.shelfPreview(live)).thenReturn(List.of(changed));
+        updates.refresh();
+        when(live.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Shelf.class));
+        updates.refresh();
+        when(plugin.shelfPreview(live)).thenReturn(List.of());
+        for (int i = 0; i < 12; i++) updates.refresh();
+        verify(viewer, times(4)).sendBlockUpdate(first, outgoing);
+        verify(snapshot).setItem(0, display);
+        verify(snapshot, times(2)).setItem(0, changed);
+        verify(outgoing, times(3)).getSnapshotInventory();
+    }
+
+    @Test
+    void sendsToNewAndReloadingClientsAndKeepsTheExistingViewer() {
+        // The real shelf needs no periodic repairs, so every packet here represents a new audience.
+        when(plugin.shelfPreview(live)).thenReturn(List.of());
+        updates.refresh();
+        when(waiting.isChunkSent(anyLong())).thenReturn(true);
+        updates.refresh();
+        updates.refresh();
+        verify(viewer).sendBlockUpdate(first, outgoing);
+        verify(waiting).sendBlockUpdate(first, outgoing);
+        var chunk = mock(Chunk.class);
+        when(chunk.getWorld()).thenReturn(world);
+        when(chunk.getX()).thenReturn(-1);
+        updates.chunkSent(new PlayerChunkLoadEvent(chunk, viewer));
+        updates.refresh();
+        verify(viewer, times(2)).sendBlockUpdate(first, outgoing);
+        verify(waiting).sendBlockUpdate(first, outgoing);
+        updates.forgetViewer(waiting.getUniqueId());
+        updates.refresh();
+        verify(waiting, times(2)).sendBlockUpdate(first, outgoing);
+        updates.unload(chunk);
+        updates.refresh();
+        verify(world, times(5)).getPlayersSeeingChunk(-1, 0);
+    }
+
+    @Test
+    void aClientReplacingAnotherBetweenRefreshesReceivesTheCurrentPreview() {
+        updates.refresh();
+        when(world.getPlayersSeeingChunk(-1, 0)).thenReturn(List.of(waiting));
+        when(waiting.isChunkSent(anyLong())).thenReturn(true);
+        updates.refresh();
+        verify(viewer).sendBlockUpdate(first, outgoing);
+        verify(waiting).sendBlockUpdate(first, outgoing);
+        verify(snapshot, times(2)).setItem(0, display);
+    }
+
+    @Test
+    void skipsUnwatchedReadsAndRestoresRealContentsOnDisable() {
+        updates.track(second);
         when(world.getPlayersSeeingChunk(-1, 0)).thenReturn(List.of(waiting)).thenReturn(List.of(viewer));
-        Set<Location> locations = new HashSet<>(Set.of(first, second));
-        try (var bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(() -> Bukkit.getWorld(world.getUID())).thenReturn(world);
-            plugin.sendShelves(locations, true);
-            verify(block, never()).getState();
-            assertEquals(2, locations.size());
-            plugin.sendShelves(locations, false);
-        }
-        verify(viewer, times(2)).sendBlockUpdate(any(), same(shelf));
-        verify(plugin, never()).shelfItems(any());
-        verifyNoInteractions(snapshot);
+        updates.refresh();
+        verify(world, never()).getBlockAt(any(Location.class));
+        updates.disable();
+        updates.refresh();
+        verify(viewer, times(2)).sendBlockUpdate(any(), same(outgoing));
+        verifyNoInteractions(plugin, snapshot);
     }
 
     @Test
     void removesUnloadedAndReplacedShelvesAndPreservesOccupiedSlots() {
-        Location unloaded = new Location(world, 0, 64, 5);
-        Set<Location> locations = new HashSet<>(Set.of(first, second, unloaded));
+        updates.track(second);
+        updates.track(new Location(world, 0, 64, 5));
         Block removed = mock(Block.class);
         when(world.getBlockAt(second)).thenReturn(removed);
-        when(real.isEmpty()).thenReturn(false);
-        try (var bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(() -> Bukkit.getWorld(world.getUID())).thenReturn(world);
-            plugin.sendShelves(locations, true);
-        }
-        assertEquals(Set.of(first), locations);
+        when(plugin.shelfPreview(live)).thenReturn(List.of());
+        updates.refresh();
+        updates.refresh();
         verify(world, never()).getPlayersSeeingChunk(0, 0);
-        verify(viewer).sendBlockUpdate(first, shelf);
-        verify(plugin, never()).shelfItems(any());
+        verify(removed).getState(false);
+        verify(viewer).sendBlockUpdate(first, outgoing);
+        updates.invalidate(block);
+        updates.refresh();
+        updates.unload(world);
+        updates.refresh();
+        verify(viewer, times(2)).sendBlockUpdate(first, outgoing);
         verifyNoInteractions(snapshot);
     }
 }
