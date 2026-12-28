@@ -28,6 +28,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sniffer;
+import org.bukkit.entity.SulfurCube;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Turtle;
@@ -41,7 +42,7 @@ enum GuideTarget {
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
     SCAFFOLDING, TARGET, ARROWS, SNIFFER, DIG_SOIL, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE, ARMADILLO, BEE,
-    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE;
+    IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE, SULFUR_CUBE;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -81,6 +82,7 @@ enum GuideTarget {
             case Allay allay -> targets.add(ALLAY);
             case Tadpole tadpole -> targets.add(TADPOLE);
             case MagmaCube cube -> targets.add(MAGMA_CUBE);
+            case SulfurCube cube -> targets.add(SULFUR_CUBE);
             case TropicalFish fish -> targets.add(TROPICAL_FISH);
             case Salmon salmon -> targets.add(SALMON);
             case IronGolem golem -> targets.add(IRON_GOLEM);

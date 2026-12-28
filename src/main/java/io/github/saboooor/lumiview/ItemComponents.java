@@ -247,6 +247,10 @@ final class ItemComponents {
         return visibleMaterial(item, Tag.ITEMS_FROG_FOOD);
     }
 
+    static boolean sulfurFood(ItemStack item) {
+        return visibleMaterial(item, Tag.ITEMS_SULFUR_CUBE_FOOD);
+    }
+
     static Enum<?> bucketVariant(ItemStack bucket) {
         var display = bucket.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display)) return null;

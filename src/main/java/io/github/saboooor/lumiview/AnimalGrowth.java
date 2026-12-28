@@ -9,6 +9,7 @@ import org.bukkit.entity.Goat;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Sheep;
+import org.bukkit.entity.SulfurCube;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.inventory.ItemStack;
 
@@ -33,6 +34,15 @@ final class AnimalGrowth {
         int age = animal.getAge();
         if (age >= 0 || age < -GROWTH_TICKS || animal.getAgeLock()) return null;
         return forecast("Adult", -age, portions, "food");
+    }
+
+    static Component sulfur(SulfurCube cube, ItemStack slime) {
+        if (cube.getFuseTicks() >= 0) return Component.text("Sulfur cube · Fuse lit", NamedTextColor.RED);
+        int age = cube.getAge();
+        if (age >= 0) return Component.text("Sulfur cube · Adult · Use an empty bucket", NamedTextColor.GREEN);
+        if (cube.getAgeLock()) return Component.text("Sulfur cube · Age locked", NamedTextColor.GRAY);
+        if (age < -GROWTH_TICKS) return Component.text("Sulfur cube · Custom age", NamedTextColor.GRAY);
+        return forecast("Adult", -age, ItemComponents.sulfurFood(slime) ? slime.getAmount() : 0, "slime");
     }
 
     private static Component forecast(String stage, int remaining, long amount, String food) {

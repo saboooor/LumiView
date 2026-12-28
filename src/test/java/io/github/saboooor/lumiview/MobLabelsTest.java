@@ -52,6 +52,7 @@ import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sniffer;
+import org.bukkit.entity.SulfurCube;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Turtle;
@@ -758,6 +759,45 @@ class MobLabelsTest {
         verify(sniffer, never()).findPossibleDigLocation();
         verify(sniffer, never()).canDig();
         verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void slimeballsCheckTheCubesFoodTagAndGivePickupAdviceOnlyForAnUnprimedAdult() {
+        var cube = aimedAnimal(mock(SulfurCube.class), Material.SLIME_BALL);
+        when(cube.getFuseTicks()).thenReturn(0, -1);
+        when(cube.getAge()).thenReturn(-24_000, -200, 0);
+        when(clock.getAmount()).thenReturn(8);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.sulfurFood(clock)).thenReturn(true, false);
+            labels.inspect(viewer, clock);
+            verify(cube, never()).getAge();
+            for (int i = 0; i < 3; i++) labels.inspect(viewer, clock);
+            components.verify(() -> ItemComponents.sulfurFood(clock), times(2));
+            components.verify(() -> ItemComponents.frogFood(clock), never());
+        }
+        verify(viewer).sendActionBar(Component.text("Sulfur cube · Fuse lit", NamedTextColor.RED));
+        verify(viewer).sendActionBar(Component.text("Adult in 20m 0s · 1 → 18m 0s · 8 → 8m 39s", NamedTextColor.AQUA));
+        verify(viewer).sendActionBar(Component.text("Adult in 10s", NamedTextColor.GRAY));
+        verify(viewer).sendActionBar(Component.text("Sulfur cube · Adult · Use an empty bucket", NamedTextColor.GREEN));
+        verify(viewer, times(4)).getEyeLocation();
+        verify(cube, never()).setAge(anyInt());
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void untrackedLockedAndCustomAgeCubesCannotGiveFeedingAdvice() {
+        var cube = aimedAnimal(mock(SulfurCube.class), Material.SLIME_BALL);
+        when(cube.isTrackedBy(viewer)).thenReturn(false, true);
+        when(cube.getFuseTicks()).thenReturn(-1);
+        when(cube.getAge()).thenReturn(-300, Integer.MIN_VALUE);
+        when(cube.getAgeLock()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        verify(cube, never()).getFuseTicks();
+        labels.inspect(viewer, clock);
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Sulfur cube · Age locked", NamedTextColor.GRAY));
+        verify(viewer).sendActionBar(Component.text("Sulfur cube · Custom age", NamedTextColor.GRAY));
+        verify(clock, never()).getAmount();
     }
 
     @Test

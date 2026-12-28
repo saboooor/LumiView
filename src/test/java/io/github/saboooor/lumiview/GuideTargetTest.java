@@ -40,6 +40,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sniffer;
+import org.bukkit.entity.SulfurCube;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Turtle;
@@ -314,6 +315,20 @@ class GuideTargetTest extends ItemComponentFixture {
         assertFalse(here().contains("magma cube"));
         verify(frog, never()).getVariant();
         verify(cube, never()).getSize();
+    }
+
+    @Test
+    void sulfurCubeGrowthAndShearingAreSeparateFromTadpoleTips() {
+        var cube = lookAt(SulfurCube.class);
+        var inventory = holding(Material.SLIME_BALL, Material.AIR);
+        assertTrue(match().contains("empty bucket"));
+        assertFalse(match().contains("tadpole"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.SHEARS);
+        assertTrue(match().contains("what you can shear"));
+        assertFalse(match().contains("mooshroom"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("sulfur cube"));
+        verify(cube, never()).getAge();
     }
 
     @Test

@@ -34,6 +34,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sniffer;
 import org.bukkit.entity.Sittable;
+import org.bukkit.entity.SulfurCube;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Turtle;
@@ -203,10 +204,11 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             return;
         }
         if (animals && held == Material.SLIME_BALL) {
-            var tadpole = aimedMob(player, Tadpole.class);
-            if (tadpole != null) {
-                player.sendActionBar(AnimalGrowth.tadpole(tadpole, item));
-            }
+            var eye = player.getEyeLocation();
+            var hit = Sightline.matchingEntity(player, eye, 6, target -> target instanceof Tadpole || target instanceof SulfurCube);
+            if (!(hit instanceof LivingEntity mob) || visiblePoint(player, mob, eye) == null) return;
+            if (mob instanceof Tadpole tadpole) player.sendActionBar(AnimalGrowth.tadpole(tadpole, item));
+            else if (mob instanceof SulfurCube cube) player.sendActionBar(AnimalGrowth.sulfur(cube, item));
             return;
         }
         if (animals && (held == Material.AMETHYST_SHARD || held == Material.NOTE_BLOCK)) {
