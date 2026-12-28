@@ -98,7 +98,9 @@ final class ActivityLabels implements Listener {
         }
     }
 
-    private record Survey(Location first, Location last, long expiresAt) {}
+    private record Survey(Location first, Location last, long expiresAt, boolean shared) {
+        Survey sharing(boolean value) { return new Survey(first, last, expiresAt, value); }
+    }
 
     // Keep selections and tallies on their displays so they share the same lifetime.
     private static final class Corner extends Transient {
@@ -630,7 +632,7 @@ final class ActivityLabels implements Listener {
         if (measurements.get(player.getUniqueId()) instanceof Corner first
                 && first.start.getWorld() == block.getWorld()) {
             // Retain coordinates only. A replay must use the current sample and current inventory.
-            surveys.putLast(player.getUniqueId(), new Survey(first.start, block, tick + 1200));
+            surveys.putLast(player.getUniqueId(), new Survey(first.start, block, tick + 1200, false));
             showPrivate(measurements, player, point, BlockMeasurements.measure(first.start, block, player),
                     new Transient(sender.nextEntityId(), tick + 100));
         } else {
@@ -659,10 +661,45 @@ final class ActivityLabels implements Listener {
         if (survey == null) {
             return Component.text("Mark two corners with string to measure a build.", NamedTextColor.GRAY);
         }
-        String time = duration(survey.expiresAt - tick);
-        return Component.text("Last measurement · " + time + " left ", NamedTextColor.AQUA)
-                .append(Component.text("[Refresh]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand("/" + label + " measure")))
-                .appendNewline().append(BlockMeasurements.measure(survey.first, survey.last, player));
+        return measurementText(player, label, survey, false);
+    }
+
+    Component shareMeasurement(Player owner, String label, boolean enabled) {
+        if (!enabled) {
+            surveys.computeIfPresent(owner.getUniqueId(), (id, survey) -> survey.sharing(false));
+            return Component.text("Measurement sharing off.", NamedTextColor.GRAY);
+        }
+        if (!HologramGroup.ACTIVITY.visibleTo(owner) || !Sightline.visiblePlayer(owner)) {
+            return Component.text("You must be visible with activity hints enabled.", NamedTextColor.GRAY);
+        }
+        var survey = currentSurvey(owner);
+        if (survey == null) return Component.text("Mark two corners with string first.", NamedTextColor.GRAY);
+        // Replace in place. Changing access must preserve expiry order and the original deadline.
+        surveys.put(owner.getUniqueId(), survey.sharing(true));
+        return Component.text("Nearby players can aim at you and run /" + label + " measure view. ", NamedTextColor.GREEN)
+                .append(stopSharing(label));
+    }
+
+    private static Component stopSharing(String label) {
+        return Component.text("[Stop]", NamedTextColor.AQUA).clickEvent(ClickEvent.runCommand("/" + label + " measure stop"));
+    }
+
+    Component viewMeasurement(Player viewer, String label) {
+        if (surveys.isEmpty() || !HologramGroup.ACTIVITY.visibleTo(viewer) || !Sightline.visiblePlayer(viewer)) return null;
+        var owner = Sightline.sharingPartner(viewer);
+        if (owner == null || owner.getWorld() != viewer.getWorld() || !HologramGroup.ACTIVITY.visibleTo(owner)) return null;
+        var survey = currentSurvey(owner);
+        // Never copy the survey or use the builder's inventory. Refresh must check consent again.
+        return survey != null && survey.shared ? measurementText(viewer, label, survey, true) : null;
+    }
+
+    private Component measurementText(Player viewer, String label, Survey survey, boolean guest) {
+        String title = guest ? "Shared measurement" : survey.shared ? "Sharing measurement" : "Last measurement";
+        String refresh = "/" + label + (guest ? " measure view" : " measure");
+        Component text = Component.text(title + " · " + duration(survey.expiresAt - tick) + " left ", NamedTextColor.AQUA)
+                .append(Component.text("[Refresh]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(refresh)));
+        if (!guest && survey.shared) text = text.appendSpace().append(stopSharing(label));
+        return text.appendNewline().append(BlockMeasurements.measure(survey.first, survey.last, viewer));
     }
 
     void clearMeasurement(Player player) {

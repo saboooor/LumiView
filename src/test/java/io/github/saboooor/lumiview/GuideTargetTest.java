@@ -244,6 +244,9 @@ class GuideTargetTest {
         assertTrue(page.contains("lowered spyglass"));
         assertTrue(page.contains("/lv present"));
         assertTrue(page.contains("/lv locate request"));
+        assertTrue(page.contains("/lv measure view"));
+        config.set("measurement-sharing", false);
+        assertFalse(here().contains("measure view"));
         verify(friend, never()).getInventory();
         var box = lookAt(Interaction.class);
         var stack = display(Material.DIAMOND, 2);

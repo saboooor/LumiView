@@ -261,10 +261,11 @@ class VisibilityTest {
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"locate", "find", ""}).isEmpty());
         assertEquals(List.of("on", "off"), plugin.onTabComplete(player, command, "lv", new String[]{"PRIVACY", "o"}));
         assertEquals(List.of("clear"), plugin.onTabComplete(player, command, "lv", new String[]{"MEASURE", "C"}));
+        assertEquals(List.of("share", "stop"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "s"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure"}));
         verify(player).sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "other"}));
-        verify(player).sendMessage(Component.text("/lv measure [clear]", NamedTextColor.GRAY));
+        verify(player).sendMessage(Component.text("/lv measure [share|view|stop|clear]", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "FIND", "oak", "log"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "REQUEST"}));

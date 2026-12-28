@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -13,12 +14,14 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
@@ -139,6 +142,114 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         when(world.getUID()).thenReturn(worldId);
         bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
         when(player.getWorld()).thenReturn(world);
+    }
+
+    private Player nearbyBuilder() {
+        loadWorld();
+        labels.measure(player, first, first);
+        labels.measure(player, second, second);
+        Player friend = mock(Player.class);
+        UUID friendId = UUID.randomUUID();
+        when(friend.getUniqueId()).thenReturn(friendId);
+        when(friend.getWorld()).thenReturn(world);
+        when(friend.getEyeLocation()).thenAnswer(call -> new Location(world, 2, 66, 0));
+        when(friend.isChunkSent(anyLong())).thenReturn(true);
+        when(friend.isTrackedBy(player)).thenReturn(true);
+        when(player.isTrackedBy(friend)).thenReturn(true);
+        when(friend.canSee((Entity) player)).thenReturn(true);
+        when(player.canSee(friend)).thenReturn(true);
+        bukkit.when(() -> Bukkit.getPlayer(friendId)).thenReturn(friend);
+        when(world.rayTrace(any(), any(), eq(5.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenAnswer(call -> {
+                    Predicate<Entity> filter = call.getArgument(6);
+                    return filter.test(player) ? new RayTraceResult(new Vector(2, 66, 1), player) : null;
+                });
+        clearInvocations(player, inventory);
+        return friend;
+    }
+
+    @Test
+    void guestRefreshUsesPersonalSuppliesAndKeepsTheirOwnCorner() {
+        Player friend = nearbyBuilder();
+        var supplies = mock(PlayerInventory.class);
+        var block = mock(ItemStack.class);
+        when(friend.getInventory()).thenReturn(supplies);
+        when(supplies.getStorageContents()).thenReturn(new ItemStack[0]);
+        when(supplies.getItemInOffHand()).thenReturn(block);
+        when(block.getType()).thenReturn(Material.STONE);
+        when(block.getMaxStackSize()).thenReturn(64);
+        when(block.getAmount()).thenReturn(11, 20);
+        components.when(() -> ItemComponents.visibleBlock(block)).thenReturn(true);
+        labels.measure(friend, first, first);
+        assertNull(labels.viewMeasurement(friend, "lv"));
+        var offer = labels.shareMeasurement(player, "lv", true);
+        assertEquals(ClickEvent.runCommand("/lv measure stop"), offer.children().getLast().clickEvent());
+        var plain = PlainTextComponentSerializer.plainText();
+        var text = labels.viewMeasurement(friend, "lv");
+        assertTrue(plain.serialize(text).startsWith("Shared measurement · 1m 0s left [Refresh]\nX 5 · Y 3 · Z 4\n60 blocks"));
+        assertTrue(plain.serialize(text).endsWith("Have 11 · Fill needs 49 · Shell needs 43"));
+        assertEquals(ClickEvent.runCommand("/lv measure view"), text.children().getFirst().clickEvent());
+        assertTrue(plain.serialize(labels.viewMeasurement(friend, "lv")).endsWith("Have 20 · Fill needs 40 · Shell needs 34"));
+        when(block.getType()).thenReturn(Material.GLOW_INK_SAC);
+        labels.viewMeasurement(friend, "lv");
+        verify(friend, atLeastOnce()).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        verify(player, never()).getInventory();
+        verifyNoInteractions(inventory);
+        assertNull(labels.lastSize(friend));
+        labels.shareMeasurement(player, "lv", false);
+        assertNull(labels.viewMeasurement(friend, "lv"));
+        assertNotNull(labels.lastSize(player));
+        labels.measure(friend, first, first);
+        assertEquals(new BlockMeasurements.Size(1, 1, 1), labels.lastSize(friend));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"owner hidden", "guest hidden", "spectator", "invisible", "dead", "one way", "unseen",
+            "guest untracked", "owner untracked", "other world", "unsent", "replaced", "cleared"})
+    void aSharedViewRechecksBothPlayersAndTheCurrentSelection(String change) {
+        Player friend = nearbyBuilder();
+        labels.shareMeasurement(player, "lv", true);
+        switch (change) {
+            case "owner hidden" -> HologramGroup.ACTIVITY.setHidden(player, true);
+            case "guest hidden" -> HologramGroup.ACTIVITY.setHidden(friend, true);
+            case "spectator" -> when(friend.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            case "invisible" -> when(player.isInvisible()).thenReturn(true);
+            case "dead" -> when(player.isDead()).thenReturn(true);
+            case "one way" -> when(player.canSee(friend)).thenReturn(false);
+            case "unseen" -> when(friend.canSee((Entity) player)).thenReturn(false);
+            case "guest untracked" -> when(friend.isTrackedBy(player)).thenReturn(false);
+            case "owner untracked" -> when(player.isTrackedBy(friend)).thenReturn(false);
+            case "other world" -> when(friend.getWorld()).thenReturn(otherWorld);
+            case "unsent" -> when(friend.isChunkSent(anyLong())).thenReturn(false);
+            case "replaced" -> {
+                labels.measure(player, first, first);
+                labels.measure(player, second, second);
+            }
+            case "cleared" -> labels.clearMeasurement(player);
+            default -> fail(change);
+        }
+        assertNull(labels.viewMeasurement(friend, "lv"));
+        verify(friend, never()).getInventory();
+    }
+
+    @Test
+    void changingConsentKeepsTheOriginalExpiryAndItsPlaceInTheQueue() {
+        Player friend = nearbyBuilder();
+        for (int i = 0; i < 50; i++) labels.refresh();
+        when(friend.getInventory()).thenReturn(inventory);
+        labels.measure(friend, first, first);
+        labels.measure(friend, second, second);
+        labels.shareMeasurement(player, "lv", true);
+        var text = labels.recallMeasurement(player, "lv");
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text)
+                .startsWith("Sharing measurement · 55s left [Refresh] [Stop]"));
+        labels.shareMeasurement(player, "lv", false);
+        labels.shareMeasurement(player, "lv", true);
+        for (int i = 50; i < 600; i++) labels.refresh();
+        assertNull(labels.lastSize(player));
+        assertNotNull(labels.lastSize(friend));
+        assertNull(labels.viewMeasurement(friend, "lv"));
     }
 
     @Test

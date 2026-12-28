@@ -67,6 +67,8 @@ pin-sharing: true
 # Offhand redstone dust plans repeaters along a straight, level row of supports.
 # With spyglass-pins enabled, zoom with string in your offhand for corners up to 64 blocks away.
 block-measurements: true
+# Let players offer one measurement to nearby builders. New measurements remain private until shared.
+measurement-sharing: true
 # Check your last death, lodestone or active marker. Use a compass with offhand paper for a saved respawn.
 compass-readings: true
 # A plain book and an offhand clock show world time, moon phase and days to the next full moon.

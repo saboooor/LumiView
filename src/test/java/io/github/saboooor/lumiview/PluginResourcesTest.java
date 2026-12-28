@@ -101,6 +101,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("spyglass-pins"));
         assertTrue(config.getBoolean("pin-sharing"));
         assertTrue(config.getBoolean("block-measurements"));
+        assertTrue(config.getBoolean("measurement-sharing"));
         assertTrue(config.getBoolean("compass-readings"));
         assertTrue(config.getBoolean("moon-calendar"));
         assertTrue(config.getBoolean("map-planning"));
@@ -140,6 +141,12 @@ class PluginResourcesTest {
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"MEASURE"}));
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "CLEAR"}));
             verify(viewer, times(2)).sendMessage(any(net.kyori.adventure.text.Component.class));
+            config.set("measurement-sharing", false);
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "ViEw"}));
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "share"}));
+            verify(viewer, times(2)).sendMessage(net.kyori.adventure.text.Component.text(
+                    "Measurement sharing is disabled on this server.", net.kyori.adventure.text.format.NamedTextColor.GRAY));
+            config.set("measurement-sharing", true);
             verify(viewer, never()).getInventory();
             verify(manager, never()).registerEvents(isA(BookReading.class), any());
             verify(manager).registerEvents(isA(ShelfUpdates.class), same(plugin));

@@ -568,6 +568,11 @@ enum PlayerGuide {
                                 "Measure repeatedly from a marker. Keep the spyglass down, put string in your offhand and press sneak at each new endpoint.");
                     }
                 }
+                if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("block-measurements", true)
+                        && config.getBoolean("measurement-sharing", true)) {
+                    tips.add(Material.STRING, "Offer your last measurement with /" + label + " measure share. Aim at a nearby builder and use /"
+                            + label + " measure view with your own offhand item. End sharing with /" + label + " measure stop.");
+                }
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("spyglass-pins", true)) {
                     if (tips.targets() == null) {
                         tips.add(Material.SPYGLASS, "Press sneak while zoomed with a spyglass. Follow your distance marker for 30 seconds.");

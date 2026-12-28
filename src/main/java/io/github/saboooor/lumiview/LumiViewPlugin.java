@@ -45,6 +45,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
             "locate", "privacy", "measure");
+    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -308,15 +309,25 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             return true;
         }
         if (action.equals("measure")) {
-            if (args.length > 2 || args.length == 2 && !args[1].equalsIgnoreCase("clear")) {
-                player.sendMessage(Component.text("/" + label + " measure [clear]", NamedTextColor.GRAY));
+            String option = args.length == 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+            if (args.length > 2 || args.length == 2 && !MEASURE_OPTIONS.contains(option)) {
+                player.sendMessage(Component.text("/" + label + " measure [" + String.join("|", MEASURE_OPTIONS) + "]",
+                        NamedTextColor.GRAY));
             } else if (activityLabels == null || !getConfig().getBoolean("block-measurements", true)) {
                 player.sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
-            } else if (args.length == 2) {
+            } else if (option.isEmpty()) {
+                player.sendMessage(activityLabels.recallMeasurement(player, label));
+            } else if (option.equals("clear")) {
                 activityLabels.clearMeasurement(player);
                 player.sendMessage(Component.text("Measurement cleared.", NamedTextColor.GRAY));
+            } else if (!getConfig().getBoolean("measurement-sharing", true)) {
+                player.sendMessage(Component.text("Measurement sharing is disabled on this server.", NamedTextColor.GRAY));
+            } else if (option.equals("view")) {
+                var text = activityLabels.viewMeasurement(player, label);
+                player.sendMessage(text != null ? text : Component.text(
+                        "Aim at a player within five blocks who is sharing a measurement.", NamedTextColor.GRAY));
             } else {
-                player.sendMessage(activityLabels.recallMeasurement(player, label));
+                player.sendMessage(activityLabels.shareMeasurement(player, label, option.equals("share")));
             }
             return true;
         }
@@ -392,7 +403,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "pin" -> SpyglassPins.OPTIONS;
                 case "locate" -> List.of("missing", "find", "request");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
-                case "measure" -> List.of("clear");
+                case "measure" -> MEASURE_OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
         } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {

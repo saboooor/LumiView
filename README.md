@@ -29,7 +29,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
-| Work together | [Request supplies](#show-an-item-to-another-player) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
+| Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
 | Check a workstation | [Cooking](#cooking-and-brewing-timers) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
 | Test a server | [Build and playtest checks](#verification) · [Inventory privacy](#inventory-activity-settings) · [Limits](#behavior-and-limits) |
@@ -344,6 +344,14 @@ The plan assumes power 15 at the first dust, default repeater delays and no side
 **Run `/lumiview measure` within one minute** to recall the last two-corner measurement in private chat. Swap the item in your offhand and click **Refresh** to redraw the shape, find the center or check your current supplies. You can put away the string. Refresh keeps the original timer and leaves any new first corner alone. Spans from a reusable spyglass marker stay separate.
 
 Press sneak while aiming at open sky with the string or run `/lumiview measure clear` to reset both the first corner and the saved result. They also clear on death, changing worlds, disconnecting or hiding activity. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
+
+### Share a measurement
+
+After marking both corners, use **`/lv measure share`**. Other players within five blocks can aim at you and run **`/lv measure view`**. You must both be visible to each other with activity hints enabled.
+
+Try a glow ink sac in your offhand to see the outline, then switch to stone and click **Refresh** while aiming at the builder. You'll see how much stone **you** would need. The builder's inventory stays private. Viewing leaves your own results and first corner intact.
+
+Click **Stop** or run **`/lv measure stop`** to keep your result and end access. Each new measurement starts private. Sharing ends when the result clears or its original minute runs out. A server can disable these commands with `measurement-sharing: false`.
 
 ## Check the lighting
 
