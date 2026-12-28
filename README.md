@@ -344,7 +344,7 @@ While LumiView tracks a drop, a merge uses the younger stack’s remaining time 
 
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. Labels pause while a drop is invisible or carries a passenger. The actual dropped stack, riders and entity name are unchanged.
 
-Drop and fishing labels skip concealed names and use filtered book titles when available.
+Drop, fishing and hover labels skip concealed names and use filtered book titles when available. A book's visible author and edition stay on the hover tooltip.
 
 ## Check wax and oxidation
 

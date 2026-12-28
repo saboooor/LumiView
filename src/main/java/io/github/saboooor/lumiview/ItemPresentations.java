@@ -35,7 +35,7 @@ final class ItemPresentations {
         }
         var inventory = owner.getInventory();
         var held = inventory.getItemInMainHand();
-        if (held.isEmpty() || PacketHolograms.tooltipItem(held) == null) {
+        if (held.isEmpty() || ItemComponents.hidesName(held)) {
             owner.sendMessage(Component.text("Hold an item with a visible tooltip.", NamedTextColor.GRAY));
             return;
         }

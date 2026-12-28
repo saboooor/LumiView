@@ -33,7 +33,6 @@ import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -219,13 +218,16 @@ final class HoverLabels implements Listener {
     }
 
     static Component text(ItemStack item, Player player) {
+        if (ItemComponents.hidesName(item)) return null;
+        var cover = BookReading.filteredCover(item, ItemComponents.writtenBook(item));
         List<Component> lines = item.computeTooltipLines(TOOLTIP, player);
-        if (lines.isEmpty()) return item.effectiveName();
+        if (lines.isEmpty()) return cover == null ? item.effectiveName() : cover;
         Component result = Component.empty();
         int count = Math.min(lines.size(), 6);
         for (int index = 0; index < count; index++) {
             if (index > 0) result = result.append(Component.newline());
-            result = result.append(lines.get(index));
+            // The native name line can include a signed book's unfiltered title.
+            result = result.append(index == 0 && cover != null ? cover : lines.get(index));
         }
         if (lines.size() > count) result = result.append(Component.newline()).append(Component.text("…"));
         return result;
@@ -243,10 +245,9 @@ final class HoverLabels implements Listener {
 
     static Component text(Target target, Player player) {
         ItemStack item = target.item();
-        var meta = item.hasItemMeta() ? item.getItemMeta() : null;
-        if (meta != null && meta.isHideTooltip()) return null;
         Component tooltip = text(item, player);
-        if (meta instanceof Damageable gear && gear.hasDamage() && !gear.isUnbreakable()) {
+        if (tooltip == null) return null;
+        if (ItemComponents.showsWear(item)) {
             Component line = durability(item, player);
             if (line != null) tooltip = tooltip.append(Component.newline()).append(line);
         }

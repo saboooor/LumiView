@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-class PlayerGuideTest {
+class PlayerGuideTest extends ItemComponentFixture {
     // Location only holds a weak reference. Keep the eye's world alive throughout the guide traversal.
     private final World world = mock(World.class);
     private final YamlConfiguration config = new YamlConfiguration();
@@ -156,6 +156,7 @@ class PlayerGuideTest {
         when(held.computeTooltipLines(any(), any())).thenReturn(List.of(Component.translatable("item.durability")));
         assertTrue(page("held").contains("anvil"));
         when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
         assertFalse(page("held").contains("/lv present"));
         assertFalse(page("held").contains("anvil"));
     }

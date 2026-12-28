@@ -3,7 +3,9 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.datacomponent.item.WrittenBookContent;
 import io.papermc.paper.inventory.tooltip.TooltipContext;
+import io.papermc.paper.text.Filtered;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -19,13 +21,12 @@ import org.bukkit.block.Shelf;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 
-class HoverLabelsTest {
+class HoverLabelsTest extends ItemComponentFixture {
     @Test
     void mapsLeftCenterAndRightSlotsForEveryFacing() {
         double[] coordinates = {.1, .5, .9};
@@ -154,13 +155,29 @@ class HoverLabelsTest {
     }
 
     @Test
+    void aFilteredCoverReplacesOnlyTheTitleLineAndNeverFallsBackToTheRawName() {
+        var book = mock(ItemStack.class);
+        var signed = mock(WrittenBookContent.class);
+        var reader = mock(Player.class);
+        components.when(() -> ItemComponents.writtenBook(book)).thenReturn(signed);
+        var author = Component.text("by Scout");
+        var generation = Component.text("Original");
+        when(book.computeTooltipLines(any(), same(reader))).thenReturn(List.of(Component.text("Raw"), author, generation))
+                .thenReturn(List.of());
+        when(signed.title()).thenReturn(Filtered.of("Raw", "Public")).thenReturn(Filtered.of("Raw", ""));
+        assertEquals(Component.empty().append(Component.text("Public")).appendNewline().append(author)
+                .appendNewline().append(generation), HoverLabels.text(book, reader));
+        assertEquals(Component.translatable("item.minecraft.written_book"), HoverLabels.text(book, reader));
+        verify(book, never()).effectiveName();
+        verify(book, never()).getItemMeta();
+        verify(signed, never()).pages();
+    }
+
+    @Test
     void addsOnlyTheLocalizedDurabilityReadingToDamagedGear() {
         var item = mock(ItemStack.class);
         var player = mock(Player.class);
-        var meta = mock(Damageable.class);
-        when(item.hasItemMeta()).thenReturn(true);
-        when(item.getItemMeta()).thenReturn(meta);
-        when(meta.hasDamage()).thenReturn(true);
+        components.when(() -> ItemComponents.showsWear(item)).thenReturn(true);
         Component name = Component.text("Ridge");
         Component durability = Component.translatable("item.durability", Component.text("551"), Component.text("800"));
         when(item.computeTooltipLines(any(), same(player))).thenAnswer(call ->
@@ -171,18 +188,14 @@ class HoverLabelsTest {
         assertEquals(Component.empty().append(name).append(Component.newline()).append(durability)
                 .append(Component.newline()).append(Component.text("3 stored", net.kyori.adventure.text.format.NamedTextColor.GRAY)),
                 HoverLabels.text(target, player));
-        verify(item).getItemMeta();
+        verify(item, never()).getItemMeta();
     }
 
     @Test
     void respectsSuppressedDamageAndAvoidsAdvancedTooltipsForUnwornOrUnbreakableGear() {
         var item = mock(ItemStack.class);
         var player = mock(Player.class);
-        var meta = mock(Damageable.class);
-        when(item.hasItemMeta()).thenReturn(true);
-        when(item.getItemMeta()).thenReturn(meta);
-        when(meta.hasDamage()).thenReturn(false, true);
-        when(meta.isUnbreakable()).thenReturn(true, false);
+        components.when(() -> ItemComponents.showsWear(item)).thenReturn(false, false, true);
         Component name = Component.text("Ridge");
         when(item.computeTooltipLines(any(), same(player))).thenAnswer(call ->
                 call.<TooltipContext>getArgument(0).isAdvanced() ? List.of(name, Component.text("debug")) : List.of(name));
@@ -202,10 +215,7 @@ class HoverLabelsTest {
         var world = mock(World.class);
         var anchor = new Location(world, 3, 64, 7);
         var hidden = mock(ItemStack.class);
-        var meta = mock(org.bukkit.inventory.meta.ItemMeta.class);
-        when(hidden.hasItemMeta()).thenReturn(true);
-        when(hidden.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         when(hidden.effectiveName()).thenReturn(Component.text("Secret"));
         var pile = new HoverLabels.Target(anchor.clone().add(1, .5, 0), hidden, 2, 3);
 

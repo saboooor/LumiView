@@ -304,7 +304,7 @@ enum PlayerGuide {
                         tips.add(Material.CLOCK, "Sneak and aim at a framed clock to read world time and moon phase.");
                     }
                     if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("item-presentations", true)) {
-                        tips.add(item -> !item.isEmpty() && PacketHolograms.tooltipItem(item) != null,
+                        tips.add(item -> !item.isEmpty() && !ItemComponents.hidesName(item),
                                 "Use /" + label + " present to show your held item for 20 seconds. Sneak and aim at a presenter to inspect it.");
                     }
                 }

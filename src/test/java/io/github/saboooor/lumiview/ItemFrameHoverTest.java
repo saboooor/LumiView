@@ -22,7 +22,6 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
-class ItemFrameHoverTest {
+class ItemFrameHoverTest extends ItemComponentFixture {
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final ItemStack item = mock(ItemStack.class);
@@ -131,10 +130,7 @@ class ItemFrameHoverTest {
         refresh();
         verify(sender).spawnText(same(player), eq(61), any(), any(), eq(Component.empty().append(Component.text("Compass"))),
                 anyInt(), anyFloat(), anyFloat(), any());
-        var hidden = mock(ItemMeta.class);
-        when(hidden.isHideTooltip()).thenReturn(true);
-        when(item.hasItemMeta()).thenReturn(true);
-        when(item.getItemMeta()).thenReturn(hidden);
+        components.when(() -> ItemComponents.hidesName(item)).thenReturn(true);
         when(item.isSimilar(item)).thenReturn(false);
         refresh();
         verify(sender).destroy(player, 61);
@@ -231,20 +227,16 @@ class ItemFrameHoverTest {
 
     @Test
     void anUnchangedNamedItemReadsMetadataOnlyForTheFirstFrame() {
-        when(item.hasItemMeta()).thenReturn(true);
-        when(item.getItemMeta()).thenReturn(mock(ItemMeta.class));
         for (int i = 0; i < 10; i++) refresh();
-        verify(item).getItemMeta();
+        components.verify(() -> ItemComponents.hidesName(item));
+        verify(item, never()).getItemMeta();
         verify(item).computeTooltipLines(any(), same(player));
     }
 
     @Test
     void suppressesEmptyAndHiddenItems() {
         when(item.isEmpty()).thenReturn(true, false);
-        ItemMeta meta = mock(ItemMeta.class);
-        when(item.hasItemMeta()).thenReturn(true);
-        when(item.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(item)).thenReturn(true);
         refresh();
         refresh();
         verifyNoInteractions(sender);

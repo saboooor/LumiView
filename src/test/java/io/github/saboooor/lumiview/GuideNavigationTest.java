@@ -17,7 +17,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class GuideNavigationTest {
+class GuideNavigationTest extends ItemComponentFixture {
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final Command command = mock(Command.class);
     private final YamlConfiguration config = new YamlConfiguration();

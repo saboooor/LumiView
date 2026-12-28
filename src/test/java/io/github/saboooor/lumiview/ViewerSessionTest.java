@@ -24,7 +24,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.Spy;
 
-class ViewerSessionTest {
+class ViewerSessionTest extends ItemComponentFixture {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final World world = mock(World.class);
     private final UUID id = UUID.randomUUID();

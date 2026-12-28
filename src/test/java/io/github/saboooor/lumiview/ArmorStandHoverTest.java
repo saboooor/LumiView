@@ -14,7 +14,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-class ArmorStandHoverTest {
+class ArmorStandHoverTest extends ItemComponentFixture {
     private final World world = mock(World.class);
     private final Player player = mock(Player.class);
     private final ArmorStand stand = mock(ArmorStand.class);
@@ -141,10 +140,7 @@ class ArmorStandHoverTest {
         when(stand.getItem(EquipmentSlot.HEAD)).thenReturn(gear);
         aim(1.8);
         var hidden = mock(ItemStack.class);
-        var meta = mock(ItemMeta.class);
-        when(hidden.hasItemMeta()).thenReturn(true);
-        when(hidden.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         when(stand.getItem(EquipmentSlot.HEAD)).thenReturn(hidden);
         aim(1.8);
         verify(sender).destroy(player, 28);

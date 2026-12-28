@@ -45,6 +45,11 @@ final class ItemComponents {
 
     static Component customName(ItemStack item) { return item.getData(DataComponentTypes.CUSTOM_NAME); }
 
+    static boolean showsWear(ItemStack item) {
+        Integer damage = item.getData(DataComponentTypes.DAMAGE);
+        return damage != null && damage > 0 && !item.hasData(DataComponentTypes.UNBREAKABLE);
+    }
+
     static WrittenBookContent writtenBook(ItemStack item) { return item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT); }
 
     static WritableBookContent draft(ItemStack item) { return item.getData(DataComponentTypes.WRITABLE_BOOK_CONTENT); }

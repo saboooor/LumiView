@@ -65,8 +65,13 @@ record BookReading(boolean chiseled, boolean framed) implements Listener {
 
     // All nearby viewers share this label. effectiveName() can contain the raw signed title.
     static Component sharedCover(ItemStack book, WrittenBookContent signed) {
+        var filtered = filteredCover(book, signed);
+        return filtered != null ? filtered : book.effectiveName();
+    }
+
+    static Component filteredCover(ItemStack book, WrittenBookContent signed) {
         String filtered = signed == null ? null : signed.title().filtered();
-        if (filtered == null) return book.effectiveName();
+        if (filtered == null) return null;
         var name = ItemComponents.customName(book);
         return name != null ? name : titleText(filtered);
     }

@@ -16,7 +16,6 @@ import org.bukkit.block.ChiseledBookshelf;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ChiseledBookshelfInventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-class ChiseledBookshelfHoverTest {
+class ChiseledBookshelfHoverTest extends ItemComponentFixture {
     private final World world = mock(World.class);
     private final Player viewer = mock(Player.class);
     private final Block block = mock(Block.class);
@@ -117,10 +116,9 @@ class ChiseledBookshelfHoverTest {
         when(data.isSlotOccupied(4)).thenReturn(true);
         when(inventory.getItem(4)).thenReturn(book);
         when(book.isSimilar(book)).thenReturn(true);
-        when(book.hasItemMeta()).thenReturn(true);
-        when(book.getItemMeta()).thenReturn(mock(ItemMeta.class));
         for (int i = 0; i < 10; i++) refresh();
-        verify(book).getItemMeta();
+        components.verify(() -> ItemComponents.hidesName(book));
+        verify(book, never()).getItemMeta();
         verify(book).computeTooltipLines(any(), same(viewer));
     }
 
@@ -130,10 +128,7 @@ class ChiseledBookshelfHoverTest {
         when(shelf.getSlot(any())).thenReturn(4);
         when(data.isSlotOccupied(4)).thenReturn(true);
         when(inventory.getItem(4)).thenReturn(null, book);
-        ItemMeta meta = mock(ItemMeta.class);
-        when(book.hasItemMeta()).thenReturn(true);
-        when(book.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(book)).thenReturn(true);
         refresh();
         refresh();
         verifyNoInteractions(sender);

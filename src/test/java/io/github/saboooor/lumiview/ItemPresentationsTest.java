@@ -22,7 +22,6 @@ import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -37,7 +36,7 @@ import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
 import org.mockito.Spy;
 
-class ItemPresentationsTest {
+class ItemPresentationsTest extends ItemComponentFixture {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     @Spy private final HoverLabels labels = new HoverLabels(null, null, sender);
     @Mock private SpyglassPins markers;
@@ -139,10 +138,7 @@ class ItemPresentationsTest {
         config.set("item-presentations", true);
         when(held.isEmpty()).thenReturn(true, false);
         present();
-        ItemMeta meta = mock(ItemMeta.class);
-        when(held.hasItemMeta()).thenReturn(true);
-        when(held.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
         present();
         labels.refresh();
         verify(held, never()).clone();
