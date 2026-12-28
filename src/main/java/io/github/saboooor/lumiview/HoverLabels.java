@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -28,6 +29,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -36,6 +38,7 @@ final class HoverLabels implements Listener {
     static final double RANGE = 5;
     static final int BACKGROUND_ARGB = Color.fromARGB(160, 0, 0, 0).asARGB();
     private static final TooltipContext TOOLTIP = TooltipContext.create();
+    private static final TooltipContext ADVANCED = TOOLTIP.asAdvanced();
     private final LumiViewPlugin plugin;
     private final PlacedItems placedItems;
     private final PacketHolograms.Sender sender;
@@ -229,7 +232,19 @@ final class HoverLabels implements Listener {
     }
 
     static Component text(Target target, Player player) {
-        Component tooltip = text(target.item(), player);
+        ItemStack item = target.item();
+        var meta = item.hasItemMeta() ? item.getItemMeta() : null;
+        if (meta != null && meta.isHideTooltip()) return null;
+        Component tooltip = text(item, player);
+        if (meta instanceof Damageable gear && gear.hasDamage() && !gear.isUnbreakable()) {
+            // Let Paper honor hidden damage components. Never include the other debug lines.
+            for (Component line : item.computeTooltipLines(ADVANCED, player).reversed()) {
+                if (line instanceof TranslatableComponent translated && translated.key().equals("item.durability")) {
+                    tooltip = tooltip.append(Component.newline()).append(line);
+                    break;
+                }
+            }
+        }
         if (target.stored() > 0) {
             return tooltip.append(Component.newline()).append(Component.text(target.stored() + " stored", NamedTextColor.GRAY));
         }
@@ -237,11 +252,6 @@ final class HoverLabels implements Listener {
         return tooltip.append(Component.newline()).append(Component.text(
                 target.books() + (target.books() == 1 ? " book" : " books") + " · top book",
                 NamedTextColor.GRAY));
-    }
-
-    private static boolean hidden(ItemStack item) {
-        // A hidden tooltip must not fall back to a name or reveal a pile count.
-        return item.hasItemMeta() && item.getItemMeta().isHideTooltip();
     }
 
     void update(Player player, Target target) {
@@ -253,9 +263,10 @@ final class HoverLabels implements Listener {
             label = null;
         }
         if (label == null) {
-            if (hidden(target.item())) return;
+            Component text = text(target, player);
+            if (text == null) return;
             int entityId = sender.nextEntityId();
-            sender.spawnText(player, entityId, UUID.randomUUID(), target.location(), text(target, player),
+            sender.spawnText(player, entityId, UUID.randomUUID(), target.location(), text,
                     BACKGROUND_ARGB, 0f, .4f, Display.Billboard.CENTER);
             labels.put(id, new Label(entityId, target.location().clone(), target.item().clone(), target.books(), target.stored()));
         } else {
@@ -264,19 +275,17 @@ final class HoverLabels implements Listener {
             ItemStack item = label.item();
             boolean textChanged = !PacketHolograms.sameStack(item, target.item())
                     || label.books() != target.books() || label.stored() != target.stored();
-            if (textChanged) {
-                // Check only changed metadata, before sending the new position.
-                if (hidden(target.item())) {
-                    remove(player);
-                    return;
-                }
+            Component text = textChanged ? text(target, player) : null;
+            if (textChanged && text == null) {
+                remove(player);
+                return;
             }
             if (moved) {
                 sender.teleport(player, label.entityId(), target.location());
                 location = target.location().clone();
             }
             if (textChanged) {
-                sender.updateText(player, label.entityId(), text(target, player));
+                sender.updateText(player, label.entityId(), text);
                 item = target.item().clone();
             }
             if (moved || textChanged) labels.put(id, new Label(label.entityId(), location, item, target.books(), target.stored()));

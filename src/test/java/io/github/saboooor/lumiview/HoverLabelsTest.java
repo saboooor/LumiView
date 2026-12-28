@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.inventory.tooltip.TooltipContext;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -17,6 +18,7 @@ import org.bukkit.block.Shelf;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -135,6 +137,45 @@ class HoverLabelsTest {
             expected = expected.append(Component.text("Line " + i));
         }
         assertEquals(expected.append(Component.newline()).append(Component.text("…")), HoverLabels.text(item, player));
+    }
+
+    @Test
+    void addsOnlyTheLocalizedDurabilityReadingToDamagedGear() {
+        var item = mock(ItemStack.class);
+        var player = mock(Player.class);
+        var meta = mock(Damageable.class);
+        when(item.hasItemMeta()).thenReturn(true);
+        when(item.getItemMeta()).thenReturn(meta);
+        when(meta.hasDamage()).thenReturn(true);
+        Component name = Component.text("Ridge");
+        Component durability = Component.translatable("item.durability", Component.text("551"), Component.text("800"));
+        when(item.computeTooltipLines(any(), same(player))).thenAnswer(call ->
+                call.<TooltipContext>getArgument(0).isAdvanced()
+                        ? List.of(name, durability, Component.text("minecraft:iron_pickaxe"), Component.translatable("item.components"))
+                        : List.of(name));
+        var target = new HoverLabels.Target(null, item, 2, 0, 3);
+        assertEquals(Component.empty().append(name).append(Component.newline()).append(durability)
+                .append(Component.newline()).append(Component.text("3 stored", net.kyori.adventure.text.format.NamedTextColor.GRAY)),
+                HoverLabels.text(target, player));
+        verify(item).getItemMeta();
+    }
+
+    @Test
+    void respectsSuppressedDamageAndAvoidsAdvancedTooltipsForUnwornOrUnbreakableGear() {
+        var item = mock(ItemStack.class);
+        var player = mock(Player.class);
+        var meta = mock(Damageable.class);
+        when(item.hasItemMeta()).thenReturn(true);
+        when(item.getItemMeta()).thenReturn(meta);
+        when(meta.hasDamage()).thenReturn(false, true);
+        when(meta.isUnbreakable()).thenReturn(true, false);
+        Component name = Component.text("Ridge");
+        when(item.computeTooltipLines(any(), same(player))).thenAnswer(call ->
+                call.<TooltipContext>getArgument(0).isAdvanced() ? List.of(name, Component.text("debug")) : List.of(name));
+        var target = new HoverLabels.Target(null, item, 2);
+        for (int i = 0; i < 3; i++) assertEquals(Component.empty().append(name), HoverLabels.text(target, player));
+        verify(item, times(3)).computeTooltipLines(argThat(context -> !context.isAdvanced()), same(player));
+        verify(item).computeTooltipLines(argThat(TooltipContext::isAdvanced), same(player));
     }
 
     @Test
