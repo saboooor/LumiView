@@ -7,6 +7,7 @@ import io.papermc.paper.datacomponent.item.Fireworks;
 import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.ItemEnchantments;
 import io.papermc.paper.datacomponent.item.LodestoneTracker;
+import io.papermc.paper.datacomponent.item.PotionContents;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
@@ -35,6 +36,7 @@ import org.bukkit.entity.TropicalFish;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionType;
 
 /** Access Paper item components without copying unrelated item metadata. */
 final class ItemComponents {
@@ -517,6 +519,12 @@ final class ItemComponents {
     static boolean hidesBrew(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         return hidesName(display) || hides(display, DataComponentTypes.POTION_CONTENTS, DataComponentTypes.POTION_DURATION_SCALE);
+    }
+
+    static ItemStack waterBottle() {
+        var water = ItemStack.of(Material.POTION);
+        water.setData(DataComponentTypes.POTION_CONTENTS, PotionContents.potionContents().potion(PotionType.WATER));
+        return water;
     }
 
     static String brewBase(ItemStack item) {

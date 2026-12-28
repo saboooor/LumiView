@@ -10,9 +10,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.BrewingRecipe;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Recipe;
 
 /** Look up a standard brew by the bottle and ingredient in the player's hands. */
-record BrewingPlan(ActivityLabels labels) implements SneakInspections.Tool {
+record BrewingPlan(ActivityLabels labels, boolean notes) implements SneakInspections.Tool {
     private static final Set<Material> INGREDIENTS = Set.of(
             Material.NETHER_WART, Material.REDSTONE, Material.GLOWSTONE_DUST, Material.FERMENTED_SPIDER_EYE,
             Material.GUNPOWDER, Material.DRAGON_BREATH, Material.BLAZE_POWDER, Material.BREEZE_ROD,
@@ -32,10 +33,15 @@ record BrewingPlan(ActivityLabels labels) implements SneakInspections.Tool {
     public void inspect(Player player, ItemStack held) {
         if (!bottle(held)) return;
         var other = player.getInventory().getItemInOffHand();
-        if (!ingredient(other)) return;
+        boolean takingNotes = notes && other.getType() == Material.WRITABLE_BOOK;
+        if (!takingNotes && !ingredient(other)) return;
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null || hit.getHitBlock().getType() != Material.BREWING_STAND) return;
+        if (takingNotes) {
+            if (NoteItems.recording(player)) BrewNotes.show(player, held);
+            return;
+        }
         var text = preview(player.getServer(), held, other);
         if (text != null) labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
     }
@@ -59,18 +65,27 @@ record BrewingPlan(ActivityLabels labels) implements SneakInspections.Tool {
         return lines;
     }
 
-    private static Component mix(Server server, ItemStack bottle, ItemStack ingredient, boolean compact) {
-        String base = ItemComponents.brewBase(bottle);
-        if (base == null) return null;
+    static Recipe lookup(Server server, ItemStack bottle, String base, ItemStack ingredient) {
         // Bukkit's input choice omits the potion predicate. The standard ID includes the base.
         var key = NamespacedKey.minecraft("brewing/" + ItemIds.id(bottle.getType()) + "_"
                 + base + "_" + ItemIds.id(ingredient.getType()));
-        var match = server.getRecipe(key);
-        if (match == null) return Component.text("No standard mix", NamedTextColor.YELLOW);
+        return server.getRecipe(key);
+    }
+
+    static ItemStack result(Recipe match, ItemStack bottle, ItemStack ingredient) {
         if (!(match instanceof BrewingRecipe recipe) || !recipe.getInput().test(bottle.asOne())
                 || !recipe.getIngredient().test(ingredient.asOne())) return null;
         var result = recipe.getResult();
-        if (result.isEmpty() || !bottle(result)) return null;
+        return !result.isEmpty() && bottle(result) ? result : null;
+    }
+
+    private static Component mix(Server server, ItemStack bottle, ItemStack ingredient, boolean compact) {
+        String base = ItemComponents.brewBase(bottle);
+        if (base == null) return null;
+        var match = lookup(server, bottle, base, ingredient);
+        if (match == null) return Component.text("No standard mix", NamedTextColor.YELLOW);
+        var result = result(match, bottle, ingredient);
+        if (result == null) return null;
         var brew = ItemComponents.brew(result);
         if (brew == null) return null;
         if (compact) {

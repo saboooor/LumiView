@@ -141,7 +141,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (storage) inspections.add(new CarriedStorage(activityLabels));
             boolean copies = config.getBoolean("template-copies", true);
             boolean anvils = config.getBoolean("anvil-estimates", true);
-            if (config.getBoolean("crafting-notes", true)) {
+            boolean notes = config.getBoolean("crafting-notes", true);
+            if (notes) {
                 Bukkit.getPluginManager().registerEvents(new CraftingNotes(activityLabels, copies, anvils), this);
             }
             if (config.getBoolean("farm-inspection", true)) {
@@ -155,7 +156,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             if (config.getBoolean("moon-calendar", true)) inspections.add(new MoonCalendar(activityLabels));
             if (furnaceLabels != null) inspections.add(new FuelReading(activityLabels));
-            if (brewingStandLabels != null) inspections.add(new BrewingPlan(activityLabels));
+            if (brewingStandLabels != null) inspections.add(new BrewingPlan(activityLabels, notes));
             if (config.getBoolean("firework-readings", true)) inspections.add(new FireworkReading(activityLabels));
             if (config.getBoolean("projectile-readings", true)) {
                 inspections.add(new ProjectileReading());

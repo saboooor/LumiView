@@ -800,6 +800,10 @@ enum PlayerGuide {
                     tips.pair(Material.PAPER, Material.CLOCK, "Sneak-right-click a brewing stand with a clock and offhand paper to check each bottle slot, even before adding fuel.");
                     tips.combination(BrewingPlan::bottle, BrewingPlan::ingredient,
                             "Hold a potion with a brewing ingredient in your offhand. Aim at a brewing stand and press sneak to preview the standard mix.");
+                    if (config.getBoolean("crafting-notes", true)) {
+                        tips.pair(Material.WRITABLE_BOOK, BrewingPlan::bottle,
+                                "Hold a potion with a book and quill in your offhand. Aim at a brewing stand and press sneak to copy brewing steps and supplies from water bottles.");
+                    }
                 }
                 if (!timers.isEmpty()) {
                     tips.add(Material.CLOCK, "Sneak-right-click with a clock for timers on " + String.join(" or ", timers) + ".");

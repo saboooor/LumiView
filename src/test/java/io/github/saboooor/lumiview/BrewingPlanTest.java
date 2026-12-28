@@ -111,6 +111,35 @@ class BrewingPlanTest extends ItemComponentFixture {
     }
 
     @Test
+    void recipeNotesRequireTheSettingAndAReadableBookOutsideSpectatorMode() {
+        var player = mock(Player.class);
+        var inventory = mock(PlayerInventory.class);
+        var eye = new Location(mock(World.class), 2, 64, 2);
+        when(player.getEyeLocation()).thenReturn(eye);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(ingredient);
+        when(ingredient.getType()).thenReturn(Material.WRITABLE_BOOK);
+        var block = mock(Block.class);
+        when(block.getType()).thenReturn(Material.BREWING_STAND);
+        var hit = new RayTraceResult(eye.toVector(), block, BlockFace.UP);
+        var labels = mock(ActivityLabels.class);
+        var enabled = new BrewingPlan(labels, true);
+        try (var sight = mockStatic(Sightline.class); var notes = mockStatic(BrewNotes.class)) {
+            sight.when(() -> Sightline.block(player, eye, 6)).thenReturn(hit);
+            new BrewingPlan(labels, false).inspect(player, bottle);
+            sight.verifyNoInteractions();
+            when(player.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR, org.bukkit.GameMode.SURVIVAL);
+            components.when(() -> ItemComponents.hidesName(ingredient)).thenReturn(true, false);
+            enabled.inspect(player, bottle);
+            enabled.inspect(player, bottle);
+            notes.verifyNoInteractions();
+            enabled.inspect(player, bottle);
+            notes.verify(() -> BrewNotes.show(player, bottle));
+            verifyNoInteractions(labels);
+        }
+    }
+
+    @Test
     void inspectsOnlyHandsAndLeavesTheStandClosed() {
         var player = mock(Player.class);
         var inventory = mock(PlayerInventory.class);
@@ -125,7 +154,7 @@ class BrewingPlanTest extends ItemComponentFixture {
         when(block.getType()).thenReturn(Material.CAULDRON, Material.BREWING_STAND);
         var hit = new RayTraceResult(eye.toVector(), block, BlockFace.UP);
         var labels = mock(ActivityLabels.class);
-        var tool = new BrewingPlan(labels);
+        var tool = new BrewingPlan(labels, false);
         try (var sight = mockStatic(Sightline.class)) {
             sight.when(() -> Sightline.block(player, eye, 6)).thenReturn(null, hit);
             sight.when(() -> Sightline.label(eye, hit)).thenReturn(eye);
