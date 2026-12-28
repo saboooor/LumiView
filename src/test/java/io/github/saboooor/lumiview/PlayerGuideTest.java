@@ -87,6 +87,20 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void theGuideShowsPetCollarsOnlyForVisibleDyeSamples() {
+        when(held.getType()).thenReturn(Material.CLOCK);
+        when(secondary.getType()).thenReturn(Material.BLUE_DYE);
+        assertFalse(page("hands").contains("collar"));
+        components.when(() -> ItemComponents.collarSample(secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("collar"));
+        assertTrue(page("offhand").contains("collar"));
+        config.set("armor-designs", false);
+        assertTrue(page("hands").contains("collar"));
+        config.set("animal-inspection", false);
+        assertFalse(page("hands").contains("collar"));
+    }
+
+    @Test
     void guidePairsTheClockWithVisiblePetFood() {
         when(held.getType()).thenReturn(Material.CLOCK);
         when(secondary.getType()).thenReturn(Material.COD);

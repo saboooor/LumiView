@@ -786,6 +786,8 @@ Check your own **wolf, cat or parrot** the same way to see current and maximum h
 
 For example, a wolf at 6 of 20 hearts would reach 14 hearts after one steak and need two steaks in total. The preview uses the server’s food rules and your pet’s current maximum health. It spends nothing. Other plugins can change the actual healing.
 
+**Try a collar color.** Keep the clock in your main hand and put dye in your offhand. Aim at your wolf or cat and press sneak. The action bar shows swatches for the current and proposed colors, or **Already wearing** if they match. You can compare different dyes without changing the collar or spending a dye.
+
 **Aim at your wolf with armadillo scutes in your main hand and press sneak** to estimate repairs on damaged wolf armor. You see how far the held scutes would get you and how many you need in total. Each scute restores one eighth of the armor's maximum durability, rounded down. The wolf must sit for the actual repair. The preview spends nothing and uses the `animal-inspection` setting.
 
 Adult chickens show the time until their next egg, except for chicken jockeys. Sheep show shearing readiness and goats show remaining horns. Bees carrying nectar, turtles carrying or laying eggs, and mooshrooms ready to give suspicious stew also show that status. The reading leaves the animal and any resources untouched.

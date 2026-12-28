@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.DyeColor;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Wolf;
@@ -55,6 +58,51 @@ class PetCareTest extends ItemComponentFixture {
             verify(pet, never()).setSitting(anyBoolean());
         }
         verifyNoInteractions(food);
+    }
+
+    @Test
+    void visibleDyesShowTheCurrentAndProposedCollarWithoutApplyingEither() {
+        var viewer = UUID.randomUUID();
+        var sample = mock(ItemStack.class);
+        var plain = PlainTextComponentSerializer.plainText();
+        for (var pet : List.of(mock(Wolf.class), mock(Cat.class))) {
+            when(pet.isTamed()).thenReturn(true);
+            when(pet.getOwnerUniqueId()).thenReturn(viewer);
+            when(pet.getCollarColor()).thenReturn(DyeColor.RED);
+            boolean wolf = pet instanceof Wolf;
+            components.when(() -> ItemComponents.collarDye(sample, wolf)).thenReturn(true);
+            components.when(() -> ItemComponents.dyeColor(sample)).thenReturn(DyeColor.LIGHT_BLUE, DyeColor.RED, null);
+            assertNull(PetCare.preview(pet, UUID.randomUUID(), sample));
+            verify(pet, never()).getCollarColor();
+            var preview = PetCare.preview(pet, viewer, sample);
+            assertEquals("Collar · ■ item.minecraft.red_dye → ■ item.minecraft.light_blue_dye", plain.serialize(preview));
+            assertEquals(TextColor.color(DyeColor.RED.getColor().asRGB()), preview.children().getFirst().color());
+            assertEquals(TextColor.color(DyeColor.LIGHT_BLUE.getColor().asRGB()), preview.children().getLast().color());
+            assertEquals("Collar · ■ item.minecraft.red_dye · Already wearing", plain.serialize(PetCare.preview(pet, viewer, sample)));
+            assertNull(PetCare.preview(pet, viewer, sample));
+            verify(pet, times(2)).getCollarColor();
+            verify(pet, never()).setCollarColor(any());
+            verify(pet, never()).getHealth();
+            verify(pet, never()).getAttribute(any());
+        }
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void catsCheckTheirCollarBeforeEatingAndRequireTheRightDyeTag() {
+        var owner = UUID.randomUUID();
+        var cat = mock(Cat.class);
+        var item = mock(ItemStack.class);
+        when(cat.isTamed()).thenReturn(true);
+        when(cat.getOwnerUniqueId()).thenReturn(owner);
+        when(cat.getCollarColor()).thenReturn(DyeColor.WHITE);
+        when(cat.isBreedItem(item)).thenReturn(false, true);
+        components.when(() -> ItemComponents.collarDye(item, false)).thenReturn(false, true);
+        components.when(() -> ItemComponents.dyeColor(item)).thenReturn(DyeColor.PINK);
+        assertNull(PetCare.preview(cat, owner, item));
+        assertNotNull(PetCare.preview(cat, owner, item));
+        components.verify(() -> ItemComponents.petNutrition(item), never());
+        verify(cat, never()).getAttribute(any());
     }
 
     @Test

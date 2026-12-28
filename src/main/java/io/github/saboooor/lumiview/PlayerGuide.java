@@ -567,6 +567,8 @@ enum PlayerGuide {
                     if (tips.includes(GuideTarget.WOLF) || tips.includes(GuideTarget.CAT)) {
                         tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::petFood,
                                 "Aim at your wolf or cat with a clock and suitable food in your offhand. Press sneak to preview healing and portions needed.");
+                        tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::collarSample,
+                                "Aim at your wolf or cat with a clock and dye in your offhand. Press sneak to compare collar colors without using the dye.");
                     }
                     if (tips.includes(GuideTarget.WOLF)) {
                         tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");

@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
+import org.bukkit.DyeColor;
 import org.bukkit.FireworkEffect;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -133,10 +134,14 @@ final class ItemComponents {
     }
 
     static Color dyePigment(ItemStack dye) {
+        var pigment = dyeColor(dye);
+        return pigment == null ? null : pigment.getColor();
+    }
+
+    static DyeColor dyeColor(ItemStack dye) {
         var display = dye.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, DataComponentTypes.DYE)) return null;
-        var pigment = dye.getData(DataComponentTypes.DYE);
-        return pigment == null ? null : pigment.getColor();
+        return dye.getData(DataComponentTypes.DYE);
     }
 
     static ArmorStyle armorStyle(ItemStack item) {
@@ -291,13 +296,18 @@ final class ItemComponents {
                 ? null : item.getData(DataComponentTypes.FIREWORK_EXPLOSION);
     }
 
-    static boolean catDye(ItemStack item) {
-        return Tag.ITEMS_CAT_COLLAR_DYES != null && Tag.ITEMS_CAT_COLLAR_DYES.isTagged(item.getType());
+    static boolean collarDye(ItemStack item, boolean wolf) {
+        var tag = wolf ? Tag.ITEMS_WOLF_COLLAR_DYES : Tag.ITEMS_CAT_COLLAR_DYES;
+        return tag != null && tag.isTagged(item.getType());
+    }
+
+    static boolean collarSample(ItemStack item) {
+        return !item.isEmpty() && (collarDye(item, false) || collarDye(item, true)) && dyeColor(item) != null;
     }
 
     static boolean petFood(ItemStack item) {
         return !item.isEmpty() && (Tag.ITEMS_WOLF_FOOD != null && Tag.ITEMS_WOLF_FOOD.isTagged(item.getType())
-                || Tag.ITEMS_CAT_FOOD != null && Tag.ITEMS_CAT_FOOD.isTagged(item.getType()) && !catDye(item))
+                || Tag.ITEMS_CAT_FOOD != null && Tag.ITEMS_CAT_FOOD.isTagged(item.getType()) && !collarDye(item, false))
                 && petNutrition(item) > 0;
     }
 

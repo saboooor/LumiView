@@ -267,12 +267,14 @@ class GuideTargetTest {
     void catCareTipsDoNotInspectOwnershipOrHealth() {
         var cat = lookAt(org.bukkit.entity.Cat.class);
         assertTrue(here().contains("healing"));
+        assertTrue(here().contains("collar"));
         assertFalse(here().contains("armored wolf"));
         config.set("animal-inspection", false);
         assertFalse(here().contains("healing"));
         verify(cat, never()).isTamed();
         verify(cat, never()).getHealth();
         verify(cat, never()).getOwnerUniqueId();
+        verify(cat, never()).getCollarColor();
     }
 
     @Test

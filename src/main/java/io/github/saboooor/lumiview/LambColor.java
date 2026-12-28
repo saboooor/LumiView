@@ -52,8 +52,7 @@ final class LambColor {
 
     private static DyeColor color(Recipe recipe) {
         if (!(recipe instanceof ShapelessRecipe || recipe instanceof ShapedRecipe)) return null;
-        var tint = ItemComponents.dyePigment(recipe.getResult());
-        return tint == null ? null : DyeColor.getByColor(tint);
+        return ItemComponents.dyeColor(recipe.getResult());
     }
 
     static Component wool(DyeColor color) {

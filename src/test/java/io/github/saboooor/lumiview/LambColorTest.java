@@ -42,13 +42,13 @@ class LambColorTest extends ItemComponentFixture {
         when(left.getResult()).thenReturn(first);
         when(right.getResult()).thenReturn(second);
         assertEquals("Lamb color unknown", mix(left, right));
-        components.when(() -> ItemComponents.dyePigment(first)).thenReturn(DyeColor.PURPLE.getColor());
+        components.when(() -> ItemComponents.dyeColor(first)).thenReturn(DyeColor.PURPLE);
         assertEquals("Lamb color unknown", mix(left, right));
         assertEquals("Lamb color unknown", mix(left, null));
         assertEquals("Lamb color unknown", mix(null, right));
         assertEquals("Lamb color unknown", mix(left, mock(Recipe.class)));
-        components.when(() -> ItemComponents.dyePigment(second))
-                .thenReturn(DyeColor.BLUE.getColor(), DyeColor.PURPLE.getColor());
+        components.when(() -> ItemComponents.dyeColor(second))
+                .thenReturn(DyeColor.BLUE, DyeColor.PURPLE);
         assertEquals("Lamb color unknown", mix(left, right));
         assertEquals("Lamb · ■ block.minecraft.purple_wool", mix(left, right));
     }
