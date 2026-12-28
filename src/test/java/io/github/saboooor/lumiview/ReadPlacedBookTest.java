@@ -22,11 +22,13 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 class ReadPlacedBookTest {
     @TempDir Path folder;
@@ -40,9 +42,16 @@ class ReadPlacedBookTest {
     private final ItemStack copy = mock(ItemStack.class);
     private final PlayerInteractEntityEvent main = new PlayerInteractEntityEvent(reader, hitbox, EquipmentSlot.HAND);
     private PlacedItems items;
+    private MockedStatic<ItemComponents> components;
+
+    @AfterEach
+    void closeComponents() {
+        components.close();
+    }
 
     @BeforeEach
     void setup() {
+        components = mockStatic(ItemComponents.class);
         var plugin = mock(LumiViewPlugin.class);
         when(plugin.getDataFolder()).thenReturn(folder.toFile());
         when(plugin.namespace()).thenReturn("lumiview");
@@ -136,10 +145,7 @@ class ReadPlacedBookTest {
     @Test
     void aHiddenSignedBookCannotBeReadOrAccidentallyPickedUp() {
         config.set("read-placed-books", true);
-        var meta = mock(org.bukkit.inventory.meta.ItemMeta.class);
-        when(book.hasItemMeta()).thenReturn(true);
-        when(book.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesBookName(book)).thenReturn(true);
         assertTrue(items.tryRead(main, empty));
         verify(reader, never()).openBook(any(ItemStack.class));
         verify(hitbox, never()).remove();

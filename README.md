@@ -308,7 +308,7 @@ For a public library, enable `read-chiseled-books: true` and restart. With a fea
 
 To put a readable guide on a wall, enable `read-framed-books: true` and restart. Put a signed book in a visible item frame or glow item frame. Use the same feather gesture to open it without rotating it. An ordinary click still turns it. This works independently of hover labels.
 
-All three reading options default to off. Only enable them for public collections. They skip books with hidden tooltips.
+All three reading options default to off. Only enable them for public collections. They skip books with hidden tooltips, concealed names or hidden book content.
 
 Aim your crosshair at an item in a shelf or at a placed item from up to five blocks away to see a floating tooltip. Shelf labels follow the individual slot, including real stored items and container preview items. Names, enchantments, lore, and potion effects use the normal item tooltip, capped at six lines with an ellipsis for longer descriptions.
 
@@ -359,6 +359,8 @@ After you deposit an item into a pot, a separate hint shows how full it is. Set 
 ## Lectern labels
 
 With `world-displays` enabled, a lectern shows the book’s name and reading progress, such as **Journal · p.3/12**. Both signed books and books in progress are supported. If the page count is unavailable, the label shows just the current page beside the name.
+
+The shared label uses a filtered title when available. A fully filtered title falls back to the generic book name. A visible custom name takes priority. Books with concealed names or contents have no lectern label.
 
 **Aim at a lectern with a redstone torch and press sneak** to see the page-turn pulse and comparator output separately. An empty lectern reads 0. A three-page book gives 1, 8 and 15 as you turn its pages. A one-page book gives 15. You can check the signal without opening the book or causing a pulse. This requires `redstone-labels`.
 

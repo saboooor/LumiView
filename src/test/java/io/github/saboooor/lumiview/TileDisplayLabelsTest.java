@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
+import io.papermc.paper.text.Filtered;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -162,6 +163,7 @@ class TileDisplayLabelsTest {
             components.when(() -> ItemComponents.draft(item)).thenReturn(draft);
             when(draft.pages()).thenReturn(Collections.nCopies(12, null));
             when(signed.pages()).thenReturn(Collections.nCopies(12, null)).thenReturn(List.of());
+            when(signed.title()).thenReturn(Filtered.of("Trail log", null));
             when(lectern.getPage()).thenReturn(0, 11, 2);
             assertEquals(name.append(Component.text(" · p.1/12", NamedTextColor.GRAY)),
                     TileDisplayLabels.snapshot(lectern, base).text());
@@ -171,6 +173,7 @@ class TileDisplayLabelsTest {
                     TileDisplayLabels.snapshot(lectern, base).text());
             verify(draft).pages();
             verify(signed, times(2)).pages();
+            verify(signed, times(2)).title();
             verifyNoMoreInteractions(signed, draft);
             verify(item, never()).getItemMeta();
             verify(item, never()).hasItemMeta();
@@ -189,11 +192,41 @@ class TileDisplayLabelsTest {
             var signed = mock(WrittenBookContent.class);
             components.when(() -> ItemComponents.writtenBook(book)).thenReturn(signed);
             when(signed.pages()).thenReturn(Collections.nCopies(7, null));
+            when(signed.title()).thenReturn(Filtered.of("Finished", null));
             var result = TileDisplayLabels.snapshot(lectern, new Location(null, 1, 2, 3));
             assertEquals(Component.text("Finished").append(Component.text(" · p.1/7", NamedTextColor.GRAY)), result.text());
             components.verify(() -> ItemComponents.draft(book), never());
             verify(signed).pages();
+            verify(signed).title();
             verifyNoMoreInteractions(signed);
+        }
+    }
+
+    @Test
+    void aSharedLecternLabelCannotShowTheRawTitleBehindAFilter() {
+        var lectern = mock(Lectern.class);
+        var inventory = mock(Inventory.class);
+        var book = mock(ItemStack.class);
+        var base = new Location(null, 1, 2, 3);
+        when(lectern.getInventory()).thenReturn(inventory);
+        when(inventory.getItem(0)).thenReturn(book);
+        when(book.effectiveName()).thenReturn(Component.text("Restricted"));
+        var signed = mock(WrittenBookContent.class);
+        when(signed.pages()).thenReturn(Collections.nCopies(3, null));
+        when(signed.title()).thenReturn(Filtered.of("Restricted", "Visible"))
+                .thenReturn(Filtered.of("Restricted", ""));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.writtenBook(book)).thenReturn(signed);
+            var progress = Component.text(" · p.1/3", NamedTextColor.GRAY);
+            assertEquals(Component.text("Visible").append(progress), TileDisplayLabels.snapshot(lectern, base).text());
+            assertEquals(Component.translatable("item.minecraft.written_book").append(progress),
+                    TileDisplayLabels.snapshot(lectern, base).text());
+            var name = Component.text("Library", NamedTextColor.GREEN);
+            components.when(() -> ItemComponents.customName(book)).thenReturn(name);
+            assertEquals(name.append(progress), TileDisplayLabels.snapshot(lectern, base).text());
+            verify(book, never()).effectiveName();
+            components.verify(() -> ItemComponents.writtenBook(book), times(3));
+            components.verify(() -> ItemComponents.draft(book), never());
         }
     }
 

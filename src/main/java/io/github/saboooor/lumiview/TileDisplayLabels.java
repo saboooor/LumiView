@@ -116,11 +116,12 @@ final class TileDisplayLabels extends BlockLabels {
 
     private static Snapshot lecternSnapshot(Lectern lectern, Location base) {
         ItemStack book = lectern.getInventory().getItem(0);
-        if (book == null || book.isEmpty() || ItemComponents.hidesTooltip(book)) return null;
+        if (book == null || book.isEmpty() || ItemComponents.hidesBookName(book)) return null;
         int page = lectern.getPage() + 1;
-        int pages = BookReading.pageCount(book);
+        var signed = ItemComponents.writtenBook(book);
+        int pages = BookReading.pageCount(book, signed);
         String progress = pages > 0 ? page + "/" + pages : Integer.toString(page);
-        Component text = book.effectiveName().append(Component.text(" · p." + progress, NamedTextColor.GRAY));
+        Component text = BookReading.sharedCover(book, signed).append(Component.text(" · p." + progress, NamedTextColor.GRAY));
         return new Snapshot(text, base.clone().add(.5, 1.25, .5), Display.Billboard.CENTER, null, null);
     }
 

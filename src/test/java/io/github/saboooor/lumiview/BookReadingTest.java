@@ -26,15 +26,17 @@ import org.bukkit.inventory.ChiseledBookshelfInventory;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 class BookReadingTest {
+    private MockedStatic<ItemComponents> components;
     private final BookReading reader = new BookReading(true, false);
     private final BookReading frames = new BookReading(false, true);
     private final Player player = mock(Player.class);
@@ -49,8 +51,14 @@ class BookReadingTest {
     private final PlayerInteractEvent click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, feather,
             block, BlockFace.NORTH, EquipmentSlot.HAND, new Vector(.5, .25, 0));
 
+    @AfterEach
+    void closeComponents() {
+        components.close();
+    }
+
     @BeforeEach
     void setup() {
+        components = mockStatic(ItemComponents.class);
         when(player.isSneaking()).thenReturn(true);
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
@@ -146,10 +154,7 @@ class BookReadingTest {
         assertFalse(event.isCancelled());
         frames.onFrame(event);
         assertFalse(event.isCancelled());
-        var hidden = mock(ItemMeta.class);
-        when(book.hasItemMeta()).thenReturn(true);
-        when(book.getItemMeta()).thenReturn(hidden);
-        when(hidden.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesBookName(book)).thenReturn(true);
         frames.onFrame(event);
         assertTrue(event.isCancelled());
         verify(book, never()).clone();
@@ -210,10 +215,7 @@ class BookReadingTest {
     @Test
     void hiddenAndUnsignedBooksStayOnTheShelfWithoutOpening() {
         when(book.getType()).thenReturn(Material.WRITABLE_BOOK, Material.WRITTEN_BOOK);
-        var meta = mock(ItemMeta.class);
-        when(book.hasItemMeta()).thenReturn(true);
-        when(book.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesBookName(book)).thenReturn(true);
         reader.onRead(click);
         var again = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, feather,
                 block, BlockFace.NORTH, EquipmentSlot.HAND, new Vector(.5, .25, 0));

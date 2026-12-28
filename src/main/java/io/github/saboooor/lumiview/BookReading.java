@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import com.destroystokyo.paper.ClientOption;
+import io.papermc.paper.datacomponent.item.WrittenBookContent;
 import io.papermc.paper.text.Filtered;
 import java.util.List;
 import net.kyori.adventure.text.Component;
@@ -55,14 +56,28 @@ record BookReading(boolean chiseled, boolean framed) implements Listener {
         if (name != null) return name;
         var signed = ItemComponents.writtenBook(book);
         if (signed == null) return book.effectiveName();
-        String title = textFor(reader, signed.title());
+        return titleText(textFor(reader, signed.title()));
+    }
+
+    private static Component titleText(String title) {
         return title.isBlank() ? Component.translatable("item.minecraft.written_book") : Component.text(title);
+    }
+
+    // All nearby viewers share this label. effectiveName() can contain the raw signed title.
+    static Component sharedCover(ItemStack book, WrittenBookContent signed) {
+        String filtered = signed == null ? null : signed.title().filtered();
+        if (filtered == null) return book.effectiveName();
+        var name = ItemComponents.customName(book);
+        return name != null ? name : titleText(filtered);
     }
 
     // Lecterns prefer signed content if a custom item carries both components.
     // An empty draft is a valid book with zero pages. Missing content returns -1.
     static int pageCount(ItemStack book) {
-        var signed = ItemComponents.writtenBook(book);
+        return pageCount(book, ItemComponents.writtenBook(book));
+    }
+
+    static int pageCount(ItemStack book, WrittenBookContent signed) {
         if (signed != null) return signed.pages().size();
         var draft = ItemComponents.draft(book);
         return draft == null ? -1 : draft.pages().size();
@@ -126,7 +141,7 @@ record BookReading(boolean chiseled, boolean framed) implements Listener {
     }
 
     static void open(Player player, ItemStack book) {
-        if (PacketHolograms.tooltipItem(book) == null) return;
+        if (ItemComponents.hidesBookName(book)) return;
         try {
             player.openBook(book.clone());
         } catch (IllegalArgumentException missingContent) {
