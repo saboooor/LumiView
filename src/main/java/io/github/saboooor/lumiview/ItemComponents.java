@@ -201,6 +201,10 @@ final class ItemComponents {
         return Tag.NETHER_PORTAL_FRAME != null && Tag.NETHER_PORTAL_FRAME.isTagged(type);
     }
 
+    static boolean snapsHorn(Material type) {
+        return Tag.SNAPS_GOAT_HORN != null && Tag.SNAPS_GOAT_HORN.isTagged(type);
+    }
+
     // Prefer the vanilla block. A data pack can replace the tag or leave no obtainable item.
     static Material portalSupply() {
         if (portalFrame(Material.OBSIDIAN)) return Material.OBSIDIAN;

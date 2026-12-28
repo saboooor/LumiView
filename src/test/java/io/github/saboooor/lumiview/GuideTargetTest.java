@@ -137,6 +137,18 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void suggestsRamTestsOnTheServersHornBreakingBlocks() {
+        holding(Material.GOAT_HORN, Material.AIR);
+        when(block.getType()).thenReturn(Material.COBBLESTONE);
+        assertFalse(here().contains("break a horn"));
+        components.when(() -> ItemComponents.snapsHorn(Material.COBBLESTONE)).thenReturn(true);
+        assertTrue(here().contains("break a horn"));
+        assertTrue(match().contains("break a horn"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("break a horn"));
+    }
+
+    @Test
     void goatHornTipsNeverReadTheAnimalsDrops() {
         var goat = lookAt(Goat.class);
         holding(Material.GOAT_HORN, Material.AIR);

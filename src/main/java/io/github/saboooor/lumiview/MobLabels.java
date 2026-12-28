@@ -135,8 +135,15 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             return;
         }
         if (animals && held == Material.GOAT_HORN) {
-            var goat = Sightline.entity(player, Goat.class, 6);
-            if (goat != null && visiblePoint(player, goat) != null) compareHorn(player, goat, item);
+            var hit = Sightline.trace(player, player.getEyeLocation(), 6, Goat.class);
+            if (hit == null) return;
+            if (hit.getHitEntity() instanceof Goat goat) {
+                if (visiblePoint(player, goat) != null) compareHorn(player, goat, item);
+            } else if (hit.getHitBlock() != null) {
+                player.sendActionBar(ItemComponents.snapsHorn(hit.getHitBlock().getType())
+                        ? Component.text("This block can break a goat horn", NamedTextColor.GREEN)
+                        : Component.text("This block cannot break a goat horn", NamedTextColor.YELLOW));
+            }
             return;
         }
         if (animals && held == Material.PITCHER_POD) {

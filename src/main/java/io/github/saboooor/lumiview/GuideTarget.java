@@ -32,7 +32,7 @@ enum GuideTarget {
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
-    SCAFFOLDING, TARGET, ARROWS, SNIFFER, GOAT;
+    SCAFFOLDING, TARGET, ARROWS, SNIFFER, GOAT, RAM_BLOCK;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -96,6 +96,7 @@ enum GuideTarget {
         if (ShelfUpdates.isShelf(type)) targets.add(SHELF);
         if (FoodReading.isCake(type)) targets.add(CAKE);
         if (PortalEstimates.target(type)) targets.add(PORTAL);
+        if (ItemComponents.snapsHorn(type)) targets.add(RAM_BLOCK);
         if (FarmInspection.canPlanWater(type, block.getWorld())) targets.add(SOIL);
         if (type.name().endsWith("_BANNER")) targets.add(BANNER);
         if (type.name().endsWith("_BED")) targets.add(BED);

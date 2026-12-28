@@ -720,6 +720,9 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.GOAT) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.GOAT_HORN, "Aim at a goat with a goat horn and press sneak to compare its horn group and check how many horns remain.");
                 }
+                if (tips.includes(GuideTarget.RAM_BLOCK) && config.getBoolean("animal-inspection", true)) {
+                    tips.add(Material.GOAT_HORN, "Aim a goat horn at a wall and press sneak to see if that block can break a horn. Test both heights.");
+                }
                 if (tips.includes(GuideTarget.SNIFFER) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.PITCHER_POD, "Aim at a sniffer with a pitcher pod and press sneak to check its activity and mark visible dig sites within 12 blocks.");
                 }

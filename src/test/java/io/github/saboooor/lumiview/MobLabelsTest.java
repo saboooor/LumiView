@@ -20,6 +20,8 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Axolotl;
@@ -415,6 +417,29 @@ class MobLabelsTest {
         }
         verify(goat, never()).hasLeftHorn();
         verify(goat, never()).hasRightHorn();
+    }
+
+    @Test
+    void testsOnlyTheAimedRamBlockAndStopsAtUnsentChunks() {
+        when(clock.getType()).thenReturn(Material.GOAT_HORN);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var block = mock(Block.class);
+        when(block.getType()).thenReturn(Material.STONE, Material.COBBLESTONE);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenReturn(new RayTraceResult(new Vector(4, 65, 5), block, BlockFace.NORTH));
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.snapsHorn(Material.STONE)).thenReturn(true);
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(false, true);
+            labels.inspect(viewer, clock);
+            verify(viewer, never()).sendActionBar(any(Component.class));
+            labels.inspect(viewer, clock);
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("This block can break a goat horn", NamedTextColor.GREEN));
+            verify(viewer).sendActionBar(Component.text("This block cannot break a goat horn", NamedTextColor.YELLOW));
+            verify(block, never()).getRelative(any(BlockFace.class));
+            components.verify(() -> ItemComponents.snapsHorn(Material.COBBLESTONE));
+        }
     }
 
     @Test
