@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import java.util.Arrays;
 import java.util.List;
+import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 
@@ -50,19 +51,69 @@ class PreviewItemsTest {
         when(c.getAmount()).thenReturn(1);
         when(d.getAmount()).thenReturn(10);
         var plain = item("plain");
+        var named = item("named preview");
+        var enchanted = item("enchanted preview");
+        var last = item("last preview");
+        when(a.clone()).thenReturn(plain);
+        when(b.clone()).thenReturn(named);
+        when(c.clone()).thenReturn(enchanted);
+        when(d.clone()).thenReturn(last);
         when(a.asOne()).thenReturn(plain);
         when(more.asOne()).thenReturn(plain);
         for (ItemStack stack : List.of(b, c, d)) when(stack.asOne()).thenReturn(stack);
         var contents = Arrays.asList(a, empty, null, b, c, d, more);
-        assertEquals(List.of(d), PreviewItems.page(contents, 1, 3, 0));
-        assertEquals(List.of(plain, b, c), PreviewItems.page(contents, 2, 3, 0));
-        assertEquals(List.of(d), PreviewItems.page(contents, Long.MAX_VALUE, 3, 0));
+        assertEquals(List.of(last), PreviewItems.page(contents, 1, 3, 0));
+        assertEquals(List.of(plain, named, enchanted), PreviewItems.page(contents, 2, 3, 0));
+        assertEquals(List.of(last), PreviewItems.page(contents, Long.MAX_VALUE, 3, 0));
         assertTrue(PreviewItems.page(List.of(), 1, 6, 3).isEmpty());
         assertEquals(48, PreviewItems.total(contents, plain));
         assertEquals(10, PreviewItems.total(contents, d));
         verify(a, never()).setAmount(anyInt());
         verify(more, never()).setAmount(anyInt());
         verify(empty, never()).asOne();
+    }
+
+    @Test
+    void rotationCopiesOnlyTheVisibleSlotsWhenEachMaterialHasOneVariant() {
+        var items = List.of(item("stone"), item("iron"), item("gold"), item("coal"), item("iron"));
+        var types = List.of(Material.STONE, Material.IRON_INGOT, Material.GOLD_INGOT, Material.COAL, Material.IRON_INGOT);
+        for (int i = 0; i < items.size(); i++) {
+            when(items.get(i).getType()).thenReturn(types.get(i));
+            when(items.get(i).getAmount()).thenReturn(i + 1);
+        }
+        var page = PreviewItems.page(items, 1, 3, 0);
+        assertEquals(1, page.size());
+        assertNotSame(items.get(3), page.getFirst());
+        verify(page.getFirst()).setAmount(1);
+        for (int i = 0; i < items.size(); i++) {
+            verify(items.get(i), never()).asOne();
+            verify(items.get(i), times(i == 3 ? 1 : 0)).clone();
+            verify(items.get(i), never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
+    void interleavedMaterialsKeepTheirFirstOccurrenceOrderAcrossVariantBoundaries() {
+        var named = item("marked");
+        var extra = item("more marked");
+        var other = item("another mark");
+        var plain = item("stone");
+        var paper = item("paper");
+        for (var source : List.of(named, extra, other, paper)) when(source.getType()).thenReturn(Material.PAPER);
+        when(plain.getType()).thenReturn(Material.STONE);
+        when(named.getAmount()).thenReturn(1);
+        when(extra.getAmount()).thenReturn(32);
+        when(extra.asOne()).thenReturn(named);
+        when(other.getAmount()).thenReturn(1);
+        when(paper.getAmount()).thenReturn(1);
+        var contents = List.of(named, plain, paper, extra, other, plain, extra);
+        var page = PreviewItems.page(contents, 2, 6, 3);
+        assertEquals(1, page.size());
+        verify(other).clone();
+        verify(other, never()).asOne();
+        verify(named, never()).asOne();
+        verify(plain, never()).asOne();
+        verify(extra, never()).clone();
     }
 
     @Test
