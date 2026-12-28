@@ -105,9 +105,13 @@ final class ActivityLabels implements Listener {
         }
     }
 
-    private record Survey(UUID owner, Location first, Location last, long expiresAt, boolean shared) {
+    record Survey(UUID owner, Location first, Location last, long expiresAt, boolean shared, Map<UUID, Long> bests) {
+        Survey(UUID owner, Location first, Location last, long expiresAt) {
+            this(owner, first, last, expiresAt, false, new HashMap<>());
+        }
+
         Survey sharing(boolean value) {
-            return shared == value ? this : new Survey(owner, first, last, expiresAt, value);
+            return shared == value ? this : new Survey(owner, first, last, expiresAt, value, bests);
         }
     }
 
@@ -703,9 +707,9 @@ final class ActivityLabels implements Listener {
     void measure(Player player, Location point, Location block) {
         if (measurements.get(player.getUniqueId()) instanceof Corner first
                 && first.start.getWorld() == block.getWorld()) {
-            // Retain coordinates only. A replay must use the current sample and current inventory.
+            // Replays use the current sample and inventory. New corners also reset personal times.
             trials.remove(player.getUniqueId());
-            surveys.putLast(player.getUniqueId(), new Survey(player.getUniqueId(), first.start, block, tick + 1200, false));
+            surveys.putLast(player.getUniqueId(), new Survey(player.getUniqueId(), first.start, block, tick + 1200));
             showPrivate(measurements, player, point, BlockMeasurements.measure(first.start, block, player),
                     new Transient(sender.nextEntityId(), tick + 100));
         } else {
@@ -755,7 +759,7 @@ final class ActivityLabels implements Listener {
         if (survey == null) return Component.text(guest
                 ? "Aim at a player within five blocks who is sharing a measurement."
                 : "Mark a start and finish with string first.", NamedTextColor.GRAY);
-        var trial = new TimeTrial(survey.first, survey.last, tick, survey.expiresAt, label,
+        var trial = new TimeTrial(survey, tick, label,
                 guest ? runner -> mayContinue(runner, survey) : null);
         var problem = trial.checkStart(player);
         if (problem != null) return problem;

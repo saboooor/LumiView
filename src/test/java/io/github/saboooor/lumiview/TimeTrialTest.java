@@ -290,6 +290,54 @@ class TimeTrialTest extends ItemComponentFixture {
         verify(world, never()).getChunkAt(anyInt(), anyInt());
     }
 
+    private String run(Player runner, boolean shared, int ticks) {
+        feet.setX(-4.5);
+        clearInvocations(runner);
+        var prompt = plain.serialize(labels.timeMeasurement(runner, "lv", shared));
+        assertTrue(prompt.contains("Stay in aqua"));
+        advance(60 + ticks - 2);
+        feet.setX(20.5);
+        advance(2);
+        var chat = ArgumentCaptor.forClass(Component.class);
+        verify(runner).sendMessage(chat.capture());
+        return plain.serialize(chat.getValue());
+    }
+
+    @Test
+    void comparesEachFinishToTheFastestAndResetsEvenWhenRemarkingTheSameBlocks() {
+        mark();
+        assertEquals("Finish · 3.4s [Again]", run(player, false, 68));
+        feet.setX(-4.5);
+        assertTrue(start().contains("Your best · 3.4s"));
+        labels.stopTrial(player);
+        assertEquals("Finish · 4.0s · 0.6s behind your best [Again]", run(player, false, 80));
+        assertEquals("Finish · 3.4s · Matched your best [Again]", run(player, false, 68));
+        assertEquals("Finish · 2.9s · New best by 0.5s [Again]", run(player, false, 58));
+        assertEquals("Finish · 3.0s · 0.1s behind your best [Again]", run(player, false, 60));
+        mark();
+        assertEquals("Finish · 5.0s [Again]", run(player, false, 100));
+    }
+
+    @Test
+    void eachRunnerHasTheirOwnBestEvenWhenTheBuilderChangesAccessMidRun() {
+        mark();
+        var friend = guest();
+        assertEquals("Finish · 1.0s [Again]", run(player, false, 20));
+        labels.shareMeasurement(player, "lv", true);
+        assertEquals("Finish · 3.0s [Again]", run(friend, true, 60));
+        assertEquals("Finish · 1.5s · New best by 1.5s [Again]", run(friend, true, 30));
+        feet.setX(-4.5);
+        assertTrue(start().contains("Your best · 1.0s"));
+        labels.shareMeasurement(player, "lv", false);
+        advance(66);
+        feet.setX(20.5);
+        advance(2);
+        assertEquals("Finish · 0.5s · 0.1s behind your best [Again]", run(player, false, 10));
+        labels.shareMeasurement(player, "lv", true);
+        feet.setX(-4.5);
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", true)).contains("Your best · 1.5s"));
+    }
+
     @Test
     void aFalseStartLeavesTheCourseAndItsDeadlineAlone() {
         mark();

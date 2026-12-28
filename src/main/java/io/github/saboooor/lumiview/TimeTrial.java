@@ -20,18 +20,18 @@ final class TimeTrial {
     private final BoundingBox launch;
     private final BoundingBox goal;
     private final long go;
-    private final long expiresAt;
+    private final ActivityLabels.Survey course;
     private final String label;
     private final Predicate<Player> sharedAccess;
     private Vector previous;
 
-    TimeTrial(Location start, Location finish, long now, long expiresAt, String label, Predicate<Player> sharedAccess) {
-        this.start = start;
-        this.finish = finish;
+    TimeTrial(ActivityLabels.Survey course, long now, String label, Predicate<Player> sharedAccess) {
+        this.course = course;
+        this.start = course.first();
+        this.finish = course.last();
         this.launch = zone(start);
         this.goal = zone(finish);
         this.go = now + COUNTDOWN;
-        this.expiresAt = expiresAt;
         this.label = label;
         this.sharedAccess = sharedAccess;
     }
@@ -70,7 +70,7 @@ final class TimeTrial {
         if (player.getGameMode() == GameMode.SPECTATOR) {
             return Component.text("Leave spectator mode to run.", NamedTextColor.GRAY);
         }
-        if (expiresAt <= go + 2) return Component.text("Re-mark the course for more time.", NamedTextColor.GRAY);
+        if (course.expiresAt() <= go + 2) return Component.text("Re-mark the course for more time.", NamedTextColor.GRAY);
         if (tooClose(start, finish)) return separationHint();
         if (!launch.contains(player.getLocation().toVector())) {
             outline(player, start, Color.AQUA);
@@ -88,9 +88,11 @@ final class TimeTrial {
         outline(player, start, Color.AQUA);
         outline(player, finish, Color.LIME);
         player.sendActionBar(Component.text("Ready · 3", NamedTextColor.GOLD));
-        return Component.text("Stay in aqua until Go, then cross the lime finish. ", NamedTextColor.AQUA)
-                .append(Component.text("[Cancel]", NamedTextColor.GOLD)
-                        .clickEvent(ClickEvent.runCommand("/" + label + " measure time stop")));
+        var prompt = Component.text("Stay in aqua until Go, then cross the lime finish. ", NamedTextColor.AQUA);
+        var best = course.bests().get(player.getUniqueId());
+        if (best != null) prompt = prompt.append(Component.text("Your best · " + time(best) + " ", NamedTextColor.GREEN));
+        return prompt.append(Component.text("[Cancel]", NamedTextColor.GOLD)
+                .clickEvent(ClickEvent.runCommand("/" + label + " measure time stop")));
     }
 
     private Component button(String caption) {
@@ -101,7 +103,7 @@ final class TimeTrial {
     boolean advance(Player player, long tick) {
         if (player == null || player.isDead() || player.getGameMode() == GameMode.SPECTATOR
                 || !HologramGroup.ACTIVITY.visibleTo(player) || !start.isWorldLoaded() || start.getWorld() != player.getWorld()) return false;
-        if (tick >= expiresAt) {
+        if (tick >= course.expiresAt()) {
             player.sendActionBar(Component.text("Time trial ended · Measurement expired", NamedTextColor.GRAY));
             return false;
         }
@@ -129,7 +131,7 @@ final class TimeTrial {
             if (crossed(feet)) {
                 var result = Component.text("Finish · " + time(elapsed), NamedTextColor.GREEN);
                 player.sendActionBar(result);
-                player.sendMessage(result.appendSpace().append(button("Again")));
+                player.sendMessage(recordFinish(player, result, elapsed).appendSpace().append(button("Again")));
                 return false;
             }
             previous = feet;
@@ -137,6 +139,16 @@ final class TimeTrial {
         }
         if (elapsed % 20 == 0) outline(player, finish, Color.LIME);
         return true;
+    }
+
+    private Component recordFinish(Player runner, Component result, long elapsed) {
+        var id = runner.getUniqueId();
+        var best = course.bests().get(id);
+        if (best == null || elapsed < best) course.bests().put(id, elapsed);
+        if (best == null) return result;
+        if (elapsed == best) return result.append(Component.text(" · Matched your best", NamedTextColor.AQUA));
+        if (elapsed < best) return result.append(Component.text(" · New best by " + time(best - elapsed), NamedTextColor.GOLD));
+        return result.append(Component.text(" · " + time(elapsed - best) + " behind your best", NamedTextColor.GRAY));
     }
 
     // A fast horse or boat can pass the entire finish between two samples.

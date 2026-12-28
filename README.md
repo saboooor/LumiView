@@ -489,6 +489,8 @@ For example, start a 7 × 11 oak stair roof with 64 oak stairs in hand and 11 oa
 2. Stand on the start and run **`/lv measure time`**. Stay inside the aqua square through the three-second countdown.
 3. At **Go!**, run or ride through the lime square. Both zones are three blocks wide and allow room for mounted players. Your time appears privately in chat. Return to the first mark and click **Again** for another attempt.
 
+**Beat your time.** After your first finish, the countdown message shows your personal best for this measurement. Each new finish shows how much faster or slower you were, or that you tied. Times stay private and disappear when the course expires, is cleared or is marked again.
+
 **Preview the route.** Put a clock in your offhand when marking the finish. Look for the aqua start, lime finish and a bearing with horizontal distance and elevation change. You can also put the clock in your offhand later and use `/lv measure` or `/lv measure view`. Click **Time run** at the start.
 
 The timer uses server ticks and checks your path every tenth of a game second. This is a practice tool. It does not police shortcuts or adjust for lag. Leaving the start early, teleporting or losing the measurement cancels the attempt. Finish within the original one-minute measurement window. Use **`/lv measure time stop`** to cancel without losing your marks.
