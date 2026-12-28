@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -20,6 +21,67 @@ class StationTransitionTest {
     private final World otherWorld = mock(World.class);
 
     enum VisibilityLoss { TOO_FAR, DIFFERENT_WORLD, UNSENT_CHUNK, HIDDEN }
+
+    @Test
+    void concurrentGridsShowEachOwnerTheirOwnItemsAndShareAgainWhenOnlyOneRemains() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(20, 21, 22, 23, 24);
+        var labels = spy(new WorkstationLabels(sender));
+        var world = mock(World.class);
+        var table = new Location(world, 4, 64, 6);
+        var players = List.of(mock(Player.class), mock(Player.class), mock(Player.class), mock(Player.class));
+        when(world.getPlayers()).thenReturn(players);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(players);
+            for (Player viewer : players) {
+                UUID id = UUID.randomUUID();
+                when(viewer.getUniqueId()).thenReturn(id);
+                when(viewer.getEyeLocation()).thenReturn(table);
+                when(viewer.isChunkSent(anyLong())).thenReturn(true);
+                when(viewer.canSee(any(Player.class))).thenReturn(true);
+                bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(viewer);
+            }
+            ItemStack one = grid(labels, players.get(0), table);
+            labels.refresh();
+            verify(sender).spawnItem(same(players.get(3)), eq(20), any(), any(), same(one), anyFloat(), any());
+            clearInvocations(sender);
+            ItemStack two = grid(labels, players.get(1), table.clone().add(.5, 0, .5));
+            ItemStack three = grid(labels, players.get(2), table.clone().setDirection(new Vector(1, 0, 0)));
+            labels.refresh();
+            for (Player viewer : players) verify(sender).destroy(viewer, 20);
+            var items = List.of(one, two, three);
+            for (int i = 0; i < items.size(); i++) {
+                verify(sender).spawnItem(same(players.get(i)), anyInt(), any(), any(), same(items.get(i)), anyFloat(), any());
+            }
+            verify(sender, times(3)).spawnItem(any(), anyInt(), any(), any(), any(), anyFloat(), any());
+            clearInvocations(sender);
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(players.reversed());
+            labels.refresh();
+            verifyNoInteractions(sender);
+            when(players.get(0).getOpenInventory()).thenReturn(null);
+            when(players.get(2).getOpenInventory()).thenReturn(null);
+            labels.refresh();
+            for (Player viewer : players) {
+                verify(sender).spawnItem(same(viewer), eq(24), any(), any(), same(two), anyFloat(), any());
+            }
+        }
+    }
+
+    private static ItemStack grid(WorkstationLabels labels, Player player, Location location) {
+        var view = mock(InventoryView.class);
+        var inventory = mock(Inventory.class);
+        var item = mock(ItemStack.class);
+        when(item.clone()).thenReturn(item);
+        when(item.isSimilar(item)).thenReturn(true);
+        when(player.getOpenInventory()).thenReturn(view);
+        when(view.getTopInventory()).thenReturn(inventory);
+        when(inventory.getLocation()).thenReturn(location);
+        doReturn("WORKBENCH").when(labels).menuType(inventory);
+        when(inventory.getSize()).thenReturn(10);
+        when(inventory.getItem(1)).thenReturn(item);
+        return item;
+    }
 
     @ParameterizedTest
     @EnumSource(VisibilityLoss.class)
@@ -30,6 +92,7 @@ class StationTransitionTest {
         var world = mock(World.class);
         var base = new Location(world, 4, 64, 6);
         var opener = mock(Player.class);
+        when(opener.getUniqueId()).thenReturn(UUID.randomUUID());
         var nearby = mock(Player.class);
         var viewerId = UUID.randomUUID();
         when(nearby.getUniqueId()).thenReturn(viewerId);

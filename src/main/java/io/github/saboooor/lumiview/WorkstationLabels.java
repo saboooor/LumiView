@@ -60,11 +60,15 @@ final class WorkstationLabels {
         }
     }
 
-    // Players opening the same Ender chest see distinct inventories at the same block.
+    // Ender chests and simultaneous independent menus can have several inventories at one block.
     record StationKey(Location location, UUID privateViewer) {
         static StationKey forView(Location location, String typeName, Player player) {
-            return new StationKey(location.toBlockLocation(), personal(typeName) ? player.getUniqueId() : null);
+            // Location.toBlockLocation() retains yaw and pitch. Only the block identifies a workstation.
+            var base = new Location(location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
+            return new StationKey(base, personal(typeName) ? player.getUniqueId() : null);
         }
+
+        StationKey forPlayer(Player player) { return new StationKey(location, player.getUniqueId()); }
     }
 
     static boolean personal(String typeName) {
@@ -206,6 +210,7 @@ final class WorkstationLabels {
 
     void refresh() {
         Map<StationKey, OpenStation> active = new HashMap<>();
+        Set<Location> separate = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             InventoryView view = player.getOpenInventory();
             if (view == null) continue;
@@ -214,10 +219,22 @@ final class WorkstationLabels {
             if (layoutFor(typeName).isEmpty()) continue;
             Location loc = top.getLocation();
             if (!localMenu(player, loc) || !canPreviewStorage(top, typeName)) continue;
-            var open = active.computeIfAbsent(StationKey.forView(loc, typeName, player),
-                    key -> new OpenStation(top, typeName, statusText(view), new ArrayList<>(1)));
-            // Separate crafting grids at one block must never authorize each other's contents.
-            if (open.sameInventory(top)) open.openers().add(player);
+            var key = StationKey.forView(loc, typeName, player);
+            OpenStation open = active.get(key);
+            if (open != null) {
+                if (open.typeName().equals(typeName) && open.sameInventory(top)) {
+                    open.openers().add(player);
+                    continue;
+                }
+                // Distinct grids at the same table have no single public preview.
+                separate.add(key.location());
+                active.remove(key);
+                for (Player opener : open.openers()) active.put(key.forPlayer(opener), open);
+            }
+            if (separate.contains(key.location())) key = key.forPlayer(player);
+            List<Player> openers = new ArrayList<>(1);
+            openers.add(player);
+            active.put(key, new OpenStation(top, typeName, statusText(view), openers));
         }
         refresh(active);
     }
