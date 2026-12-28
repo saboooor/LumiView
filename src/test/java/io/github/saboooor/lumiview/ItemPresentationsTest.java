@@ -634,8 +634,10 @@ class ItemPresentationsTest extends ItemComponentFixture {
         assertFalse(plain.contains("secret") || plain.contains("/help") || plain.contains("private notes"));
         var options = message.getValue().children().stream().filter(part -> part.clickEvent() != null).toList();
         assertEquals(List.of(ClickEvent.suggestCommand("/lv present 49 oak_log"),
-                ClickEvent.suggestCommand("/lv present private 49 oak_log")), options.stream().map(Component::clickEvent).toList());
-        assertEquals(Component.text("/lv present private 49 oak_log"), options.getLast().hoverEvent().value());
+                ClickEvent.suggestCommand("/lv present private 49 oak_log"),
+                ClickEvent.copyToClipboard("?49x oak_log")), options.stream().map(Component::clickEvent).toList());
+        assertEquals(Component.text("/lv present private 49 oak_log"), options.get(1).hoverEvent().value());
+        assertEquals(Component.text("Paste into a book and quill\n?49x oak_log"), options.getLast().hoverEvent().value());
         assertNull(labels.presentations.offer(owner, viewer));
         verify(owner, never()).getEyeLocation();
         verify(inventory).getStorageContents();
@@ -673,13 +675,15 @@ class ItemPresentationsTest extends ItemComponentFixture {
             verify(owner).sendMessage(argThat((Component message) -> message.children().stream().map(Component::clickEvent)
                     .filter(java.util.Objects::nonNull).toList().equals(List.of(
                             ClickEvent.suggestCommand("/lumiview present 10 oak_log"),
-                            ClickEvent.suggestCommand("/lumiview present private 10 oak_log")))));
+                            ClickEvent.suggestCommand("/lumiview present private 10 oak_log"),
+                            ClickEvent.copyToClipboard("?10x oak_log")))));
             when(loose.getAmount()).thenReturn(24);
             plugin.onCommand(owner, command, "lv", args);
             when(loose.getAmount()).thenReturn(64);
             plugin.onCommand(owner, command, "lv", args);
             verify(owner, times(2)).sendMessage(argThat((Component message) ->
-                    PlainTextComponentSerializer.plainText().serialize(message).endsWith("oak_log · Ready")));
+                    PlainTextComponentSerializer.plainText().serialize(message).endsWith("oak_log · Ready")
+                            && message.children().stream().noneMatch(part -> part.clickEvent() != null)));
         }
         components.verify(() -> ItemComponents.packedContents(locked), times(2));
         components.verify(() -> ItemComponents.packedContents(box), times(2));
@@ -687,6 +691,34 @@ class ItemPresentationsTest extends ItemComponentFixture {
         components.verify(() -> ItemComponents.packedContents(nested), never());
         verify(inventory, times(3)).getStorageContents();
         verifyNoInteractions(sender);
+    }
+
+    @Test
+    void missingListKeepsPageOrderAndExactQuantitiesWithoutChangingTheGoals() {
+        var book = mock(WritableBookContent.class);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(book.pages()).thenReturn(List.of(Filtered.of("?999999999x stone\n?1x dirt\n?25x apple\n?4x stone", null)));
+        components.when(() -> ItemComponents.draft(held)).thenReturn(book);
+        var stone = mock(Material.class);
+        var dirt = mock(Material.class);
+        var apple = mock(Material.class);
+        var storage = new ItemStack[]{held, stack(dirt, 1), stack(apple, 12)};
+        when(inventory.getStorageContents()).thenReturn(storage);
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
+            for (var entry : java.util.Map.of("STONE", stone, "DIRT", dirt, "APPLE", apple).entrySet()) {
+                var type = entry.getValue();
+                when(type.name()).thenReturn(entry.getKey());
+                when(type.isItem()).thenReturn(true);
+                when(type.translationKey()).thenReturn(entry.getKey());
+                types.when(() -> Material.getMaterial(entry.getKey())).thenReturn(type);
+            }
+            var targets = RequestPlan.read(owner, "lv", false).children().stream().map(Component::clickEvent)
+                    .filter(java.util.Objects::nonNull).toList();
+            assertEquals(ClickEvent.copyToClipboard("?999999999x stone\n?13x apple"), targets.getLast());
+            assertEquals(ClickEvent.copyToClipboard("?999999999x stone\n?1x dirt\n?25x apple"),
+                    RequestPlan.share(owner, held).children().getLast().clickEvent());
+        }
+        verify(inventory).getStorageContents();
     }
 
     @Test

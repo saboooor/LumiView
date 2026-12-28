@@ -38,13 +38,13 @@ final class RequestPlan {
                 .clickEvent(ClickEvent.copyToClipboard(list));
     }
 
-    private static LinkedHashMap<Material, Integer> goals(ShelfSearch search) {
-        var needs = new LinkedHashMap<Material, Integer>();
+    private static LinkedHashMap<Material, Long> goals(ShelfSearch search) {
+        var needs = new LinkedHashMap<Material, Long>();
         if (search != null) {
             for (var term : search.terms()) {
                 if (term.requested() == 0) continue;
                 var type = ItemPresentations.material(term.phrase().replace(' ', '_'));
-                if (type != null) needs.putIfAbsent(type, term.requested());
+                if (type != null) needs.putIfAbsent(type, (long) term.requested());
             }
         }
         return needs;
@@ -54,9 +54,7 @@ final class RequestPlan {
     static Component share(Player owner, ItemStack book) {
         if (book.getType() != Material.WRITABLE_BOOK) return null;
         var selected = goals(ShelfSearch.from(owner, book));
-        var amounts = new LinkedHashMap<Material, Long>();
-        selected.forEach((type, count) -> amounts.put(type, count.longValue()));
-        var copy = copyList(amounts);
+        var copy = copyList(selected);
         if (copy == null) return null;
         String title = selected.size() == 1 ? "1 material" : selected.size() + " materials";
         return Component.text("Shared goals · " + title + " ", NamedTextColor.GOLD).append(copy);
@@ -78,15 +76,13 @@ final class RequestPlan {
         var text = Component.text().append(Component.text(packed ? "Private list · Loose + packed"
                 : "Private list · Exact item quantities", NamedTextColor.AQUA));
         String base = "/" + label + " present ";
-        boolean missing = false;
         for (var entry : needs.entrySet()) {
             Material type = entry.getKey();
-            int amount = entry.getValue();
+            long amount = entry.getValue();
             text.appendNewline().append(Component.translatable(type, NamedTextColor.WHITE));
             if (amount == 0) {
                 text.append(Component.text(" · Ready", NamedTextColor.GREEN));
             } else {
-                missing = true;
                 String goal = amount + " " + type.name().toLowerCase(Locale.ROOT);
                 text.append(Component.text(" · Need " + amount + " ", NamedTextColor.YELLOW))
                         .append(draft("[Nearby]", NamedTextColor.GOLD, base + goal)).appendSpace()
@@ -96,9 +92,12 @@ final class RequestPlan {
         if (needs.size() < search.terms().size()) {
             text.appendNewline().append(Component.text("Skipped partial names, duplicates or lines without quantities.", NamedTextColor.GRAY));
         }
-        if (missing) {
+        needs.values().removeIf(amount -> amount == 0);
+        var copy = copyList(needs, "Copy missing");
+        if (copy != null) {
             text.appendNewline().append(Component.text("Empty your main hand and click to draft. Aim at one player for Private. "
                     + "Review before sending.", NamedTextColor.AQUA));
+            text.appendNewline().append(copy).append(Component.text(" · Shopping list of shortages", NamedTextColor.GRAY));
         }
         return text.build();
     }
@@ -107,7 +106,7 @@ final class RequestPlan {
         return Component.text(button, color).hoverEvent(Component.text(command)).clickEvent(ClickEvent.suggestCommand(command));
     }
 
-    private static void count(PlayerInventory inventory, Map<Material, Integer> needs, boolean packed) {
+    private static void count(PlayerInventory inventory, Map<Material, Long> needs, boolean packed) {
         var storage = inventory.getStorageContents();
         int book = inventory.getHeldItemSlot();
         var offhand = inventory.getItemInOffHand();
@@ -127,16 +126,16 @@ final class RequestPlan {
         }
     }
 
-    private static boolean complete(Map<Material, Integer> needs) {
-        for (int missing : needs.values()) if (missing > 0) return false;
+    private static boolean complete(Map<Material, Long> needs) {
+        for (long missing : needs.values()) if (missing > 0) return false;
         return true;
     }
 
-    private static void subtract(Map<Material, Integer> needs, ItemStack item, int copies) {
+    private static void subtract(Map<Material, Long> needs, ItemStack item, int copies) {
         if (item == null || item.isEmpty() || copies < 1) return;
         Material type = item.getType();
         var left = needs.get(type);
         if (left == null || left == 0 || ItemComponents.hidesName(item)) return;
-        needs.put(type, (int) Math.max(0, left - (long) item.getAmount() * copies));
+        needs.put(type, Math.max(0, left - (long) item.getAmount() * copies));
     }
 }

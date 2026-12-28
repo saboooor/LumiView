@@ -577,6 +577,8 @@ The helper aims back with their own book and quill and an empty offhand, then pr
 2. Choose **Nearby** to ask everyone in range. To ask one person, aim at them before opening chat and choose **Private**. Both buttons put a draft in your chat box.
 3. Review the command and send it when ready. For example, **Private** prepares `/lv present private 49 oak_log`. The game checks who you’re aiming at when you send it. Rerun the list after your supplies change.
 
+**Click Copy missing** to copy all the shortages together. With 15 of the 64 logs and all the iron, you get `?49x oak_log`. Paste that into a separate book and use `/lv present private list` to give one helper just the remaining goals. The original book stays unchanged. The button disappears when everything is ready.
+
 The plan uses the first quantity for each exact item ID among your [shopping list entries](#search-with-a-shopping-list). Partial names and ordinary notes stay out of the draft. It counts visible loose items by material, including renamed stacks and your offhand. It skips the book itself, packed contents and armor. Drafting leaves any active presentation alone.
 
 **Count packed stock too.** Use `/lv present list packed` with the same book. If a goal needs 64 logs and you have 12 loose plus 52 in a shulker box, that row reads **Ready**. The check includes a bundle or box in your offhand. It looks one level deep and skips locked containers, concealed items and unopened loot. This option uses [carried storage](#check-a-packed-box-or-bundle) and requires activity labels to be visible.
