@@ -501,6 +501,8 @@ For example, start a 7 × 11 oak stair roof with 64 oak stairs in hand and 11 oa
 2. Stand on the start and run **`/lv measure time`**. Stay inside the aqua square through the three-second countdown.
 3. At **Go!**, run or ride through the lime square. Both zones are three blocks wide and allow room for mounted players. Your time appears privately in chat. Return to the first mark and click **Again** for another attempt.
 
+**Run out and back.** Start with `/lv measure lap` or click **Lap** on the clock preview. Cross lime to get a split time, then return through aqua. Chat shows your total and both legs. A lap has its own personal best. Use `/lv measure time stop` to cancel either route.
+
 **Beat your time.** After your first finish, the countdown message shows your personal best for this measurement. Each new finish shows how much faster or slower you were, or that you tied. Times stay private and disappear when the course expires, is cleared or is marked again.
 
 **Preview the route.** Put a clock in your offhand when marking the finish. Look for the aqua start, lime finish and a bearing with horizontal distance and elevation change. You can also put the clock in your offhand later and use `/lv measure` or `/lv measure view`. Click **Time run** at the start.
@@ -510,6 +512,8 @@ The timer uses server ticks and checks your path every tenth of a game second. T
 **Run a friend's course.** Have them mark the course and use `/lv measure share`. Stand on the start, aim at your friend within five blocks and run **`/lv measure view time`**. You can look away and run as far as the course takes you. To try again, aim back at your friend at the start and click **Again**.
 
 Each runner gets their own countdown and private time. Your markers stay intact. Both players must stay visible to each other in the same world with activity hints enabled. If the builder stops sharing, replaces the course or leaves, the guest run ends.
+
+For a round trip on a shared course use `/lv measure view lap`. To race together out and back, the builder starts `/lv measure group lap`. Everyone joins with the usual `/lv measure view group` and follows the same route.
 
 **Start together.** After `/lv measure share`, stand in the aqua square and use **`/lv measure group`** for a 15-second countdown. Friends stand in the same square, aim at you and use **`/lv measure view group`** or click **Join group** in `/lv measure view`. Join with at least three seconds left. Everyone gets **Go!** on the same server tick and a private time.
 

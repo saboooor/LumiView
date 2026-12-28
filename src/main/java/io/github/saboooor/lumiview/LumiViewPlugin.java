@@ -45,8 +45,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
             "locate", "privacy", "measure");
-    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed", "time", "group");
-    private static final List<String> MEASURE_VIEW_OPTIONS = List.of("list", "packed", "time", "group");
+    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed", "time", "group", "lap");
+    private static final List<String> MEASURE_VIEW_OPTIONS = List.of("list", "packed", "time", "group", "lap");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -350,13 +350,18 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (action.equals("measure")) {
             String option = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
             boolean guest = option.equals("view");
-            boolean shared = guest || option.equals("share") || option.equals("stop") || option.equals("group");
+            boolean host = option.equals("group");
+            boolean shared = guest || option.equals("share") || option.equals("stop") || host;
             String mode = args.length == 3 ? args[2].toLowerCase(Locale.ROOT) : option;
             boolean time = option.equals("time");
-            if (args.length > 3 || args.length == 3 && !(guest && MEASURE_VIEW_OPTIONS.contains(mode) || time && mode.equals("stop"))
+            boolean lap = mode.equals("lap");
+            if (args.length > 3 || args.length == 3 && !(guest && MEASURE_VIEW_OPTIONS.contains(mode)
+                    || time && mode.equals("stop") || host && lap)
                     || args.length == 2 && !MEASURE_OPTIONS.contains(option)) {
                 player.sendMessage(Component.text("/" + label + " measure [" + String.join("|", MEASURE_OPTIONS) + "]",
-                        NamedTextColor.GRAY).appendNewline().append(Component.text("/" + label + " measure view [list|packed|time|group]"))
+                        NamedTextColor.GRAY).appendNewline()
+                        .append(Component.text("/" + label + " measure view [" + String.join("|", MEASURE_VIEW_OPTIONS) + "]"))
+                        .appendNewline().append(Component.text("/" + label + " measure group [lap]"))
                         .appendNewline().append(Component.text("/" + label + " measure time [stop]")));
             } else if (activityLabels == null || !getConfig().getBoolean("block-measurements", true)) {
                 player.sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
@@ -371,8 +376,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 player.sendMessage(Component.text("Measurement sharing is disabled on this server.", NamedTextColor.GRAY));
             } else if (mode.equals("time")) {
                 player.sendMessage(activityLabels.timeMeasurement(player, label, guest ? TimeTrial.Mode.GUEST : TimeTrial.Mode.SOLO));
-            } else if (mode.equals("group")) {
-                player.sendMessage(activityLabels.timeMeasurement(player, label, guest ? TimeTrial.Mode.JOIN : TimeTrial.Mode.HOST));
+            } else if (host || mode.equals("group")) {
+                player.sendMessage(activityLabels.timeMeasurement(player, label, guest ? TimeTrial.Mode.JOIN : TimeTrial.Mode.HOST, lap));
+            } else if (lap) {
+                player.sendMessage(activityLabels.timeMeasurement(player, label, guest ? TimeTrial.Mode.GUEST : TimeTrial.Mode.SOLO, true));
             } else if (mode.equals("list") || mode.equals("packed")) {
                 boolean packed = mode.equals("packed");
                 player.sendMessage(packed && !storageEnabled()
@@ -490,6 +497,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             };
         } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("view")) {
             options = MEASURE_VIEW_OPTIONS;
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("group")) {
+            options = List.of("lap");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("time")) {
             options = List.of("stop");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present")

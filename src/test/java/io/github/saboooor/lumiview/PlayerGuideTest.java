@@ -1016,6 +1016,8 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("explore").contains("corner up to 64 blocks"));
         assertTrue(page("explore").contains("/lv measure time"));
         assertTrue(page("explore").contains("/lv measure view time"));
+        assertTrue(page("explore").contains("/lv measure view lap"));
+        assertTrue(page("explore").contains("/lv measure group lap"));
         assertTrue(page("explore").contains("/lv measure group"));
         assertTrue(page("explore").contains("/lv measure view group"));
         when(held.getType()).thenReturn(Material.STRING);
@@ -1023,6 +1025,8 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("hands").contains("click Time run"));
         config.set("measurement-sharing", false);
         assertFalse(page("explore").contains("/lv measure view time"));
+        assertFalse(page("explore").contains("/lv measure view lap"));
+        assertTrue(page("explore").contains("/lv measure lap"));
         assertFalse(page("explore").contains("/lv measure group"));
         assertFalse(page("explore").contains("/lv measure view group"));
         assertTrue(page("explore").contains("/lv measure time"));

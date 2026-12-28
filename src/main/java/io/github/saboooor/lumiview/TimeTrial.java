@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -18,10 +19,12 @@ final class TimeTrial {
 
     enum Mode { SOLO, GUEST, HOST, JOIN }
 
-    // Share just the instant of departure. Each runner still owns a separate path, result and retry.
-    record Countdown(long go, boolean group) {
-        static Countdown start(long now, boolean group) {
-            return new Countdown(now + (group ? GROUP_COUNTDOWN : COUNTDOWN), group);
+    record BestKey(UUID runner, boolean lap) {}
+
+    // Share the route and departure tick. Each runner owns their split, result and retry.
+    record Countdown(long go, boolean group, boolean lap) {
+        static Countdown start(long now, boolean group, boolean lap) {
+            return new Countdown(now + (group ? GROUP_COUNTDOWN : COUNTDOWN), group, lap);
         }
     }
 
@@ -34,6 +37,7 @@ final class TimeTrial {
     private final String label;
     private final Predicate<Player> sharedAccess;
     private Vector previous;
+    private long split;
 
     TimeTrial(ActivityLabels.Survey course, Countdown countdown, String label, Predicate<Player> sharedAccess) {
         this.course = course;
@@ -64,7 +68,9 @@ final class TimeTrial {
                 .append(Component.text("→ Finish · " + CompassReading.bearing(start, finish), NamedTextColor.GREEN));
         if (refresh == null) return course;
         return course.appendSpace().append(Component.text("[Time run]", NamedTextColor.GOLD)
-                .clickEvent(ClickEvent.runCommand(refresh + " time")));
+                .clickEvent(ClickEvent.runCommand(refresh + " time")))
+                .appendSpace().append(Component.text("[Lap]", NamedTextColor.GOLD)
+                        .clickEvent(ClickEvent.runCommand(refresh + " lap")));
     }
 
     private static boolean tooClose(Location start, Location finish) {
@@ -103,22 +109,25 @@ final class TimeTrial {
         outline(player, start, Color.AQUA);
         outline(player, finish, Color.LIME);
         player.sendActionBar(Component.text("Ready · " + Math.ceilDiv(countdown.go - now, 20), NamedTextColor.GOLD));
-        var prompt = Component.text("Stay in aqua until Go, then cross the lime finish. ", NamedTextColor.AQUA);
+        var prompt = Component.text(countdown.lap ? "Stay in aqua until Go, then run to lime and back to aqua. "
+                : "Stay in aqua until Go, then cross the lime finish. ", NamedTextColor.AQUA);
         if (countdown.group) {
             String hint = sharedAccess == null ? "Friends can aim at you and use /" + label + " measure view group for "
                     + ActivityLabels.duration(GROUP_COUNTDOWN - COUNTDOWN) + ". "
                     : "Joined the group countdown. ";
             prompt = prompt.append(Component.text(hint, NamedTextColor.GRAY));
         }
-        var best = course.bests().get(player.getUniqueId());
+        var best = course.bests().get(new BestKey(player.getUniqueId(), countdown.lap));
         if (best != null) prompt = prompt.append(Component.text("Your best · " + time(best) + " ", NamedTextColor.GREEN));
         return prompt.append(Component.text("[Cancel]", NamedTextColor.GOLD)
                 .clickEvent(ClickEvent.runCommand("/" + label + " measure time stop")));
     }
 
     private Component button(String caption) {
-        String command = "/" + label + (sharedAccess == null ? " measure " : " measure view ")
-                + (countdown.group ? "group" : "time");
+        boolean host = sharedAccess == null;
+        String route = countdown.lap ? "lap" : "time";
+        if (countdown.group) route = host && countdown.lap ? "group lap" : "group";
+        String command = "/" + label + (host ? " measure " : " measure view ") + route;
         return Component.text("[" + caption + "]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(command));
     }
 
@@ -150,21 +159,37 @@ final class TimeTrial {
                 player.sendActionBar(Component.text("Ready · " + (-elapsed / 20), NamedTextColor.GOLD));
             }
         } else {
-            if (crossed(feet)) {
+            if (crossed(split == 0 ? goal : launch, feet)) {
+                if (countdown.lap && split == 0) {
+                    split = elapsed;
+                    previous = feet;
+                    player.sendActionBar(Component.text("Turn · " + time(split) + " · Back to aqua", NamedTextColor.GOLD));
+                    outline(player, start, Color.AQUA);
+                    return true;
+                }
                 var result = Component.text("Finish · " + time(elapsed), NamedTextColor.GREEN);
                 player.sendActionBar(result);
+                if (split > 0) {
+                    result = result.append(Component.text(" · Out " + time(split) + " · Back " + time(elapsed - split), NamedTextColor.AQUA));
+                }
                 player.sendMessage(recordFinish(player, result, elapsed).appendSpace().append(button("Again")));
                 return false;
             }
             previous = feet;
-            if (elapsed % 10 == 0) player.sendActionBar(Component.text("Time · " + time(elapsed), NamedTextColor.AQUA));
+            if ((elapsed - split) % 10 == 0) {
+                String direction = split > 0 ? "Back to aqua" : "Time";
+                player.sendActionBar(Component.text(direction + " · " + time(elapsed), NamedTextColor.AQUA));
+            }
         }
-        if (elapsed % 20 == 0) outline(player, finish, Color.LIME);
+        if (elapsed % 20 == 0) {
+            if (split > 0) outline(player, start, Color.AQUA);
+            else outline(player, finish, Color.LIME);
+        }
         return true;
     }
 
     private Component recordFinish(Player runner, Component result, long elapsed) {
-        var id = runner.getUniqueId();
+        var id = new BestKey(runner.getUniqueId(), countdown.lap);
         var best = course.bests().get(id);
         if (best == null || elapsed < best) course.bests().put(id, elapsed);
         if (best == null) return result;
@@ -174,10 +199,10 @@ final class TimeTrial {
     }
 
     // A fast horse or boat can pass the entire finish between two samples.
-    private boolean crossed(Vector feet) {
-        if (goal.contains(feet)) return true;
+    private boolean crossed(BoundingBox zone, Vector feet) {
+        if (zone.contains(feet)) return true;
         if (previous == null) return false;
-        return crosses(goal, previous, feet);
+        return crosses(zone, previous, feet);
     }
 
     // Intersect the fractions of the move spent inside each axis. A move along a

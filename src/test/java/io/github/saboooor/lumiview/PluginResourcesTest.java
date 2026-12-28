@@ -85,7 +85,7 @@ class PluginResourcesTest {
         assertEquals(List.of("list"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "li"}));
         assertEquals(List.of("packed"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "check", "p"}));
         assertEquals("/lumiview measure [" + String.join("|", measure)
-                + "]\n/lumiview measure view [list|packed|time|group]\n/lumiview measure time [stop]\n/lumiview locate [missing|request|room]"
+                + "]\n/lumiview measure view [list|packed|time|group|lap]\n/lumiview measure group [lap]\n/lumiview measure time [stop]\n/lumiview locate [missing|request|room]"
                 + "\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
                 + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
@@ -193,7 +193,10 @@ class PluginResourcesTest {
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "view", "Time"}));
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "group"}));
             assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "view", "group"}));
-            verify(viewer, times(5)).sendMessage(net.kyori.adventure.text.Component.text(
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "VIEW", "Lap"}));
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "GROUP", "LAP"}));
+            assertTrue(plugin.onCommand(viewer, command, "lv", new String[]{"measure", "LAP"}));
+            verify(viewer, times(7)).sendMessage(net.kyori.adventure.text.Component.text(
                     "Measurement sharing is disabled on this server.", net.kyori.adventure.text.format.NamedTextColor.GRAY));
             config.set("measurement-sharing", true);
             verify(viewer, never()).getInventory();

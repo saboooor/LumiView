@@ -878,9 +878,10 @@ enum PlayerGuide {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
                     tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies. Click Copy list for rails, wire, scaffolding, obsidian or torches.");
                     tips.pair(Material.CLOCK, Material.STRING, "Hold string with an offhand clock and mark two floor blocks at least five blocks apart. Check the route with /"
-                            + label + " measure and click Time run to start.");
+                            + label + " measure and click Time run or Lap to start.");
                     tips.add(Material.STRING, "Mark two floor blocks with string, stand on the first and use /" + label
                             + " measure time. Wait for Go, then cross the lime finish. Use /" + label + " measure time stop to cancel.");
+                    tips.add(Material.STRING, "Use /" + label + " measure lap to run to the lime square and back to aqua. Check both splits and your personal best in chat.");
                     tips.add(Material.STRING, "Click Supplies or use /" + label + " measure list to check what you still need."
                             + (config.getBoolean("carried-storage", true) ? " Use /" + label + " measure packed to count boxes and bundles too." : ""));
                     tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::sampleBlock,
@@ -935,9 +936,9 @@ enum PlayerGuide {
                     tips.add(Material.STRING, "Offer your last measurement with /" + label + " measure share. Aim at a nearby builder and use /"
                             + label + " measure view with your own offhand item. Click Supplies to check your inventory. End sharing with /" + label + " measure stop.");
                     tips.add(Material.STRING, "Stand on a shared start, aim at the builder and use /" + label
-                            + " measure view time. Your countdown and finish time stay private.");
+                            + " measure view time or /" + label + " measure view lap. Your countdown and finish time stay private.");
                     tips.add(Material.STRING, "Start together on a shared course. The builder uses /" + label
-                            + " measure group. Stand in aqua, aim at them and use /" + label
+                            + " measure group or /" + label + " measure group lap. Stand in aqua, aim at them and use /" + label
                             + " measure view group with at least three seconds left. Each runner gets a private time.");
                     tips.pair(Material.PAPER, Material.GLOW_INK_SAC, "Aim at a builder sharing a measurement within five blocks. Press sneak with a glow ink sac and offhand paper to see their outline.");
                 }

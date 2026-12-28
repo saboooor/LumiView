@@ -106,7 +106,7 @@ final class ActivityLabels implements Listener {
         }
     }
 
-    record Survey(UUID owner, Location first, Location last, long expiresAt, boolean shared, Map<UUID, Long> bests) {
+    record Survey(UUID owner, Location first, Location last, long expiresAt, boolean shared, Map<TimeTrial.BestKey, Long> bests) {
         Survey(UUID owner, Location first, Location last, long expiresAt) {
             this(owner, first, last, expiresAt, false, new HashMap<>());
         }
@@ -755,6 +755,10 @@ final class ActivityLabels implements Listener {
     }
 
     Component timeMeasurement(Player player, String label, TimeTrial.Mode mode) {
+        return timeMeasurement(player, label, mode, false);
+    }
+
+    Component timeMeasurement(Player player, String label, TimeTrial.Mode mode, boolean lap) {
         boolean guest = mode == TimeTrial.Mode.GUEST || mode == TimeTrial.Mode.JOIN;
         var id = player.getUniqueId();
         if (trials.containsKey(id)) return Component.text("Time trial already active. Use /" + label
@@ -771,7 +775,7 @@ final class ActivityLabels implements Listener {
                     NamedTextColor.GRAY);
         }
         var countdown = mode == TimeTrial.Mode.JOIN ? openStart(survey)
-                : TimeTrial.Countdown.start(tick, mode == TimeTrial.Mode.HOST);
+                : TimeTrial.Countdown.start(tick, mode == TimeTrial.Mode.HOST, lap);
         if (countdown == null) {
             return Component.text("Ask the builder to use /" + label + " measure group. Join with at least 3s left.",
                     NamedTextColor.GRAY);
