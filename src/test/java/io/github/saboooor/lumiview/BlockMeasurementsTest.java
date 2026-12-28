@@ -858,6 +858,7 @@ class BlockMeasurementsTest extends ItemComponentFixture {
 
     @ParameterizedTest
     @CsvSource({"REDSTONE,14,0,0,?15x redstone", "REDSTONE,0,0,-31,?30x redstone|?2x repeater",
+            "REDSTONE,1,0,1,?3x redstone", "REDSTONE,15,0,15,?29x redstone|?2x repeater",
             "REDSTONE,0,0,200,?189x redstone|?12x repeater",
             "MINECART,4,5,3,?8x rail", "MINECART,1,0,0,?2x rail",
             "FURNACE_MINECART,-16,0,0,?17x powered_rail|?1x redstone_block",
@@ -878,7 +879,7 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @ParameterizedTest
-    @CsvSource({"REDSTONE,1,0,1", "REDSTONE,0,1,0", "MINECART,0,0,0", "FURNACE_MINECART,1,2,1",
+    @CsvSource({"REDSTONE,1,1,1", "REDSTONE,0,1,0", "MINECART,0,0,0", "FURNACE_MINECART,1,2,1",
             "FURNACE_MINECART,1000000000,0,0", "LEATHER_BOOTS,4,5,3"})
     void chatOmitsListsForInvalidUnrepresentableAndUnspecifiedMaterials(Material tool, int dx, int dy, int dz) {
         loadWorld();
@@ -995,14 +996,41 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
-    void wireHintsKeepTheRegularVolumeAndAvoidSuggestingRepeatersForTurnsOrSlopes() {
+    void wireHintsKeepTheRegularVolumeAndAvoidSuggestingRepeatersForSlopes() {
         when(sample.getType()).thenReturn(Material.REDSTONE);
-        for (var end : List.of(first.clone().add(0, 1, 0), first.clone().subtract(32, 0, 1), second)) {
+        for (var end : List.of(first.clone().add(0, 1, 0), first.clone().subtract(32, 1, 1), second)) {
             var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(first, end, player));
-            assertTrue(text.contains(" blocks\nWire · mark a straight, level row"));
+            assertTrue(text.contains(" blocks\nWire · mark level supports"));
         }
         verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
                 anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
+    @Test
+    void aTurnOnSixteenNeedsDustAndCanRequireOneMoreRepeater() {
+        when(sample.getType()).thenReturn(Material.REDSTONE);
+        var end = first.clone().add(-15, 0, 15);
+        var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(first, end, player));
+        assertTrue(text.endsWith("29 dust + 2 repeaters\nTurn on 16 · west then south\nOn blocks 15 and 30\n15 in → 15 out · 2 redstone ticks"), text);
+        var spots = ArgumentCaptor.forClass(Location.class);
+        var colors = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(3)).spawnParticle(eq(Particle.DUST), spots.capture(), eq(1), eq(0d), eq(0d), eq(0d),
+                eq(0d), colors.capture());
+        assertEquals(List.of(Color.LIME, Color.RED, Color.RED), colors.getAllValues().stream().map(Particle.DustOptions::getColor).toList());
+        assertEquals(List.of(new Location(world, -12.5, 67.15, 7.5), new Location(world, -11.5, 67.15, 7.5),
+                new Location(world, -12.5, 67.15, 21.5)), spots.getAllValues());
+        verify(inventory, never()).getStorageContents();
+    }
+
+    @Test
+    void markingTheOtherEndFirstMovesTheDustTurnToTheOppositeCorner() {
+        when(sample.getType()).thenReturn(Material.REDSTONE);
+        var end = first.clone().add(15, 0, -14);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, end, player)).contains("Turn on 16 · east then north\nOn block 15"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(end, first, player)).contains("Turn on 16 · west then south\nOn block 15"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first.clone().add(1, 0, 1), player))
+                .endsWith("3 dust · 15 in → 13 out\nTurn on 2 · east then south"));
     }
 
     @Test

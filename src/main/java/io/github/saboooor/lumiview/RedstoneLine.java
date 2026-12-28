@@ -9,16 +9,23 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
-/** A straight line of dust, powered at 15 on the first block and ending with live dust. */
-record RedstoneLine(long length) {
+/** Start with power 15 and keep dust on both ends and the optional one-based turn. */
+record RedstoneLine(long length, long turn) {
+    RedstoneLine(long length) { this(length, 0); }
+
+    private boolean turnOnRepeaterSlot() { return turn > 0 && turn % 16 == 0; }
+
     long repeaters() {
-        // Each repeater occupies one block and allows up to 15 more dust.
-        return length / 16;
+        // A turn on a regular repeater slot costs one block of reach for the entire run.
+        return (length + (turnOnRepeaterSlot() ? 1 : 0)) / 16;
     }
 
     long position(long number) {
-        // Count from one. Move the final repeater back if it would replace the last dust.
-        return Math.min(number * 16, length - 1);
+        long slot = number * 16;
+        if (turnOnRepeaterSlot() && slot >= turn) slot--;
+        // Keeping the last block for dust can put the last repeater on the turn.
+        slot = Math.min(slot, length - 1);
+        return turn > 0 && slot == turn ? slot - 1 : slot;
     }
 
     long output() {
@@ -28,7 +35,8 @@ record RedstoneLine(long length) {
 
     private String spacing(long count) {
         if (count == 1) return "On block " + position(1);
-        if (count == 2) return "On blocks 16 and " + position(2);
+        if (count == 2) return "On blocks " + position(1) + " and " + position(2);
+        if (turn > 0) return "First on " + position(1) + " · last on " + position(count);
         if (length % 16 == 0) return "Every 16th except last on " + position(count);
         return "Every 16th block";
     }
@@ -41,18 +49,27 @@ record RedstoneLine(long length) {
         }
         String parts = (length - count) + " dust";
         String signal = "15 in → " + output() + " out";
-        if (count == 0) return Component.text(parts + " · " + signal, NamedTextColor.GOLD);
         int dx = Integer.compare(last.getBlockX(), first.getBlockX());
         int dz = Integer.compare(last.getBlockZ(), first.getBlockZ());
+        Component summary = Component.text(count == 0 ? parts + " · " + signal
+                : parts + " + " + count + (count == 1 ? " repeater" : " repeaters"), NamedTextColor.GOLD);
+        if (turn > 0) {
+            var point = first.toBlockLocation().add(.5 + dx * (turn - 1), 1.15, .5);
+            BlockOutline.dot(player, point, new Particle.DustOptions(Color.LIME, 2f));
+            String bend = "Turn on " + turn + (dx > 0 ? " · east" : " · west") + (dz > 0 ? " then south" : " then north");
+            summary = summary.appendNewline().append(Component.text(bend, NamedTextColor.GREEN));
+        }
+        if (count == 0) return summary;
+        long xRun = Math.abs((long) last.getBlockX() - first.getBlockX());
         var dot = new Particle.DustOptions(Color.RED, 2f);
         for (long i = Math.max(1, count - 7); i <= count; i++) {
             long offset = position(i) - 1;
-            var point = first.toBlockLocation().add(.5 + dx * offset, 1.15, .5 + dz * offset);
+            long x = Math.min(offset, xRun);
+            var point = first.toBlockLocation().add(.5 + dx * x, 1.15, .5 + dz * (offset - x));
             BlockOutline.dot(player, point, dot);
         }
-        parts += " + " + count + (count == 1 ? " repeater" : " repeaters");
         signal += " · " + count + (count == 1 ? " redstone tick" : " redstone ticks");
-        return Component.text(parts, NamedTextColor.GOLD)
+        return summary
                 .appendNewline().append(Component.text(spacing(count), NamedTextColor.RED))
                 .appendNewline().append(Component.text(signal, NamedTextColor.WHITE));
     }

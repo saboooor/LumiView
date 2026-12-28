@@ -407,7 +407,9 @@ Try the staircase example above. You need **8 rails**, including 5 slopes. The t
 
 ### Plan a redstone wire
 
-With redstone dust in your offhand, mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
+With redstone dust in your offhand, mark the first and last support blocks at the same height. Count the first support as 1. Follow X first, then Z. A lime dot marks the turn. Put dust there so the signal can turn. Reverse the marks to use the other corner. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters along the path toward the second mark.
+
+Try marking a second support **15 east and 15 south** of your first mark. This 31-block path turns on block 16. Put repeaters on 15 and 30, facing east and south respectively. A straight run of the same length needs only one repeater because it can go on 16.
 
 The plan assumes power 15 at the first dust, default repeater delays and no side inputs. A 32-block row takes **30 dust and two repeaters**, on blocks **16 and 31**. The second repeater moves back one block so the row ends with dust at power 15. The reading includes the final power and delay in redstone ticks.
 

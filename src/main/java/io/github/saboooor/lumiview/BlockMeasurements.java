@@ -105,9 +105,9 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
             case FURNACE_MINECART -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.POWERED_TRACK, parts);
             case STICK -> guide = PostSpacing.preview(player, minimum(first, last), x, y, z, sample.getAmount());
             case ARROW, SPECTRAL_ARROW -> guide = BlockLine.preview(player, first, last, sample.getType() == Material.SPECTRAL_ARROW);
-            case REDSTONE -> guide = y == 1 && (x == 1 || z == 1)
-                    ? new RedstoneLine(Math.max(x, z)).preview(player, first, last, parts)
-                    : Component.text("Wire · mark a straight, level row", NamedTextColor.GOLD);
+            case REDSTONE -> guide = y == 1
+                    ? new RedstoneLine(x + z - 1, x > 1 && z > 1 ? x : 0).preview(player, first, last, parts)
+                    : Component.text("Wire · mark level supports", NamedTextColor.GOLD);
             case null, default -> estimate = ItemComponents.visibleBlock(sample);
         }
         int size = estimate ? sample.getMaxStackSize() : 0;
