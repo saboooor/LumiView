@@ -794,6 +794,8 @@ enum PlayerGuide {
                     tips.combination(BrewingPlan::bottle, BrewingPlan::ingredient,
                             "Hold a potion with a brewing ingredient in your offhand. Aim at a brewing stand and press sneak to preview the standard mix.");
                     if (config.getBoolean("crafting-notes", true)) {
+                        tips.pair(Material.GLASS_BOTTLE, BrewingPlan::bottle,
+                                "Hold a finished potion with glass bottles in your offhand. Aim at a brewing stand and press sneak to plan that many bottles, including batches and fuel.");
                         tips.pair(Material.WRITABLE_BOOK, BrewingPlan::bottle,
                                 "Hold a potion with a book and quill in your offhand. Aim at a brewing stand and press sneak to copy brewing steps and supplies from water bottles.");
                     }

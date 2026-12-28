@@ -140,6 +140,37 @@ class BrewingPlanTest extends ItemComponentFixture {
     }
 
     @Test
+    void aReadableStackSetsTheBottleCountAtAStandWithoutOpeningIt() {
+        var player = mock(Player.class);
+        var inventory = mock(PlayerInventory.class);
+        var eye = new Location(mock(World.class), 2, 64, 2);
+        when(player.getEyeLocation()).thenReturn(eye);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(ingredient);
+        when(ingredient.getType()).thenReturn(Material.GLASS_BOTTLE);
+        when(ingredient.getAmount()).thenReturn(0, 65, 10);
+        when(ingredient.getMaxStackSize()).thenReturn(64);
+        var block = mock(Block.class);
+        when(block.getType()).thenReturn(Material.BREWING_STAND);
+        var labels = mock(ActivityLabels.class);
+        try (var sight = mockStatic(Sightline.class); var notes = mockStatic(BrewNotes.class)) {
+            sight.when(() -> Sightline.block(player, eye, 6)).thenReturn(new RayTraceResult(eye.toVector(), block, BlockFace.UP));
+            new BrewingPlan(labels, false).inspect(player, bottle);
+            sight.verifyNoInteractions();
+            when(player.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR, org.bukkit.GameMode.SURVIVAL);
+            components.when(() -> ItemComponents.hidesName(ingredient)).thenReturn(true, false);
+            var enabled = new BrewingPlan(labels, true);
+            for (int i = 0; i < 4; i++) enabled.inspect(player, bottle);
+            notes.verifyNoInteractions();
+            enabled.inspect(player, bottle);
+            notes.verify(() -> BrewNotes.show(player, bottle, 10));
+            verify(block, never()).getState();
+            verify(ingredient, never()).setAmount(anyInt());
+            verifyNoInteractions(labels);
+        }
+    }
+
+    @Test
     void inspectsOnlyHandsAndLeavesTheStandClosed() {
         var player = mock(Player.class);
         var inventory = mock(PlayerInventory.class);

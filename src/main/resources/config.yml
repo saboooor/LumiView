@@ -201,6 +201,7 @@ trader-inspection: true
 # A smithing table gives the three inputs. With template-copies, include an option to duplicate the template first.
 # With anvil-estimates, close an anvil with a result for a private quote and ordered inputs.
 # With brewing-stands, inspect a held potion at a stand to copy steps from water bottles.
+# Put glass bottles in your offhand for an exact batch count and scaled brewing supplies.
 crafting-notes: true
 # Check crops and eggs, inspect berries and composters with bone meal or plan irrigation with buckets.
 # Bone meal also checks sand under turtle eggs and hatch boost blocks under sniffer eggs.

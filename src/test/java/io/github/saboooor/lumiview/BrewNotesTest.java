@@ -31,12 +31,39 @@ class BrewNotesTest extends ItemComponentFixture {
     @Test
     void distinguishesFuelFromBrewingIngredientsAndCopiesBoth() {
         var steps = BrewNotes.steps(Material.POTION, "long_strength");
-        var note = BrewNotes.note(Material.POTION, "long_strength", steps);
+        var note = BrewNotes.note(Material.POTION, "long_strength", steps, 0);
         assertTrue(PlainTextComponentSerializer.plainText().serialize(note).contains("3 fuel charges"));
         var buttons = note.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of(ClickEvent.copyToClipboard(
                 "Drink · long strength\n1-3 water bottles\n1. nether wart\n2. blaze powder\n3. redstone"),
                 ClickEvent.copyToClipboard("?3x =glass_bottle\n?2x =blaze_powder\n?1x =nether_wart\n?1x =redstone")), buttons);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,1,1", "2,1,1", "3,1,1", "4,2,1", "18,6,1", "19,7,2", "64,22,4", "99,33,5"})
+    void countsOnlyWholeRunsAndCombinesStrengthIngredientsWithFuel(int bottles, int runs, int fuel) {
+        var steps = BrewNotes.steps(Material.POTION, "long_strength");
+        var note = BrewNotes.note(Material.POTION, "long_strength", steps, bottles);
+        var text = PlainTextComponentSerializer.plainText().serialize(note);
+        assertTrue(text.contains(runs + (runs == 1 ? " batch · " : " batches · ") + runs * 3 + " fuel charges"));
+        String amount = bottles + (bottles == 1 ? " water bottle" : " water bottles");
+        String count = runs + (runs == 1 ? " batch" : " batches");
+        var buttons = note.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(ClickEvent.copyToClipboard("Drink · long strength\n" + amount + "\nFuel " + fuel
+                + " blaze powder\n" + count + " of 1-3\n1. nether wart\n2. blaze powder\n3. redstone"),
+                ClickEvent.copyToClipboard("?" + bottles + "x =glass_bottle\n?" + (runs + fuel) + "x =blaze_powder\n?"
+                        + runs + "x =nether_wart\n?" + runs + "x =redstone")), buttons);
+    }
+
+    @Test
+    void exactlyTwentyChargesNeedOnlyOnePowderEvenWithAPartialLastBatch() {
+        var steps = BrewNotes.steps(Material.LINGERING_POTION, "invisibility");
+        var note = BrewNotes.note(Material.LINGERING_POTION, "invisibility", steps, 10);
+        var text = PlainTextComponentSerializer.plainText().serialize(note);
+        assertTrue(text.contains("10 bottles · 4 batches · 20 fuel charges"));
+        assertEquals(ClickEvent.copyToClipboard("?10x =glass_bottle\n?1x =blaze_powder\n?4x =nether_wart\n"
+                + "?4x =golden_carrot\n?4x =fermented_spider_eye\n?4x =gunpowder\n?4x =dragon_breath"),
+                note.children().getLast().clickEvent());
     }
 
     @Test

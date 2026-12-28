@@ -15,6 +15,11 @@ final class BrewNotes {
     private BrewNotes() {}
 
     static void show(Player player, ItemStack sample) {
+        show(player, sample, 0);
+    }
+
+    // A book records one flexible batch. A glass bottle stack requests an exact quantity.
+    static void show(Player player, ItemStack sample, int bottles) {
         String base = ItemComponents.brewBase(sample);
         if (base == null) return;
         var type = sample.getType();
@@ -23,7 +28,7 @@ final class BrewNotes {
             player.sendActionBar(Component.text("No standard brewing steps from water", NamedTextColor.YELLOW));
             return;
         }
-        player.sendMessage(note(type, base, steps));
+        player.sendMessage(note(type, base, steps, bottles));
     }
 
     static List<Material> steps(Material bottle, String base) {
@@ -84,18 +89,31 @@ final class BrewNotes {
         return bottle.getType() == target && base.equals(expected);
     }
 
-    static Component note(Material type, String base, List<Material> steps) {
+    static Component note(Material type, String base, List<Material> steps, int bottles) {
+        int batches = bottles == 0 ? 1 : Math.ceilDiv(bottles, 3);
+        int charges = batches * steps.size();
+        long powder = Math.ceilDiv(charges, 20);
         var costs = new LinkedHashMap<Material, Long>();
-        costs.put(Material.GLASS_BOTTLE, 3L);
-        costs.put(Material.BLAZE_POWDER, 1L);
+        costs.put(Material.GLASS_BOTTLE, bottles == 0 ? 3L : bottles);
+        costs.put(Material.BLAZE_POWDER, powder);
         String title = PotionReading.form(type) + " · " + base.replace('_', ' ');
-        var order = new StringBuilder(title).append("\n1-3 water bottles");
+        var order = new StringBuilder(title);
+        if (bottles == 0) {
+            order.append("\n1-3 water bottles");
+        } else {
+            String amount = bottles + (bottles == 1 ? " bottle" : " bottles");
+            String runs = batches + (batches == 1 ? " batch" : " batches");
+            title += " · " + amount + " · " + runs;
+            order.append('\n').append(bottles).append(bottles == 1 ? " water bottle" : " water bottles")
+                    .append("\nFuel ").append(powder).append(" blaze powder")
+                    .append('\n').append(runs).append(" of 1-3");
+        }
         int index = 0;
         for (var material : steps) {
-            costs.merge(material, 1L, Long::sum);
+            costs.merge(material, (long) batches, Long::sum);
             order.append('\n').append(++index).append(". ").append(ItemIds.id(material).replace('_', ' '));
         }
-        String fuel = steps.size() == 1 ? "1 fuel charge" : steps.size() + " fuel charges";
+        String fuel = charges == 1 ? "1 fuel charge" : charges + " fuel charges";
         return Component.text("Brewing · " + title + " · " + fuel, NamedTextColor.GOLD)
                 .appendSpace().append(NoteItems.copy("Copy steps", order.toString()))
                 .appendSpace().append(RequestPlan.copyList(costs, "Copy supplies"));

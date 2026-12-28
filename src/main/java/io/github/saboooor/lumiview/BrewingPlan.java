@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Server;
@@ -34,10 +35,17 @@ record BrewingPlan(ActivityLabels labels, boolean notes) implements SneakInspect
         if (!bottle(held)) return;
         var other = player.getInventory().getItemInOffHand();
         boolean takingNotes = notes && other.getType() == Material.WRITABLE_BOOK;
-        if (!takingNotes && !ingredient(other)) return;
+        boolean counting = notes && other.getType() == Material.GLASS_BOTTLE;
+        if (!takingNotes && !counting && !ingredient(other)) return;
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null || hit.getHitBlock().getType() != Material.BREWING_STAND) return;
+        if (counting) {
+            int count = other.getAmount();
+            if (count > 0 && count <= other.getMaxStackSize() && player.getGameMode() != GameMode.SPECTATOR
+                    && NoteItems.visible(other)) BrewNotes.show(player, held, count);
+            return;
+        }
         if (takingNotes) {
             if (NoteItems.recording(player)) BrewNotes.show(player, held);
             return;

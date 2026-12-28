@@ -957,6 +957,8 @@ Unbreakable gear and items with hidden durability or enchantments give no readin
 
 **Copy a potion recipe.** Hold the finished potion with a book and quill in your offhand. Aim at a brewing stand and press sneak. **Copy steps** puts an ordered recipe on your clipboard, starting with one to three water bottles. **Copy supplies** makes a shopping list for three glass bottles, the ingredients and one blaze powder for fuel. Fill the bottles with water yourself. Strength needs a second powder as an ingredient. Neither button writes into your book.
 
+**Plan a larger brew.** Hold the finished potion with a stack of empty glass bottles in your offhand. Aim at a brewing stand and press sneak. The stack size sets the exact number to make. For ten Strength potions, run four batches of up to three bottles each. **Copy supplies** lists ten bottles, four nether wart and five blaze powder (four for the recipe, one for fuel). **Copy steps** separates the fuel and the steps to repeat. This assumes one empty stand and 20 charges per blaze powder. The preview leaves the stand and both hands untouched.
+
 Try a lingering potion of Invisibility. Brew in this order with nether wart, a golden carrot, a fermented spider eye, gunpowder and dragon’s breath. The note checks one standard route against the server’s current recipes. A missing step or different final potion prevents a note. This also requires `crafting-notes`.
 
 **No standard mix** means the server has no standard recipe ID for that pair. The preview checks all three bottle types and skips hidden details and potions with custom effects. Plugins or data packs with different recipe IDs or changed requirements can give different results. Requires `world-displays` and `brewing-stands`.

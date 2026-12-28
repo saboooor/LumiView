@@ -962,7 +962,11 @@ class GuideTargetTest extends ItemComponentFixture {
         when(hands.getItemInMainHand().getType()).thenReturn(Material.POTION);
         when(hands.getItemInOffHand().getType()).thenReturn(Material.WRITABLE_BOOK);
         assertTrue(match().contains("copy brewing steps"));
+        when(hands.getItemInOffHand().getType()).thenReturn(Material.GLASS_BOTTLE);
+        assertTrue(match().contains("batches and fuel"));
         config.set("crafting-notes", false);
+        assertFalse(match().contains("batches and fuel"));
+        when(hands.getItemInOffHand().getType()).thenReturn(Material.WRITABLE_BOOK);
         assertFalse(match().contains("copy brewing steps"));
         assertTrue(here().contains("standard mix"));
         config.set("brewing-stands", false);
