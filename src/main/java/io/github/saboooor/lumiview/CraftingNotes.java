@@ -133,7 +133,9 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies, boolean anvi
         int output = result.getAmount();
         note = scaled(note, "Fill", fill, output, ingredients);
         String outline = size.outline();
-        return outline == null ? note : scaled(note, outline, size.outside(fill), output, ingredients);
+        if (outline != null) note = scaled(note, outline, size.outside(fill), output, ingredients);
+        var frame = size.frame();
+        return frame == null ? note : scaled(note, "Frame", frame, output, ingredients);
     }
 
     private static Component scaled(Component note, String shape, BigInteger blocks, int output, Map<Material, Long> ingredients) {

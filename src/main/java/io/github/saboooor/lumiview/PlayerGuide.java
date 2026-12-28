@@ -586,7 +586,7 @@ enum PlayerGuide {
                         }
                         if (displays && config.getBoolean("block-measurements", true)) {
                             tips.add(ItemComponents::visibleBlock, "After measuring, hold a block in your main hand. Use /" + label
-                                    + " present fill, shell or border to request just the missing blocks for 20 seconds.");
+                                    + " present fill, shell, border or frame to request just the missing blocks for 20 seconds.");
                         }
                         if (config.getBoolean("shelves", true) && config.getBoolean("shelf-finder", true)) {
                             tips.pair(Material.COMPASS, ItemStack::isEmpty,
@@ -762,7 +762,7 @@ enum PlayerGuide {
                 if ((tips.includes(GuideTarget.CRAFTING) || tips.includes(GuideTarget.STONECUTTER))
                         && config.getBoolean("crafting-notes", true) && config.getBoolean("block-measurements", true)) {
                     tips.either(item -> item.getType() == Material.WRITABLE_BOOK || item.getType() == Material.STRING,
-                            "Measure with string first. Take notes on a block recipe within one minute to copy supplies for the measured fill, border or shell.");
+                            "Measure with string first. Take notes on a block recipe within one minute to copy supplies for the measured fill, border, shell or frame.");
                 }
                 List<String> timers = new ArrayList<>();
                 if (tips.includes(GuideTarget.CAMPFIRE)) timers.add("lit campfires");
@@ -846,7 +846,7 @@ enum PlayerGuide {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
                     tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies. Click Copy list for rails, wire, scaffolding or torches.");
                     tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::sampleBlock,
-                            "Measure with string and a block in your offhand to check fill and shell costs. Flat walls and floors show the border cost.");
+                            "Measure with string and a block in your offhand to check fill and shell costs. Frame counts all twelve edges. Flat walls and floors show the border cost.");
                     tips.pair(Material.GLOW_INK_SAC, Material.STRING, "Measure with string and mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
                     tips.pair(Material.STRING, Material.GLOW_INK_SAC, "Press sneak with a glow ink sac and offhand string to redraw your last box for up to a minute.");
                     tips.pair(Material.GLOWSTONE_DUST, Material.STRING, "Measure with string and glowstone dust in your offhand for an orange outline and directions to the center from your second mark.");

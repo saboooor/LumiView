@@ -159,7 +159,7 @@ class CraftingNotesTest extends ItemComponentFixture {
     }
 
     @Test
-    void aBoxHasAShellAndLinesHaveOnlyFillWhileOversizeListsStayOutOfChat() {
+    void aBoxHasAShellAndFrameAndLinesHaveOnlyFillWhileOversizeListsStayOutOfChat() {
         when(result.getType().isBlock()).thenReturn(true);
         when(labels.lastSize(player)).thenReturn(new BlockMeasurements.Size(3, 3, 3),
                 new BlockMeasurements.Size(1, 1, 9), new BlockMeasurements.Size(1, 1, 900_000_000),
@@ -168,7 +168,9 @@ class CraftingNotesTest extends ItemComponentFixture {
         var capture = ArgumentCaptor.forClass(Component.class);
         verify(player, times(4)).sendMessage(capture.capture());
         var texts = capture.getAllValues().stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
-        assertTrue(texts.get(0).endsWith("[Fill 27] [Shell 26 · 1 spare]"));
+        assertTrue(texts.get(0).endsWith("[Fill 27] [Shell 26 · 1 spare] [Frame 20 · 1 spare]"));
+        assertEquals(ClickEvent.copyToClipboard("?28x =oak_planks\n?14x =stick"),
+                capture.getAllValues().getFirst().children().getLast().clickEvent());
         assertTrue(texts.get(1).endsWith("[Fill 9]"));
         assertTrue(texts.get(2).endsWith("[Copy list]"));
         assertTrue(texts.get(3).endsWith("[Copy list]"));

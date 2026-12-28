@@ -80,14 +80,15 @@ class PluginResourcesTest {
         var measure = plugin.onTabComplete(player, command, "lumiview", new String[]{"measure", ""});
         var controls = actions.stream().filter(action -> !List.of("help", "present", "pin", "locate", "privacy", "measure")
                 .contains(action)).toList();
-        assertEquals(List.of("status", "stop", "private", "offer", "16", "64", "list", "fill", "shell", "border"), presentation);
+        assertEquals(List.of("status", "stop", "private", "offer", "16", "64", "list", "fill", "shell", "border", "frame"), presentation);
+        assertEquals(List.of("frame"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "fr"}));
         assertEquals(List.of("list"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "li"}));
         assertEquals("/lumiview measure [" + String.join("|", measure)
                 + "]\n/lumiview locate [missing|request]\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
                 + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
-                + ">\n/lumiview present [status|stop|offer|amount [item]|list [packed]|fill|shell|border]"
-                + "\n/lumiview present private [amount [item]|list|fill|shell|border]\n/lumiview help ["
+                + ">\n/lumiview present [status|stop|offer|amount [item]|list [packed]|fill|shell|border|frame]"
+                + "\n/lumiview present private [amount [item]|list|fill|shell|border|frame]\n/lumiview help ["
                 + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n"
                 + "/lumiview help item <item> [page|all]\n/lumiview <" + String.join("|", controls)
                 + "> [" + String.join("|", groups) + "]", declaration.get("usage"));

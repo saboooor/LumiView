@@ -1463,7 +1463,8 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         tool.onSneak(sneak);
         var result = ArgumentCaptor.forClass(Component.class);
         verify(sender).spawnText(same(player), eq(13), any(), any(), result.capture(), anyInt(), anyFloat(), anyFloat(), any());
-        assertEquals("X 5 · Y 3 · Z 4\n60 blocks · 3×16 + 12\nShell 54 · 3×16 + 6\nHave 56 · Fill needs 4 · Shell ready",
+        assertEquals("X 5 · Y 3 · Z 4\n60 blocks · 3×16 + 12\nFrame 32 · 2×16 · ready\n"
+                + "Shell 54 · 3×16 + 6\nHave 56 · Fill needs 4 · Shell ready",
                 PlainTextComponentSerializer.plainText().serialize(result.getValue()));
         verify(inventory).getStorageContents();
         verify(inventory, never()).getArmorContents();
@@ -1495,7 +1496,7 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         var plain = PlainTextComponentSerializer.plainText();
         assertEquals("X 8 · Y 8 · Z 1\n64 blocks · 1×64\nBorder 28\nHave 64 · Fill ready",
                 plain.serialize(BlockMeasurements.measure(first, wall, player)));
-        assertEquals("X 5 · Y 3 · Z 4\n60 blocks\nShell 54\nHave 64 · Fill ready",
+        assertEquals("X 5 · Y 3 · Z 4\n60 blocks\nFrame 32\nShell 54\nHave 64 · Fill ready",
                 plain.serialize(BlockMeasurements.measure(first, second, player)));
         when(sample.getMaxStackSize()).thenReturn(1);
         when(sample.getAmount()).thenReturn(1);
@@ -1525,7 +1526,7 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @ParameterizedTest
-    @CsvSource({"1,1,1", "1,1,8", "1,8,1", "8,1,1", "1,8,2", "2,1,8", "8,2,1", "2,8,8"})
+    @CsvSource({"1,1,1", "1,1,8", "1,8,1", "8,1,1", "1,8,2", "2,1,8", "8,2,1", "2,2,8"})
     void selectionsWithoutAnInteriorOnlyNeedTheFillCount(int x, int y, int z) {
         var material = mock(Material.class);
         when(material.isBlock()).thenReturn(true);
@@ -1536,6 +1537,23 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         assertEquals(3, result.lines().count());
         assertFalse(result.contains("Border"));
         assertFalse(result.contains("Shell"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"8,5,4,52", "2,8,8,56", "8,2,8,56", "8,8,2,56", "3,3,3,20"})
+    void aBoxPricesAllTwelveEdgesCountingSharedCornersOnce(int x, int y, int z, long blocks) {
+        var material = mock(Material.class);
+        when(material.isBlock()).thenReturn(true);
+        when(sample.getType()).thenReturn(material);
+        when(sample.isEmpty()).thenReturn(false);
+        when(sample.getMaxStackSize()).thenReturn(16);
+        when(sample.getAmount()).thenReturn(12);
+        var end = first.clone().add(x - 1, 1 - y, z - 1);
+        var text = BlockMeasurements.measure(first, end, player);
+        var frame = "Frame " + blocks + " · " + blocks / 16 + "×16 + " + blocks % 16 + " · needs " + (blocks - 12);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text).lines().anyMatch(frame::equals));
+        assertEquals(text, BlockMeasurements.measure(end, first, player));
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
     }
 
     @Test

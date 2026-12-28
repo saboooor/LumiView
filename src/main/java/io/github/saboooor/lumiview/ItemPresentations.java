@@ -85,12 +85,12 @@ final class ItemPresentations implements SneakInspections.Tool {
                     return;
                 }
             }
-        } else if (args.length == start + 1 && List.of("fill", "shell", "border").contains(args[start].toLowerCase(Locale.ROOT))) {
+        } else if (args.length == start + 1 && List.of("fill", "shell", "border", "frame").contains(args[start].toLowerCase(Locale.ROOT))) {
             required = buildingCost(owner, label, args[start], measurements);
             if (required == null) return;
         } else if (!shareList && args.length != start) {
-            String options = direct ? "private [amount [item]|list|fill|shell|border]"
-                    : "[status|stop|private|offer|amount [item]|list [packed]|fill|shell|border]";
+            String options = direct ? "private [amount [item]|list|fill|shell|border|frame]"
+                    : "[status|stop|private|offer|amount [item]|list [packed]|fill|shell|border|frame]";
             owner.sendMessage(Component.text("Use /" + label + " present " + options
                     + ". Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
             return;
@@ -235,6 +235,10 @@ final class ItemPresentations implements SneakInspections.Tool {
         }
         if (shape.equalsIgnoreCase("fill")) return size.fill();
         if (shape.equalsIgnoreCase(size.outline())) return size.outside(size.fill());
+        if (shape.equalsIgnoreCase("frame")) {
+            var frame = size.frame();
+            if (frame != null) return frame;
+        }
         owner.sendMessage(Component.text("This selection has no " + shape.toLowerCase(Locale.ROOT) + ". Check /" + label
                 + " measure or try the fill option.", NamedTextColor.GRAY));
         return null;

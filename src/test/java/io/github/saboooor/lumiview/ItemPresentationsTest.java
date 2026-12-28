@@ -920,7 +920,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
 
     @ParameterizedTest
     @CsvSource({"FILL,5,3,4,48", "shell,5,3,4,42", "BoRdEr,5,1,4,2", "border,1,5,4,2", "border,5,4,1,2",
-            "fill,1000000011,1,1,999999999"})
+            "FrAmE,5,3,4,20", "frame,2,8,8,44", "fill,1000000011,1,1,999999999"})
     void buildersCanRequestExactlyTheShortfallWithoutSharingTheirSurvey(String shape, long x, long y, long z, int missing) {
         when(activity.lastSize(owner)).thenReturn(new BlockMeasurements.Size(x, y, z));
         components.when(() -> ItemComponents.visibleBlock(held)).thenReturn(true);
@@ -948,7 +948,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"none", "disabled", "invisible", "hidden", "excess", "enough", "huge", "flat", "narrow", "solid"})
+    @ValueSource(strings = {"none", "disabled", "invisible", "hidden", "excess", "enough", "huge", "flat", "narrow", "solid", "flat-frame", "solid-frame"})
     void invalidOrUnnecessaryBuildRequestsShareNothing(String reason) {
         var size = new BlockMeasurements.Size(5, 4, 3);
         String shape = "fill";
@@ -969,6 +969,10 @@ class ItemPresentationsTest extends ItemComponentFixture {
                 shape = "border";
             }
             case "solid" -> shape = "border";
+            case "flat-frame", "solid-frame" -> {
+                size = reason.equals("flat-frame") ? new BlockMeasurements.Size(8, 1, 8) : new BlockMeasurements.Size(2, 2, 8);
+                shape = "frame";
+            }
             default -> fail(reason);
         }
         when(activity.lastSize(owner)).thenReturn(size);

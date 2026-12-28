@@ -74,6 +74,12 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
             return null;
         }
 
+        BigInteger frame() {
+            // Eight corners plus four edges per axis. Skip flat builds and frames identical to the fill.
+            if (x < 2 || y < 2 || z < 2 || x == 2 && y == 2 || y == 2 && z == 2 || x == 2 && z == 2) return null;
+            return BigInteger.valueOf(8 + 4 * ((x - 2) + (y - 2) + (z - 2)));
+        }
+
         BigInteger outside(BigInteger fill) {
             // Keep the thickness of a one-block plane while trimming its other two axes.
             return fill.subtract(volume(Math.max(1, x - 2), Math.max(1, y - 2), Math.max(1, z - 2)));
@@ -147,6 +153,12 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
         if (!estimate) return result;
         BigInteger have = BigInteger.valueOf(MatchingStacks.carried(inventory.getStorageContents(), sample, sample));
         String supply = "Have " + have + " · Fill " + needs(volume, have);
+        var frame = span.frame();
+        if (frame != null) {
+            String cost = "Frame " + frame + stacks(frame, size);
+            if (have.compareTo(volume) < 0) cost += " · " + needs(frame, have);
+            result = result.appendNewline().append(Component.text(cost, NamedTextColor.YELLOW));
+        }
         String outline = span.outline();
         if (outline != null) {
             BigInteger outer = span.outside(volume);

@@ -381,6 +381,8 @@ Hold **string in your main hand**, aim at a block within 12 blocks and press sne
 
 **Hold a sample block in your offhand when marking the second corner** to see the number of full stacks and spare blocks. An 8 × 5 × 4 box takes 160 blocks, or **2×64 + 32** with stone. Its hollow shell takes 124 blocks, including the floor and roof. The estimate assumes one item per block and uses the sample's stack limit.
 
+**Build just the frame.** The same box takes **52** blocks along its twelve edges. You can see how many more you need on the **Frame** line. Corners count once. This line appears on three-dimensional builds where the frame saves materials.
+
 The last line counts matching blocks in your inventory, hotbar and offhand. With 128 stone in this example, you'll see **Have 128 · Fill needs 32 · Shell ready**. Named blocks and other custom items count only when they match the sample. Blocks inside bundles, shulker boxes or nearby storage stay out of the count.
 
 For a **flat wall or floor one block thick**, mark the opposite corners to price just the border. An 8 × 6 floor needs 48 blocks to fill, or **24** around the edge. Each corner counts once. You only see the border or shell estimate when it saves blocks.
@@ -603,7 +605,7 @@ The plan uses the first quantity for each exact item ID among your [shopping lis
 
 **Count packed stock too.** Use `/lv present list packed` with the same book. If a goal needs 64 logs and you have 12 loose plus 52 in a shulker box, that row reads **Ready**. The check includes a bundle or box in your offhand. It looks one level deep and skips locked containers, concealed items and unopened loot. This option uses [carried storage](#check-a-packed-box-or-bundle) and requires activity labels to be visible.
 
-**Request the blocks missing from a build.** Within one minute of [measuring two corners](#measure-a-build), hold a sample block in your **main hand**. Use **`/lumiview present fill`** for the whole selection, **`/lumiview present shell`** for a hollow box or **`/lumiview present border`** for the rim of a flat wall or floor. Shell and border work where the measurement shows a separate cost.
+**Request the blocks missing from a build.** Within one minute of [measuring two corners](#measure-a-build), hold a sample block in your **main hand**. Use **`/lumiview present fill`** for the whole selection, **`/lumiview present shell`** for a hollow box, **`/lumiview present frame`** for its twelve edges or **`/lumiview present border`** for the rim of a flat wall or floor. Shell, frame and border work where the measurement shows a separate cost.
 
 For example, the border of a 5 × 4 floor needs 14 blocks. If you carry 12 matching blocks including the sample, the request is for two. The calculation uses the same matching items as the measurement. Helpers see the offered tooltip and missing quantity for 20 seconds. Your corners and inventory stay private. Run the command again to recalculate. No request starts if you already have enough.
 
@@ -761,7 +763,7 @@ Try two rows of oak planks, sticks and oak planks. The note shows three oak fenc
 
 **Down to your last template?** Choose **Keep template** for a list that also includes seven diamonds and a center block to [duplicate it](#copy-a-smithing-template) before smithing. A diamond trim needs eight diamonds in total. For templates with two center options, hover over the numbered buttons and pick one. These buttons require `template-copies` and an available duplication recipe. You still craft and smith the items yourself.
 
-**Scale a recipe to your build.** [Measure two corners with string](#measure-a-build) first. Within one minute, take notes on a block recipe at a crafting table or stonecutter. Click **Fill**, **Border** or **Shell** to copy ingredients for that many blocks, rounded up to whole batches. For a 5×5 floor of stone slabs, the stonecutter's **Fill 25** needs 13 stone and leaves one spare slab. **Border 16** needs eight stone. These totals assume one output item per measured position and include supplies you already own. Extremely large lists that exceed nine digits per material are omitted.
+**Scale a recipe to your build.** [Measure two corners with string](#measure-a-build) first. Within one minute, take notes on a block recipe at a crafting table or stonecutter. Click **Fill**, **Border**, **Frame** or **Shell** to copy ingredients for that many blocks, rounded up to whole batches. For a 5×5 floor of stone slabs, the stonecutter's **Fill 25** needs 13 stone and leaves one spare slab. **Border 16** needs eight stone. These totals assume one output item per measured position and include supplies you already own. Extremely large lists that exceed nine digits per material are omitted.
 
 The notes leave the book, inputs and crafting behavior unchanged. Empty results, hidden items, remote tables, forced closes and the personal 2×2 grid give no note. This uses `world-displays` and `crafting-notes` and respects `/lv hide activity`. Scaled lists also require `block-measurements`.
 
