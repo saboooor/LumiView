@@ -80,6 +80,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("place-treasures"));
         assertTrue(config.getBoolean("place-tools"));
         assertTrue(config.getBoolean("place-samples"));
+        assertTrue(config.getBoolean("place-plants"));
         assertTrue(config.getBoolean("shelf-finder"));
         assertTrue(config.getBoolean("item-presentations"));
         assertTrue(config.getBoolean("spyglass-pins"));

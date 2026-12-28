@@ -75,11 +75,13 @@ final class PlacedItems implements Listener {
         }
     }
 
-    record Categories(boolean books, boolean bottles, boolean foods, boolean treasures, boolean tools, boolean samples) {
+    record Categories(boolean books, boolean bottles, boolean foods, boolean treasures, boolean tools, boolean samples,
+                      boolean plants) {
         Categories(ConfigurationSection config) {
             this(config.getBoolean("place-books", true), config.getBoolean("place-bottles", true),
                     config.getBoolean("place-foods", true), config.getBoolean("place-treasures", true),
-                    config.getBoolean("place-tools", true), config.getBoolean("place-samples", true));
+                    config.getBoolean("place-tools", true), config.getBoolean("place-samples", true),
+                    config.getBoolean("place-plants", true));
         }
 
         // Only called for a recognized placement gesture, including on an existing model.
@@ -88,6 +90,7 @@ final class PlacedItems implements Listener {
             if (TreasureModel.isTreasure(item)) return treasures;
             if (ToolModel.isTool(item)) return tools;
             if (SampleModel.isSample(item)) return samples;
+            if (PlantModel.isPlant(item)) return plants;
             return isBottle(item) ? bottles : foods;
         }
     }
@@ -106,7 +109,7 @@ final class PlacedItems implements Listener {
     private final Map<UUID, Hit> hitboxes = new HashMap<>();
 
     PlacedItems(LumiViewPlugin plugin) {
-        this(plugin, new Categories(true, true, true, true, true, true));
+        this(plugin, new Categories(true, true, true, true, true, true, true));
     }
 
     PlacedItems(LumiViewPlugin plugin, Categories categories) {
@@ -145,19 +148,20 @@ final class PlacedItems implements Listener {
         if (!BookModel.isBook(item)) {
             if (!event.getPlayer().isSneaking()) return false;
             if (isBottle(item) || FoodModel.isFood(item)) return true;
-            if (!TreasureModel.isTreasure(item) && !(event.getHand() == EquipmentSlot.HAND
-                    && requiresStick(item) && hasOffhandStick(event.getPlayer()))) return false;
+            if (!TreasureModel.isTreasure(item)
+                    && !hasPlacementTool(event.getPlayer(), event.getHand(), placementTool(item))) return false;
         }
         Block clicked = event.getClickedBlock();
         return event.getBlockFace() == BlockFace.UP && clicked != null && supportsModel(clicked);
     }
 
-    private static boolean requiresStick(ItemStack item) {
-        return ToolModel.isTool(item) || SampleModel.isSample(item);
+    private static Material placementTool(ItemStack item) {
+        if (ToolModel.isTool(item) || SampleModel.isSample(item)) return Material.STICK;
+        return PlantModel.isPlant(item) ? Material.FLOWER_POT : null;
     }
 
-    private static boolean hasOffhandStick(Player player) {
-        return player.getInventory().getItemInOffHand().getType() == Material.STICK;
+    private static boolean hasPlacementTool(Player player, EquipmentSlot hand, Material tool) {
+        return tool != null && hand == EquipmentSlot.HAND && player.getInventory().getItemInOffHand().getType() == tool;
     }
 
     private static boolean supportsModel(Block block) {
@@ -241,7 +245,8 @@ final class PlacedItems implements Listener {
                 || placements.get(position) != existing || !available(target, location)) return;
         ItemStack held = player.getInventory().getItem(hand);
         if (held == null || held.getAmount() <= 0 || !held.isSimilar(original)) return;
-        if (requiresStick(held) && (hand != EquipmentSlot.HAND || !player.isSneaking() || !hasOffhandStick(player))) return;
+        Material tool = placementTool(held);
+        if (tool != null && (!player.isSneaking() || !hasPlacementTool(player, hand, tool))) return;
         PlacedStack placed = existing == null
                 ? new PlacedStack(List.of(held), BookModel.rotationFor(player.getFacing())) : existing.add(held);
         if (!fits(target, placed) || !store(position, placed)) return;
@@ -260,9 +265,9 @@ final class PlacedItems implements Listener {
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
         if (tryRead(event, held)) return;
-        // Samples can share a support. A tool needs a space of its own. Neither gesture should pick up a display.
-        if (event.getHand() == EquipmentSlot.HAND && player.isSneaking() && requiresStick(held) && hasOffhandStick(player)) {
-            if (SampleModel.isSample(held)) addItem(player, position, EquipmentSlot.HAND, held);
+        // Miniatures can share a support. A tool needs its own space. Neither gesture should pick up a display.
+        if (player.isSneaking() && hasPlacementTool(player, event.getHand(), placementTool(held))) {
+            if (!ToolModel.isTool(held)) addItem(player, position, EquipmentSlot.HAND, held);
             return;
         }
         if (addingGesture(player, held)) {
@@ -666,10 +671,7 @@ final class PlacedItems implements Listener {
                     });
                     if (!model.add(position, display)) return;
                 } else if (layer >= model.books.size()) {
-                    List<PotionModel.Part> parts = books ? BookModel.parts(item.getType())
-                            : effective.treasures() ? TreasureModel.parts(item.getType())
-                            : effective.samples() ? SampleModel.parts(item.getType())
-                            : PotionModel.parts(item.getType(), PotionModel.liquid(item));
+                    List<PotionModel.Part> parts = effective.blockParts(layer);
                     float height = books ? layer * BookModel.THICKNESS : 0;
                     float rotation = books ? BookModel.rotation(layer, effective.rotation())
                             : effective.rotatable() ? (float) Math.toRadians(effective.rotation()) : 0;

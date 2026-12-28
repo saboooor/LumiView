@@ -22,7 +22,11 @@ final class PotionModel {
     private record Variant(Material bottle, Material liquid) {}
 
     // Translations are relative to the center of the supporting block's top face.
-    record Part(Material material, float x, float y, float z, float width, float height, float depth) {}
+    record Part(Material material, float x, float y, float z, float width, float height, float depth) {
+        static Part miniature(Material type, float size) {
+            return new Part(type, -size / 2, 0, -size / 2, size, size, size);
+        }
+    }
 
     record Offset(float x, float z) {}
 

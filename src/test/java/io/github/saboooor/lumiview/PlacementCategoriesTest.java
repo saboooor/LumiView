@@ -92,15 +92,16 @@ class PlacementCategoriesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"COPPER_HOE,place-tools", "CLOCK,place-tools", "OAK_PLANKS,place-samples", "BLUE_WOOL,place-samples"})
-    void toolsAndSamplesLeaveNormalUseAloneWithoutTheWholeTwoHandGesture(Material type, String option) {
+    @CsvSource({"COPPER_HOE,place-tools,STICK", "CLOCK,place-tools,STICK", "OAK_PLANKS,place-samples,STICK",
+            "BLUE_WOOL,place-samples,STICK", "POPPY,place-plants,FLOWER_POT", "OAK_SAPLING,place-plants,FLOWER_POT"})
+    void twoHandGesturesLeaveNormalUseAloneWithoutTheMatchingTool(Material type, String option, Material required) {
         var config = new YamlConfiguration();
         var items = placements(config);
         Player player = mock(Player.class);
         PlayerInventory inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
-        ItemStack stick = mock(ItemStack.class);
-        when(inventory.getItemInOffHand()).thenReturn(stick);
+        ItemStack offhand = mock(ItemStack.class);
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
         Block support = mock(Block.class);
         BlockData data = mock(BlockData.class);
         when(support.getBlockData()).thenReturn(data);
@@ -109,10 +110,10 @@ class PlacementCategoriesTest {
         when(tool.getAmount()).thenReturn(1);
         when(tool.getType()).thenReturn(type);
         var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, tool, support, BlockFace.UP, EquipmentSlot.HAND);
-        when(stick.getType()).thenReturn(Material.STICK);
+        when(offhand.getType()).thenReturn(required);
         assertFalse(items.handlesPlacement(click));
         when(player.isSneaking()).thenReturn(true);
-        when(stick.getType()).thenReturn(Material.SHIELD, Material.STICK);
+        when(offhand.getType()).thenReturn(required == Material.STICK ? Material.FLOWER_POT : Material.STICK, required);
         assertFalse(items.handlesPlacement(click));
         assertTrue(items.handlesPlacement(click));
         assertFalse(items.handlesPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
@@ -126,6 +127,7 @@ class PlacementCategoriesTest {
 
     @Test
     void missingSettingsKeepEveryCategoryEnabled() {
-        assertEquals(new PlacedItems.Categories(true, true, true, true, true, true), new PlacedItems.Categories(new YamlConfiguration()));
+        assertEquals(new PlacedItems.Categories(true, true, true, true, true, true, true),
+                new PlacedItems.Categories(new YamlConfiguration()));
     }
 }

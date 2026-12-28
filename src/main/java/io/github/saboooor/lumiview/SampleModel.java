@@ -16,7 +16,7 @@ final class SampleModel {
     static {
         for (Material type : Material.values()) {
             if (supported(type)) {
-                MODELS.put(type, List.of(new PotionModel.Part(type, -SIZE / 2, 0, -SIZE / 2, SIZE, SIZE, SIZE)));
+                MODELS.put(type, List.of(PotionModel.Part.miniature(type, SIZE)));
             }
         }
     }

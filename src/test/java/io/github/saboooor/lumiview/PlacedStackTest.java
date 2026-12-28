@@ -238,6 +238,30 @@ class PlacedStackTest {
     }
 
     @Test
+    void tinyGardensReturnTheirPlantsWithNamesAndKeepFoodComponentsSeparate() {
+        var name = mock(ItemMeta.class);
+        var poppy = item(Material.POPPY, name, 32);
+        var cactus = item(Material.CACTUS, null, 8);
+        var display = new PlacedStack(List.of(poppy), 0).add(cactus).brush(0).quarterTurn();
+        assertEquals(90, display.rotation());
+        assertEquals(Material.POTTED_CACTUS, display.blockParts(0).getFirst().material());
+        assertEquals(Material.POTTED_POPPY, display.blockParts(1).getFirst().material());
+        assertEquals(32, poppy.getAmount());
+        assertEquals(Material.POPPY, display.top().getType());
+        assertSame(name, display.top().getItemMeta());
+        assertEquals(Material.CACTUS, display.withoutTop().top().getType());
+        assertEquals(1, display.top().getAmount());
+        assertFalse(display.canAdd(item(Material.OAK_LOG, null, 1)));
+        assertFalse(display.add(cactus).add(poppy).canAdd(poppy));
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(poppy, item(Material.BOOK, null, 1))));
+        try (var food = mockStatic(FoodModel.class)) {
+            food.when(() -> FoodModel.isFood(poppy)).thenReturn(true);
+            assertTrue(new PlacedStack(List.of(poppy)).foods());
+            assertFalse(display.canAdd(poppy));
+        }
+    }
+
+    @Test
     void palettesKeepTheOriginalBlocksThroughSwapsAndRemoval() {
         var name = mock(ItemMeta.class);
         var plank = item(Material.BAMBOO_PLANKS, name, 48);

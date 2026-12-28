@@ -89,7 +89,7 @@ class PlayerGuideTest {
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
             "TORCH,read light", "SOUL_TORCH,read light", "COPPER_TORCH,read light", "CHERRY_PLANKS,building samples",
-            "PAPER,matching supplies"})
+            "PAPER,matching supplies", "FLOWER_POT,tabletop plants", "OAK_SAPLING,flower pot", "ALLIUM,flower pot"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));
@@ -166,6 +166,9 @@ class PlayerGuideTest {
         assertTrue(page("place").contains("building samples"));
         config.set("place-samples", false);
         assertFalse(page("place").contains("building samples"));
+        assertTrue(page("place").contains("tabletop plants"));
+        config.set("place-plants", false);
+        assertFalse(page("place").contains("tabletop plants"));
         config.set("light-readings", false);
         assertFalse(page("inspect").contains("read light"));
         assertFalse(page("edit").contains("signed book"));

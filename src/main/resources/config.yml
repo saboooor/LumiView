@@ -16,6 +16,8 @@ place-treasures: true
 place-tools: true
 # Sneak with a stick in the offhand to place up to four miniature building samples together.
 place-samples: true
+# A flower pot in the offhand lets you place up to four miniature plants on a solid top.
+place-plants: true
 hover-labels: true
 # Let a player explicitly share their held item's tooltip for 20 seconds with /lumiview present.
 item-presentations: true

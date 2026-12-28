@@ -76,8 +76,30 @@ class ModelGeometryTest {
     }
 
     @Test
-    void treasureAndSamplePickupTargetsAreSeparateAndWithinTheSupport() {
-        float width = Math.max(SampleModel.WIDTH, TreasureModel.WIDTH);
+    void tabletopPlantsUseCenteredPottedVariantsOfRealPlants() {
+        int variants = 0;
+        for (var pot : Material.values()) {
+            if (!pot.name().startsWith("POTTED_")) continue;
+            var plant = Material.valueOf(pot.name().substring("POTTED_".length()).replace("AZALEA_BUSH", "AZALEA"));
+            var parts = PlantModel.parts(plant);
+            assertEquals(1, parts.size());
+            var model = parts.getFirst();
+            assertEquals(pot, model.material());
+            assertEquals(0, model.y());
+            assertEquals(0, model.x() + model.width() / 2);
+            assertEquals(0, model.z() + model.depth() / 2);
+            assertEquals(PlantModel.SIZE, model.height());
+            variants++;
+        }
+        assertTrue(variants >= 39);
+        for (var type : List.of(Material.FLOWER_POT, Material.SUNFLOWER, Material.POTTED_POPPY, Material.WHEAT_SEEDS)) {
+            assertNull(PlantModel.parts(type));
+        }
+    }
+
+    @Test
+    void miniatureAndTreasurePickupTargetsAreSeparateAndWithinTheSupport() {
+        float width = Math.max(PlantModel.SIZE, Math.max(SampleModel.WIDTH, TreasureModel.WIDTH));
         for (int count = 1; count <= PlacedStack.MAX_ITEMS; count++) {
             for (int i = 0; i < count; i++) {
                 var position = TreasureModel.offset(count, i);

@@ -37,6 +37,7 @@ import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatchers;
@@ -216,13 +217,15 @@ class PlacedItemsTest {
         }
     }
 
-    @Test
-    void paletteRequiresTheStickAfterProtectionAndCanGrowThroughItsHitbox() throws IOException {
-        var setup = new Placement(Material.RED_WOOL);
+    @ParameterizedTest
+    @CsvSource({"RED_WOOL,OAK_PLANKS,STICK", "POPPY,FLOWERING_AZALEA,FLOWER_POT"})
+    void miniaturesRequireTheirToolAfterProtectionAndCanGrowThroughTheHitbox(
+            Material initial, Material next, Material required) throws IOException {
+        var setup = new Placement(initial);
         var items = potions();
-        var stick = item(Material.STICK);
+        var tool = item(required);
         var shield = item(Material.SHIELD);
-        when(setup.inventory.getItemInOffHand()).thenReturn(stick);
+        when(setup.inventory.getItemInOffHand()).thenReturn(tool);
         var first = mock(Interaction.class);
         var left = mock(Interaction.class);
         var right = mock(Interaction.class);
@@ -243,12 +246,12 @@ class PlacedItemsTest {
             setup.place(items);
             verify(setup.item, never()).setAmount(anyInt());
             assertFalse(Files.exists(folder.resolve("potions.yml")));
-            when(setup.inventory.getItemInOffHand()).thenReturn(stick);
+            when(setup.inventory.getItemInOffHand()).thenReturn(tool);
             setup.place(items);
             verify(setup.item).setAmount(0);
-            assertTrue(items.displayAt(first).samples());
-            var second = item(Material.OAK_PLANKS);
-            var copy = item(Material.OAK_PLANKS);
+            assertEquals(required == Material.STICK, items.displayAt(first).samples());
+            var second = item(next);
+            var copy = item(next);
             when(second.clone()).thenReturn(copy);
             when(second.isSimilar(copy)).thenReturn(true);
             when(setup.original.clone()).thenReturn(setup.original);
@@ -257,11 +260,11 @@ class PlacedItemsTest {
             items.interact(click);
             assertTrue(click.isCancelled());
             verify(second).setAmount(0);
-            verify(stick, never()).setAmount(anyInt());
+            verify(tool, never()).setAmount(anyInt());
             verify(setup.manager, never()).callEvent(any(BlockBreakEvent.class));
             assertNull(items.displayAt(first));
             assertSame(items.displayAt(left), items.displayAt(right));
-            assertEquals(List.of(Material.RED_WOOL, Material.OAK_PLANKS),
+            assertEquals(List.of(initial, next),
                     items.displayAt(left).items().stream().map(ItemStack::getType).toList());
             verify(setup.world, times(3)).spawn(any(Location.class), eq(BlockDisplay.class),
                     ArgumentMatchers.<Consumer<BlockDisplay>>any());
