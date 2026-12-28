@@ -12,8 +12,10 @@ import org.bukkit.block.Crafter;
 import org.bukkit.block.Dispenser;
 import org.bukkit.block.Dropper;
 import org.bukkit.block.Hopper;
+import org.bukkit.entity.ChestBoat;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.minecart.StorageMinecart;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
@@ -91,6 +93,58 @@ class StationTransitionTest {
         when(inventory.getSize()).thenReturn(10);
         when(inventory.getItem(1)).thenReturn(item);
         return item;
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void storageVehicleMustBeVisibleToEachViewerEvenWhenTheOpenerIsPublic(boolean boat) {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(15);
+        var labels = spy(new WorkstationLabels(sender));
+        var world = mock(World.class);
+        var point = new Location(world, 3, 64, 6);
+        var opener = mock(Player.class);
+        var neighbor = mock(Player.class);
+        var players = List.of(opener, neighbor);
+        when(world.getPlayers()).thenReturn(players);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var item = grid(labels, opener, point);
+        var top = opener.getOpenInventory().getTopInventory();
+        var carrier = boat ? mock(ChestBoat.class) : mock(StorageMinecart.class);
+        doReturn("CHEST").when(labels).menuType(top);
+        when(top.getHolder(false)).thenReturn(carrier);
+        when(carrier.getInventory()).thenReturn(top);
+        when(carrier.isValid()).thenReturn(true);
+        when(neighbor.canSee(opener)).thenReturn(true);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(players);
+            for (var viewer : players) {
+                UUID id = UUID.randomUUID();
+                when(viewer.getUniqueId()).thenReturn(id);
+                when(viewer.getEyeLocation()).thenReturn(point);
+                when(viewer.isChunkSent(anyLong())).thenReturn(true);
+                when(viewer.canSee(carrier)).thenReturn(true);
+                when(carrier.isTrackedBy(viewer)).thenReturn(true);
+                bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(viewer);
+            }
+            labels.refresh();
+            verify(sender, times(2)).spawnItem(any(), eq(15), any(), any(), same(item), anyFloat(), any());
+            when(neighbor.canSee(carrier)).thenReturn(false);
+            labels.refresh();
+            verify(sender).destroy(neighbor, 15);
+            verify(sender, never()).destroy(opener, 15);
+            clearInvocations(top);
+            when(carrier.isTrackedBy(opener)).thenReturn(false);
+            labels.refresh();
+            verify(sender).destroy(opener, 15);
+            verify(top, never()).getItem(anyInt());
+            when(carrier.isTrackedBy(opener)).thenReturn(true);
+            when(carrier.isInvisible()).thenReturn(true, false);
+            labels.refresh();
+            when(carrier.getInventory()).thenReturn(mock(Inventory.class));
+            labels.refresh();
+            verify(top, never()).getItem(anyInt());
+        }
     }
 
     @ParameterizedTest

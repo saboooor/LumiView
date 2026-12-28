@@ -831,6 +831,8 @@ Ender chest previews are private to the player viewing that inventory, even when
 
 Workstation previews require a player using the menu to be within 12 blocks and have the block’s chunk in view. A remote opening leaves no preview for players beside the container. If a plugin hides the opener from you, the preview stays hidden until you open that inventory yourself or another visible player opens it.
 
+For a chest boat or storage minecart, you must also be able to see the vehicle. Hiding the vehicle or moving it out of tracking range removes its open inventory preview on the next refresh.
+
 When several players use independent menus at the same block, each sees only their own preview. For example, two people can craft different recipes at one table. Bystanders see the shared preview again when just one grid remains. Players opening the same ordinary chest still see one shared preview.
 
 With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` control which item movements nearby players can see. Both default to `true` when omitted. Restart the server after editing.

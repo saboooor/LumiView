@@ -53,27 +53,26 @@ class StorageMenuPreviewTest {
             default -> mock(Dropper.class);
         };
         when(container.getInventory()).thenReturn(top);
-        assertFalse(WorkstationLabels.canPreviewStorage(top, type));
-        when(top.getHolder(false)).thenReturn(container);
-        assertFalse(WorkstationLabels.canPreviewStorage(top, type));
+        assertFalse(WorkstationLabels.canPreviewStorage(top, type, null));
+        assertFalse(WorkstationLabels.canPreviewStorage(top, type, container));
         when(container.isPlaced()).thenReturn(true);
-        assertFalse(WorkstationLabels.canPreviewStorage(top, type.equals("HOPPER") ? "DROPPER" : "HOPPER"));
+        var different = type.equals("HOPPER") ? "DROPPER" : "HOPPER";
+        assertFalse(WorkstationLabels.canPreviewStorage(top, different, container));
         when(container.isLocked()).thenReturn(true, false);
-        assertFalse(WorkstationLabels.canPreviewStorage(top, type));
+        assertFalse(WorkstationLabels.canPreviewStorage(top, type, container));
         LootTable table = mock(LootTable.class);
         when(((Lootable) container).getLootTable()).thenReturn(table).thenReturn(null);
-        assertFalse(WorkstationLabels.canPreviewStorage(top, type));
-        assertTrue(WorkstationLabels.canPreviewStorage(top, type));
+        assertFalse(WorkstationLabels.canPreviewStorage(top, type, container));
+        assertTrue(WorkstationLabels.canPreviewStorage(top, type, container));
         when(container.getInventory()).thenReturn(mock(Inventory.class));
-        assertFalse(WorkstationLabels.canPreviewStorage(top, type));
+        assertFalse(WorkstationLabels.canPreviewStorage(top, type, container));
         verify(top, never()).getItem(anyInt());
     }
 
     @Test
     void ordinaryWorkbenchesRequireNoStorageHolderOrSlotReads() {
         Inventory top = mock(Inventory.class);
-        assertTrue(WorkstationLabels.canPreviewStorage(top, "WORKBENCH"));
-        verify(top).getHolder(false);
-        verifyNoMoreInteractions(top);
+        assertTrue(WorkstationLabels.canPreviewStorage(top, "WORKBENCH", null));
+        verifyNoInteractions(top);
     }
 }

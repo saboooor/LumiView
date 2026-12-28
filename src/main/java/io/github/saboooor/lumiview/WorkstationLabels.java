@@ -22,9 +22,11 @@ import org.bukkit.block.Dispenser;
 import org.bukkit.block.Dropper;
 import org.bukkit.block.Hopper;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.view.AnvilView;
@@ -181,9 +183,12 @@ final class WorkstationLabels {
         };
     }
 
-    static boolean canPreviewStorage(Inventory top, String type) {
+    static boolean canPreviewStorage(Inventory top, String type, InventoryHolder holder) {
+        if ("CHEST".equals(type) && holder instanceof Entity carrier) {
+            return !(carrier instanceof Player) && carrier.isValid() && !carrier.isInvisible()
+                    && InventoryVisibility.canDisplay(holder) && top.equals(holder.getInventory());
+        }
         // Plugins can use hopper and dispenser menus for unrelated private interfaces.
-        var holder = top.getHolder(false);
         boolean matching = switch (type) {
             case "HOPPER" -> holder instanceof Hopper;
             case "DROPPER" -> holder instanceof Dropper;
@@ -290,9 +295,16 @@ final class WorkstationLabels {
                 return;
             }
             desiredText = crafterStatus(crafter);
-        } else if (!canPreviewStorage(inv, open.typeName())) {
-            station.destroyAll(sender);
-            return;
+        } else {
+            var holder = inv.getHolder(false);
+            // Paper also calls the inventory of a chest boat or storage minecart a CHEST.
+            if ("CHEST".equals(open.typeName()) && holder instanceof Entity carrier) {
+                viewers.values().removeIf(viewer -> !Sightline.tracked(viewer, carrier));
+            }
+            if (viewers.isEmpty() || !canPreviewStorage(inv, open.typeName(), holder)) {
+                station.destroyAll(sender);
+                return;
+            }
         }
 
         int size = inv.getSize();
