@@ -19,6 +19,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
@@ -231,6 +232,20 @@ class SpyglassPinsTest {
 
     private void command(Player who, String option) {
         pins.command(who, "lv", new String[]{"pin", option});
+    }
+
+    @Test
+    void instantRespawnCannotCarryAnOfferAcrossDeath() {
+        nearby();
+        pins.onSneak(sneak);
+        command(player, "share");
+        var death = mock(PlayerDeathEvent.class);
+        when(death.getEntity()).thenReturn(player);
+        pins.onDeath(death);
+        command(friend, "copy");
+        pins.refresh();
+        verify(sender).destroy(player, 91);
+        verify(sender).nextEntityId();
     }
 
     @Test

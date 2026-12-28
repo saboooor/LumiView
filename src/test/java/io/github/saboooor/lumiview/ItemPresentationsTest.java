@@ -24,6 +24,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.AfterEach;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
 import org.mockito.Spy;
@@ -39,6 +41,8 @@ import org.mockito.Spy;
 class ItemPresentationsTest {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     @Spy private final HoverLabels labels = new HoverLabels(null, null, sender);
+    @Mock private SpyglassPins markers;
+    @Mock private ActivityLabels activity;
     @InjectMocks private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final YamlConfiguration config = new YamlConfiguration();
     private final Command command = mock(Command.class);
@@ -159,6 +163,27 @@ class ItemPresentationsTest {
         labels.refresh();
         assertNull(labels.presentations.sample(owner, viewer));
         verify(sender).nextEntityId();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"hover", "activity", "all", "drops"})
+    void turningDisplaysBackOnBeforeRefreshCannotRestorePreviousOffers(String group) {
+        when(owner.getPersistentDataContainer()).thenReturn(mock(PersistentDataContainer.class));
+        present();
+        for (String action : List.of("status", "toggle", "show")) {
+            String[] args = group.equals("all") ? new String[]{action} : new String[]{action, group};
+            assertTrue(plugin.onCommand(owner, command, "lv", args));
+        }
+        assertTrue(HologramGroup.HOVER.visibleTo(owner));
+        assertTrue(HologramGroup.ACTIVITY.visibleTo(owner));
+        boolean endPresentation = group.equals("hover") || group.equals("all");
+        assertSame(endPresentation ? null : copy, labels.presentations.sample(owner, viewer));
+        if (group.equals("activity") || group.equals("all")) {
+            verify(markers).clear(owner);
+            verify(activity).clearMeasurement(owner);
+        } else {
+            verifyNoInteractions(markers, activity);
+        }
     }
 
     @Test

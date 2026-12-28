@@ -272,8 +272,15 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         };
         if (group == null || !ACTIONS.contains(action)) {
             player.sendMessage(Component.text("Use /" + label + " help for controls and settings.", NamedTextColor.GRAY));
-        } else {
-            group.apply(player, action, label);
+        } else if (group.apply(player, action, label)) {
+            // A player can show the group again before its next scheduled refresh.
+            if ((group == HologramGroup.GLOBAL || group == HologramGroup.HOVER) && hoverLabels != null) {
+                hoverLabels.presentations.stop(player);
+            }
+            if (group == HologramGroup.GLOBAL || group == HologramGroup.ACTIVITY) {
+                if (spyglassPins != null) spyglassPins.clear(player);
+                if (activityLabels != null) activityLabels.clearMeasurement(player);
+            }
         }
         return true;
     }

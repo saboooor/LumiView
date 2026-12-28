@@ -69,7 +69,8 @@ enum HologramGroup {
         for (var group : values()) group.hidden.clear();
     }
 
-    void apply(Player player, String action, String label) {
+    /** Return true only when the command has just hidden this group. */
+    boolean apply(Player player, String action, String label) {
         UUID id = player.getUniqueId();
         boolean previous = hidden.contains(id);
         boolean hide = switch (action) {
@@ -95,5 +96,6 @@ enum HologramGroup {
             String suffix = excluded.isEmpty() ? "." : " except for " + excluded + ".";
             player.sendMessage(Component.text(subject + " shown" + suffix, NamedTextColor.GREEN));
         }
+        return hide && !previous;
     }
 }

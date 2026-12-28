@@ -19,6 +19,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 
 /** A single temporary marker per player, fixed to the point seen through the spyglass. */
@@ -59,6 +60,11 @@ final class SpyglassPins implements Listener {
         if (distance <= 2) return;
 
         place(player, new Mark(point, hit.getHitBlockFace(), chunk, tick + LIFETIME), distance, Access.PRIVATE);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) {
+        clear(event.getEntity());
     }
 
     void clear(Player player) {
