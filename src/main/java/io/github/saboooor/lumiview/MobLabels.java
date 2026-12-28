@@ -42,7 +42,7 @@ import org.bukkit.inventory.ItemStack;
 /** Follow one inspected animal or trader per viewer for two seconds. */
 final class MobLabels implements Listener, SneakInspections.Tool {
     private record Reading(Breedable target, int id, Location point, Component text, Component food, long expiresAt) {}
-    private record Reference(HorseTraits traits, long expiresAt) {}
+    private record Reference(UUID horse, HorseTraits traits, long expiresAt) {}
 
     private final PacketHolograms.Sender sender;
     private final boolean animals;
@@ -86,18 +86,23 @@ final class MobLabels implements Listener, SneakInspections.Tool {
                 || visiblePoint(player, horse) == null || horse.getAge() < 0) return;
         var traits = HorseTraits.read(horse);
         if (traits == null) return;
-        references.putLast(player.getUniqueId(), new Reference(traits, tick + 600));
+        references.putLast(player.getUniqueId(), new Reference(horse.getUniqueId(), traits, tick + 600));
         player.sendActionBar(Component.text("Horse marked · Swap hands to compare for 30s", NamedTextColor.AQUA));
     }
 
-    private void compareHorse(Player player, Horse horse) {
+    private void compareHorse(Player player, Horse horse, boolean foal) {
         var reference = references.get(player.getUniqueId());
         if (reference == null) {
-            player.sendActionBar(Component.text("Swap hands and mark a horse first", NamedTextColor.GRAY));
+            player.sendActionBar(Component.text(foal ? "Mark a horse with a saddle and offhand clock first"
+                    : "Swap hands and mark a horse first", NamedTextColor.GRAY));
+            return;
+        }
+        if (foal && reference.horse().equals(horse.getUniqueId())) {
+            player.sendActionBar(Component.text("Aim at a different adult horse", NamedTextColor.GRAY));
             return;
         }
         var traits = HorseTraits.read(horse);
-        if (traits != null) player.sendActionBar(traits.compare(reference.traits()));
+        if (traits != null) player.sendActionBar(foal ? traits.foal(reference.traits()) : traits.compare(reference.traits()));
     }
 
     private void inspect(Player player, Breedable target) {
@@ -107,8 +112,8 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         removeReading(player);
         int id = sender.nextEntityId();
         Material other = target instanceof Animals ? player.getInventory().getItemInOffHand().getType() : null;
-        if (other == Material.SADDLE && target instanceof Horse horse && horse.getAge() >= 0) {
-            compareHorse(player, horse);
+        if ((other == Material.SADDLE || other == Material.GOLDEN_CARROT) && target instanceof Horse horse && horse.getAge() >= 0) {
+            compareHorse(player, horse, other == Material.GOLDEN_CARROT);
         }
         Component food = target instanceof Animals animal && other == Material.BOWL
                 ? foodOnHand(animal, player.getInventory().getStorageContents()) : null;

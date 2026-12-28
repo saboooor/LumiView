@@ -240,6 +240,7 @@ class GuideTargetTest {
         String tips = here();
         assertTrue(tips.contains("mark its traits"), tips);
         assertTrue(tips.contains("compare hearts"), tips);
+        assertTrue(tips.contains("foal traits"), tips);
         config.set("animal-inspection", false);
         assertFalse(here().contains("mark its traits"));
         verify(horse, never()).getAttribute(any());

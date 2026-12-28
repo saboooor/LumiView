@@ -181,8 +181,8 @@ class MobLabelsTest {
 
     @Test
     void differencesUseTheSameRoundedUnitsAsTheHorseReading() {
-        var current = new HorseTraits(115, 240, 750);
-        var result = current.compare(new HorseTraits(125, 228, 750));
+        var current = new HorseTraits(11.5, .24012, .7503);
+        var result = current.compare(new HorseTraits(12.5, .22791, .74997));
         assertEquals("♥ -1.0 · Speed +0.012 · Jump =", PlainTextComponentSerializer.plainText().serialize(result));
         assertEquals(NamedTextColor.RED, result.children().getFirst().color());
         assertEquals(NamedTextColor.GREEN, result.children().get(2).color());
@@ -191,6 +191,7 @@ class MobLabelsTest {
 
     private Horse aimedHorse() {
         var horse = mock(Horse.class);
+        when(horse.getUniqueId()).thenReturn(UUID.randomUUID());
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         when(horse.getWorld()).thenReturn(world);
         when(horse.isValid()).thenReturn(true);
@@ -214,11 +215,50 @@ class MobLabelsTest {
     }
 
     @Test
+    void possibleFoalRangesUseFullParentPrecisionThenRespectTheSpeciesLimits() {
+        var first = new HorseTraits(9.1, .20034, .5704);
+        var second = new HorseTraits(13.4, .2514, .8147);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Foal · 8.0–14.5 ♥ · Speed 0.167–0.285 · Jump 0.48–0.905", plain.serialize(first.foal(second)));
+        assertEquals(second.foal(first), first.foal(second));
+        var low = new HorseTraits(0, 0, 0);
+        var high = new HorseTraits(100, 10, 10);
+        assertEquals("Foal · 7.5–15.0 ♥ · Speed 0.112–0.338 · Jump 0.4–1.0", plain.serialize(low.foal(high)));
+        assertEquals("Foal · 7.5–8.6 ♥ · Speed 0.112–0.146 · Jump 0.4–0.49", plain.serialize(low.foal(low)));
+        assertEquals("Foal · 13.9–15.0 ♥ · Speed 0.304–0.338 · Jump 0.91–1.0", plain.serialize(high.foal(high)));
+    }
+
+    @Test
+    void aGoldenCarrotPreviewsADifferentPairWithoutFeedingEitherHorse() {
+        Horse horse = aimedHorse();
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        var first = new HorseTraits(9.1, .20034, .5704);
+        var second = new HorseTraits(13.4, .2514, .8147);
+        var other = viewer.getInventory().getItemInOffHand();
+        try (var scores = mockStatic(HorseTraits.class)) {
+            scores.when(() -> HorseTraits.read(horse)).thenReturn(first, second);
+            tools.onSneak(press);
+            when(clock.getType()).thenReturn(Material.CLOCK);
+            when(other.getType()).thenReturn(Material.GOLDEN_CARROT);
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Aim at a different adult horse", NamedTextColor.GRAY));
+            when(horse.getUniqueId()).thenReturn(UUID.randomUUID());
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(second.foal(first));
+            labels.clear(viewer);
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Mark a horse with a saddle and offhand clock first", NamedTextColor.GRAY));
+            verify(other, never()).setAmount(anyInt());
+            verify(horse, never()).setLoveModeTicks(anyInt());
+        }
+    }
+
+    @Test
     void aPrivateMarkSurvivesRepeatedReadingsWithoutExtendingItsThirtySeconds() {
         Horse horse = aimedHorse();
         var press = new PlayerToggleSneakEvent(viewer, true);
-        var first = new HorseTraits(115, 241, 806);
-        var second = new HorseTraits(125, 240, 806);
+        var first = new HorseTraits(11.5, .241, .806);
+        var second = new HorseTraits(12.5, .240, .806);
         try (var scores = mockStatic(HorseTraits.class); var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
             bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
@@ -246,7 +286,7 @@ class MobLabelsTest {
         Horse horse = aimedHorse();
         var press = new PlayerToggleSneakEvent(viewer, true);
         try (var scores = mockStatic(HorseTraits.class)) {
-            scores.when(() -> HorseTraits.read(horse)).thenReturn(new HorseTraits(115, 241, 806));
+            scores.when(() -> HorseTraits.read(horse)).thenReturn(new HorseTraits(11.5, .241, .806));
             tools.onSneak(press);
             switch (reason) {
                 case "death" -> {
