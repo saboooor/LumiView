@@ -209,6 +209,62 @@ class TimeTrialTest extends ItemComponentFixture {
         assertEquals("No active time trial.", plain.serialize(labels.stopTrial(friend)));
     }
 
+    private void clock(Player runner) {
+        var clock = mock(ItemStack.class);
+        when(clock.getType()).thenReturn(Material.CLOCK);
+        var inventory = mock(PlayerInventory.class);
+        when(runner.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(clock);
+    }
+
+    @Test
+    void anOffhandClockPreviewsBothZonesAndTheDirectionOfTravelBeforeStarting() {
+        clock(player);
+        last.setY(67);
+        mark();
+        verify(player, times(24)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1),
+                eq(0d), eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+        var preview = labels.recallMeasurement(player, "alias");
+        assertTrue(plain.serialize(preview).endsWith("Start → Finish · E · 25 blocks · 3 above [Time run]"));
+        var course = preview.children().getLast().children().getLast();
+        assertEquals(ClickEvent.runCommand("/alias measure time"), course.children().getLast().clickEvent());
+        assertFalse(plain.serialize(BlockMeasurements.measure(last, first, player)).contains("Time run"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(last, first, player)).endsWith("W · 25 blocks · 3 below"));
+        assertEquals("No active time trial.", plain.serialize(labels.stopTrial(player)));
+        verify(player, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void aGuestCanPreviewTheRouteAndMustJoinThroughSharing() {
+        mark();
+        labels.shareMeasurement(player, "lv", true);
+        var friend = guest();
+        clock(friend);
+        clearInvocations(player);
+        var report = labels.viewMeasurement(friend, "alias");
+        assertTrue(plain.serialize(report).endsWith("E · 25 blocks [Time run]"));
+        var course = report.children().getLast().children().getLast();
+        assertEquals(ClickEvent.runCommand("/alias measure view time"), course.children().getLast().clickEvent());
+        var list = labels.measurementSupplies(friend, "alias", true, new RequestPlan(false, false));
+        assertFalse(plain.serialize(list).contains("[Time run]"));
+        labels.shareMeasurement(player, "lv", false);
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "alias", true)).contains("Aim at a player"));
+        verify(player, never()).getInventory();
+    }
+
+    @Test
+    void tooShortACourseHasNoOutlinesOrButton() {
+        clock(player);
+        last.setX(-1);
+        last.setY(84);
+        mark();
+        var preview = plain.serialize(labels.recallMeasurement(player, "lv"));
+        assertTrue(preview.contains("5 blocks apart"));
+        assertFalse(preview.contains("Time run"));
+        verify(player, never()).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1),
+                eq(0d), eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+    }
+
     @Test
     void startsOnGoAndTimesAFastFinishBetweenSamplesOnlyOnce() {
         mark();

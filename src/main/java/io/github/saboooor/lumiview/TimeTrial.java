@@ -46,15 +46,32 @@ final class TimeTrial {
         BlockOutline.draw(player, corner.clone().add(-1, 1.05, -1), 3, 0, 3, color);
     }
 
+    static Component preview(Player player, Location start, Location finish, String refresh) {
+        if (tooClose(start, finish)) return separationHint();
+        outline(player, start, Color.AQUA);
+        outline(player, finish, Color.LIME);
+        var course = Component.text("Start ", NamedTextColor.AQUA)
+                .append(Component.text("→ Finish · " + CompassReading.bearing(start, finish), NamedTextColor.GREEN));
+        if (refresh == null) return course;
+        return course.appendSpace().append(Component.text("[Time run]", NamedTextColor.GOLD)
+                .clickEvent(ClickEvent.runCommand(refresh + " time")));
+    }
+
+    private static boolean tooClose(Location start, Location finish) {
+        double dx = finish.getX() - start.getX(), dz = finish.getZ() - start.getZ();
+        return dx * dx + dz * dz < 25;
+    }
+
+    private static Component separationHint() {
+        return Component.text("Mark two floor blocks at least 5 blocks apart horizontally.", NamedTextColor.GRAY);
+    }
+
     Component checkStart(Player player) {
         if (player.getGameMode() == GameMode.SPECTATOR) {
             return Component.text("Leave spectator mode to run.", NamedTextColor.GRAY);
         }
         if (expiresAt <= go + 2) return Component.text("Re-mark the course for more time.", NamedTextColor.GRAY);
-        double dx = finish.getX() - start.getX(), dz = finish.getZ() - start.getZ();
-        if (dx * dx + dz * dz < 25) {
-            return Component.text("Mark two floor blocks at least 5 blocks apart horizontally.", NamedTextColor.GRAY);
-        }
+        if (tooClose(start, finish)) return separationHint();
         if (!launch.contains(player.getLocation().toVector())) {
             outline(player, start, Color.AQUA);
             if (sharedAccess != null) {
