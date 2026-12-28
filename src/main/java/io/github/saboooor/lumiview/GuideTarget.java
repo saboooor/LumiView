@@ -46,7 +46,7 @@ enum GuideTarget {
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
     SCAFFOLDING, TARGET, ARROWS, SNIFFER, DIG_SOIL, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE, ARMADILLO, BEE,
     IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE, SULFUR_CUBE, GROWTH,
-    DRIED_GHAST, HAPPY_GHAST, PIG, STRIDER;
+    DRIED_GHAST, HAPPY_GHAST, PIG, STRIDER, BOAT_TRIP;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -57,6 +57,7 @@ enum GuideTarget {
             classify(hit.getHitBlock(), targets);
             return targets;
         }
+        if (BoatTrip.target(hit.getHitEntity()) && !(hit.getHitEntity() instanceof Player)) targets.add(BOAT_TRIP);
         if (hit.getHitEntity() instanceof Leashable) targets.add(LEASH);
         if (hit.getHitEntity() instanceof Shearable) targets.add(SHEARABLE);
         if (AnimalGrowth.ageTarget(hit.getHitEntity())) targets.add(GROWTH);

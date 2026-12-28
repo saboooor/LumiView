@@ -34,6 +34,16 @@ final class Sightline {
         return !player.isDead() && !player.isInvisible() && player.getGameMode() != GameMode.SPECTATOR;
     }
 
+    static int visibleRiders(Player viewer, Entity vehicle) {
+        int riders = 0;
+        for (var passenger : vehicle.getPassengers()) {
+            if (!passenger.isValid() || passenger != viewer && !tracked(viewer, passenger)) continue;
+            if (passenger instanceof Player player ? !visiblePlayer(player) : passenger.isInvisible()) continue;
+            riders++;
+        }
+        return riders;
+    }
+
     // Sharing requires both directions. The ray trace already checks the viewer's side.
     static Player sharingPartner(Player viewer) {
         var owner = entity(viewer, Player.class, 5);

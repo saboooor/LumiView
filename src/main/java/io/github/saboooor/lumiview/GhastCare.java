@@ -41,12 +41,7 @@ final class GhastCare {
         var worn = ghast.getEquipment().getItem(EquipmentSlot.BODY);
         if (worn == null || worn.isEmpty()) return Component.text("Happy ghast · No harness", NamedTextColor.YELLOW);
         if (!ItemComponents.harness(worn)) return null;
-        int riders = 0;
-        for (var passenger : ghast.getPassengers()) {
-            if (!passenger.isValid() || passenger != viewer && !Sightline.tracked(viewer, passenger)) continue;
-            if (passenger instanceof Player player ? !Sightline.visiblePlayer(player) : passenger.isInvisible()) continue;
-            riders++;
-        }
+        int riders = Sightline.visibleRiders(viewer, ghast);
         var type = worn.getType();
         var match = type == sample;
         return Component.translatable(type, NamedTextColor.WHITE)

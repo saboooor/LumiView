@@ -343,6 +343,21 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void boatGuideUsesOnlyTheTargetKindAndTheAnimalSetting() {
+        holding(Material.BAMBOO_RAFT, Material.AIR);
+        when(block.getType()).thenReturn(Material.STONE);
+        assertFalse(match().contains("boarding width"));
+        var boat = lookAt(org.bukkit.entity.ChestBoat.class);
+        assertTrue(match().contains("boarding width"));
+        verify(boat, never()).getPassengers();
+        var villager = lookAt(Villager.class);
+        assertTrue(match().contains("boarding width"));
+        verify(villager, never()).getWidth();
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("boarding width"));
+    }
+
+    @Test
     void steeringTipsMatchTheMountWithoutInspectingItsBoost() {
         holding(Material.CARROT_ON_A_STICK, Material.AIR);
         var pig = lookAt(Pig.class);

@@ -248,6 +248,11 @@ final class ItemComponents {
         return visibleMaterial(item, Tag.ITEMS_FROG_FOOD);
     }
 
+    static boolean excludedFromBoats(EntityType type) {
+        var excluded = Tag.ENTITY_TYPES_CANNOT_BE_PUSHED_ONTO_BOATS;
+        return excluded != null && excluded.isTagged(type);
+    }
+
     static boolean permitsAgeLock(EntityType type) {
         var excluded = Tag.ENTITY_TYPES_CANNOT_BE_AGE_LOCKED;
         return excluded != null && !excluded.isTagged(type);

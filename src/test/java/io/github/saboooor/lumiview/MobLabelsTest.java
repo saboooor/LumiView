@@ -832,6 +832,25 @@ class MobLabelsTest {
     }
 
     @Test
+    void transportChecksUseOnlyVisibleMobsAndLeaveTheBoatInHand() {
+        var cow = aimedAnimal(mock(Cow.class), Material.BAMBOO_RAFT);
+        when(cow.getType()).thenReturn(EntityType.COW);
+        when(cow.getWidth()).thenReturn(.9);
+        try (var components = mockStatic(ItemComponents.class)) {
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            components.when(() -> ItemComponents.hidesName(clock)).thenReturn(true, false);
+            labels.inspect(viewer, clock);
+            when(viewer.canSee(cow)).thenReturn(false, true);
+            labels.inspect(viewer, clock);
+            verify(cow, never()).getWidth();
+            labels.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Width fits · 2 seats · Load the mob first", NamedTextColor.GREEN));
+            verify(clock, never()).setAmount(anyInt());
+            verify(cow, never()).addPassenger(any());
+        }
+    }
+
+    @Test
     void steeringChecksRespectAgePrivacyTheAnimalSettingAndCreativeMode() {
         var pig = aimedAnimal(mock(Pig.class), Material.WARPED_FUNGUS_ON_A_STICK);
         when(pig.getSteerMaterial()).thenReturn(Material.CARROT_ON_A_STICK);

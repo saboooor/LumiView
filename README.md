@@ -1030,6 +1030,14 @@ The preview uses no durability and leaves the mob alone. Young sulfur cubes and 
 
 For a hands-off check, **hold the clock, aim at a nearby animal and press sneak**. This works up to six blocks away and leaves tamed mounts’ inventories closed. Walls block the reading.
 
+**Plan a boat trip.** Hold a boat or bamboo raft, aim within six blocks and press sneak without placing it. Try a version with a chest and one without.
+
+- Aim at a friend to see whether you can travel together. A chest takes the second seat.
+- Aim at a mob to check its current width and the server’s automatic boarding exclusions. Try a calf, an adult horse and a fish. Load the mob before you start rowing.
+- Aim at a boat on the water to count visible riders and compare its capacity with the one in your hand. Hidden passengers stay private. This never checks chest contents.
+
+A width match does not guarantee boarding. Collisions, passengers and server rules still apply. The reading is private and uses `animal-inspection`.
+
 **Check a pig or strider before riding.** While on foot, hold a **carrot on a stick** for a pig or **warped fungus on a stick** for a strider. Aim at the mount within six blocks and press sneak. Check for a saddle, shivering or a boost already in progress. Try the other rod to see which one you need.
 
 A fresh carrot on a stick gives four boosts at the base cost of seven durability each. A strider boost costs one. The last boost can leave you with a fishing rod. Unbreaking can extend the estimate. The reading uses no durability and leaves the mount alone.

@@ -733,6 +733,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "LEAD,repeat a display", "PISTON,repeat a display", "STICKY_PISTON,repeat a display",
             "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
+            "OAK_BOAT,boarding width", "BAMBOO_CHEST_RAFT,boarding width",
             "CARROT_ON_A_STICK,at a pig", "WARPED_FUNGUS_ON_A_STICK,at a strider",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
             "LEATHER_BOOTS,trim and dye color", "DIAMOND_CHESTPLATE,trim and dye color",

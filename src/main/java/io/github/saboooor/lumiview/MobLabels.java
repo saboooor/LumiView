@@ -22,6 +22,7 @@ import org.bukkit.entity.Breedable;
 import org.bukkit.entity.ChestedHorse;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Goat;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.IronGolem;
@@ -135,6 +136,10 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             if (target instanceof ZombieVillager zombie && visibleMob(player, zombie)) {
                 player.sendActionBar(TraderStatus.cure(zombie));
             }
+            return;
+        }
+        if (animals && BoatTrip.tool(held)) {
+            if (!ItemComponents.hidesName(item)) BoatTrip.inspect(player, held);
             return;
         }
         if (animals && MountBoost.tool(held)) {
@@ -414,7 +419,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     // Sightline already bounded the ray hit. Only overhead labels also need a nearby anchor.
-    static boolean visibleMob(Player player, LivingEntity target) {
+    static boolean visibleMob(Player player, Entity target) {
         return HologramGroup.ACTIVITY.visibleTo(player) && !player.isDead() && target.isValid()
                 && !target.isInvisible() && player.getWorld() == target.getWorld() && Sightline.tracked(player, target);
     }
