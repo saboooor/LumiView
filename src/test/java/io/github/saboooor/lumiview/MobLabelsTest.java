@@ -420,6 +420,56 @@ class MobLabelsTest {
     }
 
     @Test
+    void seagrassPointsFromTheViewerToHomeWithoutOpeningTheDestinationChunk() {
+        var turtle = aimedAnimal(mock(Turtle.class), Material.SEAGRASS);
+        when(viewer.getLocation()).thenReturn(new Location(world, 4, 64, 2));
+        when(turtle.hasEgg()).thenReturn(true);
+        when(turtle.isGoingHome()).thenReturn(true);
+        when(turtle.getHome()).thenReturn(new Location(world, 4, 66, -100));
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        when(turtle.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        verify(turtle, never()).getHome();
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Returning with eggs · Home · ", NamedTextColor.GOLD)
+                .append(Component.text("N · 102 blocks · 2 above", NamedTextColor.AQUA)));
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(turtle, never()).setHome(any());
+        verify(turtle, never()).setHasEgg(anyBoolean());
+    }
+
+    @Test
+    void nestingRangeUsesTheTurtlesPositionAndTheHomeBlocksCenterInThreeDimensions() {
+        var turtle = mock(Turtle.class);
+        var home = new Location(world, -8, 51, -4);
+        when(turtle.hasEgg()).thenReturn(true);
+        when(turtle.getHome()).thenReturn(home);
+        when(viewer.getLocation()).thenReturn(new Location(world, -8, 60, -4));
+        when(turtle.getLocation()).thenReturn(new Location(world, -7.5, 60.499, -3.5),
+                new Location(world, -7.5, 60.5, -3.5));
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Carrying eggs · Near home · Needs sand with air above", plain.serialize(MobLabels.nesting(viewer, turtle)));
+        assertEquals("Carrying eggs · Home · 9 below", plain.serialize(MobLabels.nesting(viewer, turtle)));
+        assertEquals(new Location(world, -8, 51, -4), home);
+    }
+
+    @Test
+    void youngEmptyOrAlreadyLayingTurtlesRevealNoLocation() {
+        var turtle = mock(Turtle.class);
+        when(turtle.getAge()).thenReturn(-40, 0);
+        when(turtle.hasEgg()).thenReturn(false, true);
+        when(turtle.isLayingEgg()).thenReturn(true, false);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Growing · 2s", plain.serialize(MobLabels.nesting(viewer, turtle)));
+        assertEquals("No eggs · Adult", plain.serialize(MobLabels.nesting(viewer, turtle)));
+        assertEquals("Laying eggs", plain.serialize(MobLabels.nesting(viewer, turtle)));
+        verify(turtle, never()).getHome();
+        when(turtle.getHome()).thenReturn(new Location(null, 2, 62, 5));
+        assertEquals("Carrying eggs · Home unavailable", plain.serialize(MobLabels.nesting(viewer, turtle)));
+    }
+
+    @Test
     void bowlRespectsTheNextServingEvenIfTheMooshroomChangesColor() {
         var cow = aimedAnimal(mock(MushroomCow.class), Material.BOWL);
         when(cow.getVariant()).thenReturn(MushroomCow.Variant.BROWN, MushroomCow.Variant.RED);

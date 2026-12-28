@@ -24,6 +24,7 @@ import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sniffer;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
+import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.ZombieVillager;
 
@@ -33,7 +34,7 @@ enum GuideTarget {
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
-    SCAFFOLDING, TARGET, ARROWS, SNIFFER, GOAT, RAM_BLOCK, MOOSHROOM;
+    SCAFFOLDING, TARGET, ARROWS, SNIFFER, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -78,6 +79,7 @@ enum GuideTarget {
                 targets.add(ANIMAL);
                 if (animal instanceof Goat) targets.add(GOAT);
                 if (animal instanceof MushroomCow) targets.add(MOOSHROOM);
+                if (animal instanceof Turtle) targets.add(TURTLE);
                 if (animal instanceof Sniffer) targets.add(SNIFFER);
                 if (animal instanceof Axolotl) targets.add(AXOLOTL);
                 if (animal instanceof Wolf) targets.add(WOLF);

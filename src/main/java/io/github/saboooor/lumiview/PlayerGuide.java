@@ -751,6 +751,9 @@ enum PlayerGuide {
                         tips.add(Material.AXOLOTL_BUCKET, "Aim at an axolotl with a bucket of axolotl and press sneak to compare variants without releasing it.");
                     }
                 }
+                if (tips.includes(GuideTarget.TURTLE) && config.getBoolean("animal-inspection", true)) {
+                    tips.add(Material.SEAGRASS, "Aim at a turtle with seagrass and press sneak. If it has eggs, check the direction home and when it is near its nesting beach.");
+                }
                 if (tips.includes(GuideTarget.MOOSHROOM) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.BOWL, "Aim at a mooshroom with a bowl and press sneak to check stew readiness before using a flower.");
                 }

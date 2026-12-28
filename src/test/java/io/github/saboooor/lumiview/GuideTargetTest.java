@@ -36,6 +36,7 @@ import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Sniffer;
 import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
+import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.ZombieVillager;
@@ -135,6 +136,17 @@ class GuideTargetTest extends ItemComponentFixture {
         assertTrue(match().contains("compare variants"));
         config.set("animal-inspection", false);
         assertFalse(here().contains("compare variants"));
+    }
+
+    @Test
+    void turtleHintsAreAvailableWithoutLookingUpTheHomeBeach() {
+        var turtle = lookAt(Turtle.class);
+        holding(Material.SEAGRASS, Material.AIR);
+        assertTrue(match().contains("nesting beach"));
+        verify(turtle, never()).getHome();
+        verify(turtle, never()).hasEgg();
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("nesting beach"));
     }
 
     @Test

@@ -146,6 +146,11 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             }
             return;
         }
+        if (animals && held == Material.SEAGRASS) {
+            var turtle = Sightline.entity(player, Turtle.class, 6);
+            if (turtle != null && visiblePoint(player, turtle) != null) player.sendActionBar(nesting(player, turtle));
+            return;
+        }
         if (animals && held == Material.BOWL) {
             var cow = Sightline.entity(player, MushroomCow.class, 6);
             if (cow != null && visiblePoint(player, cow) != null) player.sendActionBar(stew(cow));
@@ -384,6 +389,24 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         };
         if (detail == null) return status;
         return status.append(Component.newline()).append(Component.text(detail, NamedTextColor.AQUA));
+    }
+
+    static Component nesting(Player viewer, Turtle turtle) {
+        int age = turtle.getAge();
+        if (age < 0) return ageStatus(turtle, age);
+        if (!turtle.hasEgg()) return Component.text("No eggs · ", NamedTextColor.GRAY).append(ageStatus(turtle, age));
+        if (turtle.isLayingEgg()) return Component.text("Laying eggs", NamedTextColor.GREEN);
+        var home = turtle.getHome();
+        if (home.getWorld() != viewer.getWorld()) {
+            return Component.text("Carrying eggs · Home unavailable", NamedTextColor.GRAY);
+        }
+        // The turtle's nesting goal measures to the center of its home block, including height.
+        if (turtle.getLocation().distanceSquared(home.toCenterLocation()) < 9 * 9) {
+            return Component.text("Carrying eggs · Near home · Needs sand with air above", NamedTextColor.GREEN);
+        }
+        String state = turtle.isGoingHome() ? "Returning with eggs" : "Carrying eggs";
+        return Component.text(state + " · Home · ", NamedTextColor.GOLD)
+                .append(Component.text(CompassReading.bearing(viewer.getLocation(), home), NamedTextColor.AQUA));
     }
 
     static Component stew(MushroomCow cow) {
