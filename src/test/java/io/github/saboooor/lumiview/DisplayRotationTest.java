@@ -305,6 +305,48 @@ class DisplayRotationTest {
     }
 
     @Test
+    void aStickInTheOffhandPlacesOneToolAndTurningPreservesIt() throws IOException {
+        ItemStack pick = item(Material.DIAMOND_PICKAXE);
+        ItemStack empty = inventory.getItemInOffHand();
+        when(inventory.getItemInOffHand()).thenReturn(stick);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(pick);
+        var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, pick, support, BlockFace.UP, EquipmentSlot.HAND);
+        items.place(click);
+        assertNotNull(hitbox);
+        assertSame(pick, items.hoverTarget(hitbox).item());
+        verify(pick).setAmount(0);
+        verify(stick, never()).setAmount(anyInt());
+        verify(world).spawn(any(Location.class), eq(ItemDisplay.class), ArgumentMatchers.<Consumer<ItemDisplay>>any());
+        Interaction first = hitbox;
+        turn(); // A second tool cannot displace or pick up the first.
+        assertSame(first, hitbox);
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        when(inventory.getItemInOffHand()).thenReturn(empty);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(stick);
+        turn();
+        assertFalse(items.isHitbox(first));
+        assertSame(pick, items.hoverTarget(hitbox).item());
+        assertTrue(Files.readString(folder.resolve("potions.yml")).contains("rotation: 90.0"));
+    }
+
+    @Test
+    void losingTheOffhandStickDuringProtectionLeavesTheToolInHand() {
+        ItemStack axe = item(Material.IRON_AXE);
+        ItemStack empty = inventory.getItemInOffHand();
+        when(inventory.getItemInOffHand()).thenReturn(stick);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(axe);
+        doAnswer(call -> {
+            when(inventory.getItemInOffHand()).thenReturn(empty);
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        items.place(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, axe, support, BlockFace.UP, EquipmentSlot.HAND));
+        verify(manager).callEvent(any(BlockPlaceEvent.class));
+        verify(axe, never()).setAmount(anyInt());
+        assertNull(hitbox);
+        assertFalse(Files.exists(folder.resolve("potions.yml")));
+    }
+
+    @Test
     void inspectingAPileChecksTheCurrentBlockOnce() {
         place(Material.BOOK);
         clearInvocations(world);

@@ -1,6 +1,6 @@
 # LumiView
 
-Paper **26.3**, Java **25**. Container previews on vanilla shelves and placeable bottles, food, treasures, and book piles. No resource pack or client mod.
+Paper **26.3**, Java **25**. Container previews on vanilla shelves and placeable bottles, food, tools, treasures, and book piles. No resource pack or client mod.
 
 ## Install
 
@@ -39,9 +39,15 @@ Rotation is off by default (`0`). **Anyone who can see the shelf can see every p
 
 ## Placement settings
 
-With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, or `place-treasures` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
+With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
 
 To add to an existing display, right-click it with the item in either hand. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
+
+## Placeable tools
+
+Hold a **tool in your main hand and a stick in your offhand**, then sneak-right-click the top of a solid block to lay the tool flat. The stick stays with you. Without the offhand stick you can keep using tools normally. Axes, pickaxes, shovels, hoes, swords, spears, bows, crossbows, tridents, maces, shears, fishing rods, brushes and flint and steel are supported.
+
+Each tool gets a space of its own. To turn it, switch the stick to your main hand, empty your offhand and sneak-right-click. Right-click with empty hands or punch to retrieve it. The stored item keeps its damage, name and enchantments in `potions.yml`. Creative placement and removal are free and return no items.
 
 ## Placeable treasures
 
@@ -183,7 +189,7 @@ With `world-displays` enabled, lit campfires and soul campfires show how many it
 - Blocked chests cannot be opened through shelves. Shulker boxes require an unobstructed block in their opening direction, a conservative check that can reject partial obstructions too.
 - A full beehive or bee nest shows **Smoke detected** or **No smoke** beneath its honey level. This follows the hive’s current campfire smoke state and clears after harvest. It requires `world-displays`.
 - With `world-displays` enabled, the last layer of a composter changes from **Compost 7/8** to **Compost Ready ✓** when the bone meal is ready to collect.
-- Opening a shelf dispatches a linked-container interaction and the standard inventory-open event. Bottle/book placement/retrieval dispatches virtual block-place/block-break events at the bottle's air space, alongside normal interaction events. Protection plugins that require an actual block at that position may need additional integration; check compatibility on protected servers.
+- Opening a shelf dispatches a linked-container interaction and the standard inventory-open event. Placed items use virtual block-place and block-break events in the occupied air space alongside normal interaction events. Check compatibility with protection plugins that require an actual block at that position.
 - With `workstations` enabled, opening a crafter shows how many of its nine slots are enabled and whether it’s powered. The status disappears when all slots are enabled and power is off.
 - Preview visibility is shared with anyone who can see the shelf, like a public storage label. Region permissions are checked when opening, not when viewing the preview.
 - With `world-displays` enabled, filling, draining or washing items in a cauldron briefly shows nearby players the remaining water or powder snow level, a full lava cauldron, or **Empty**. Rain and dripstone filling do not trigger labels.

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class ModelGeometryTest {
@@ -15,6 +16,23 @@ class ModelGeometryTest {
         assertNotEquals(book, BookModel.parts(Material.WRITTEN_BOOK));
         assertNotEquals(book, BookModel.parts(Material.ENCHANTED_BOOK));
         assertThrows(UnsupportedOperationException.class, book::clear);
+    }
+
+    @Test
+    void toolSpritesLieFlatWithinTheirTargetsAtEveryFacing() {
+        for (int angle = 0; angle < 360; angle += 90) {
+            var matrix = ToolModel.transform(angle);
+            for (float x : new float[]{-.5f, .5f}) {
+                for (float y : new float[]{-.5f, .5f}) {
+                    for (float depth : new float[]{-.03125f, .03125f}) {
+                        Vector3f corner = matrix.transformPosition(new Vector3f(x, y, depth));
+                        assertTrue(corner.y > 0 && corner.y < ToolModel.HEIGHT);
+                        assertTrue(Math.abs(corner.x) <= ToolModel.WIDTH / 2);
+                        assertTrue(Math.abs(corner.z) <= ToolModel.WIDTH / 2);
+                    }
+                }
+            }
+        }
     }
 
     @Test

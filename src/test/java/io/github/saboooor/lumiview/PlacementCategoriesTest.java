@@ -17,6 +17,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -91,7 +92,39 @@ class PlacementCategoriesTest {
     }
 
     @Test
+    void toolsLeaveNormalUseAloneWithoutTheWholeTwoHandGesture() {
+        var config = new YamlConfiguration();
+        var items = placements(config);
+        Player player = mock(Player.class);
+        PlayerInventory inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        ItemStack stick = mock(ItemStack.class);
+        when(inventory.getItemInOffHand()).thenReturn(stick);
+        Block support = mock(Block.class);
+        BlockData data = mock(BlockData.class);
+        when(support.getBlockData()).thenReturn(data);
+        when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
+        var hoe = mock(ItemStack.class);
+        when(hoe.getAmount()).thenReturn(1);
+        when(hoe.getType()).thenReturn(Material.COPPER_HOE);
+        var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, hoe, support, BlockFace.UP, EquipmentSlot.HAND);
+        when(stick.getType()).thenReturn(Material.STICK);
+        assertFalse(items.handlesPlacement(click));
+        when(player.isSneaking()).thenReturn(true);
+        when(stick.getType()).thenReturn(Material.SHIELD, Material.STICK);
+        assertFalse(items.handlesPlacement(click));
+        assertTrue(items.handlesPlacement(click));
+        assertFalse(items.handlesPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
+                hoe, support, BlockFace.EAST, EquipmentSlot.HAND)));
+        assertFalse(items.handlesPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
+                hoe, support, BlockFace.UP, EquipmentSlot.OFF_HAND)));
+        config.set("place-tools", false);
+        assertFalse(placements(config).handlesPlacement(click));
+        verify(hoe, never()).setAmount(anyInt());
+    }
+
+    @Test
     void missingSettingsKeepEveryCategoryEnabled() {
-        assertEquals(new PlacedItems.Categories(true, true, true, true), new PlacedItems.Categories(new YamlConfiguration()));
+        assertEquals(new PlacedItems.Categories(true, true, true, true, true), new PlacedItems.Categories(new YamlConfiguration()));
     }
 }

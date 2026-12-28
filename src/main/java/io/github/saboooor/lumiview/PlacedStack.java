@@ -12,7 +12,7 @@ final class PlacedStack {
     static final int MAX_TREASURES = 4;
     private static final int LEGACY_MAX_BOOKS = 8;
 
-    private enum Kind { BOOKS, FOODS, BOTTLES, TREASURES }
+    private enum Kind { BOOKS, FOODS, BOTTLES, TREASURES, TOOL }
 
     private final List<ItemStack> items;
     private final float rotation;
@@ -28,6 +28,7 @@ final class PlacedStack {
         if (allBooks(items)) kind = Kind.BOOKS;
         else if (FoodModel.isFood(items.getFirst())) kind = Kind.FOODS;
         else if (PlacedItems.isBottle(items.getFirst())) kind = Kind.BOTTLES;
+        else if (ToolModel.isTool(items.getFirst())) kind = Kind.TOOL;
         else kind = Kind.TREASURES;
         List<ItemStack> copies = new ArrayList<>();
         for (ItemStack item : items) {
@@ -36,6 +37,7 @@ final class PlacedStack {
                 case FOODS -> items.size() <= MAX_FOODS && FoodModel.isFood(item);
                 case BOTTLES -> items.size() <= MAX_BOTTLES && PlacedItems.isBottle(item);
                 case TREASURES -> items.size() <= MAX_TREASURES && TreasureModel.isTreasure(item);
+                case TOOL -> items.size() == 1;
             };
             if (!valid) throw new IllegalArgumentException("Invalid or mixed placed item group");
             ItemStack copy = item.clone();
@@ -58,6 +60,7 @@ final class PlacedStack {
     boolean books() { return kind == Kind.BOOKS; }
     boolean foods() { return kind == Kind.FOODS; }
     boolean treasures() { return kind == Kind.TREASURES; }
+    boolean tool() { return kind == Kind.TOOL; }
     boolean rotatable() { return kind != Kind.BOTTLES; }
 
     float targetHeight(int index) {
@@ -70,6 +73,7 @@ final class PlacedStack {
             case FOODS -> FoodModel.HEIGHT;
             case BOTTLES -> PotionModel.HEIGHT;
             case TREASURES -> TreasureModel.HEIGHT;
+            case TOOL -> ToolModel.HEIGHT;
         };
     }
 
@@ -79,12 +83,13 @@ final class PlacedStack {
             case FOODS -> FoodModel.WIDTH;
             case BOTTLES -> PotionModel.WIDTH;
             case TREASURES -> TreasureModel.WIDTH;
+            case TOOL -> ToolModel.WIDTH;
         };
     }
 
     PotionModel.Offset offset(int index) {
         return switch (kind) {
-            case BOOKS -> new PotionModel.Offset(0, 0);
+            case BOOKS, TOOL -> new PotionModel.Offset(0, 0);
             case TREASURES -> TreasureModel.offset(items.size(), index);
             case BOTTLES, FOODS -> PotionModel.offset(items.size(), index);
         };
@@ -96,6 +101,7 @@ final class PlacedStack {
             case FOODS -> items.size() < MAX_FOODS && !BookModel.isBook(item) && FoodModel.isFood(item);
             case BOTTLES -> items.size() < MAX_BOTTLES && PlacedItems.isBottle(item);
             case TREASURES -> items.size() < MAX_TREASURES && TreasureModel.isTreasure(item);
+            case TOOL -> false;
         };
     }
 

@@ -164,6 +164,25 @@ class PlacedStackTest {
     }
 
     @Test
+    void aSingleToolKeepsDamageAndEnchantmentsAndCannotJoinAGroup() {
+        var meta = mock(ItemMeta.class);
+        var tool = item(Material.NETHERITE_SWORD, meta, 1);
+        var placed = new PlacedStack(List.of(tool)).quarterTurn();
+        assertTrue(placed.tool());
+        assertFalse(placed.canAdd(tool));
+        assertSame(meta, placed.top().getItemMeta());
+        assertNotSame(tool, placed.top());
+        assertEquals(new PotionModel.Offset(0, 0), placed.offset(0));
+        assertNull(placed.withoutTop());
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(tool, tool)));
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(tool, item(Material.EMERALD, meta, 1))));
+        try (var food = mockStatic(FoodModel.class)) {
+            food.when(() -> FoodModel.isFood(tool)).thenReturn(true);
+            assertTrue(new PlacedStack(List.of(tool)).foods());
+        }
+    }
+
+    @Test
     void treasuresKeepMetadataAndDoNotMixWithEdibleCustomDiamonds() {
         ItemMeta name = mock(ItemMeta.class);
         var gem = item(Material.DIAMOND, name, 32);
