@@ -25,6 +25,45 @@ class VisibilityTest {
     void reset() { HologramGroup.clear(); }
 
     @Test
+    void inventoryPrivacySurvivesReconnectAndDoesNotHidePersonalFeedback() {
+        var plugin = mock(LumiViewPlugin.class);
+        doCallRealMethod().when(plugin).onCommand(any(), any(), anyString(), any());
+        var player = mock(Player.class);
+        var id = UUID.randomUUID();
+        when(player.getUniqueId()).thenReturn(id);
+        var data = mock(PersistentDataContainer.class);
+        when(player.getPersistentDataContainer()).thenReturn(data);
+        var key = NamespacedKey.fromString("lumiview:private_inventory");
+        var command = mock(Command.class);
+        when(command.getName()).thenReturn("lumiview");
+        for (String[] args : List.of(new String[]{"privacy"}, new String[]{"privacy", "status"},
+                new String[]{"privacy", "maybe"}, new String[]{"privacy", "on", "extra"})) {
+            assertTrue(plugin.onCommand(player, command, "lv", args));
+        }
+        assertFalse(HologramGroup.privateInventory(player));
+        verifyNoInteractions(data);
+        verify(player, times(2)).sendMessage(Component.text("/lv privacy [on|off|status]", NamedTextColor.GRAY));
+        for (int i = 0; i < 2; i++) plugin.onCommand(player, command, "lv", new String[]{"PRIVACY", "On"});
+        verify(data).set(key, PersistentDataType.BYTE, (byte) 1);
+        assertTrue(HologramGroup.privateInventory(player));
+        assertTrue(HologramGroup.WORKSTATIONS.visibleTo(player));
+        assertTrue(HologramGroup.ANIMATIONS.visibleTo(player));
+        HologramGroup.forget(player);
+        assertFalse(HologramGroup.privateInventory(player));
+        var reconnected = mock(Player.class);
+        when(reconnected.getUniqueId()).thenReturn(id);
+        when(reconnected.getPersistentDataContainer()).thenReturn(data);
+        when(data.has(key, PersistentDataType.BYTE)).thenReturn(true);
+        HologramGroup.restore(reconnected);
+        assertTrue(HologramGroup.privateInventory(reconnected));
+        HologramGroup.GLOBAL.setHidden(reconnected, true);
+        plugin.onCommand(reconnected, command, "lv", new String[]{"privacy", "off"});
+        verify(data).remove(key);
+        assertFalse(HologramGroup.privateInventory(reconnected));
+        assertFalse(HologramGroup.GLOBAL.visibleTo(reconnected));
+    }
+
+    @Test
     void savesOnlyOptOutAndRestoresItAfterSessionCleanup() {
         var plugin = mock(LumiViewPlugin.class);
         doCallRealMethod().when(plugin).onCommand(any(), any(), anyString(), any());
@@ -206,7 +245,7 @@ class VisibilityTest {
         }
         verify(player, never()).getPersistentDataContainer();
         assertTrue(HologramGroup.GLOBAL.visibleTo(player));
-        assertEquals(List.of("toggle", "show", "hide", "status", "help", "present", "pin", "locate"),
+        assertEquals(List.of("toggle", "show", "hide", "status", "help", "present", "pin", "locate", "privacy"),
                 plugin.onTabComplete(player, command, "lv", new String[]{""}));
         assertEquals(List.of("show", "status"), plugin.onTabComplete(player, command, "lv", new String[]{"S"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"z"}).isEmpty());
@@ -216,6 +255,7 @@ class VisibilityTest {
         assertEquals(List.of("stop"), plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "S"}));
         assertEquals(List.of("copy", "clear"), plugin.onTabComplete(player, command, "lv", new String[]{"PIN", "C"}));
         assertEquals(List.of("missing"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "M"}));
+        assertEquals(List.of("on", "off"), plugin.onTabComplete(player, command, "lv", new String[]{"PRIVACY", "o"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate"}));
         verify(player).sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"pin", "share"}));

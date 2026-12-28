@@ -198,6 +198,16 @@ class ActivityLabelsTest {
             verify(sender).animateItem(same(recipient), eq(73), any(), any(), any(), same(stack), anyFloat(), anyInt());
         }
         verify(sender, never()).animateItem(same(observer), anyInt(), any(), any(), any(), any(), anyFloat(), anyInt());
+        clearInvocations(sender);
+        when(actor.getLocation()).thenReturn(base.clone());
+        HologramGroup.setPrivateInventory(actor, true);
+        try {
+            labels.onInventoryClick(event);
+            verify(sender).animateItem(same(actor), eq(73), any(), any(), any(), same(stack), anyFloat(), anyInt());
+            verify(sender, never()).animateItem(same(staff), anyInt(), any(), any(), any(), any(), anyFloat(), anyInt());
+        } finally {
+            HologramGroup.setPrivateInventory(actor, false);
+        }
     }
 
     @Test

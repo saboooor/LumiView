@@ -51,9 +51,12 @@ class PluginResourcesTest {
         var topics = plugin.onTabComplete(player, command, "lumiview", new String[]{"help", ""});
         var presentation = plugin.onTabComplete(player, command, "lumiview", new String[]{"present", ""});
         var pin = plugin.onTabComplete(player, command, "lumiview", new String[]{"pin", ""});
-        var controls = actions.stream().filter(action -> !List.of("help", "present", "pin", "locate").contains(action)).toList();
+        var privacy = plugin.onTabComplete(player, command, "lumiview", new String[]{"privacy", ""});
+        var controls = actions.stream().filter(action -> !List.of("help", "present", "pin", "locate", "privacy")
+                .contains(action)).toList();
         assertEquals(List.of("stop", "16", "64"), presentation);
-        assertEquals("/lumiview locate [missing]\n/lumiview pin <" + String.join("|", pin)
+        assertEquals("/lumiview locate [missing]\n/lumiview privacy [" + String.join("|", privacy)
+                + "]\n/lumiview pin <" + String.join("|", pin)
                 + ">\n/lumiview present [stop|amount]\n/lumiview help ["
                 + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n/lumiview <" + String.join("|", controls)
                 + "> [" + String.join("|", groups) + "]", declaration.get("usage"));

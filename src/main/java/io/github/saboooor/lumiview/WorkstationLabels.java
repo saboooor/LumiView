@@ -54,7 +54,7 @@ final class WorkstationLabels {
 
         boolean visibleTo(Player viewer) {
             for (Player opener : openers) {
-                if (viewer == opener || viewer.canSee(opener)) return true;
+                if (viewer == opener || !HologramGroup.privateInventory(opener) && viewer.canSee(opener)) return true;
             }
             return false;
         }

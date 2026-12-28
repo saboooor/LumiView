@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -24,6 +25,10 @@ enum HologramGroup {
 
     private static final List<HologramGroup> GROUPS = Arrays.stream(values()).filter(group -> group != GLOBAL).toList();
     static final List<String> OPTIONS = GROUPS.stream().map(group -> group.option).toList();
+    // Outgoing inventory privacy is independent of the player's own display preferences.
+    static final List<String> PRIVACY_OPTIONS = List.of("on", "off", "status");
+    private static final NamespacedKey PRIVATE_KEY = NamespacedKey.fromString("lumiview:private_inventory");
+    private static final Set<UUID> PRIVATE_INVENTORIES = new HashSet<>();
 
     private final String option;
     private final String description;
@@ -60,15 +65,44 @@ enum HologramGroup {
     static void restore(Player player) {
         var data = player.getPersistentDataContainer();
         for (var group : values()) group.setHidden(player, data.has(group.key, PersistentDataType.BYTE));
+        setPrivateInventory(player, data.has(PRIVATE_KEY, PersistentDataType.BYTE));
     }
 
     static void forget(Player player) {
         UUID id = player.getUniqueId();
         for (var group : values()) group.hidden.remove(id);
+        PRIVATE_INVENTORIES.remove(id);
     }
 
     static void clear() {
         for (var group : values()) group.hidden.clear();
+        PRIVATE_INVENTORIES.clear();
+    }
+
+    static boolean privateInventory(Player player) { return PRIVATE_INVENTORIES.contains(player.getUniqueId()); }
+
+    static void setPrivateInventory(Player player, boolean enabled) {
+        if (enabled) PRIVATE_INVENTORIES.add(player.getUniqueId());
+        else PRIVATE_INVENTORIES.remove(player.getUniqueId());
+    }
+
+    static void privacy(Player player, String label, String[] args) {
+        String option = args.length == 1 ? "status" : args[1].toLowerCase(Locale.ROOT);
+        if (args.length > 2 || !PRIVACY_OPTIONS.contains(option)) {
+            player.sendMessage(Component.text("/" + label + " privacy [on|off|status]", NamedTextColor.GRAY));
+            return;
+        }
+        boolean enabled = option.equals("status") ? privateInventory(player) : option.equals("on");
+        if (enabled != privateInventory(player)) {
+            if (enabled) player.getPersistentDataContainer().set(PRIVATE_KEY, PersistentDataType.BYTE, (byte) 1);
+            else player.getPersistentDataContainer().remove(PRIVATE_KEY);
+            setPrivateInventory(player, enabled);
+        }
+        player.sendMessage(enabled
+                ? Component.text("Inventory privacy on. Only you see your menu previews and moves. "
+                        + "Others can still show shared storage.", NamedTextColor.GREEN)
+                : Component.text("Inventory privacy off. Nearby players can see public menu previews and moves.",
+                        NamedTextColor.GRAY));
     }
 
     /** Return true only when the command has just hidden this group. */

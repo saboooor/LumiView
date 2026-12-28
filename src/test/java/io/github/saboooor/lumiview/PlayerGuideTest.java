@@ -282,7 +282,11 @@ class PlayerGuideTest extends ItemComponentFixture {
         var settings = PlayerGuide.page("lv", "SeTTings", "1", config, player, null);
         var links = settings.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of("help", "help settings", "show", "hide hover", "show drops", "hide blocks",
-                "hide workstations", "hide activity", "hide animations").stream().map(s -> ClickEvent.runCommand("/lv " + s)).toList(), links);
+                "hide workstations", "hide activity", "hide animations", "privacy on")
+                .stream().map(s -> ClickEvent.runCommand("/lv " + s)).toList(), links);
+        assertTrue(page("settings").contains("Inventory privacy  Off [Enable]"));
+        HologramGroup.setPrivateInventory(player, true);
+        assertTrue(page("settings").contains("Inventory privacy  On [Disable]"));
         assertTrue(page("settings").contains("Group choices stay saved"));
         assertTrue(page("settings").contains("drops  Off [Show]"));
         assertTrue(page("settings").contains("hover  On [Hide]"));

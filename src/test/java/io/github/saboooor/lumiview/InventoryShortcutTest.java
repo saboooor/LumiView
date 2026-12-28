@@ -80,6 +80,22 @@ class InventoryShortcutTest {
         return task.getValue();
     }
 
+    @Test
+    void disablingPrivacyBeforeTheDelayedSlotCheckNeverSharesAPrivateTransfer() {
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(top.getItem(3)).thenReturn(after);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            HologramGroup.setPrivateInventory(player, true);
+            Runnable check = schedule(bukkit);
+            HologramGroup.setPrivateInventory(player, false);
+            check.run();
+            verify(top, never()).getItem(3);
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
+        } finally {
+            HologramGroup.setPrivateInventory(player, false);
+        }
+    }
+
     @ParameterizedTest
     @EnumSource(value = InventoryAction.class, names = {"PLACE_ALL", "PLACE_ONE", "PLACE_SOME"})
     void anEmptySlotCanRejectTheCursorEvenWhenPaperReportsAPlacement(InventoryAction action) {

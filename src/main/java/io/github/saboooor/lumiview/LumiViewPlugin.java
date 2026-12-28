@@ -41,7 +41,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
-    private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin", "locate");
+    private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
+            "locate", "privacy");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -278,6 +279,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             return true;
         }
+        if (action.equals("privacy")) {
+            HologramGroup.privacy(player, label, args);
+            return true;
+        }
         if (action.equals("locate")) {
             if (args.length > 2 || args.length == 2 && !args[1].equalsIgnoreCase("missing")) {
                 player.sendMessage(Component.text("/" + label + " locate [missing]", NamedTextColor.GRAY));
@@ -338,6 +343,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "present" -> List.of("stop", "16", "64");
                 case "pin" -> SpyglassPins.OPTIONS;
                 case "locate" -> List.of("missing");
+                case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
         } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {

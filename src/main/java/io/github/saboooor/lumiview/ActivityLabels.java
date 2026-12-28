@@ -481,8 +481,11 @@ final class ActivityLabels implements Listener {
     }
 
     private void afterClick(Player player, Location center, Consumer<Location> action) {
+        boolean privateAtClick = HologramGroup.privateInventory(player);
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!player.isOnline() || player.isDead() || !center.isWorldLoaded() || !center.isChunkLoaded()) return;
+            // Turning privacy off must never publish the previous tick's private action.
+            if (privateAtClick && !HologramGroup.privateInventory(player)) return;
             Location hand = player.getLocation().add(0, 1.1, 0);
             if (center.getWorld().equals(hand.getWorld()) && center.distanceSquared(hand) <= RANGE * RANGE) {
                 action.accept(hand);
@@ -664,11 +667,12 @@ final class ActivityLabels implements Listener {
         UUID uuid = null;
         ItemStack snapshot = null;
         var group = actor == null ? HologramGroup.ACTIVITY : HologramGroup.ANIMATIONS;
+        boolean personal = actor != null && HologramGroup.privateInventory(actor);
         for (Player player : viewers) {
             if (!group.visibleTo(player) || !player.isChunkSent(chunkKey)
                     || player.getEyeLocation().distanceSquared(center) > RANGE * RANGE) continue;
             // An inventory animation would otherwise reveal the position of a hidden player.
-            if (actor != null && player != actor && !player.canSee(actor)) continue;
+            if (actor != null && player != actor && (personal || !player.canSee(actor))) continue;
             if (entry == null) {
                 // Allocate once for all qualifying viewers, even for a multi-player animation.
                 entry = new Transient(sender.nextEntityId(), tick + durationTicks);

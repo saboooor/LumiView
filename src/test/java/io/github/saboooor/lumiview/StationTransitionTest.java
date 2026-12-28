@@ -13,6 +13,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -20,7 +21,10 @@ import org.junit.jupiter.params.provider.EnumSource;
 class StationTransitionTest {
     private final World otherWorld = mock(World.class);
 
-    enum VisibilityLoss { TOO_FAR, DIFFERENT_WORLD, UNSENT_CHUNK, HIDDEN }
+    enum VisibilityLoss { TOO_FAR, DIFFERENT_WORLD, UNSENT_CHUNK, HIDDEN, PRIVATE }
+
+    @AfterEach
+    void reset() { HologramGroup.clear(); }
 
     @Test
     void concurrentGridsShowEachOwnerTheirOwnItemsAndShareAgainWhenOnlyOneRemains() {
@@ -124,12 +128,13 @@ class StationTransitionTest {
                 case DIFFERENT_WORLD -> when(opener.getEyeLocation()).thenReturn(new Location(otherWorld, 4, 64, 6));
                 case UNSENT_CHUNK -> when(opener.isChunkSent(anyLong())).thenReturn(false);
                 case HIDDEN -> when(nearby.canSee(opener)).thenReturn(false);
+                case PRIVATE -> HologramGroup.setPrivateInventory(opener, true);
             }
             labels.refresh();
             labels.refresh();
             verify(sender).destroy(nearby, 23);
             verify(inventory, never()).getItem(anyInt());
-            if (reason == VisibilityLoss.HIDDEN) {
+            if (reason == VisibilityLoss.HIDDEN || reason == VisibilityLoss.PRIVATE) {
                 // A second private grid at the same table must not authorize the hidden grid.
                 var otherView = mock(InventoryView.class);
                 var otherGrid = mock(Inventory.class);

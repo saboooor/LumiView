@@ -266,6 +266,8 @@ To pick a disc for a circuit, **hold the disc in your main hand and a redstone t
 
 Open **`/lumiview help settings`** to see your saved choices in chat. Click **Show** or **Hide** on one row, then **Refresh** to see the updated list. You can edit individual groups while the global switch is off.
 
+To keep your own feedback while limiting what others see, enable **Inventory privacy** in Settings or use `/lumiview privacy on`. Check it with `/lumiview privacy` and restore sharing with `/lumiview privacy off`. This setting starts off and persists across reconnects independently of your display choices.
+
 Use `/lumiview hide` or `/lumiview show` to set your preference for holograms and item animations. Repeating either command keeps the same setting. Use `/lumiview status` to check it or `/lumiview toggle` to switch it.
 
 Add a group name to any of the four commands to adjust just that group. For example, `/lumiview hide drops` keeps your other labels, and `/lumiview status drops` checks the saved setting. Use Tab to complete a group name.
@@ -450,6 +452,8 @@ The shared label uses a filtered title when available. A fully filtered title fa
 **Aim at a lectern with a redstone torch and press sneak** to see the page-turn pulse and comparator output separately. An empty lectern reads 0. A three-page book gives 1, 8 and 15 as you turn its pages. A one-page book gives 15. You can check the signal without opening the book or causing a pulse. This requires `redstone-labels`.
 
 ## Inventory activity settings
+
+With [inventory privacy](#personal-visibility) on, opening a workstation shows its preview only to you. Your new inventory click and drag animations also stay private. A preview that's already open updates on the next refresh. If another player opens the same shared storage with privacy off, they can still show its contents. This setting leaves shelf previews, automatic hopper transfers, public displays and deliberate item presentations unchanged.
 
 Ender chest previews are private to the player viewing that inventory, even when two people use the same block. LumiView skips public click animations and transfer labels for Ender chests, player inventories, personal crafting grids and creative inventories.
 

@@ -179,7 +179,10 @@ enum PlayerGuide {
                     .append(Component.text(on ? "On " : "Off ", on ? NamedTextColor.GREEN : NamedTextColor.RED))
                     .append(button(on ? "Hide" : "Show", command));
         }
-        return text;
+        boolean privacy = HologramGroup.privateInventory(player);
+        return text.appendNewline().append(Component.text("• Inventory privacy  ", NamedTextColor.WHITE))
+                .append(Component.text(privacy ? "On " : "Off ", privacy ? NamedTextColor.GREEN : NamedTextColor.GRAY))
+                .append(button(privacy ? "Disable" : "Enable", "/" + label + " privacy " + (privacy ? "off" : "on")));
     }
 
     // Topic pages, search and contextual lookups share one set of enabled instructions.
