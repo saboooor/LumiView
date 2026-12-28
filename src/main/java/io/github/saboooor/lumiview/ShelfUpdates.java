@@ -49,6 +49,7 @@ final class ShelfUpdates implements Listener {
         final BlockData state;
         final List<ItemStack> items;
         private ShelfSearch.Target[] targets;
+        private boolean namedTargets;
 
         Preview(BlockData state, List<ItemStack> items) {
             this.state = state;
@@ -57,10 +58,12 @@ final class ShelfUpdates implements Listener {
 
         boolean matches(ShelfSearch search, int slot) {
             if (search.terms().isEmpty()) return search.matches(items.get(slot));
-            // Only a text search needs plain names. A hidden slot stays null for the life of the page.
-            if (targets == null) {
-                targets = new ShelfSearch.Target[items.size()];
-                for (int i = 0; i < targets.length; i++) targets[i] = ShelfSearch.target(items.get(i));
+            // A later name search can upgrade a material-only page once for all viewers.
+            if (targets == null || !namedTargets && search.needsNames()) {
+                var next = new ShelfSearch.Target[items.size()];
+                for (int i = 0; i < next.length; i++) next[i] = search.target(items.get(i));
+                targets = next;
+                namedTargets = search.needsNames();
             }
             return search.matchesText(targets[slot]);
         }

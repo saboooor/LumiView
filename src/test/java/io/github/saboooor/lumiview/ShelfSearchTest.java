@@ -152,6 +152,35 @@ class ShelfSearchTest extends ItemComponentFixture {
     }
 
     @Test
+    void exactOnlySearchesSkipNameConversionButStillCheckVisibility() {
+        when(target.getType()).thenReturn(Material.STONE);
+        when(target.getAmount()).thenReturn(8);
+        var list = ShelfSearch.list(book, "?64x =stone\n?2x minecraft:torch");
+        assertArrayEquals(new long[]{8, 0}, list.packed(List.of(target)));
+        assertTrue(list.matches(target));
+        assertFalse(ShelfSearch.phrase("=torch").matches(target));
+        components.verify(() -> ItemComponents.customName(target), never());
+        components.when(() -> ItemComponents.hidesName(target)).thenReturn(true);
+        assertFalse(list.matches(target));
+        assertArrayEquals(new long[]{0, 0}, list.packed(List.of(target)));
+        components.verify(() -> ItemComponents.customName(target), never());
+    }
+
+    @Test
+    void removingACompletedNameGoalLeavesAMaterialOnlySearch() {
+        var inventory = mock(PlayerInventory.class);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{book, target});
+        when(target.getType()).thenReturn(Material.STONE);
+        when(target.getAmount()).thenReturn(4);
+        components.when(() -> ItemComponents.customName(target)).thenReturn(Component.text("Replacement"));
+        var mixed = ShelfSearch.list(book, "?5x =stone\n?replacement");
+        var missing = mixed.missing(inventory);
+        assertNotNull(missing);
+        assertTrue(missing.matches(target));
+        components.verify(() -> ItemComponents.customName(target));
+    }
+
+    @Test
     void typedAndWrittenExactSelectorsAcceptTheSameItemIds() {
         when(target.getType()).thenReturn(Material.OAK_LOG);
         for (String input : List.of("=oak log", "= Oak_Log", "minecraft:oak_log", "=minecraft:OAK_LOG")) {

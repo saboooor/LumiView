@@ -15,8 +15,17 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 /** Match public shelf previews or the searcher's own items against a sample or shopping list. */
-record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Material requestedType) {
+record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Material requestedType, boolean needsNames) {
     static final int MAX_TERMS = 12;
+
+    private ShelfSearch(List<ItemStack> samples, List<Term> terms, Material requestedType) {
+        this(samples, terms, requestedType, needsNames(terms));
+    }
+
+    private static boolean needsNames(List<Term> terms) {
+        for (int i = 0; i < terms.size(); i++) if (!terms.get(i).phrase().startsWith("=")) return true;
+        return false;
+    }
 
     ShelfSearch(ItemStack sample, List<Term> terms) {
         this(terms.isEmpty() ? List.of(sample) : List.of(), terms, null);
@@ -164,9 +173,10 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
         }
     }
 
-    static Target target(ItemStack item) {
+    Target target(ItemStack item) {
         if (ItemComponents.hidesName(item)) return null;
         var plain = MATERIALS.computeIfAbsent(item.getType(), type -> new Target(normalize(type.name()), ""));
+        if (!needsNames) return plain;
         var name = ItemComponents.customName(item);
         return name == null ? plain : new Target(plain.material(), normalize(PlainTextComponentSerializer.plainText().serialize(name)));
     }

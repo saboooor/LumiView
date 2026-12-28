@@ -497,7 +497,11 @@ class ShelfUpdatesTest extends ItemComponentFixture {
             search.refresh(); // Exact samples should never need plain-text names.
             components.verify(() -> ItemComponents.customName(display), never());
             when(sample.getType()).thenReturn(Material.WRITABLE_BOOK);
-            for (int i = 0; i < 21; i++) search.refresh();
+            when(draft.pages()).thenReturn(List.of(Filtered.of("?=paper", null)));
+            for (int i = 0; i < 5; i++) search.refresh();
+            components.verify(() -> ItemComponents.customName(display), never());
+            when(draft.pages()).thenReturn(List.of(Filtered.of("?backup", null)));
+            for (int i = 0; i < 16; i++) search.refresh();
             components.verify(() -> ItemComponents.customName(display));
             var point = ShelfUpdates.slotAnchor(first, BlockFace.NORTH, 0);
             for (var builder : List.of(viewer, waiting)) {
