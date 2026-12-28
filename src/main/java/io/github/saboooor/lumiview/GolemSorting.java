@@ -2,13 +2,20 @@ package io.github.saboooor.lumiview;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.inventory.DoubleChestInventory;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 /** Explain a golem's public state and visible load without querying its AI or opening storage. */
-final class GolemSorting implements SneakInspections.Tool {
+final class GolemSorting implements SneakInspections.Tool, Listener {
     private static final int LOAD = 16;
     private static final Component PICKUP = Component.text("Pickup chest · Up to " + LOAD + " items per trip", NamedTextColor.GOLD);
     private static final Component DELIVERY = Component.text("Drop-off chest · Empty or matching material", NamedTextColor.AQUA);
@@ -30,6 +37,47 @@ final class GolemSorting implements SneakInspections.Tool {
 
     static boolean destination(Material type) {
         return type == Material.CHEST || type == Material.TRAPPED_CHEST;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onClose(InventoryCloseEvent event) {
+        if (event.getReason() != InventoryCloseEvent.Reason.PLAYER || !(event.getPlayer() instanceof Player player)) return;
+        var inventory = event.getInventory();
+        if (inventory.getSize() != 27 && !(inventory instanceof DoubleChestInventory)) return;
+        var ingot = player.getInventory().getItemInOffHand();
+        if (ingot.getType() != Material.COPPER_INGOT || player.getGameMode() == GameMode.SPECTATOR
+                || ItemComponents.hidesName(ingot)) return;
+        // A double chest can straddle a chunk boundary. Check each half before resolving holders.
+        var first = inventory;
+        if (inventory instanceof DoubleChestInventory pair) {
+            var second = pair.getRightSide().getLocation();
+            if (second == null || !ActivityLabels.canInspect(player, second)) return;
+            first = pair.getLeftSide();
+        }
+        var site = first.getLocation();
+        if (site == null || !ActivityLabels.canInspect(player, site)
+                || !ItemComponents.copperChest(site.getBlock().getType()) || !InventoryVisibility.isPublicStorage(inventory)) return;
+        var text = pickup(inventory);
+        if (text != null) player.sendActionBar(text);
+    }
+
+    static Component pickup(Inventory chest) {
+        Component next = null;
+        long trips = 0;
+        // One trip takes from the first nonempty slot, even when another stack would fit.
+        for (int i = 0, size = chest.getSize(); i < size; i++) {
+            var item = chest.getItem(i);
+            if (item == null || item.isEmpty()) continue;
+            if (ItemComponents.hidesName(item)) return next;
+            int count = item.getAmount();
+            if (next == null) {
+                next = Component.text("Pickup · Slot " + (i + 1) + " · ", NamedTextColor.GOLD)
+                        .append(NoteItems.amount(item, Math.min(LOAD, count)));
+            }
+            trips += Math.ceilDiv(count, LOAD);
+        }
+        if (next == null) return Component.text("Pickup chest · Empty", NamedTextColor.GRAY);
+        return next.append(Component.text(" · " + trips + (trips == 1 ? " load total" : " loads total"), NamedTextColor.AQUA));
     }
 
     static Component status(CopperGolem golem, ItemStack sample) {

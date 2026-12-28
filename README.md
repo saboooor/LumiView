@@ -731,6 +731,10 @@ Hold a **copper ingot**, aim within six blocks and **press sneak without clickin
 
 Point at a chest instead to check its role without opening it. Golems normally pick up at most 16 items from a copper chest per trip. Regular and trapped chests can receive items if empty or already holding the same material. Access, space and server rules still matter. The private check requires `world-displays` and `golem-sorting` and respects `/lv hide activity`.
 
+**Check the pickup queue.** Put a copper ingot in your offhand and close a copper chest you opened nearby. Your action bar shows the first occupied slot, the next load and the number of loads remaining including that one. Golems take from one slot per trip, so two stacks of eight take two trips. Slot numbers start at one and follow the order in the open menu.
+
+This is a snapshot. Other golems, hoppers and players can change the queue. Locked, remote and virtual inventories are skipped. A concealed stack hides the total and, if first in line, the whole preview.
+
 ## Armor designs
 
 **Hold a brush, aim at a visible armor stand within six blocks and press sneak.** A private list shows each decorated piece from head to feet. Trim patterns and materials use their in-game names. Dyed pieces show a color swatch and the exact hex color, including leading zeros.

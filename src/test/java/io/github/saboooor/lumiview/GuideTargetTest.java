@@ -110,9 +110,15 @@ class GuideTargetTest extends ItemComponentFixture {
         holding(Material.COPPER_INGOT, Material.AIR);
         when(block.getType()).thenReturn(Material.TRAPPED_CHEST);
         assertTrue(match().contains("sorting role"));
+        assertFalse(here().contains("total loads"));
         when(block.getType()).thenReturn(Material.COPPER_CHEST);
         components.when(() -> ItemComponents.copperChest(Material.COPPER_CHEST)).thenReturn(true);
         assertTrue(match().contains("sorting role"));
+        assertTrue(here().contains("total loads"));
+        assertFalse(match().contains("total loads"));
+        holding(Material.STONE, Material.COPPER_INGOT);
+        assertTrue(match().contains("total loads"));
+        holding(Material.COPPER_INGOT, Material.AIR);
         var golem = lookAt(CopperGolem.class);
         assertTrue(match().contains("job and load"));
         assertFalse(match().contains("sorting role"));

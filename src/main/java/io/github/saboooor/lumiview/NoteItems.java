@@ -36,7 +36,7 @@ final class NoteItems {
         return amount(item, item.getAmount());
     }
 
-    private static Component amount(ItemStack item, int count) {
+    static Component amount(ItemStack item, int count) {
         return Component.text(count + " × ", NamedTextColor.WHITE)
                 .append(Component.translatable(item.getType()));
     }

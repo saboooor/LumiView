@@ -711,8 +711,12 @@ enum PlayerGuide {
                     if (tips.includes(GuideTarget.COPPER_GOLEM)) {
                         tips.add(Material.COPPER_INGOT, "Aim a copper ingot at a copper golem and press sneak to see its job and load. Compare an offhand sample by material.");
                     }
-                    if (tips.includes(GuideTarget.SORT_CHEST)) {
+                    if (tips.includes(GuideTarget.PICKUP_CHEST) || tips.includes(GuideTarget.DROP_CHEST)) {
                         tips.add(Material.COPPER_INGOT, "Aim a copper ingot at a chest and press sneak to check its sorting role without opening it.");
+                    }
+                    if (tips.includes(GuideTarget.PICKUP_CHEST)) {
+                        tips.modifier(Material.COPPER_INGOT, item -> true,
+                                "Close a copper chest with a copper ingot in your offhand for the next pickup and total loads.");
                     }
                 }
                 if (displays && tips.includes(GuideTarget.WAX) && config.getBoolean("wax-inspection", true)) {
