@@ -18,7 +18,6 @@ import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.block.Container;
 import org.bukkit.block.Dispenser;
 import org.bukkit.block.Dropper;
 import org.bukkit.block.Hopper;
@@ -184,16 +183,14 @@ final class WorkstationLabels {
 
     static boolean canPreviewStorage(Inventory top, String type) {
         // Plugins can use hopper and dispenser menus for unrelated private interfaces.
-        return switch (type) {
-            case "HOPPER" -> top.getHolder(false) instanceof Hopper hopper && publicInventory(top, hopper);
-            case "DROPPER" -> top.getHolder(false) instanceof Dropper dropper && publicInventory(top, dropper);
-            case "DISPENSER" -> top.getHolder(false) instanceof Dispenser dispenser && publicInventory(top, dispenser);
+        var holder = top.getHolder(false);
+        boolean matching = switch (type) {
+            case "HOPPER" -> holder instanceof Hopper;
+            case "DROPPER" -> holder instanceof Dropper;
+            case "DISPENSER" -> holder instanceof Dispenser;
             default -> true;
         };
-    }
-
-    private static boolean publicInventory(Inventory top, Container block) {
-        return block.isPlaced() && LumiViewPlugin.safeToPreview(block) && top.equals(block.getInventory());
+        return matching && InventoryVisibility.canDisplay(top, holder);
     }
 
     static Component statusText(InventoryView view) {
@@ -218,7 +215,7 @@ final class WorkstationLabels {
             String typeName = menuType(top);
             if (layoutFor(typeName).isEmpty()) continue;
             Location loc = top.getLocation();
-            if (!localMenu(player, loc) || !canPreviewStorage(top, typeName)) continue;
+            if (!localMenu(player, loc)) continue;
             var key = StationKey.forView(loc, typeName, player);
             OpenStation open = active.get(key);
             if (open != null) {
@@ -275,7 +272,7 @@ final class WorkstationLabels {
         Map<UUID, Player> viewers = nearby.select(base, center, null, station.key.privateViewer());
         if (!viewers.isEmpty()) viewers.values().removeIf(viewer -> !open.visibleTo(viewer));
         Inventory inv = open.inventory();
-        if (viewers.isEmpty() || !InventoryVisibility.canDisplay(inv)) {
+        if (viewers.isEmpty()) {
             station.destroyAll(sender);
             return;
         }
@@ -284,6 +281,7 @@ final class WorkstationLabels {
         // may be reused with different positions, scales or billboard settings.
         if (station.layout != null && !station.layout.equals(specs)) station.destroyAll(sender);
         station.layout = specs;
+        // Resolve the live block once per shared menu, after grouping openers and before reading any slots.
         Component desiredText = open.statusText();
         if ("CRAFTER".equals(open.typeName())) {
             var crafter = publicCrafter(inv);
@@ -292,6 +290,9 @@ final class WorkstationLabels {
                 return;
             }
             desiredText = crafterStatus(crafter);
+        } else if (!canPreviewStorage(inv, open.typeName())) {
+            station.destroyAll(sender);
+            return;
         }
 
         int size = inv.getSize();
@@ -362,10 +363,8 @@ final class WorkstationLabels {
     }
 
     static org.bukkit.block.Crafter publicCrafter(Inventory inventory) {
-        if (!(inventory.getHolder(false) instanceof org.bukkit.block.Crafter crafter)
-                || !crafter.isPlaced() || crafter.isLocked() || crafter.getLootTable() != null
-                || !inventory.equals(crafter.getInventory())) return null;
-        return crafter;
+        return inventory.getHolder(false) instanceof org.bukkit.block.Crafter crafter
+                && InventoryVisibility.canDisplay(inventory, crafter) ? crafter : null;
     }
 
     static Component crafterStatus(org.bukkit.block.Crafter crafter) {

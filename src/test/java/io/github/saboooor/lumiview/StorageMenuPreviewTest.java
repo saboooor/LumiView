@@ -70,9 +70,10 @@ class StorageMenuPreviewTest {
     }
 
     @Test
-    void leavesExistingMenusAlone() {
+    void ordinaryWorkbenchesRequireNoStorageHolderOrSlotReads() {
         Inventory top = mock(Inventory.class);
         assertTrue(WorkstationLabels.canPreviewStorage(top, "WORKBENCH"));
-        verifyNoInteractions(top);
+        verify(top).getHolder(false);
+        verifyNoMoreInteractions(top);
     }
 }

@@ -7,6 +7,11 @@ import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.Container;
+import org.bukkit.block.Crafter;
+import org.bukkit.block.Dispenser;
+import org.bukkit.block.Dropper;
+import org.bukkit.block.Hopper;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -17,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class StationTransitionTest {
     private final World otherWorld = mock(World.class);
@@ -85,6 +91,58 @@ class StationTransitionTest {
         when(inventory.getSize()).thenReturn(10);
         when(inventory.getItem(1)).thenReturn(item);
         return item;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HOPPER", "DROPPER", "DISPENSER", "CRAFTER"})
+    void sharedStorageChecksOneLiveHolderPerRefreshAndStopsBeforeReadingALockedSlot(String type) {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(21, 22);
+        var labels = spy(new WorkstationLabels(sender));
+        var world = mock(World.class);
+        var base = new Location(world, 4, 64, 6);
+        var first = mock(Player.class);
+        var second = mock(Player.class);
+        var players = List.of(first, second);
+        when(world.getPlayers()).thenReturn(players);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var item = grid(labels, first, base);
+        var top = first.getOpenInventory().getTopInventory();
+        var view = mock(InventoryView.class);
+        when(second.getOpenInventory()).thenReturn(view);
+        when(view.getTopInventory()).thenReturn(top);
+        doReturn(type).when(labels).menuType(top);
+        Container block = switch (type) {
+            case "CRAFTER" -> mock(Crafter.class);
+            case "HOPPER" -> mock(Hopper.class);
+            case "DISPENSER" -> mock(Dispenser.class);
+            default -> mock(Dropper.class);
+        };
+        when(block.isPlaced()).thenReturn(true);
+        when(block.getInventory()).thenReturn(top);
+        when(top.getHolder(false)).thenReturn(block);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(players);
+            for (Player player : players) {
+                UUID id = UUID.randomUUID();
+                when(player.getUniqueId()).thenReturn(id);
+                when(player.getEyeLocation()).thenReturn(base);
+                when(player.isChunkSent(anyLong())).thenReturn(true);
+                bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
+            }
+            labels.refresh();
+            verify(top).getHolder(false);
+            verify(block).getInventory();
+            verify(top).getItem(1);
+            verify(sender, times(2)).spawnItem(any(), eq(21), any(), any(), same(item), anyFloat(), any());
+            clearInvocations(top, block, sender);
+            when(block.isLocked()).thenReturn(true);
+            labels.refresh();
+            verify(top).getHolder(false);
+            verify(top, never()).getItem(anyInt());
+            verify(block, never()).getInventory();
+            for (Player player : players) verify(sender).destroy(player, 21);
+        }
     }
 
     @ParameterizedTest
