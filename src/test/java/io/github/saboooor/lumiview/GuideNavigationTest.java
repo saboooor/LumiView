@@ -1,0 +1,146 @@
+package io.github.saboooor.lumiview;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Material;
+import org.bukkit.command.Command;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class GuideNavigationTest {
+    private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
+    private final Command command = mock(Command.class);
+    private final YamlConfiguration config = new YamlConfiguration();
+    private final Player player = mock(Player.class);
+    private final List<Component> messages = new ArrayList<>();
+
+    @BeforeEach
+    void setup() {
+        when(command.getName()).thenReturn("lumiview");
+        when(plugin.getConfig()).thenReturn(config);
+        doCallRealMethod().when(plugin).onCommand(any(), any(), anyString(), any());
+        doCallRealMethod().when(plugin).onTabComplete(any(), any(), anyString(), any());
+        doAnswer(call -> {
+            messages.add(call.getArgument(0));
+            return null;
+        }).when(player).sendMessage(any(Component.class));
+    }
+
+    private Component help(String args) {
+        int before = messages.size();
+        assertTrue(plugin.onCommand(player, command, "lv", ("help " + args).split(" ")));
+        assertEquals(before + 1, messages.size());
+        return messages.getLast();
+    }
+
+    private static List<String> tips(Component part) {
+        return PlainTextComponentSerializer.plainText().serialize(part).lines()
+                .filter(line -> line.startsWith("• ")).toList();
+    }
+
+    private static List<String> links(Component part) {
+        return part.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull)
+                .filter(action -> action.action() == ClickEvent.Action.RUN_COMMAND)
+                .map(action -> ((ClickEvent.Payload.Text) action.payload()).value()).toList();
+    }
+
+    @Test
+    void longTopicsHaveThreeTipsPerPageInOrderAndKeepTheAlias() {
+        var first = help("PLACE");
+        var second = help("place 2");
+        var last = help("place 3");
+        assertEquals(List.of("/lv help", "/lv help place 2", "/lv help place all"), links(first));
+        assertEquals(List.of("/lv help", "/lv help place", "/lv help place 3", "/lv help place all"), links(second));
+        assertEquals(List.of("/lv help", "/lv help place 2", "/lv help place all"), links(last));
+        assertEquals(first, help("place 1"));
+        assertEquals(last, help("place 999"));
+        var complete = new ArrayList<String>();
+        for (var part : List.of(first, second, last)) {
+            assertTrue(tips(part).size() <= 3);
+            complete.addAll(tips(part));
+        }
+        assertEquals(tips(help("place ALL")), complete);
+        assertEquals(8, complete.size());
+        verify(player, never()).getInventory();
+        verify(player, never()).getPersistentDataContainer();
+    }
+
+    @Test
+    void everyEnabledTopicCanBeReadInOrderWithoutRepetition() {
+        for (boolean optional : List.of(false, true)) {
+            config.set("book-pile-index", optional);
+            config.set("read-placed-books", optional);
+            config.set("read-framed-books", optional);
+            config.set("read-chiseled-books", optional);
+            config.set("shelf-page-seconds", optional ? 5 : 0);
+            for (String topic : List.of("shelves", "place", "edit", "inspect", "farm", "workshop", "explore")) {
+                var expected = tips(help(topic + " all"));
+                var collected = new ArrayList<String>();
+                int pages = Math.ceilDiv(expected.size(), 3);
+                for (int i = 1; i <= pages; i++) {
+                    var current = help(topic + " " + i);
+                    var text = PlainTextComponentSerializer.plainText().serialize(current);
+                    assertEquals(i > 1, text.contains("[Prev]"));
+                    assertEquals(i < pages, text.contains("[Next]"));
+                    assertEquals(pages > 1, text.contains("[All]"));
+                    collected.addAll(tips(current));
+                }
+                assertEquals(expected, collected, topic);
+            }
+        }
+    }
+
+    @Test
+    void matchingLinksAndPageCompletionsFollowTheCurrentlyEnabledTips() {
+        assertTrue(links(help("find flower pot")).contains("/lv help place 3"));
+        assertTrue(tips(help("place 3")).stream().anyMatch(line -> line.contains("flower pot")));
+        assertEquals(List.of("1", "2", "3", "all"),
+                plugin.onTabComplete(player, command, "lv", new String[]{"HELP", "Place", ""}));
+        config.set("place-tools", false);
+        config.set("place-discs", false);
+        assertTrue(links(help("find flower pot")).contains("/lv help place 2"));
+        assertEquals(help("place 3"), help("place 2"));
+        assertEquals(List.of("1", "2", "all"),
+                plugin.onTabComplete(player, command, "lv", new String[]{"help", "place", ""}));
+        config.set("placed-items", false);
+        assertEquals(List.of("/lv help"), links(help("place")));
+        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"help", "place", ""}).isEmpty());
+        verify(player, never()).getEyeLocation();
+    }
+
+    @Test
+    void aNewHeldItemCanReplaceALongTopicBeforeTheNextClick() {
+        var inventory = mock(PlayerInventory.class);
+        var item = mock(ItemStack.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInMainHand()).thenReturn(item);
+        when(item.getType()).thenReturn(Material.STRING);
+        assertTrue(links(help("held")).contains("/lv help held 2"));
+        when(item.getType()).thenReturn(Material.WATER_BUCKET);
+        var fresh = help("held 2");
+        assertEquals(help("held"), fresh);
+        assertTrue(tips(fresh).stream().anyMatch(line -> line.contains("water bucket")));
+        assertFalse(tips(fresh).stream().anyMatch(line -> line.contains("string")));
+        verify(player, never()).getPersistentDataContainer();
+    }
+
+    @Test
+    void invalidPageInputsReturnToTheMenuAndNeverRunAPlayerCommand() {
+        for (String value : List.of("0", "-1", "4294967296", "2 more", "hide", "/other")) {
+            assertEquals(PlayerGuide.menu("lv"), help("held " + value));
+        }
+        verify(player, never()).getInventory();
+        verify(player, never()).getPersistentDataContainer();
+        verify(player, never()).performCommand(anyString());
+    }
+}

@@ -54,7 +54,7 @@ class GuideTargetTest {
     }
 
     private String here() {
-        var result = PlayerGuide.page("lv", "HERE", config, viewer, placed);
+        var result = PlayerGuide.page("lv", "HERE", "all", config, viewer, placed);
         assertTrue(result.children().stream().anyMatch(part -> ClickEvent.runCommand("/lv help here").equals(part.clickEvent())));
         return PlainTextComponentSerializer.plainText().serialize(result);
     }

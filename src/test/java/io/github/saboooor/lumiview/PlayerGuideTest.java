@@ -43,7 +43,7 @@ class PlayerGuideTest {
     void reset() { HologramGroup.clear(); }
 
     private String page(String topic) {
-        return PlainTextComponentSerializer.plainText().serialize(PlayerGuide.page("lv", topic, config, player, null));
+        return PlainTextComponentSerializer.plainText().serialize(PlayerGuide.page("lv", topic, "all", config, player, null));
     }
 
     @Test
@@ -67,16 +67,16 @@ class PlayerGuideTest {
         var links = menu.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(PlayerGuide.TOPICS.stream().map(name -> ClickEvent.runCommand("/lv help " + name)).toList(), links);
         for (String topic : PlayerGuide.TOPICS) {
-            var detail = PlayerGuide.page("lv", topic, config, player, null);
+            var detail = PlayerGuide.page("lv", topic, "1", config, player, null);
             assertTrue(detail.children().stream().anyMatch(line -> ClickEvent.runCommand("/lv help").equals(line.clickEvent())));
             assertTrue(page(topic).contains("• "));
         }
-        assertEquals(menu, PlayerGuide.page("lv", "not-a-page", config, player, null));
+        assertEquals(menu, PlayerGuide.page("lv", "not-a-page", "1", config, player, null));
     }
 
     @Test
     void heldRefreshUsesTheCurrentItemAndNeverPublishesIt() {
-        var page = PlayerGuide.page("lv", "held", config, player, null);
+        var page = PlayerGuide.page("lv", "held", "all", config, player, null);
         var clicks = page.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.runCommand("/lv help held")), clicks);
         assertTrue(page("held").contains("animal"));
@@ -160,7 +160,7 @@ class PlayerGuideTest {
     void showsIndependentSavedChoicesDuringGlobalHideAndUsesExplicitActions() {
         HologramGroup.DROPS.setHidden(player, true);
         HologramGroup.GLOBAL.setHidden(player, true);
-        var settings = PlayerGuide.page("lv", "SeTTings", config, player, null);
+        var settings = PlayerGuide.page("lv", "SeTTings", "1", config, player, null);
         var links = settings.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of("help", "help settings", "show", "hide hover", "show drops", "hide blocks",
                 "hide workstations", "hide activity", "hide animations").stream().map(s -> ClickEvent.runCommand("/lv " + s)).toList(), links);
@@ -366,7 +366,7 @@ class PlayerGuideTest {
         }
         verify(player, times(3)).sendMessage(PlayerGuide.menu("lv"));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"hElP", "pLaCe"}));
-        verify(player).sendMessage(PlayerGuide.page("lv", "place", config, player, null));
+        verify(player).sendMessage(PlayerGuide.page("lv", "place", "1", config, player, null));
         assertEquals(List.of("edit", "explore"), plugin.onTabComplete(player, command, "lv", new String[]{"HELP", "E"}));
         assertEquals(List.of("held", "here"), plugin.onTabComplete(player, command, "lv", new String[]{"HELP", "HE"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"help", "drops"}).isEmpty());

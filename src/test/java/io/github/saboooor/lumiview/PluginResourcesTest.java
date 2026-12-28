@@ -54,7 +54,7 @@ class PluginResourcesTest {
         var controls = actions.stream().filter(action -> !List.of("help", "present", "pin").contains(action)).toList();
         assertEquals("/lumiview pin <" + String.join("|", pin) + ">\n/lumiview present ["
                 + String.join("|", presentation) + "]\n/lumiview help ["
-                + String.join("|", topics) + "]\n/lumiview help find <words...>\n/lumiview <" + String.join("|", controls)
+                + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n/lumiview <" + String.join("|", controls)
                 + "> [" + String.join("|", groups) + "]", declaration.get("usage"));
         assertEquals("lumiview.toggle", declaration.get("permission"));
         try (var bukkit = mockStatic(Bukkit.class)) {

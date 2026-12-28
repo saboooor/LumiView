@@ -21,6 +21,7 @@ enum PlayerGuide {
     EXPLORE("Explore"), HELD("In hand"), HERE("Looking at"), SETTINGS("Settings"), FIND("Find");
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
+    private static final int TIPS_PER_PAGE = 3;
     private final String title;
 
     PlayerGuide(String title) { this.title = title; }
@@ -43,15 +44,40 @@ enum PlayerGuide {
                 "Type /" + label + " help and press Tab for topics.", NamedTextColor.GRAY));
     }
 
-    static Component page(String label, String topic, ConfigurationSection config, Player player, PlacedItems placed) {
+    private List<String> instructions(String label, ConfigurationSection config) {
+        var lines = new ArrayList<String>();
+        collect(label, config, new Tips(null, null, lines));
+        return lines;
+    }
+
+    static List<String> pageOptions(String label, String topic, ConfigurationSection config) {
+        for (var page : values()) {
+            if (!page.topic().equalsIgnoreCase(topic)) continue;
+            // Completing a command should not trace the player's aim or inspect held items.
+            if (page == HELD || page == HERE) return List.of("all");
+            int pages = Math.ceilDiv(page.instructions(label, config).size(), TIPS_PER_PAGE);
+            if (pages <= 1) break;
+            var options = new ArrayList<String>();
+            for (int i = 1; i <= pages; i++) options.add(Integer.toString(i));
+            options.add("all");
+            return options;
+        }
+        return List.of();
+    }
+
+    static Component page(String label, String topic, String selection, ConfigurationSection config, Player player,
+                          PlacedItems placed) {
+        boolean all = selection.equalsIgnoreCase("all");
+        if (!all && !selection.matches("[1-9][0-9]{0,8}")) return menu(label);
         for (PlayerGuide page : values()) {
             if (!page.topic().equalsIgnoreCase(topic)) continue;
             if (page == FIND) return find(label, "", config);
             Component text = Component.text("LumiView · " + page.title + "  ", NamedTextColor.GOLD)
                     .append(button("All topics", "/" + label + " help"));
             if (page == SETTINGS) return settings(text, label, player);
-            List<String> lines = new ArrayList<>();
+            List<String> lines;
             if (page == HELD || page == HERE) {
+                lines = new ArrayList<>();
                 text = text.append(Component.space()).append(button("Refresh", "/" + label + " help " + page.topic()));
                 var tips = new Tips(page == HELD ? player.getInventory().getItemInMainHand() : null,
                         page == HERE ? GuideTarget.at(player, placed) : null, lines);
@@ -59,16 +85,35 @@ enum PlayerGuide {
                 if (lines.isEmpty()) lines.add(page == HELD ? "No special controls for this item. Switch items and refresh."
                         : "Aim at a shelf, crop, animal or workstation within six blocks and refresh.");
             } else {
-                page.collect(label, config, new Tips(null, null, lines));
+                lines = page.instructions(label, config);
                 if (lines.isEmpty()) lines.add("This feature is disabled on this server.");
             }
-            for (String line : lines) {
-                text = text.append(Component.newline()).append(Component.text("• ", NamedTextColor.AQUA))
-                        .append(Component.text(line, NamedTextColor.WHITE));
-            }
-            return text;
+            return display(text, "/" + label + " help " + page.topic(), lines, all ? 0 : Integer.parseInt(selection));
         }
         return menu(label);
+    }
+
+    private static String command(String base, int number) {
+        return number == 1 ? base : base + " " + number;
+    }
+
+    private static Component display(Component text, String base, List<String> lines, int requested) {
+        int pages = Math.ceilDiv(lines.size(), TIPS_PER_PAGE);
+        // A link can outlive a change of item, target or server configuration.
+        int number = Math.min(pages, requested);
+        if (number > 0) {
+            lines = lines.subList((number - 1) * TIPS_PER_PAGE, Math.min(lines.size(), number * TIPS_PER_PAGE));
+        }
+        for (String line : lines) {
+            text = text.appendNewline().append(Component.text("• ", NamedTextColor.AQUA))
+                    .append(Component.text(line, NamedTextColor.WHITE));
+        }
+        if (number == 0 || pages == 1) return text;
+        text = text.appendNewline();
+        if (number > 1) text = text.append(button("Prev", command(base, number - 1))).appendSpace();
+        text = text.append(Component.text(number + "/" + pages, NamedTextColor.GRAY));
+        if (number < pages) text = text.appendSpace().append(button("Next", command(base, number + 1)));
+        return text.appendSpace().append(button("All", base + " all"));
     }
 
     static Component find(String label, String query, ConfigurationSection config) {
@@ -86,12 +131,13 @@ enum PlayerGuide {
         String[] words = normalized.split("\\s+");
         boolean found = false;
         for (var page : values()) {
-            var lines = new ArrayList<String>();
-            page.collect(label, config, new Tips(null, null, lines));
-            for (String line : lines) {
+            var lines = page.instructions(label, config);
+            for (int i = 0; i < lines.size(); i++) {
+                String line = lines.get(i);
                 String candidate = searchable(line);
                 if (!Arrays.stream(words).allMatch(candidate::contains)) continue;
-                result.appendNewline().append(button(page.title, help + " " + page.topic())).appendSpace()
+                String link = command(help + " " + page.topic(), i / TIPS_PER_PAGE + 1);
+                result.appendNewline().append(button(page.title, link)).appendSpace()
                         .append(Component.text(line, NamedTextColor.WHITE));
                 found = true;
                 break;

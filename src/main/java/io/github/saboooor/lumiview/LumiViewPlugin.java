@@ -264,9 +264,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (args.length > 2 && args[1].equalsIgnoreCase("find")) {
                 String query = String.join(" ", List.of(args).subList(2, args.length));
                 player.sendMessage(PlayerGuide.find(label, query, getConfig()));
+            } else if (args.length == 2 || args.length == 3) {
+                String selection = args.length == 3 ? args[2] : "1";
+                player.sendMessage(PlayerGuide.page(label, args[1], selection, getConfig(), player, placedItems));
             } else {
-                player.sendMessage(args.length == 2
-                        ? PlayerGuide.page(label, args[1], getConfig(), player, placedItems) : PlayerGuide.menu(label));
+                player.sendMessage(PlayerGuide.menu(label));
             }
             return true;
         }
@@ -321,6 +323,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "pin" -> SpyglassPins.OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {
+            options = PlayerGuide.pageOptions(alias, args[1], getConfig());
         } else return List.of();
         String prefix = args[args.length - 1];
         return options.stream()
