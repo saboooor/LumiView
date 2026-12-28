@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import io.papermc.paper.inventory.tooltip.TooltipContext;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +80,13 @@ final class HoverLabels implements Listener {
         Vector start = eye.toVector(), direction = eye.getDirection();
         double range = Sightline.loadedRange(eye, direction, RANGE, player);
         if (range <= 0) return null;
-        RayTraceResult blockHit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false);
+        // Paper visits non-air blocks before testing their shapes. A ray can enter the shelf's
+        // open front without touching its backing. Keep every candidate and preserve collisions.
+        List<Block> shelves = new ArrayList<>();
+        RayTraceResult blockHit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false, block -> {
+            if (ShelfUpdates.isShelf(block.getType())) shelves.add(block);
+            return true;
+        });
         double obstruction = blockHit == null ? range : blockHit.getHitPosition().distance(start);
         Target nearest = null;
         boolean inspect = player.isSneaking();
@@ -113,24 +120,15 @@ final class HoverLabels implements Listener {
             }
         }
 
-        // A straight ray cannot re-enter a block. Reuse one block location across samples.
-        // Include the first sample past a hit so the ray can enter the hit shelf.
-        Location location = new Location(eye.getWorld(), 0, 0, 0);
-        for (double step = 0; step <= range && visible(step - .125, obstruction); step += .125) {
-            int x = Location.locToBlock(start.getX() + direction.getX() * step);
-            int y = Location.locToBlock(start.getY() + direction.getY() * step);
-            int z = Location.locToBlock(start.getZ() + direction.getZ() * step);
-            if (step > 0 && x == location.getX() && y == location.getY() && z == location.getZ()) continue;
-            location.set(x, y, z);
-            var block = location.getBlock();
-            if (!ShelfUpdates.isShelf(block.getType())
-                    || !player.isChunkSent(Chunk.getChunkKey(x >> 4, z >> 4))
+        for (Block block : shelves) {
+            Location location = block.getLocation();
+            if (!player.isChunkSent(Chunk.getChunkKey(location))
                     || !(block.getState(false) instanceof Shelf shelf)
                     || !(shelf.getBlockData() instanceof org.bukkit.block.data.type.Shelf data)) continue;
-            RayTraceResult hit = shelf.getBlock().getBoundingBox().rayTrace(start, direction, range);
+            RayTraceResult hit = block.getBoundingBox().rayTrace(start, direction, range);
             if (hit == null || hit.getHitBlockFace() != data.getFacing()) continue;
             double distance = hit.getHitPosition().distance(start);
-            boolean sameShelf = blockHit != null && shelf.getBlock().equals(blockHit.getHitBlock());
+            boolean sameShelf = blockHit != null && block.equals(blockHit.getHitBlock());
             if ((!sameShelf && !visible(distance, obstruction)) || nearest != null && distance >= nearest.distance()) continue;
             Vector local = hit.getHitPosition().clone().subtract(location.toVector());
             int slot = shelfSlot(data.getFacing(), local);

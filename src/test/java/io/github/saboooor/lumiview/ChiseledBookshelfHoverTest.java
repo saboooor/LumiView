@@ -43,7 +43,6 @@ class ChiseledBookshelfHoverTest {
         when(viewer.isChunkSent(Chunk.getChunkKey(-1, -1))).thenReturn(true);
         when(viewer.isChunkSent(Chunk.getChunkKey(0, -1))).thenReturn(true); // Looking west from X = 0.
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
-        when(world.getBlockAt(any(Location.class))).thenReturn(mock(Block.class));
         when(block.getX()).thenReturn(-3);
         when(block.getZ()).thenReturn(-5);
         when(block.getLocation()).thenAnswer(call -> base.clone());
@@ -61,7 +60,7 @@ class ChiseledBookshelfHoverTest {
         Location eye = point.toLocation(world).add(face.getDirection().multiply(2));
         eye.setDirection(face.getDirection().multiply(-1));
         when(viewer.getEyeLocation()).thenReturn(eye);
-        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false), any()))
                 .thenReturn(new RayTraceResult(point, block, face));
         when(data.getFacing()).thenReturn(face);
     }

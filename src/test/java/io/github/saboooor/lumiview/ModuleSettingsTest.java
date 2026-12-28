@@ -122,7 +122,6 @@ class ModuleSettingsTest {
         when(viewer.getEyeLocation()).thenReturn(new Location(world, 4, 70, 4));
         when(viewer.isChunkSent(0L)).thenReturn(true);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
-        when(world.getBlockAt(any(Location.class))).thenReturn(mock(org.bukkit.block.Block.class));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getPluginManager).thenReturn(manager);
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
@@ -131,7 +130,7 @@ class ModuleSettingsTest {
             var refresh = ArgumentCaptor.forClass(Runnable.class);
             verify(scheduler).runTaskTimer(same(plugin), refresh.capture(), eq(2L), eq(2L));
             refresh.getValue().run();
-            verify(world).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+            verify(world).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false), any());
             verify(world, never()).rayTraceEntities(any(), any(), anyDouble(), anyDouble(), any());
         }
 

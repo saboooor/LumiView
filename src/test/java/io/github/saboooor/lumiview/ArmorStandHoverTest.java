@@ -9,7 +9,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -45,9 +44,6 @@ class ArmorStandHoverTest {
         when(stand.getHeight()).thenReturn((double) 1.975f);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         when(player.isChunkSent(0L)).thenReturn(true);
-        var air = mock(Block.class);
-        when(air.isEmpty()).thenReturn(true);
-        when(world.getBlockAt(any(Location.class))).thenReturn(air);
         when(world.rayTraceEntities(any(), any(), anyDouble(), eq(0.0), any())).thenAnswer(call -> {
             Predicate<Entity> filter = call.getArgument(4);
             Location eye = call.getArgument(0);
@@ -133,7 +129,7 @@ class ArmorStandHoverTest {
         when(stand.isTrackedBy(player)).thenReturn(false, true);
         when(player.canSee(stand)).thenReturn(false, true);
         for (int i = 0; i < 4; i++) aim(1.8);
-        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false), any()))
                 .thenReturn(new RayTraceResult(new Vector(1, 65.8, 2)));
         aim(1.8);
         verify(stand, never()).getItem(any());

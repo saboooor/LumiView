@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import io.papermc.paper.inventory.tooltip.TooltipContext;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -46,7 +47,7 @@ class HoverLabelsTest {
     }
 
     @Test
-    void visitsEachBlockOnceAndStopsAtObstructionAcrossNegativeCoordinates() {
+    void preservesOrdinaryCollisionsAndDoesNotRescanTheRay() {
         var labels = new HoverLabels(mock(LumiViewPlugin.class), mock(PlacedItems.class));
         Player viewer = mock(Player.class);
         World world = mock(World.class);
@@ -56,19 +57,16 @@ class HoverLabelsTest {
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         Block block = mock(Block.class);
         when(block.getType()).thenReturn(Material.WATER, Material.SHORT_GRASS, Material.LIGHT, Material.STONE);
-        var visited = new java.util.ArrayList<Location>();
-        when(world.getBlockAt(any(Location.class))).thenAnswer(call -> {
-            visited.add(call.<Location>getArgument(0).clone());
-            return block;
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false), any())).thenAnswer(call -> {
+            Predicate<Block> collisions = call.getArgument(5);
+            for (int i = 0; i < 4; i++) assertTrue(collisions.test(block));
+            return new RayTraceResult(new Vector(-.5, 64.5, 0), block, BlockFace.NORTH);
         });
-        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
-                .thenReturn(new RayTraceResult(new Vector(-.5, 64.5, 0), block, BlockFace.NORTH));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             labels.refresh();
         }
-        assertEquals(List.of(new Location(world, -1, 64, -3), new Location(world, -1, 64, -2),
-                new Location(world, -1, 64, -1), new Location(world, -1, 64, 0)), visited);
+        verify(world, never()).getBlockAt(any(Location.class));
         verify(block, never()).getState(false);
         verify(block, never()).getState();
     }
@@ -94,17 +92,20 @@ class HoverLabelsTest {
         when(viewer.isChunkSent(Chunk.getChunkKey(-1, -1))).thenReturn(true);
         when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
-        var air = mock(Block.class);
-        when(air.getType()).thenReturn(Material.AIR);
         var block = mock(Block.class);
         when(block.getType()).thenReturn(Material.POPLAR_SHELF);
+        when(block.getLocation()).thenReturn(new Location(world, -1, 64, 0));
         var shelf = mock(Shelf.class);
         var data = mock(org.bukkit.block.data.type.Shelf.class);
-        when(world.getBlockAt(any(Location.class))).thenAnswer(call ->
-                call.<Location>getArgument(0).getBlockZ() == 0 ? block : air);
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false), any())).thenAnswer(call -> {
+            if (call.<Double>getArgument(2) > 2) {
+                Predicate<Block> collisions = call.getArgument(5);
+                assertTrue(collisions.test(block));
+            }
+            return null; // The ray passed through the open front without hitting the shelf's backing.
+        });
         when(block.getState(false)).thenReturn(shelf);
         when(block.getBoundingBox()).thenReturn(new BoundingBox(-1, 64, 0, 0, 65, 1));
-        when(shelf.getBlock()).thenReturn(block);
         when(shelf.getBlockData()).thenReturn(data);
         when(data.getFacing()).thenReturn(BlockFace.NORTH);
         var stack = mock(ItemStack.class);

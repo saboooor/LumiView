@@ -14,7 +14,6 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -48,7 +47,6 @@ class ItemFrameHoverTest {
         when(player.isChunkSent(0L)).thenReturn(true);
         when(player.getEyeLocation()).thenReturn(new Location(world, 2.5, 64.5, 1.5));
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
-        when(world.getBlockAt(any(Location.class))).thenReturn(mock(Block.class));
         when(world.rayTraceEntities(any(), any(), eq(HoverLabels.RANGE), eq(0.0), any())).thenAnswer(call -> {
             Predicate<Entity> filter = call.getArgument(4);
             return filter.test(frame) ? new RayTraceResult(position.toVector(), frame) : null;
@@ -84,7 +82,7 @@ class ItemFrameHoverTest {
         when(frame.getZ()).thenReturn(17.0);
         refresh();
         verify(frame, never()).getItem();
-        verify(world).rayTraceBlocks(any(), any(), eq(1.499), any(), eq(false));
+        verify(world).rayTraceBlocks(any(), any(), eq(1.499), any(), eq(false), any());
         verify(world).rayTraceEntities(any(), any(), eq(1.499), eq(0.0), any());
         when(player.isChunkSent(Chunk.getChunkKey(0, 1))).thenReturn(true);
         refresh();
@@ -198,7 +196,7 @@ class ItemFrameHoverTest {
         refresh();
         refresh();
         refresh();
-        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false), any()))
                 .thenReturn(new RayTraceResult(new Vector(2.5, 64.5, 3)));
         refresh();
         verify(frame, never()).getItem();

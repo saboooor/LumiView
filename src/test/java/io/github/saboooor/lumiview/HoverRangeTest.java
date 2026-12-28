@@ -6,9 +6,7 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
@@ -21,24 +19,21 @@ class HoverRangeTest {
     }
 
     @Test
-    void checksOneChunkAndSkipsAirStatesAlongAnUnobstructedRay() {
+    void checksOneChunkAndNeverResamplesAirAlongAnUnobstructedRay() {
         var world = mock(World.class);
         var viewer = mock(Player.class);
         when(viewer.getEyeLocation()).thenReturn(new Location(world, 4.5, 64, 5.5));
         when(viewer.isChunkSent(0L)).thenReturn(true);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        var air = mock(Block.class);
-        when(air.isEmpty()).thenReturn(true);
-        when(air.getType()).thenReturn(Material.AIR);
-        when(world.getBlockAt(any(Location.class))).thenReturn(air);
         var labels = new HoverLabels(mock(LumiViewPlugin.class), null);
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             labels.refresh();
         }
         verify(world).isChunkLoaded(anyInt(), anyInt());
-        verify(world, times(6)).getBlockAt(any(Location.class));
-        verify(air, never()).getState(false);
+        verify(world).rayTraceBlocks(any(), any(), eq(5.0), any(), eq(false), any());
+        verify(world, never()).getBlockAt(any(Location.class));
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
     }
 
     @Test

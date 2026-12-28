@@ -12,7 +12,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
@@ -83,7 +82,6 @@ class ItemPresentationsTest {
         when(owner.getLocation()).thenAnswer(call -> new Location(world, 4, 64, 6));
         when(owner.getHeight()).thenReturn(1.8);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        when(world.getBlockAt(any(Location.class))).thenReturn(mock(Block.class));
         when(world.rayTraceEntities(any(), any(), eq(5.0), eq(0.0), any())).thenAnswer(call -> {
             Predicate<Entity> filter = call.getArgument(4);
             assertFalse(filter.test(viewer));
@@ -203,7 +201,7 @@ class ItemPresentationsTest {
     void inaccessibleViewersGetNothing(String reason) {
         present();
         switch (reason) {
-            case "wall" -> when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+            case "wall" -> when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false), any()))
                     .thenReturn(new RayTraceResult(new Vector(4, 65, 4)));
             case "chunk" -> when(viewer.isChunkSent(0L)).thenReturn(false);
             case "tracking" -> when(owner.isTrackedBy(viewer)).thenReturn(false);
