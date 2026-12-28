@@ -146,7 +146,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (notes) {
                 Bukkit.getPluginManager().registerEvents(new CraftingNotes(activityLabels, copies, anvils), this);
             }
-            if (config.getBoolean("farm-inspection", true)) {
+            boolean farms = config.getBoolean("farm-inspection", true);
+            if (animals || farms) inspections.add(new HarvestInspection(animals, farms));
+            if (farms) {
                 var farm = new FarmInspection(activityLabels);
                 Bukkit.getPluginManager().registerEvents(farm, this);
                 inspections.add(farm);

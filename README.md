@@ -1010,6 +1010,10 @@ This checks the piglin at that moment. It can still attack, move away or be inte
 
 The check covers upright frames. It leaves the structure untouched and does not test build permissions or mob spawning rules.
 
+**Check before shearing.** Hold shears and press sneak while aiming at a mob within six blocks. Sheep show the wool color when ready. Snow golems, bogged, copper golems and sulfur cubes show whether you can shear their pumpkin, mushrooms, antenna item or swallowed block. On a mooshroom, look for a warning that shearing turns it into a cow. If a suspicious stew is ready, collect it with a bowl first.
+
+The preview uses no durability and leaves the mob alone. Young sulfur cubes and those with a lit fuse cannot be sheared. When both inspections are enabled, a shearable mob in front of a hive gets the reading. Use a glass bottle to check the hive behind it.
+
 **Preview an iron golem repair.** Hold iron ingots, aim at an iron golem within six blocks and tap sneak without clicking. See how many hearts one ingot would restore and the total ingots needed. A golem with 20 of 50 hearts would reach 32.5 hearts and need three ingots in all. Yellow means the held stack is short. The estimate uses the golem’s maximum health and the normal 12.5 hearts per repair. It spends nothing and uses `animal-inspection`.
 
 **Sneak-right-click an animal with a clock in your main hand** to check growth, breeding cooldown or time in love mode. The private reading follows the animal for two seconds. This requires `world-displays` and `animal-inspection` (both enabled by default).

@@ -285,6 +285,20 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void shearableMobShowsTheWarningOnlyForShearsAndTheAnimalSetting() {
+        var cow = lookAt(MushroomCow.class);
+        var inventory = holding(Material.SHEARS, Material.AIR);
+        config.set("farm-inspection", false);
+        assertTrue(match().contains("turns it into a cow"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.GLASS_BOTTLE);
+        assertFalse(match().contains("turns it into a cow"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("turns it into a cow"));
+        verify(cow, never()).readyToBeSheared();
+        verify(cow, never()).hasEffectsForNextStew();
+    }
+
+    @Test
     void frogAndCubeHintsFollowTheHeldToolWithoutReadingCreatureState() {
         var frog = lookAt(Frog.class);
         var inventory = holding(Material.MAGMA_CREAM, Material.AIR);

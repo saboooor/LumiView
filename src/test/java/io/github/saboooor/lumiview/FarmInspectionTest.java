@@ -104,10 +104,10 @@ class FarmInspectionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"BEE_NEST,SHEARS,NORTH,true,false", "BEEHIVE,GLASS_BOTTLE,EAST,false,true",
-            "BEE_NEST,GLASS_BOTTLE,SOUTH,false,false", "BEEHIVE,SHEARS,WEST,true,true"})
+    @CsvSource({"BEE_NEST,SHEARS,NORTH,true,false,true", "BEEHIVE,GLASS_BOTTLE,EAST,false,true,true",
+            "BEE_NEST,GLASS_BOTTLE,SOUTH,false,false,false", "BEEHIVE,SHEARS,WEST,true,true,false"})
     void checksSmokeBeforeHarvestAndMarksTheHivesFront(Material type, Material tool, BlockFace face,
-                                                       boolean smoke, boolean clear) {
+                                                       boolean smoke, boolean clear, boolean animals) {
         var hive = hive(type, face);
         when(hive.isSedated()).thenReturn(smoke);
         var exit = mock(Block.class);
@@ -119,9 +119,14 @@ class FarmInspectionTest {
         when(viewer.getEyeLocation()).thenReturn(new Location(world, -.5, 67, 2));
         when(viewer.isChunkSent(0L)).thenReturn(true);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
-                .thenReturn(new RayTraceResult(new Vector(-.5, 66, 4.5), plant, BlockFace.UP));
-        new SneakInspections(List.of(inspections)).onSneak(new PlayerToggleSneakEvent(viewer, true));
+        var hit = new RayTraceResult(new Vector(-.5, 66, 4.5), plant, BlockFace.UP);
+        if (animals && tool == Material.SHEARS) {
+            when(world.rayTrace(any(), any(), eq(6d), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any())).thenReturn(hit);
+        } else {
+            when(world.rayTraceBlocks(any(), any(), eq(6d), eq(FluidCollisionMode.NEVER), eq(false))).thenReturn(hit);
+        }
+        new SneakInspections(List.of(inspections, new HarvestInspection(animals, true)))
+                .onSneak(new PlayerToggleSneakEvent(viewer, true));
         var text = ArgumentCaptor.forClass(Component.class);
         verify(viewer).sendActionBar(text.capture());
         assertEquals("Honey 2/5 · " + (smoke ? "Smoke detected" : "No smoke") + " · Exit "

@@ -168,6 +168,7 @@ mending-estimates: true
 # Aim at a tadpole with slimeballs to preview growth without feeding it.
 # Aim magma cream or a froglight at a frog for its light or a magma cube for its size.
 # Aim a carved pumpkin or jack o'lantern at the top center of an upright golem frame to check it.
+# Aim shears at a mob to check readiness and see a warning before converting a mooshroom.
 # Use a name tag to identify tropical fish, axolotls and salmon or compare them with a full bucket.
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.

@@ -271,6 +271,27 @@ class MobLabelsTest {
     }
 
     @Test
+    void shearsResolveOneVisibleMobWithoutAlsoTracingAHive() {
+        var cow = aimedAnimal(mock(MushroomCow.class), Material.SHEARS);
+        when(cow.readyToBeSheared()).thenReturn(true);
+        when(cow.hasEffectsForNextStew()).thenReturn(true);
+        var harvest = new HarvestInspection(true, true);
+        var event = new PlayerToggleSneakEvent(viewer, true);
+        new SneakInspections(List.of(labels, harvest)).onSneak(event);
+        verify(viewer).sendActionBar(Component.text("Collect stew first · Shearing turns it into a cow", NamedTextColor.GOLD));
+        verify(viewer).getEyeLocation();
+        when(cow.isTrackedBy(viewer)).thenReturn(false);
+        harvest.inspect(viewer, clock);
+        when(clock.getType()).thenReturn(Material.GLASS_BOTTLE);
+        new HarvestInspection(true, false).inspect(viewer, clock);
+        verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
+        verify(cow).readyToBeSheared();
+        verify(cow, never()).shear();
+        verify(clock, never()).setAmount(anyInt());
+        assertFalse(event.isCancelled());
+    }
+
+    @Test
     void hiddenSamplesAndUntrackedMobsRevealNoFroglightInformation() {
         var frog = aimedAnimal(mock(Frog.class), Material.OCHRE_FROGLIGHT);
         try (var components = mockStatic(ItemComponents.class)) {
