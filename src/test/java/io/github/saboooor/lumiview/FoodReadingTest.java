@@ -117,7 +117,7 @@ class FoodReadingTest extends ItemComponentFixture {
 
     @ParameterizedTest
     @EnumSource(value = Material.class, names = {"PAPER", "WRITABLE_BOOK", "COMPASS", "RECOVERY_COMPASS",
-            "SPYGLASS", "BUNDLE", "GREEN_BUNDLE", "SHULKER_BOX", "GRAY_SHULKER_BOX"})
+            "MAP", "SPYGLASS", "BUNDLE", "GREEN_BUNDLE", "SHULKER_BOX", "GRAY_SHULKER_BOX"})
     void customFoodsKeepTheirOtherPaperGestures(Material type) {
         when(dish.getType()).thenReturn(type);
         tools.onSneak(press);

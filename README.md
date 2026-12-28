@@ -28,6 +28,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Organize storage | [Shelves](#shelves) · [Shopping lists](#search-with-a-shopping-list) · [Packed boxes](#check-a-packed-box-or-bundle) |
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
+| Explore | [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
 | Check a workstation | [Cooking](#cooking-and-brewing-timers) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
@@ -333,6 +334,16 @@ With an **ordinary compass**, the same gesture points to the block you marked wi
 **Aim at either half of a bed or at a respawn anchor** with the same compass and paper. Press sneak to check whether the saved position matches it. Look for **This bed**, **This anchor** or **Elsewhere** above the bearing. Checking does not set your spawn, use the bed or spend a charge.
 
 For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another loaded world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. A concealed compass, a hidden or untracked target, or a lodestone without a loaded world gives no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
+
+## Plan a map wall
+
+Hold an **empty map in your main hand**, leave your offhand empty, aim at any nearby surface and press sneak. The private reading shows the size and center of the map you'd open where you're standing. The four numbers tell you how many blocks to walk north, east, south or west to start a different map.
+
+For example, from X 0, Z 0, walk 64 blocks east or 65 west for an adjacent base map. Preview again before using the next empty map. The center should change by 128 along that axis.
+
+**Put paper in your offhand** to plan a zoomed-out wall. One sheet previews level 1 (256 × 256). Four or more preview level 4 (2,048 × 2,048). Use the same scale for each panel. The preview uses vanilla map boundaries, so check that the world border lets you reach the next panel.
+
+The gesture creates no maps and consumes no paper. It requires `world-displays`, `map-planning`, visible activity hints and reduced debug information switched off.
 
 ## Plan a Nether portal
 

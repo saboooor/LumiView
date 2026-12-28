@@ -26,7 +26,7 @@ record FoodReading(ActivityLabels labels) implements SneakInspections.Tool {
     static FoodProperties serving(ItemStack item) {
         // Custom food can also be a tool. Keep the existing paper gestures unambiguous.
         Material type = item.getType();
-        if (type == Material.WRITABLE_BOOK || type == Material.PAPER || type == Material.COMPASS
+        if (type == Material.MAP || type == Material.WRITABLE_BOOK || type == Material.PAPER || type == Material.COMPASS
                 || type == Material.RECOVERY_COMPASS || type == Material.SPYGLASS || CarriedStorage.supports(type)) return null;
         return ItemComponents.food(item);
     }

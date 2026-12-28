@@ -96,6 +96,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("block-measurements"));
         assertTrue(config.getBoolean("compass-readings"));
         assertTrue(config.getBoolean("moon-calendar"));
+        assertTrue(config.getBoolean("map-planning"));
         assertTrue(config.getBoolean("portal-estimates"));
         assertTrue(config.getBoolean("light-readings"));
         assertTrue(config.getBoolean("pot-recipes"));

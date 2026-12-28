@@ -501,6 +501,9 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.PORTAL) && config.getBoolean("portal-estimates", true)) {
                     tips.add(Material.FLINT_AND_STEEL, "Aim at obsidian or a Nether portal with flint and steel. Press sneak to estimate coordinates.");
                 }
+                if (tips.includes(GuideTarget.CARTOGRAPHY) && config.getBoolean("map-planning", true)) {
+                    tips.pair(Material.PAPER, Material.MAP, "Hold an empty map and press sneak at a surface to see where the next map starts. Leave your offhand empty or add 1–4 paper to preview zoom levels.");
+                }
                 if (tips.targets() == null && config.getBoolean("fishing-hints", true)) {
                     tips.add(Material.FISHING_ROD, "Watch your bobber for a bite cue and your catch.");
                 }
