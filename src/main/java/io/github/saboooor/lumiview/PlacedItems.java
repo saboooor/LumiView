@@ -502,7 +502,7 @@ final class PlacedItems implements Listener {
         }
         Block site = destination(player, to, neighbor, placed);
         if (site == null) return;
-        if (swap && !swappable(to, neighbor, site, source)) return;
+        if (swap && !fits(source, neighbor)) return;
         reserved.add(from);
         reserved.add(to);
         try {
@@ -514,7 +514,7 @@ final class PlacedItems implements Listener {
             BooleanSupplier ready = () -> player.getFacing() == facing
                     && editTarget(player, from, stack, type, modifier) != null
                     && destination(player, to, neighbor, incoming) != null
-                    && (!swap || swappable(to, neighbor, site, source));
+                    && (!swap || fits(source, neighbor));
             if (!authorizeMove(player, mode, source, site, tool, ready)) return;
             if (swap && !authorizeMove(player, mode, site, source, tool, ready)) return;
 
@@ -532,12 +532,6 @@ final class PlacedItems implements Listener {
             reserved.remove(from);
             reserved.remove(to);
         }
-    }
-
-    private boolean swappable(Position to, PlacedStack neighbor, Block site, Block source) {
-        // Leave saved groups awaiting spawn or drop recovery alone.
-        var model = models.get(to);
-        return model != null && !model.building && fits(site, neighbor) && fits(source, neighbor);
     }
 
     private static boolean authorizeMove(Player player, GameMode mode, Block source, Block target, ItemStack tool,
@@ -580,7 +574,11 @@ final class PlacedItems implements Listener {
         Location location = to.location();
         if (placements.get(to) != expected || location == null || !inMoveRange(player, location)
                 || !location.getWorld().getWorldBorder().isInside(location)) return null;
-        return supportedSpace(location, stack);
+        Block site = supportedSpace(location, stack);
+        if (site == null || expected == null) return site;
+        // A saved group awaiting spawn or drop recovery cannot receive a piece or be swapped.
+        var model = models.get(to);
+        return model != null && !model.building && fits(site, expected) ? site : null;
     }
 
     private Block editTarget(Player player, Position position, PlacedStack stack, Material tool, Material modifier) {

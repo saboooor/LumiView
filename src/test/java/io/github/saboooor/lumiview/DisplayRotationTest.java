@@ -602,10 +602,14 @@ class DisplayRotationTest {
     void aHopperMovesTheTopBookAndRetainsBothOrientations() {
         place(Material.BOOK);
         place(Material.WRITTEN_BOOK);
+        var sourceBox = hitbox;
         var original = items.displayAt(hitbox);
         var next = PlacedItems.Position.at(prepareMove(BlockFace.NORTH, Material.PISTON, 0, -1));
         var bottom = item(Material.WRITABLE_BOOK);
-        assertTrue(items.store(next, new PlacedStack(List.of(bottom), 270)));
+        var other = new PlacedStack(List.of(bottom), 270);
+        assertTrue(items.store(next, other));
+        items.rebuild(next, other);
+        hitbox = sourceBox;
         var hopper = item(Material.HOPPER);
         when(inventory.getItemInOffHand()).thenReturn(hopper);
         turn();
@@ -722,7 +726,7 @@ class DisplayRotationTest {
         }
     }
 
-    enum SplitFailure { FULL, WRONG_GROUP, DENIED, LOST_HOPPER, FAILED_SAVE }
+    enum SplitFailure { FULL, WRONG_GROUP, FAILED_SPAWN, LOST_MODEL, DENIED, LOST_HOPPER, FAILED_SAVE }
 
     @ParameterizedTest
     @EnumSource(SplitFailure.class)
@@ -735,14 +739,21 @@ class DisplayRotationTest {
         var piece = item(failure == SplitFailure.WRONG_GROUP ? Material.BOOK : Material.DIAMOND);
         var group = new PlacedStack(failure == SplitFailure.FULL ? List.of(piece, piece, piece, piece) : List.of(piece));
         assertTrue(items.store(destination, group));
+        if (failure == SplitFailure.FAILED_SPAWN) {
+            var rejected = mock(BlockDisplay.class);
+            when(rejected.isDead()).thenReturn(true);
+            when(world.spawn(any(Location.class), eq(BlockDisplay.class), ArgumentMatchers.<Consumer<BlockDisplay>>any()))
+                    .thenReturn(rejected);
+        }
         items.rebuild(destination, group);
         var neighbor = hitbox;
         var hopper = item(Material.HOPPER);
         when(inventory.getItemInOffHand()).thenReturn(hopper);
         if (failure == SplitFailure.FAILED_SAVE) Files.createDirectory(folder.resolve("potions.yml.tmp"));
-        if (failure == SplitFailure.DENIED || failure == SplitFailure.LOST_HOPPER) {
+        if (failure == SplitFailure.DENIED || failure == SplitFailure.LOST_HOPPER || failure == SplitFailure.LOST_MODEL) {
             doAnswer(call -> {
                 if (failure == SplitFailure.DENIED) call.<BlockPlaceEvent>getArgument(0).setCancelled(true);
+                else if (failure == SplitFailure.LOST_MODEL) items.rebuild(destination, null);
                 else when(inventory.getItemInOffHand()).thenReturn(stick);
                 return null;
             }).when(manager).callEvent(any(BlockPlaceEvent.class));
@@ -751,12 +762,15 @@ class DisplayRotationTest {
         hitbox = origin;
         turn();
         assertSame(source, items.displayAt(origin));
-        assertSame(group, items.displayAt(neighbor));
+        if (failure == SplitFailure.LOST_MODEL) assertFalse(items.isHitbox(neighbor));
+        else if (failure != SplitFailure.FAILED_SPAWN) assertSame(group, items.displayAt(neighbor));
         assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
         verify(player, never()).swingHand(any());
         verify(origin, never()).remove();
-        verify(neighbor, never()).remove();
-        if (failure == SplitFailure.FULL || failure == SplitFailure.WRONG_GROUP) verifyNoInteractions(manager);
+        if (failure != SplitFailure.LOST_MODEL) verify(neighbor, never()).remove();
+        if (failure == SplitFailure.FULL || failure == SplitFailure.WRONG_GROUP || failure == SplitFailure.FAILED_SPAWN) {
+            verifyNoInteractions(manager);
+        }
     }
 
     @Test
