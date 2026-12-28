@@ -3,6 +3,8 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
+import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
@@ -10,6 +12,9 @@ import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Dispenser;
 import org.bukkit.block.data.type.Chest.Type;
+import org.bukkit.entity.ChestBoat;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.minecart.HopperMinecart;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.inventory.Inventory;
@@ -24,6 +29,51 @@ class ProtectedInventoryTest {
     private final World world = mock(World.class);
     private final Location location = new Location(world, 3, 64, 6);
     private final ItemStack item = mock(ItemStack.class);
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    void automatedTransfersRequireVisibilityOfBothVehicles(int mobile) {
+        var sender = mock(PacketHolograms.Sender.class);
+        var activity = new ActivityLabels(null, sender);
+        var move = mock(InventoryMoveItemEvent.class);
+        var source = mock(Inventory.class);
+        var destination = mock(Inventory.class);
+        var boat = mock(ChestBoat.class);
+        var cart = mock(HopperMinecart.class);
+        if ((mobile & 1) != 0) when(source.getHolder(false)).thenReturn(boat);
+        if ((mobile & 2) != 0) when(destination.getHolder(false)).thenReturn(cart);
+        when(boat.isValid()).thenReturn(true);
+        when(cart.isValid()).thenReturn(true);
+        when(boat.getInventory()).thenReturn(source);
+        when(cart.getInventory()).thenReturn(destination);
+        when(move.getSource()).thenReturn(source);
+        when(move.getDestination()).thenReturn(destination);
+        when(move.getItem()).thenReturn(item);
+        when(item.clone()).thenReturn(item);
+        when(destination.getLocation()).thenReturn(location);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        var visible = mock(Player.class);
+        var hidden = mock(Player.class);
+        var viewers = List.of(visible, hidden);
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(viewers);
+        for (var viewer : viewers) {
+            when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+            when(viewer.getEyeLocation()).thenReturn(location);
+            when(viewer.isChunkSent(0L)).thenReturn(true);
+            when(viewer.canSee(boat)).thenReturn(viewer == visible || mobile == 3);
+            when(viewer.canSee(cart)).thenReturn(true);
+            when(boat.isTrackedBy(viewer)).thenReturn(true);
+            when(cart.isTrackedBy(viewer)).thenReturn(viewer == visible);
+        }
+        if (mobile == 1) when(boat.isInvisible()).thenReturn(true, false);
+        else when(cart.isInvisible()).thenReturn(true, false);
+        activity.onMove(move);
+        verifyNoInteractions(sender);
+        activity.onMove(move);
+        verify(sender).spawnItem(same(visible), anyInt(), any(), any(), same(item), anyFloat(), any());
+        verify(sender, never()).spawnItem(same(hidden), anyInt(), any(), any(), any(), anyFloat(), any());
+        verify(source, times(2)).getHolder(false);
+    }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})

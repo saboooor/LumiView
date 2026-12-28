@@ -24,6 +24,7 @@ import org.bukkit.block.Hopper;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Vehicle;
 import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -184,12 +185,9 @@ final class WorkstationLabels {
     }
 
     static boolean canPreviewStorage(Inventory top, String type, InventoryHolder holder) {
-        if ("CHEST".equals(type) && holder instanceof Entity carrier) {
-            return !(carrier instanceof Player) && carrier.isValid() && !carrier.isInvisible()
-                    && InventoryVisibility.canDisplay(holder) && top.equals(holder.getInventory());
-        }
         // Plugins can use hopper and dispenser menus for unrelated private interfaces.
         boolean matching = switch (type) {
+            case "CHEST" -> !(holder instanceof Entity) || holder instanceof Vehicle;
             case "HOPPER" -> holder instanceof Hopper;
             case "DROPPER" -> holder instanceof Dropper;
             case "DISPENSER" -> holder instanceof Dispenser;
@@ -298,8 +296,8 @@ final class WorkstationLabels {
         } else {
             var holder = inv.getHolder(false);
             // Paper also calls the inventory of a chest boat or storage minecart a CHEST.
-            if ("CHEST".equals(open.typeName()) && holder instanceof Entity carrier) {
-                viewers.values().removeIf(viewer -> !Sightline.tracked(viewer, carrier));
+            if (holder instanceof Vehicle) {
+                viewers.values().removeIf(viewer -> !InventoryVisibility.visibleTo(holder, viewer));
             }
             if (viewers.isEmpty() || !canPreviewStorage(inv, open.typeName(), holder)) {
                 station.destroyAll(sender);

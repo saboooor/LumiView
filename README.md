@@ -838,7 +838,7 @@ When several players use independent menus at the same block, each sees only the
 With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` control which item movements nearby players can see. Both default to `true` when omitted. Restart the server after editing.
 
 - Set `inventory-animations: false` to hide animations between players and open inventories. You only see another player’s transfers if the server lets you see that player. Number-key and swap-offhand shortcuts show what changed in the targeted public container slot. A rejected swap leaves the slot unchanged and plays no animation.
-- Set `transfer-labels: false` to hide item previews for automated transfers such as hoppers.
+- Set `transfer-labels: false` to hide item previews for automated transfers such as hoppers. When storage vehicles are involved, you can only see a transfer if you can see the vehicles at both ends.
 - Armor stand swaps, equipment placement and retrieval also use `inventory-animations`. Only the player handling the stand sees the animation.
 
 Dragging items across slots in a nearby public container plays one placement animation after the slots update. It counts only the items added to public slots, up to one full stack. Placing items, picking up stacks and shift-clicking show movement after the slot updates. Taking a full recipe result animates immediately because the output can refill with an identical stack. A slot that rejects the item on your cursor stays quiet. Moves confined to your personal inventory stay private.

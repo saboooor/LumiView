@@ -5,6 +5,8 @@ import org.bukkit.block.Container;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.Lockable;
 import org.bukkit.block.data.type.Chest.Type;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Vehicle;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.loot.Lootable;
@@ -24,6 +26,10 @@ final class InventoryVisibility {
     }
 
     static boolean canDisplay(Inventory inventory, InventoryHolder holder) {
+        if (holder instanceof Vehicle vehicle) {
+            return vehicle.isValid() && !vehicle.isInvisible() && canDisplay(holder)
+                    && inventory.equals(holder.getInventory());
+        }
         if (holder instanceof DoubleChest pair) {
             return pair.getLeftSide(false) instanceof Chest left && pair.getRightSide(false) instanceof Chest right
                     && left.isPlaced() && right.isPlaced() && canDisplay(left) && canDisplay(right)
@@ -38,6 +44,10 @@ final class InventoryVisibility {
                     && data.getType() == Type.SINGLE && inventory.equals(chest.getBlockInventory());
         }
         return inventory.equals(container.getInventory());
+    }
+
+    static boolean visibleTo(InventoryHolder holder, Player viewer) {
+        return !(holder instanceof Vehicle vehicle) || Sightline.tracked(viewer, vehicle);
     }
 
     static boolean canDisplay(InventoryHolder holder) {

@@ -32,6 +32,7 @@ import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Vehicle;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -433,14 +434,23 @@ final class ActivityLabels implements Listener {
         if (transferLabelsDisabled) return;
         ItemStack item = event.getItem();
         if (item.isEmpty()) return;
-        if (personal(event.getSource()) || personal(event.getDestination())) return;
-        Location dest = event.getDestination().getLocation();
+        var source = event.getSource();
+        var destination = event.getDestination();
+        if (personal(source) || personal(destination)) return;
+        Location dest = destination.getLocation();
         if (dest == null || dest.getWorld() == null) return;
         Location key = dest.toBlockLocation();
-        if (transferCooldowns.containsKey(key) || !InventoryVisibility.canDisplay(event.getSource())
-                || !InventoryVisibility.canDisplay(event.getDestination())) return;
+        if (transferCooldowns.containsKey(key)) return;
+        var from = source.getHolder(false);
+        if (!InventoryVisibility.canDisplay(source, from)) return;
+        var to = destination.getHolder(false);
+        if (!InventoryVisibility.canDisplay(destination, to)) return;
         transferCooldowns.put(key, tick + TRANSFER_COOLDOWN_TICKS);
-        showItem(key, key.clone().add(.5, 1.12, .5), item, ITEM_SCALE, 14);
+        var point = key.clone().add(.5, 1.12, .5);
+        if (from instanceof Vehicle || to instanceof Vehicle) {
+            showItem(key, point, item, ITEM_SCALE, 14, viewer ->
+                    InventoryVisibility.visibleTo(from, viewer) && InventoryVisibility.visibleTo(to, viewer));
+        } else showItem(key, point, item, ITEM_SCALE, 14);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -618,14 +628,14 @@ final class ActivityLabels implements Listener {
 
     void animateItem(Player actor, Location key, Location from, Location to, ItemStack item,
             float scale, int interpolationTicks) {
-        Transient animation = spawn(key, interpolationTicks + 2, item, actor, (player, id, uuid, snapshot) ->
+        Transient animation = spawn(key, interpolationTicks + 2, item, actor, null, (player, id, uuid, snapshot) ->
                 sender.animateItem(player, id, uuid, from, to, snapshot, scale, interpolationTicks));
         if (animation != null) animations.add(animation);
     }
 
     void showText(Location key, Location location, Component text, int durationTicks) {
         if (location.getWorld() == null) return;
-        replace(key, durationTicks, null, (player, id, uuid, ignored) ->
+        replace(key, durationTicks, null, null, (player, id, uuid, ignored) ->
                 sender.spawnText(player, id, uuid, location, text, BACKGROUND_ARGB, 0f, TEXT_SCALE, Display.Billboard.CENTER));
     }
 
@@ -804,8 +814,13 @@ final class ActivityLabels implements Listener {
     }
 
     void showItem(Location key, Location location, ItemStack item, float scale, int durationTicks) {
+        showItem(key, location, item, scale, durationTicks, null);
+    }
+
+    private void showItem(Location key, Location location, ItemStack item, float scale, int durationTicks,
+                          Predicate<Player> eligible) {
         if (location.getWorld() == null) return;
-        replace(key, durationTicks, item, (player, id, uuid, snapshot) ->
+        replace(key, durationTicks, item, eligible, (player, id, uuid, snapshot) ->
                 sender.spawnItem(player, id, uuid, location, snapshot, scale, Display.Billboard.CENTER));
     }
 
@@ -819,13 +834,14 @@ final class ActivityLabels implements Listener {
         if (existing != null) existing.destroy(sender);
     }
 
-    private void replace(Location key, int durationTicks, ItemStack item, Spawner spawner) {
+    private void replace(Location key, int durationTicks, ItemStack item, Predicate<Player> eligible, Spawner spawner) {
         clear(key);
-        Transient entry = spawn(key, durationTicks, item, null, spawner);
+        Transient entry = spawn(key, durationTicks, item, null, eligible, spawner);
         if (entry != null) active.put(key, entry);
     }
 
-    private Transient spawn(Location key, int durationTicks, ItemStack item, Player actor, Spawner spawner) {
+    private Transient spawn(Location key, int durationTicks, ItemStack item, Player actor,
+                            Predicate<Player> eligible, Spawner spawner) {
         var world = key.getWorld();
         int x = key.getBlockX() >> 4, z = key.getBlockZ() >> 4;
         if (world == null || !world.isChunkLoaded(x, z)) return null;
@@ -843,6 +859,7 @@ final class ActivityLabels implements Listener {
                     || player.getEyeLocation().distanceSquared(center) > RANGE * RANGE) continue;
             // An inventory animation would otherwise reveal the position of a hidden player.
             if (actor != null && player != actor && (personal || !player.canSee(actor))) continue;
+            if (eligible != null && !eligible.test(player)) continue;
             if (entry == null) {
                 // Allocate once for all qualifying viewers, even for a multi-player animation.
                 entry = new Transient(sender.nextEntityId(), tick + durationTicks);
