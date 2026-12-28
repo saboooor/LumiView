@@ -87,6 +87,20 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void wheatAndClockExplainBothDirectionsWithoutSwappingThePlayer() {
+        when(held.getType()).thenReturn(Material.WHEAT);
+        when(secondary.getType()).thenReturn(Material.CLOCK);
+        assertTrue(page("hands").contains("mark its wool"));
+        assertFalse(page("hands").contains("different adult sheep"));
+        when(held.getType()).thenReturn(Material.CLOCK);
+        when(secondary.getType()).thenReturn(Material.WHEAT);
+        assertTrue(page("hands").contains("different adult sheep"));
+        assertFalse(page("hands").contains("mark its wool"));
+        config.set("animal-inspection", false);
+        assertFalse(page("hands").contains("different adult sheep"));
+    }
+
+    @Test
     void openWaterInstructionsFollowFishingHints() {
         when(held.getType()).thenReturn(Material.FISHING_ROD);
         assertTrue(page("held").contains("open water"));

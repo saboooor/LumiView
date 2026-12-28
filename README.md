@@ -756,6 +756,10 @@ Check your own **wolf, cat or parrot** the same way to see current and maximum h
 
 Adult chickens show the time until their next egg, except for chicken jockeys. Sheep show shearing readiness and goats show remaining horns. Bees carrying nectar, turtles carrying or laying eggs, and mooshrooms ready to give suspicious stew also show that status. The reading leaves the animal and any resources untouched.
 
+**Compare two adult sheep.** Hold wheat in your main hand and a clock in your offhand. Aim at the first sheep and press sneak to mark its current wool color. Swap hands, point at a different adult sheep and press sneak again to see the possible lamb colors. Press sneak without clicking to keep your wheat.
+
+You can try several partners in 30 seconds. Mark again after dyeing the first sheep. The color is saved separately from your horse comparison. Hiding activity, dying, changing worlds or leaving the server clears both marks.
+
 **Try a wool color before breeding sheep.** Hold a clock with wool in your offhand, aim at an adult sheep and press sneak. The wool stands in for the second parent's color. Try blue wool with a white sheep for light blue. If no two-dye recipe matches, the lamb inherits either parent's color with equal odds.
 
 The private action bar checks the server's current recipes without crafting, dyeing or feeding. Hidden results, unsupported recipes or conflicting results for the two parent orders show an unknown color. Plugins that change the offspring can still affect the outcome.

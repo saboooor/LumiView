@@ -253,6 +253,8 @@ class GuideTargetTest {
     void lambAdviceNeedsAnAnimalReadingButDoesNotReadTheWool() {
         var sheep = lookAt(Sheep.class);
         assertTrue(here().contains("lamb color"));
+        assertTrue(here().contains("mark its wool"));
+        assertTrue(here().contains("different adult sheep"));
         config.set("harvest-hints", false);
         assertTrue(here().contains("lamb color"));
         config.set("animal-inspection", false);

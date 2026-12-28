@@ -538,6 +538,8 @@ enum PlayerGuide {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");
                     tips.pair(Material.BOWL, Material.CLOCK, "With a clock in your main hand and a bowl in your offhand, aim at an animal and press sneak to see which foods you carry for it.");
                     if (tips.includes(GuideTarget.SHEEP)) {
+                        tips.pair(Material.CLOCK, Material.WHEAT, "Hold wheat with an offhand clock. Press sneak at an adult sheep to mark its wool color for 30 seconds.");
+                        tips.pair(Material.WHEAT, Material.CLOCK, "Swap to a clock with offhand wheat and press sneak at a different adult sheep to preview their lamb's wool.");
                         tips.combination(item -> item.getType() == Material.CLOCK, item -> LambColor.sample(item.getType()) != null,
                                 "Hold a clock with wool in your offhand and press sneak at an adult sheep. Preview the lamb color if the other parent matched your wool.");
                     }

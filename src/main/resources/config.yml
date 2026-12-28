@@ -115,6 +115,7 @@ grindstone-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.
 # A bowl in the offhand adds a private list of carried foods for the animal.
 # With a clock, hold wool in the offhand to preview the lamb color with an adult sheep.
+# Mark an adult sheep with wheat and an offhand clock, then swap hands to compare other sheep for 30 seconds.
 # Mark a horse with a saddle and offhand clock, then swap hands to compare other horses for 30 seconds.
 # With a clock and offhand golden carrot, check possible foal traits against that mark.
 # With a clock and offhand feather, preview a full jump beside an adult horse.

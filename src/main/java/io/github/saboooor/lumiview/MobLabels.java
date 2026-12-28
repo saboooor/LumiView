@@ -8,6 +8,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.DyeColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
@@ -42,13 +43,15 @@ import org.bukkit.inventory.ItemStack;
 /** Follow one inspected animal or trader per viewer for two seconds. */
 final class MobLabels implements Listener, SneakInspections.Tool {
     private record Reading(Breedable target, int id, Location point, Component text, Component food, long expiresAt) {}
-    private record Reference(UUID horse, HorseTraits traits, long expiresAt) {}
+    private record Reference<T>(UUID animal, T value, long expiresAt) {}
+    private static final int MARK_TICKS = 600;
 
     private final PacketHolograms.Sender sender;
     private final boolean animals;
     private final boolean traders;
     private final Map<UUID, Reading> readings = new HashMap<>();
-    private final LinkedHashMap<UUID, Reference> references = new LinkedHashMap<>();
+    private final LinkedHashMap<UUID, Reference<HorseTraits>> horseMarks = new LinkedHashMap<>();
+    private final LinkedHashMap<UUID, Reference<DyeColor>> sheepMarks = new LinkedHashMap<>();
     private long tick;
 
     MobLabels(PacketHolograms.Sender sender, boolean animals, boolean traders) {
@@ -69,8 +72,9 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
-        if (animals && held == Material.SADDLE && player.getInventory().getItemInOffHand().getType() == Material.CLOCK) {
-            markHorse(player);
+        if (animals && (held == Material.SADDLE || held == Material.WHEAT)
+                && player.getInventory().getItemInOffHand().getType() == Material.CLOCK) {
+            mark(player, held);
             return;
         }
         Class<? extends Breedable> type;
@@ -81,28 +85,57 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         if (target != null) inspect(player, target);
     }
 
-    private void markHorse(Player player) {
-        if (!(Sightline.entity(player, Animals.class, 6) instanceof Horse horse)
-                || visiblePoint(player, horse) == null || horse.getAge() < 0) return;
-        var traits = HorseTraits.read(horse);
-        if (traits == null) return;
-        references.putLast(player.getUniqueId(), new Reference(horse.getUniqueId(), traits, tick + 600));
-        player.sendActionBar(Component.text("Horse marked · Swap hands to compare for 30s", NamedTextColor.AQUA));
+    private void mark(Player player, Material held) {
+        var target = Sightline.entity(player, Animals.class, 6);
+        if (target == null || visiblePoint(player, target) == null || target.getAge() < 0) return;
+        if (held == Material.SADDLE && target instanceof Horse horse) {
+            var traits = HorseTraits.read(horse);
+            if (traits == null) return;
+            horseMarks.putLast(player.getUniqueId(), new Reference<>(horse.getUniqueId(), traits, tick + MARK_TICKS));
+            player.sendActionBar(Component.text("Horse marked · Swap hands to compare for 30s", NamedTextColor.AQUA));
+        } else if (held == Material.WHEAT && target instanceof Sheep sheep) {
+            var color = sheep.getColor();
+            if (color == null) return;
+            sheepMarks.putLast(player.getUniqueId(), new Reference<>(sheep.getUniqueId(), color, tick + MARK_TICKS));
+            player.sendActionBar(LambColor.wool(color)
+                    .append(Component.text(" marked · Swap hands to compare for 30s", NamedTextColor.AQUA)));
+        }
+    }
+
+    private void compareSheep(Player player, Sheep sheep, Material other) {
+        DyeColor sample;
+        if (other == Material.WHEAT) {
+            var reference = sheepMarks.get(player.getUniqueId());
+            if (reference == null) {
+                player.sendActionBar(Component.text("Swap hands and mark a sheep first", NamedTextColor.GRAY));
+                return;
+            }
+            if (reference.animal().equals(sheep.getUniqueId())) {
+                player.sendActionBar(Component.text("Aim at a different adult sheep", NamedTextColor.GRAY));
+                return;
+            }
+            sample = reference.value();
+        } else {
+            sample = LambColor.sample(other);
+            if (sample == null) return;
+        }
+        var color = sheep.getColor();
+        if (color != null) player.sendActionBar(LambColor.preview(player, color, sample));
     }
 
     private void compareHorse(Player player, Horse horse, boolean foal) {
-        var reference = references.get(player.getUniqueId());
+        var reference = horseMarks.get(player.getUniqueId());
         if (reference == null) {
             player.sendActionBar(Component.text(foal ? "Mark a horse with a saddle and offhand clock first"
                     : "Swap hands and mark a horse first", NamedTextColor.GRAY));
             return;
         }
-        if (foal && reference.horse().equals(horse.getUniqueId())) {
+        if (foal && reference.animal().equals(horse.getUniqueId())) {
             player.sendActionBar(Component.text("Aim at a different adult horse", NamedTextColor.GRAY));
             return;
         }
         var traits = HorseTraits.read(horse);
-        if (traits != null) player.sendActionBar(foal ? traits.foal(reference.traits()) : traits.compare(reference.traits()));
+        if (traits != null) player.sendActionBar(foal ? traits.foal(reference.value()) : traits.compare(reference.value()));
     }
 
     private void inspect(Player player, Breedable target) {
@@ -112,13 +145,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         removeReading(player);
         int id = sender.nextEntityId();
         Material other = target instanceof Animals ? player.getInventory().getItemInOffHand().getType() : null;
-        if (target instanceof Sheep sheep && sheep.getAge() >= 0) {
-            var sample = LambColor.sample(other);
-            if (sample != null) {
-                var color = sheep.getColor();
-                if (color != null) player.sendActionBar(LambColor.preview(player, color, sample));
-            }
-        }
+        if (target instanceof Sheep sheep && sheep.getAge() >= 0) compareSheep(player, sheep, other);
         if (target instanceof Horse horse && horse.getAge() >= 0) {
             if (other == Material.FEATHER) {
                 var traits = HorseTraits.read(horse);
@@ -233,10 +260,15 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         return Component.text((age < 0 ? "Growing · " : "Cooldown · ") + ActivityLabels.duration(age), NamedTextColor.GOLD);
     }
 
+    private <T> void expire(LinkedHashMap<UUID, Reference<T>> marks) {
+        while (!marks.isEmpty() && marks.firstEntry().getValue().expiresAt() <= tick) marks.pollFirstEntry();
+    }
+
     void refresh() {
-        if (readings.isEmpty() && references.isEmpty()) return;
+        if (readings.isEmpty() && horseMarks.isEmpty() && sheepMarks.isEmpty()) return;
         tick += 2;
-        while (!references.isEmpty() && references.firstEntry().getValue().expiresAt() <= tick) references.pollFirstEntry();
+        expire(horseMarks);
+        expire(sheepMarks);
         if (readings.isEmpty()) return;
         var iterator = readings.entrySet().iterator();
         while (iterator.hasNext()) {
@@ -261,8 +293,13 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     void clear(Player player) {
-        references.remove(player.getUniqueId());
         removeReading(player);
+        clearMarks(player);
+    }
+
+    private void clearMarks(Player player) {
+        horseMarks.remove(player.getUniqueId());
+        sheepMarks.remove(player.getUniqueId());
     }
 
     private void removeReading(Player player) {
@@ -272,7 +309,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
 
     private void forget(Player player) {
         readings.remove(player.getUniqueId());
-        references.remove(player.getUniqueId());
+        clearMarks(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -290,6 +327,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             if (player != null) sender.destroy(player, reading.id());
         });
         readings.clear();
-        references.clear();
+        horseMarks.clear();
+        sheepMarks.clear();
     }
 }

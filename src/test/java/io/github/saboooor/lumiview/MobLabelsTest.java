@@ -224,28 +224,96 @@ class MobLabelsTest {
     }
 
     private Horse aimedHorse() {
-        var horse = mock(Horse.class);
-        when(horse.getUniqueId()).thenReturn(UUID.randomUUID());
+        return aimedAnimal(mock(Horse.class), Material.SADDLE);
+    }
+
+    private <T extends Animals> T aimedAnimal(T target, Material held) {
+        when(target.getUniqueId()).thenReturn(UUID.randomUUID());
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        when(horse.getWorld()).thenReturn(world);
-        when(horse.isValid()).thenReturn(true);
-        when(horse.getHeight()).thenReturn(1.6);
-        when(horse.getLocation()).thenAnswer(call -> new Location(world, 4, 64, 5));
-        when(horse.isTrackedBy(viewer)).thenReturn(true);
-        when(viewer.canSee(horse)).thenReturn(true);
+        when(target.getWorld()).thenReturn(world);
+        when(target.isValid()).thenReturn(true);
+        when(target.getHeight()).thenReturn(1.6);
+        when(target.getLocation()).thenAnswer(call -> new Location(world, 4, 64, 5));
+        when(target.isTrackedBy(viewer)).thenReturn(true);
+        when(viewer.canSee(target)).thenReturn(true);
         when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
                 .thenAnswer(call -> {
                     Predicate<Entity> filter = call.getArgument(6);
-                    return filter.test(horse) ? new RayTraceResult(new Vector(4, 65, 5), horse) : null;
+                    return filter.test(target) ? new RayTraceResult(new Vector(4, 65, 5), target) : null;
                 });
         when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.CLOCK);
-        when(clock.getType()).thenReturn(Material.SADDLE);
-        return horse;
+        when(clock.getType()).thenReturn(held);
+        return target;
     }
 
     private void swapToComparison() {
         when(clock.getType()).thenReturn(Material.CLOCK);
         when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.SADDLE);
+    }
+
+    @Test
+    void marksTheVisibleWoolOnlyAndComparesDifferentAdultsUntilExpiry() {
+        var sheep = aimedAnimal(mock(Sheep.class), Material.WHEAT);
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        when(sheep.isTrackedBy(viewer)).thenReturn(false, true);
+        when(sheep.getAge()).thenReturn(-1, 0);
+        when(sheep.getColor()).thenReturn(DyeColor.RED, DyeColor.BLUE);
+        tools.onSneak(press);
+        tools.onSneak(press);
+        verify(sheep, never()).getColor();
+        tools.onSneak(press);
+        verify(viewer).sendActionBar(LambColor.wool(DyeColor.RED)
+                .append(Component.text(" marked · Swap hands to compare for 30s", NamedTextColor.AQUA)));
+        verifyNoInteractions(sender);
+        when(clock.getType()).thenReturn(Material.CLOCK);
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.WHEAT);
+        tools.onSneak(press);
+        verify(viewer).sendActionBar(Component.text("Aim at a different adult sheep", NamedTextColor.GRAY));
+        when(sheep.getUniqueId()).thenReturn(UUID.randomUUID());
+        var expected = Component.text("Purple");
+        try (var colors = mockStatic(LambColor.class); var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
+            bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+            colors.when(() -> LambColor.preview(viewer, DyeColor.BLUE, DyeColor.RED)).thenReturn(expected);
+            tools.onSneak(press);
+            for (int i = 0; i < 299; i++) labels.refresh();
+            tools.onSneak(press);
+            verify(viewer, times(2)).sendActionBar(expected);
+            labels.refresh();
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Swap hands and mark a sheep first", NamedTextColor.GRAY));
+            colors.verify(() -> LambColor.preview(viewer, DyeColor.BLUE, DyeColor.RED), times(2));
+        }
+        verify(sheep, never()).setLoveModeTicks(anyInt());
+        verify(sheep, never()).setColor(any());
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void markingOneSpeciesKeepsTheOtherComparison() {
+        var press = new PlayerToggleSneakEvent(viewer, true);
+        var horse = aimedHorse();
+        var traits = new HorseTraits(12, .24, .8);
+        try (var scores = mockStatic(HorseTraits.class)) {
+            scores.when(() -> HorseTraits.read(horse)).thenReturn(traits);
+            tools.onSneak(press);
+            var first = aimedAnimal(mock(Sheep.class), Material.WHEAT);
+            when(first.getColor()).thenReturn(DyeColor.PINK);
+            tools.onSneak(press);
+            aimedAnimal(horse, Material.CLOCK);
+            swapToComparison();
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(traits.compare(traits));
+            var second = aimedAnimal(mock(Sheep.class), Material.CLOCK);
+            when(second.getColor()).thenReturn(DyeColor.PURPLE);
+            when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.WHEAT);
+            var expected = Component.text("Magenta");
+            try (var colors = mockStatic(LambColor.class)) {
+                colors.when(() -> LambColor.preview(viewer, DyeColor.PURPLE, DyeColor.PINK)).thenReturn(expected);
+                tools.onSneak(press);
+                verify(viewer).sendActionBar(expected);
+            }
+        }
     }
 
     @Test
@@ -338,8 +406,11 @@ class MobLabelsTest {
     @ParameterizedTest
     @ValueSource(strings = {"death", "world", "quit", "clear", "disable"})
     void marksEndWithTheViewersSessionOrVisibility(String reason) {
-        Horse horse = aimedHorse();
         var press = new PlayerToggleSneakEvent(viewer, true);
+        var sheep = aimedAnimal(mock(Sheep.class), Material.WHEAT);
+        when(sheep.getColor()).thenReturn(DyeColor.RED);
+        tools.onSneak(press);
+        Horse horse = aimedHorse();
         try (var scores = mockStatic(HorseTraits.class)) {
             scores.when(() -> HorseTraits.read(horse)).thenReturn(new HorseTraits(11.5, .241, .806));
             tools.onSneak(press);
@@ -366,6 +437,10 @@ class MobLabelsTest {
             swapToComparison();
             tools.onSneak(press);
             verify(viewer).sendActionBar(Component.text("Swap hands and mark a horse first", NamedTextColor.GRAY));
+            aimedAnimal(sheep, Material.CLOCK);
+            when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.WHEAT);
+            tools.onSneak(press);
+            verify(viewer).sendActionBar(Component.text("Swap hands and mark a sheep first", NamedTextColor.GRAY));
         }
     }
 
