@@ -34,7 +34,7 @@ final class ItemComponents {
         return hidesName(item.getData(DataComponentTypes.TOOLTIP_DISPLAY));
     }
 
-    private static boolean hidesName(TooltipDisplay display) {
+    static boolean hidesName(TooltipDisplay display) {
         return display != null && hides(display, DataComponentTypes.CUSTOM_NAME,
                 DataComponentTypes.ITEM_NAME, DataComponentTypes.WRITTEN_BOOK_CONTENT, DataComponentTypes.WRITABLE_BOOK_CONTENT);
     }

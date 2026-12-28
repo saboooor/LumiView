@@ -88,9 +88,9 @@ final class TileDisplayLabels extends BlockLabels {
 
     private static Snapshot jukeboxSnapshot(Jukebox jukebox, Location base) {
         if (!jukebox.isPlaying()) return null;
-        ItemStack record = PacketHolograms.tooltipItem(jukebox.getRecord());
-        if (record == null || record.isEmpty()) return null;
-        return new Snapshot(record.effectiveName(), base.clone().add(.5, 1.46, .5),
+        ItemStack record = jukebox.getRecord();
+        if (record == null || record.isEmpty() || ItemComponents.hidesName(record)) return null;
+        return new Snapshot(BookReading.sharedCover(record), base.clone().add(.5, 1.46, .5),
                 Display.Billboard.CENTER, record, base.clone().add(.5, 1.22, .5));
     }
 

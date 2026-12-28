@@ -34,7 +34,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
-class BlockMeasurementsTest {
+class BlockMeasurementsTest extends ItemComponentFixture {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final ActivityLabels labels = new ActivityLabels(null, sender);
     private final BlockMeasurements measurements = new BlockMeasurements(labels);
@@ -333,10 +333,7 @@ class BlockMeasurementsTest {
         when(sample.getType()).thenReturn(material);
         assertEquals(ordinary, BlockMeasurements.measure(first, second, player));
         when(material.isBlock()).thenReturn(true);
-        var meta = mock(org.bukkit.inventory.meta.ItemMeta.class);
-        when(sample.hasItemMeta()).thenReturn(true);
-        when(sample.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
         assertEquals(ordinary, BlockMeasurements.measure(first, second, player));
         verify(sample, never()).getMaxStackSize();
         verify(inventory, never()).getStorageContents();

@@ -15,11 +15,10 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class LecternBookTransferTest {
+class LecternBookTransferTest extends ItemComponentFixture {
     private final World world = mock(World.class);
     private final Player reader = mock(Player.class);
     private final UUID id = UUID.randomUUID();
@@ -129,10 +128,7 @@ class LecternBookTransferTest {
         labels.onTakeBook(take);
         when(book.getType()).thenReturn(Material.APPLE, Material.WRITTEN_BOOK);
         labels.onTakeBook(take);
-        var meta = mock(ItemMeta.class);
-        when(book.hasItemMeta()).thenReturn(true);
-        when(book.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(book)).thenReturn(true);
         labels.onInsertBook(insert);
         verifyNoInteractions(sender);
     }

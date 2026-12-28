@@ -19,13 +19,12 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerHarvestBlockEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-class HarvestHintsTest {
+class HarvestHintsTest extends ItemComponentFixture {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final ActivityLabels labels = new ActivityLabels(null, sender);
     private final HarvestHints hints = new HarvestHints(labels);
@@ -164,10 +163,7 @@ class HarvestHintsTest {
         var event = mock(PlayerShearBlockEvent.class);
         var honey = drop("Honeycomb", 3);
         var hidden = drop("Secret", 64);
-        var meta = mock(ItemMeta.class);
-        when(hidden.hasItemMeta()).thenReturn(true);
-        when(hidden.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         when(event.getPlayer()).thenReturn(player);
         when(event.getBlock()).thenReturn(block);
         when(event.getDrops()).thenReturn(List.of(hidden));

@@ -57,7 +57,7 @@ class DropReplacementTest {
             labels.track(old);
             labels.refresh();
             verify(sender).mount(viewer, 12, 40);
-            components.verify(() -> ItemComponents.hidesName(any()));
+            components.verify(() -> ItemComponents.hidesName(any(ItemStack.class)));
             when(old.isValid()).thenReturn(false);
             labels.load(load);
             labels.refresh();

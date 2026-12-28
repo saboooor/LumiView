@@ -66,16 +66,16 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     static Component preview(ItemStack held, ShelfSearch search) {
         boolean bundle = held.getType().name().endsWith("BUNDLE");
         var display = held.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        if (ItemComponents.hides(display, DataComponentTypes.CUSTOM_NAME, DataComponentTypes.ITEM_NAME,
+        if (ItemComponents.hidesName(display) || ItemComponents.hides(display,
                 bundle ? DataComponentTypes.BUNDLE_CONTENTS : DataComponentTypes.CONTAINER)) return null;
         // Paper exposes the lock component through its registry without a typed accessor.
         if (held.hasData(DataComponentTypes.CONTAINER_LOOT) || held.hasData(Registry.DATA_COMPONENT_TYPE.getOrThrow(LOCK))) return null;
         if (bundle) {
             var contents = held.getData(DataComponentTypes.BUNDLE_CONTENTS);
-            return contents == null ? null : summary(held.effectiveName(), contents.contents(), search);
+            return contents == null ? null : summary(BookReading.sharedCover(held), contents.contents(), search);
         }
         var contents = held.getData(DataComponentTypes.CONTAINER);
-        return contents == null ? null : summary(held.effectiveName(), contents.contents(), search);
+        return contents == null ? null : summary(BookReading.sharedCover(held), contents.contents(), search);
     }
 
     static Component summary(Component title, List<ItemStack> contents, ShelfSearch search) {
@@ -104,7 +104,7 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
                 break;
             }
             var item = entry.getKey();
-            text.appendNewline().append(BookReading.sharedCover(item, ItemComponents.writtenBook(item)))
+            text.appendNewline().append(BookReading.sharedCover(item))
                     .append(Component.text(" × " + entry.getValue(), NamedTextColor.GREEN));
         }
         return text.build();

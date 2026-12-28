@@ -115,7 +115,7 @@ final class ActivityLabels implements Listener {
         }
 
         Component text() {
-            return Component.text("Harvest · ", NamedTextColor.GREEN).append(sample.effectiveName())
+            return Component.text("Harvest · ", NamedTextColor.GREEN).append(BookReading.sharedCover(sample))
                     .append(Component.text(" × " + count, NamedTextColor.GRAY));
         }
     }
@@ -280,7 +280,7 @@ final class ActivityLabels implements Listener {
         if (book == null || book.isEmpty()) return;
         Material type = book.getType();
         if (type != Material.WRITTEN_BOOK && type != Material.WRITABLE_BOOK) return;
-        if (book.hasItemMeta() && book.getItemMeta().isHideTooltip()) return;
+        if (ItemComponents.hidesName(book)) return;
 
         animatePrivate(player, inserting ? hand : top, inserting ? top : hand, book);
     }

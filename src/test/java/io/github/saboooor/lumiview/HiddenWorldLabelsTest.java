@@ -17,16 +17,12 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.jupiter.api.Test;
 
 class HiddenWorldLabelsTest extends ItemComponentFixture {
-    private static ItemStack hiddenItem() {
+    private ItemStack hiddenItem() {
         ItemStack hidden = mock(ItemStack.class);
-        ItemMeta meta = mock(ItemMeta.class);
-        when(hidden.hasItemMeta()).thenReturn(true);
-        when(hidden.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         when(hidden.clone()).thenReturn(hidden);
         when(hidden.isSimilar(hidden)).thenReturn(true);
         return hidden;
@@ -45,11 +41,11 @@ class HiddenWorldLabelsTest extends ItemComponentFixture {
         Inventory inventory = mock(Inventory.class);
         when(lectern.getInventory()).thenReturn(inventory);
         when(inventory.getItem(0)).thenReturn(hidden);
-        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         assertNull(TileDisplayLabels.snapshot(lectern, base));
         components.verify(() -> ItemComponents.writtenBook(hidden), never());
         components.verify(() -> ItemComponents.draft(hidden), never());
         verify(lectern, never()).getPage();
+        verify(hidden, never()).getItemMeta();
         verify(hidden, never()).effectiveName();
     }
 
@@ -84,7 +80,6 @@ class HiddenWorldLabelsTest extends ItemComponentFixture {
         when(drop.getUniqueId()).thenReturn(UUID.randomUUID());
         labels.track(drop);
         try (var bukkit = mockStatic(Bukkit.class)) {
-            components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
             bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(viewer);
             labels.refresh();
             labels.refresh();

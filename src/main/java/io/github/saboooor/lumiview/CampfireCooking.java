@@ -44,9 +44,9 @@ final class CampfireCooking {
         for (int i = 0; i < fire.getSize(); i++) {
             ItemStack item = fire.getItem(i);
             int ticks = remaining(fire, i, item);
-            if (ticks < 0 || PacketHolograms.tooltipItem(item) == null) continue;
+            if (ticks < 0 || ItemComponents.hidesName(item)) continue;
             reading = reading == null ? Component.empty() : reading.append(Component.newline());
-            reading = reading.append(item.effectiveName()).append(ticks == 0
+            reading = reading.append(BookReading.sharedCover(item)).append(ticks == 0
                     ? Component.text(" · Ready", NamedTextColor.GREEN)
                     : Component.text(" · " + ActivityLabels.duration(ticks), NamedTextColor.GOLD));
         }

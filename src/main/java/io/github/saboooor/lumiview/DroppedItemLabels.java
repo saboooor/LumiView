@@ -152,7 +152,7 @@ final class DroppedItemLabels implements Listener {
 
     static Component text(ItemStack stack) {
         if (ItemComponents.hidesName(stack)) return null;
-        Component name = BookReading.sharedCover(stack, ItemComponents.writtenBook(stack));
+        Component name = BookReading.sharedCover(stack);
         return stack.getAmount() > 1 ? name.append(Component.text(" × " + stack.getAmount(), NamedTextColor.GRAY)) : name;
     }
 

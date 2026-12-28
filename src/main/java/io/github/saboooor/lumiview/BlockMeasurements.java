@@ -37,7 +37,7 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         boolean ink = type == Material.GLOW_INK_SAC;
         boolean center = type == Material.GLOWSTONE_DUST;
         boolean estimate = !ink && !center && !sample.isEmpty() && type.isBlock()
-                && PacketHolograms.tooltipItem(sample) != null;
+                && !ItemComponents.hidesName(sample);
         int size = estimate ? sample.getMaxStackSize() : 0;
         String units = volume.equals(BigInteger.ONE) ? " block" : " blocks";
         Component result = Component.text("X " + x + " · Y " + y + " · Z " + z, NamedTextColor.AQUA)

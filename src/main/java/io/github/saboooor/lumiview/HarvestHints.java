@@ -52,7 +52,7 @@ final class HarvestHints implements Listener {
         long total = 0;
         boolean mixed = false;
         for (ItemStack drop : drops) {
-            if (drop == null || drop.isEmpty() || PacketHolograms.tooltipItem(drop) == null) continue;
+            if (drop == null || drop.isEmpty() || ItemComponents.hidesName(drop)) continue;
             if (first == null) first = drop;
             else if (!first.isSimilar(drop)) mixed = true;
             total += drop.getAmount();

@@ -60,11 +60,6 @@ final class PacketHolograms {
         return model;
     }
 
-    // Public item labels must not reconstruct a name that the item's tooltip conceals.
-    static ItemStack tooltipItem(ItemStack item) {
-        return item != null && item.hasItemMeta() && item.getItemMeta().isHideTooltip() ? null : item;
-    }
-
     interface Sender {
         int nextEntityId();
 

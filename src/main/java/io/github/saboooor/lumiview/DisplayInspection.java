@@ -42,7 +42,7 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean book
             var food = ItemComponents.food(item);
             if (food == null) continue;
             if (result == null) result = Component.text("Per item · Food · Saturation", NamedTextColor.GOLD);
-            var name = BookReading.sharedCover(item, ItemComponents.writtenBook(item));
+            var name = BookReading.sharedCover(item);
             result = result.appendNewline().append(name)
                     .append(Component.text(" · " + food.nutrition(), NamedTextColor.GREEN))
                     .append(Component.text(" · " + FoodReading.points(food.saturation()), NamedTextColor.AQUA));
@@ -66,7 +66,7 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean book
     static Component counts(List<ItemStack> samples, PlayerInventory inventory) {
         List<ItemStack> visible = new ArrayList<>(samples.size());
         for (ItemStack sample : samples) {
-            if (PacketHolograms.tooltipItem(sample) != null && !visible.contains(sample)) visible.add(sample);
+            if (!ItemComponents.hidesName(sample) && !visible.contains(sample)) visible.add(sample);
         }
         if (visible.isEmpty()) return null;
         ItemStack[] storage = inventory.getStorageContents();
@@ -74,7 +74,7 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean book
         Component result = Component.text("On hand", NamedTextColor.GOLD);
         for (ItemStack sample : visible) {
             long count = MatchingStacks.carried(storage, offhand, sample);
-            result = result.append(Component.newline()).append(sample.effectiveName())
+            result = result.append(Component.newline()).append(BookReading.sharedCover(sample))
                     .append(Component.text(" × " + count, count > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
         }
         return result;

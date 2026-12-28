@@ -21,7 +21,6 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.Damageable;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class RepairEstimatesTest {
+class RepairEstimatesTest extends ItemComponentFixture {
     private final ActivityLabels labels = mock(ActivityLabels.class);
     private final SneakInspections listener = new SneakInspections(List.of(new RepairEstimates(labels, true, true)));
     private final Player player = mock(Player.class);
@@ -101,10 +100,7 @@ class RepairEstimatesTest {
         listener.onSneak(sneak);
         listener.onSneak(sneak);
         listener.onSneak(sneak);
-        var hidden = mock(ItemMeta.class);
-        when(material.hasItemMeta()).thenReturn(true);
-        when(material.getItemMeta()).thenReturn(hidden);
-        when(hidden.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(material)).thenReturn(true);
         listener.onSneak(sneak);
         verifyNoInteractions(labels);
     }

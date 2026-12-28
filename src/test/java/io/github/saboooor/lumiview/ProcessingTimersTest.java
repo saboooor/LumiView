@@ -19,14 +19,13 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-class ProcessingTimersTest {
+class ProcessingTimersTest extends ItemComponentFixture {
     private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final ActivityLabels labels = mock(ActivityLabels.class);
     private final ProcessingTimers timers = new ProcessingTimers(plugin, labels, true, true);
@@ -140,10 +139,7 @@ class ProcessingTimersTest {
         when(first.effectiveName()).thenReturn(name);
         when(fire.getItem(1)).thenReturn(hidden);
         when(fire.getCookTimeTotal(1)).thenReturn(600);
-        var meta = mock(ItemMeta.class);
-        when(hidden.hasItemMeta()).thenReturn(true);
-        when(hidden.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
         when(fire.getItem(3)).thenReturn(second);
         when(fire.getCookTimeTotal(3)).thenReturn(120);
         when(fire.getCookTime(3)).thenReturn(121);

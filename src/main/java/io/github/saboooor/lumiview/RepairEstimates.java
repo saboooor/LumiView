@@ -28,13 +28,13 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) i
         Material type = block.getType();
         if (type != Material.ANVIL && type != Material.CHIPPED_ANVIL && type != Material.DAMAGED_ANVIL) return;
         Location base = block.getLocation();
-        if (!ActivityLabels.canInspect(player, base) || PacketHolograms.tooltipItem(material) == null) return;
+        if (!ActivityLabels.canInspect(player, base) || ItemComponents.hidesName(material)) return;
         Component estimate = estimate(gear, material.getAmount(), false);
         if (estimate != null) labels.showPrivateText(player, base.add(.5, 1.15, .5), estimate, 60);
     }
 
     private void previewArmor(Player player, ItemStack scutes) {
-        if (PacketHolograms.tooltipItem(scutes) == null) return;
+        if (ItemComponents.hidesName(scutes)) return;
         Wolf wolf = Sightline.entity(player, Wolf.class, 6);
         if (wolf == null || !wolf.isTamed() || !player.getUniqueId().equals(wolf.getOwnerUniqueId())) return;
         Location point = MobLabels.visiblePoint(player, wolf);
