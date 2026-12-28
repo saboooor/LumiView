@@ -362,6 +362,24 @@ class PlacedStackTest {
     }
 
     @Test
+    void validatesEachItemOnceWithoutLettingAnUnknownFirstItemSlipThrough() {
+        var apple = item(Material.APPLE, null, 1);
+        var bread = item(Material.BREAD, null, 1);
+        var unsupported = item(Material.STRING, null, 1);
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(unsupported)));
+        var pickaxe = item(Material.IRON_PICKAXE, null, 1);
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(pickaxe, pickaxe)));
+        try (var food = mockStatic(FlatItemModel.class)) {
+            food.when(() -> FlatItemModel.isFood(apple)).thenReturn(true);
+            food.when(() -> FlatItemModel.isFood(bread)).thenReturn(true);
+            var meal = new PlacedStack(List.of(apple, bread));
+            assertTrue(meal.foods());
+            food.verify(() -> FlatItemModel.isFood(apple), times(1));
+            food.verify(() -> FlatItemModel.isFood(bread), times(1));
+        }
+    }
+
+    @Test
     void customEdibleBooksKeepBookGeometryAndCannotJoinNewFoodGroups() {
         ItemStack book = item(Material.WRITTEN_BOOK, mock(ItemMeta.class), 1);
         ItemStack apple = item(Material.APPLE, mock(ItemMeta.class), 1);
@@ -373,6 +391,8 @@ class PlacedStackTest {
             assertFalse(pile.foods());
             assertEquals(2 * BookModel.THICKNESS, pile.height());
             assertFalse(new PlacedStack(List.of(apple)).canAdd(book));
+            var meal = new PlacedStack(List.of(apple, apple));
+            assertSame(meal, meal.replace(1, book));
 
             // Older versions allowed these groups. Every item must remain retrievable.
             PlacedStack legacy = new PlacedStack(List.of(apple, book, apple, book));

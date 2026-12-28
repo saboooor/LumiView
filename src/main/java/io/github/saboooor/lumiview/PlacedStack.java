@@ -27,30 +27,21 @@ final class PlacedStack {
         if (items.isEmpty() || items.size() > LEGACY_MAX_BOOKS) throw new IllegalArgumentException("Invalid placed stack size");
         this.rotation = rotation;
         // Classify once per edit. Validation and hover checks run repeatedly on the same snapshot.
+        var first = items.getFirst();
         if (allBooks(items)) kind = Kind.BOOKS;
-        else if (FlatItemModel.isFood(items.getFirst())) kind = Kind.FOODS;
-        else if (FlatItemModel.isDisc(items.getFirst())) kind = Kind.DISCS;
-        else if (PlacedItems.isBottle(items.getFirst())) kind = Kind.BOTTLES;
-        else if (ToolModel.isTool(items.getFirst())) kind = Kind.TOOL;
-        else if (SampleModel.isSample(items.getFirst())) kind = Kind.SAMPLES;
-        else if (PlantModel.isPlant(items.getFirst())) kind = Kind.PLANTS;
-        else if (LanternModel.isLantern(items.getFirst())) kind = Kind.LANTERNS;
-        else kind = Kind.TREASURES;
-        if (kind != Kind.BOOKS && items.size() > MAX_ITEMS) throw new IllegalArgumentException("Too many placed items");
+        else if (FlatItemModel.isFood(first)) kind = Kind.FOODS;
+        else if (FlatItemModel.isDisc(first)) kind = Kind.DISCS;
+        else if (PlacedItems.isBottle(first)) kind = Kind.BOTTLES;
+        else if (ToolModel.isTool(first)) kind = Kind.TOOL;
+        else if (SampleModel.isSample(first)) kind = Kind.SAMPLES;
+        else if (PlantModel.isPlant(first)) kind = Kind.PLANTS;
+        else if (LanternModel.isLantern(first)) kind = Kind.LANTERNS;
+        else if (TreasureModel.isTreasure(first)) kind = Kind.TREASURES;
+        else throw new IllegalArgumentException("Invalid placed item");
+        if (!books() && items.size() > (tool() ? 1 : MAX_ITEMS)) throw new IllegalArgumentException("Too many placed items");
         List<ItemStack> copies = new ArrayList<>(items.size());
         for (ItemStack item : items) {
-            boolean valid = switch (kind) {
-                case BOOKS -> true;
-                case FOODS -> FlatItemModel.isFood(item);
-                case DISCS -> FlatItemModel.isDisc(item);
-                case BOTTLES -> PlacedItems.isBottle(item);
-                case TREASURES -> TreasureModel.isTreasure(item);
-                case SAMPLES -> SampleModel.isSample(item);
-                case PLANTS -> PlantModel.isPlant(item);
-                case LANTERNS -> LanternModel.isLantern(item);
-                case TOOL -> items.size() == 1;
-            };
-            if (!valid) throw new IllegalArgumentException("Invalid or mixed placed item group");
+            if (!copies.isEmpty() && !books() && !matches(item)) throw new IllegalArgumentException("Mixed placed item group");
             ItemStack copy = item.clone();
             copy.setAmount(1);
             copies.add(copy);
@@ -149,9 +140,14 @@ final class PlacedStack {
     }
 
     private boolean accepts(ItemStack item) {
+        // Legacy food groups can contain edible books, but new books always go into piles.
+        return (!foods() || !BookModel.isBook(item)) && matches(item);
+    }
+
+    private boolean matches(ItemStack item) {
         return switch (kind) {
             case BOOKS -> BookModel.isBook(item);
-            case FOODS -> !BookModel.isBook(item) && FlatItemModel.isFood(item);
+            case FOODS -> FlatItemModel.isFood(item);
             case DISCS -> FlatItemModel.isDisc(item);
             case BOTTLES -> PlacedItems.isBottle(item);
             case TREASURES -> TreasureModel.isTreasure(item);
