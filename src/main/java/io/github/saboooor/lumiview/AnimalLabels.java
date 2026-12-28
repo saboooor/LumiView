@@ -10,11 +10,17 @@ import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Bee;
+import org.bukkit.entity.ChestedHorse;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Goat;
+import org.bukkit.entity.Horse;
+import org.bukkit.entity.Llama;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
@@ -92,6 +98,13 @@ final class AnimalLabels implements Listener {
         Component status = ageStatus(animal, age);
         if (age < 0) return status;
         String detail = switch (animal) {
+            case Horse horse -> temper(horse) + horseTraits(horse.getAttribute(Attribute.MAX_HEALTH),
+                    horse.getAttribute(Attribute.MOVEMENT_SPEED), horse.getAttribute(Attribute.JUMP_STRENGTH));
+            case ChestedHorse pack -> {
+                int columns = pack instanceof Llama llama ? llama.getStrength() : 5;
+                String chest = pack.isCarryingChest() ? "Chest" : "With chest";
+                yield temper(pack) + " · " + chest + " " + columns * 3 + " slots";
+            }
             case Chicken chicken when !chicken.isChickenJockey() -> {
                 int ticks = chicken.getEggLayTime();
                 yield ticks <= 0 ? "Egg due" : "Next egg · " + ActivityLabels.duration(ticks);
@@ -105,6 +118,21 @@ final class AnimalLabels implements Listener {
         };
         if (detail == null) return status;
         return status.append(Component.newline()).append(Component.text(detail, NamedTextColor.AQUA));
+    }
+
+    private static String temper(AbstractHorse horse) {
+        if (horse.isTamed()) return "Tamed";
+        int maximum = horse.getMaxDomestication();
+        return maximum > 0 ? "Temper " + horse.getDomestication() + "/" + maximum : "Untamed";
+    }
+
+    static String horseTraits(AttributeInstance health, AttributeInstance speed, AttributeInstance jump) {
+        if (health == null || speed == null || jump == null) return "";
+        // Compare inherited base values without temporary effects or equipment bonuses.
+        double hearts = Math.round(health.getBaseValue() * 5) / 10.0;
+        double movement = Math.round(speed.getBaseValue() * 1000) / 1000.0;
+        double strength = Math.round(jump.getBaseValue() * 1000) / 1000.0;
+        return " · " + hearts + " ♥\nSpeed " + movement + " · Jump " + strength;
     }
 
     private static Component ageStatus(Animals animal, int age) {

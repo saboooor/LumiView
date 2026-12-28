@@ -13,12 +13,17 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Donkey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Goat;
+import org.bukkit.entity.Horse;
+import org.bukkit.entity.Llama;
+import org.bukkit.entity.Mule;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
@@ -136,6 +141,46 @@ class AnimalLabelsTest {
         when(goat.hasLeftHorn()).thenReturn(true, false);
         assertEquals(adultWith("Horns 1/2"), AnimalLabels.status(goat));
         assertEquals(adultWith("Horns 0/2"), AnimalLabels.status(goat));
+    }
+
+    @Test
+    void calculatesPotentialAndEquippedPackCapacityWithoutInspectingInventories() {
+        var llama = mock(Llama.class);
+        when(llama.getStrength()).thenReturn(1, 5);
+        when(llama.getDomestication()).thenReturn(22);
+        when(llama.getMaxDomestication()).thenReturn(70);
+        when(llama.isTamed()).thenReturn(false, true);
+        when(llama.isCarryingChest()).thenReturn(false, true);
+        assertEquals(adultWith("Temper 22/70 · With chest 3 slots"), AnimalLabels.status(llama));
+        assertEquals(adultWith("Tamed · Chest 15 slots"), AnimalLabels.status(llama));
+        verify(llama, never()).getInventory();
+        verify(llama, never()).getOwner();
+        var donkey = mock(Donkey.class);
+        var mule = mock(Mule.class);
+        when(donkey.isTamed()).thenReturn(true);
+        when(mule.isTamed()).thenReturn(true);
+        when(mule.isCarryingChest()).thenReturn(true);
+        assertEquals(adultWith("Tamed · With chest 15 slots"), AnimalLabels.status(donkey));
+        assertEquals(adultWith("Tamed · Chest 15 slots"), AnimalLabels.status(mule));
+        verify(donkey, never()).getInventory();
+        verify(mule, never()).getInventory();
+    }
+
+    @Test
+    void foalsOnlyShowGrowthAndHorseComparisonsUseBaseTraits() {
+        Horse foal = mock(Horse.class);
+        when(foal.getAge()).thenReturn(-59);
+        assertEquals(Component.text("Growing · 3s", NamedTextColor.GOLD), AnimalLabels.status(foal));
+        verify(foal, never()).getAttribute(any());
+        var health = mock(AttributeInstance.class);
+        var speed = mock(AttributeInstance.class);
+        var jump = mock(AttributeInstance.class);
+        when(health.getBaseValue()).thenReturn(25.0);
+        when(speed.getBaseValue()).thenReturn(.279877);
+        when(jump.getBaseValue()).thenReturn(.6987);
+        assertEquals(" · 12.5 ♥\nSpeed 0.28 · Jump 0.699", AnimalLabels.horseTraits(health, speed, jump));
+        assertEquals("", AnimalLabels.horseTraits(null, speed, jump));
+        verify(speed, never()).getValue();
     }
 
     @Test
