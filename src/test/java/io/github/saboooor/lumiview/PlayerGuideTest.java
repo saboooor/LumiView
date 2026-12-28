@@ -175,7 +175,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
             "STRING,spyglass", "NAME_TAG,label your marker", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
             "CHEST,loose supplies", "BRUSH,trim and dye color", "REDSTONE,repeater positions", "PAPER,batch time",
-            "PAPER,firework", "LEAD,circle", "COMPASS,locate request",
+            "PAPER,firework", "LEAD,circle", "COMPASS,locate request", "STICK,one per post",
             "LEATHER_HORSE_ARMOR,dye slots", "WOLF_ARMOR,dye slots", "HOPPER,move one piece",
             "CRAFTING_TABLE,repeat a display",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})
@@ -227,7 +227,7 @@ class PlayerGuideTest extends ItemComponentFixture {
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "STICK,offhand to reverse", "FEATHER,offhand to go back", "BRUSH,counterclockwise",
-            "LEAD,pull a display", "LEAD,circle", "STRING,arch", "WATER_BUCKET,9 × 9", "BUCKET,existing water",
+            "LEAD,pull a display", "LEAD,circle", "STRING,arch", "STRING,one per post", "WATER_BUCKET,9 × 9", "BUCKET,existing water",
             "PISTON,push a display", "STICKY_PISTON,push a display",
             "LEAD,repeat a display", "PISTON,repeat a display", "STICKY_PISTON,repeat a display",
             "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",

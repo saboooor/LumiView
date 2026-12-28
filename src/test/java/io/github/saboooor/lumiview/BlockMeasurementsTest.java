@@ -354,6 +354,80 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void sticksSpaceTheSamePostsFromEitherEndWithoutRoundingDrift() {
+        when(sample.getType()).thenReturn(Material.STICK);
+        when(sample.getAmount()).thenReturn(5);
+        var far = first.clone().add(17, 0, 0);
+        var plain = PlainTextComponentSerializer.plainText();
+        var reading = BlockMeasurements.measure(first, far, player);
+        assertEquals("X 18 · Y 1 · Z 1\n18 blocks\n5 posts · 3–4 blocks between\nFrom west · 1, 5, 10, 14, 18", plain.serialize(reading));
+        assertEquals(reading, BlockMeasurements.measure(far, first, player));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(10)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        var positions = points.getAllValues();
+        assertEquals(positions.subList(0, 5), positions.subList(5, 10));
+        assertEquals(List.of(2, 6, 11, 15, 19), positions.stream().limit(5).map(Location::getBlockX).toList());
+        assertTrue(positions.stream().allMatch(point -> Math.abs(point.getZ() - 6.85) < 1e-9));
+        assertEquals(new Location(world, 2, 66, 7), first);
+        verify(inventory, never()).getStorageContents();
+        verify(sample, never()).setAmount(anyInt());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void verticalPostsCanBeReadFromTheSideAndRedrawnWithADifferentCount() {
+        when(sample.getType()).thenReturn(Material.STICK);
+        when(sample.getAmount()).thenReturn(3, 5);
+        when(player.getEyeLocation()).thenReturn(new Location(world, 10, 66, 7));
+        var top = first.clone().add(0, 8, 0);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(top, first, player))
+                .endsWith("3 posts · 3 blocks between\nFrom bottom · 1, 5, 9"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, top, player))
+                .endsWith("5 posts · 1 block between\nFrom bottom · 1, 3, 5, 7, 9"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(8)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertEquals(List.of(66, 70, 74, 66, 68, 70, 72, 74),
+                points.getAllValues().stream().map(Location::getBlockY).toList());
+        assertTrue(points.getAllValues().stream().allMatch(point -> Math.abs(point.getX() - 3.15) < 1e-9));
+    }
+
+    @Test
+    void ceilingPositionsStayOutsideTheBlocksAndRespectThePlayersSentChunks() {
+        when(sample.getType()).thenReturn(Material.STICK);
+        when(sample.getAmount()).thenReturn(64);
+        when(player.getEyeLocation()).thenReturn(new Location(world, 2, 62, 1));
+        when(player.isChunkSent(Chunk.getChunkKey(0, 1))).thenReturn(false);
+        when(world.isChunkLoaded(0, 2)).thenReturn(false);
+        var row = BlockMeasurements.measure(first, first.clone().add(0, 0, 63), player);
+        assertEquals("X 1 · Y 1 · Z 64\n64 blocks\n64 posts · 0 blocks between",
+                PlainTextComponentSerializer.plainText().serialize(row));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(32)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        for (Location point : points.getAllValues()) {
+            assertTrue(point.getBlockZ() < 16 || point.getBlockZ() >= 48);
+            assertEquals(65.85, point.getY(), 1e-9);
+        }
+    }
+
+    @Test
+    void stickSpacingNeedsAValidLineAndRoomForEveryPost() {
+        when(sample.getType()).thenReturn(Material.STICK);
+        when(sample.getAmount()).thenReturn(5, 5, 1, 65);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, second, player)).contains("straight row"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first.clone().add(0, 0, 3), player)).contains("at least 5 blocks"));
+        for (int i = 0; i < 2; i++) {
+            assertTrue(plain.serialize(BlockMeasurements.measure(first, first.clone().add(0, 0, 99), player)).contains("2–64 sticks"));
+        }
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
+    @Test
     void wireHintsKeepTheRegularVolumeAndAvoidSuggestingRepeatersForTurnsOrSlopes() {
         when(sample.getType()).thenReturn(Material.REDSTONE);
         for (var end : List.of(first.clone().add(0, 1, 0), first.clone().subtract(32, 0, 1), second)) {

@@ -511,6 +511,7 @@ enum PlayerGuide {
                     tips.pair(Material.GLOW_INK_SAC, Material.STRING, "Measure with string and mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
                     tips.pair(Material.GLOWSTONE_DUST, Material.STRING, "Measure with string and glowstone dust in your offhand for an orange outline and directions to the center from your second mark.");
                     tips.pair(Material.LEAD, Material.STRING, "Measure a flat wall or floor with string and a lead in your offhand. Trace a circle or oval 3–31 blocks per side. Lime dots mark the arch on a wall.");
+                    tips.pair(Material.STICK, Material.STRING, "Measure a straight row or column with string. Hold 2–64 sticks in your offhand, one per post. Yellow dots space the posts including both ends.");
                     tips.pair(Material.REDSTONE, Material.STRING, "Measure a straight, level row with string and redstone dust in your offhand. Red dots mark repeater positions for a full-strength input.");
                     if (config.getBoolean("spyglass-pins", true)) {
                         tips.pair(Material.STRING, Material.SPYGLASS,
