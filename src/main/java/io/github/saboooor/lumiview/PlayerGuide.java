@@ -336,6 +336,8 @@ enum PlayerGuide {
                             "With a hopper in your offhand, sneak-right-click with a lead or piston to move one piece. Pull or push it into a matching group with room.");
                     tips.pair(Material.SLIME_BALL, item -> PlacedItems.moveTool(item.getType()),
                             "With a slimeball in your offhand, sneak-right-click with a lead or piston to make two neighboring displays trade places.");
+                    tips.pair(Material.IRON_CHAIN, item -> PlacedItems.moveTool(item.getType()),
+                            "With an iron chain in your offhand, sneak-right-click with a lead or piston to trade matching slots across two displays of the same kind and size. Book piles trade top books.");
                     if (tips.includes(GuideTarget.SUPPLIES) && config.getBoolean("repeat-displays", true)
                             && (categories.samples() || categories.plants() || categories.lanterns()
                             || categories.treasures() || categories.artifacts())) {

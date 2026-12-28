@@ -331,6 +331,7 @@ class GuideTargetTest {
         assertFalse(before.contains("pile index"));
         assertFalse(before.contains("pull a display"));
         assertFalse(before.contains("push a display"));
+        assertFalse(before.contains("matching slots"));
         assertFalse(before.contains("one replacement"));
         assertFalse(before.contains("repeat a display"));
         when(placed.canMove(stack)).thenReturn(true);
@@ -341,6 +342,7 @@ class GuideTargetTest {
         assertTrue(page.contains("pick up one item"));
         assertTrue(page.contains("pull a display"));
         assertTrue(page.contains("push a display"));
+        assertTrue(page.contains("matching slots"));
         assertTrue(page.contains("one replacement"));
         assertEquals(stack.showsSupplies(), page.contains("repeat a display"));
         assertEquals(stack.showsSupplies(), page.contains("locate missing"));

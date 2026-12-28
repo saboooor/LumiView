@@ -621,6 +621,104 @@ class DisplayRotationTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"LEAD,1,0", "PISTON,-1,1", "STICKY_PISTON,-1,2", "LEAD,1,3"})
+    void anIronChainTradesOneMatchingSlotAcrossFullGroupsAndKeepsBothFacings(Material tool, int offset, int slot) {
+        var from = PlacedItems.Position.at(target);
+        var to = PlacedItems.Position.at(prepareMove(BlockFace.WEST, tool, offset, 0));
+        var a = new PlacedStack(List.of(item(Material.POPPY), item(Material.CACTUS),
+                item(Material.OAK_SAPLING), item(Material.AZALEA)), 90);
+        var b = new PlacedStack(List.of(item(Material.FERN), item(Material.DANDELION),
+                item(Material.BLUE_ORCHID), item(Material.ALLIUM)), 270);
+        assertTrue(items.store(from, a));
+        assertTrue(items.store(to, b));
+        items.rebuild(from, a);
+        items.rebuild(to, b);
+        var chain = item(Material.IRON_CHAIN);
+        when(inventory.getItemInOffHand()).thenReturn(chain);
+        hitbox = spawned.get(slot);
+        turn();
+        assertEquals(16, spawned.size());
+        var source = items.displayAt(spawned.get(8));
+        var other = items.displayAt(hitbox);
+        assertEquals(90, source.rotation());
+        assertEquals(270, other.rotation());
+        for (int i = 0; i < 4; i++) {
+            assertSame((i == slot ? b : a).items().get(i), source.items().get(i));
+            assertSame((i == slot ? a : b).items().get(i), other.items().get(i));
+            assertFalse(items.isHitbox(spawned.get(i)));
+            assertFalse(items.isHitbox(spawned.get(i + 4)));
+        }
+        verify(manager, times(2)).callEvent(any(BlockBreakEvent.class));
+        verify(manager, times(2)).callEvent(any(BlockPlaceEvent.class));
+        verify(chain, never()).setAmount(anyInt());
+        verify(player).swingHand(EquipmentSlot.HAND);
+        verify(inventory, never()).addItem(any(ItemStack.class));
+        verify(world, never()).dropItemNaturally(any(), any());
+    }
+
+    @Test
+    void linkedPilesOfDifferentHeightsExposeOnlyTheirTopBooks() {
+        place(Material.BOOK);
+        place(Material.WRITTEN_BOOK);
+        var first = hitbox;
+        var pile = items.displayAt(first);
+        var destination = PlacedItems.Position.at(preparePull(BlockFace.NORTH));
+        var draft = item(Material.WRITABLE_BOOK);
+        var other = new PlacedStack(List.of(draft), 270);
+        assertTrue(items.store(destination, other));
+        items.rebuild(destination, other);
+        var chain = item(Material.IRON_CHAIN);
+        when(inventory.getItemInOffHand()).thenReturn(chain);
+        hitbox = first;
+        turn();
+        var source = items.displayAt(spawned.get(spawned.size() - 2));
+        assertEquals(List.of(pile.items().getFirst(), draft), source.items());
+        assertEquals(List.of(pile.top()), items.displayAt(hitbox).items());
+        assertEquals(270, items.displayAt(hitbox).rotation());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"size", "category", "identical", "missing", "denied", "offhand", "save"})
+    void linkedSlotsFailTogetherWithoutMovingOrSpendingAnything(String reason) throws IOException {
+        place(Material.DIAMOND);
+        var origin = hitbox;
+        var before = items.displayAt(origin);
+        var destination = PlacedItems.Position.at(preparePull(BlockFace.WEST));
+        var other = switch (reason) {
+            case "size" -> new PlacedStack(List.of(item(Material.EMERALD), item(Material.IRON_INGOT)));
+            case "category" -> new PlacedStack(List.of(item(Material.BOOK)));
+            case "identical" -> new PlacedStack(List.of(before.top()));
+            default -> new PlacedStack(List.of(item(Material.EMERALD)));
+        };
+        if (!reason.equals("missing")) {
+            assertTrue(items.store(destination, other));
+            items.rebuild(destination, other);
+        }
+        var adjacent = hitbox;
+        var chain = item(Material.IRON_CHAIN);
+        when(inventory.getItemInOffHand()).thenReturn(chain);
+        doAnswer(call -> {
+            BlockPlaceEvent event = call.getArgument(0);
+            if (event.getBlockPlaced() == target) {
+                if (reason.equals("denied")) event.setCancelled(true);
+                if (reason.equals("offhand")) when(inventory.getItemInOffHand()).thenReturn(stick);
+            }
+            return null;
+        }).when(manager).callEvent(any(BlockPlaceEvent.class));
+        if (reason.equals("save")) Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        var saved = Files.readString(folder.resolve("potions.yml"));
+        hitbox = origin;
+        turn();
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        assertSame(before, items.displayAt(origin));
+        if (origin != adjacent) assertSame(other, items.displayAt(adjacent));
+        verify(player, never()).swingHand(any());
+        verify(chain, never()).setAmount(anyInt());
+        if (List.of("size", "category", "identical", "missing").contains(reason)) verifyNoInteractions(manager);
+        else verify(manager, times(2)).callEvent(any(BlockPlaceEvent.class));
+    }
+
+    @ParameterizedTest
     @CsvSource({"LEAD,1,SURVIVAL", "PISTON,-1,SURVIVAL", "STICKY_PISTON,-1,CREATIVE"})
     void slimeballTradesAdjacentGroupsWithTheirContentsAndOrientation(Material tool, int offset, GameMode mode) throws IOException {
         place(Material.BOOK);

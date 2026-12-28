@@ -358,7 +358,8 @@ final class PlacedItems implements Listener {
             if (!canMove(stack)) return;
             if (modifier == Material.CRAFTING_TABLE) {
                 if (!repeatDisplays || !DisplaySupplies.visible(stack)) return;
-            } else if (modifier != Material.AIR && modifier != Material.HOPPER && modifier != Material.SLIME_BALL) return;
+            } else if (modifier != Material.AIR && modifier != Material.HOPPER && modifier != Material.SLIME_BALL
+                    && modifier != Material.IRON_CHAIN) return;
         } else if (!stack.canEdit(type) || modifier != Material.AIR && modifier != Material.PAPER) return;
         Block target = editTarget(player, position, stack, type, modifier);
         if (target == null) return;
@@ -478,6 +479,29 @@ final class PlacedItems implements Listener {
         return type == Material.LEAD || piston(type);
     }
 
+    private record Transfer(PlacedStack remaining, PlacedStack placed, boolean swap) {}
+
+    private static Transfer transfer(PlacedStack stack, int index, PlacedStack neighbor, Material modifier) {
+        if (modifier == Material.SLIME_BALL) return neighbor == null ? null : new Transfer(neighbor, stack, true);
+        if (modifier == Material.IRON_CHAIN) {
+            // Match positions on equal layouts. Book piles expose only the top book at either end.
+            if (neighbor == null || !stack.sameKind(neighbor)
+                    || !stack.books() && stack.items().size() != neighbor.items().size()) return null;
+            int other = stack.books() ? neighbor.items().size() - 1 : index;
+            var remaining = stack.replace(index, neighbor.items().get(other));
+            var placed = neighbor.replace(other, stack.items().get(index));
+            if (remaining == stack || placed == neighbor) return null;
+            return new Transfer(remaining, placed, true);
+        }
+        if (modifier != Material.HOPPER) return neighbor == null ? new Transfer(null, stack, false) : null;
+        var piece = stack.items().get(index);
+        if (neighbor != null && !neighbor.canAdd(piece)) return null;
+        var remaining = stack.without(index);
+        var placed = neighbor == null ? stack : neighbor.add(piece);
+        if (neighbor == null && remaining != null) placed = new PlacedStack(List.of(piece), stack.rotation());
+        return new Transfer(remaining, placed, false);
+    }
+
     private void move(Player player, GameMode mode, Hit hit, PlacedStack stack, Block source, ItemStack tool, Material modifier) {
         Position from = hit.position();
         Material type = tool.getType();
@@ -486,23 +510,11 @@ final class PlacedItems implements Listener {
         Position to = new Position(from.world(), from.x() + step.getModX(), from.y(), from.z() + step.getModZ());
         if (reserved.contains(to)) return;
         PlacedStack neighbor = placements.get(to);
-        boolean single = modifier == Material.HOPPER;
-        boolean swap = modifier == Material.SLIME_BALL;
-        if (swap) {
-            if (neighbor == null || !canMove(neighbor)) return;
-        } else if (!single && neighbor != null) return;
-        PlacedStack remaining = swap ? neighbor : null;
-        PlacedStack placed = stack;
-        if (single) {
-            ItemStack piece = stack.items().get(hit.index());
-            if (neighbor != null && (!neighbor.canAdd(piece) || !canMove(neighbor))) return;
-            remaining = stack.without(hit.index());
-            if (neighbor != null) placed = neighbor.add(piece);
-            else if (remaining != null) placed = new PlacedStack(List.of(piece), stack.rotation());
-        }
-        Block site = destination(player, to, neighbor, placed);
-        if (site == null) return;
-        if (swap && !fits(source, neighbor)) return;
+        if (neighbor != null && !canMove(neighbor)) return;
+        Transfer change = transfer(stack, hit.index(), neighbor, modifier);
+        if (change == null) return;
+        Block site = destination(player, to, neighbor, change.placed());
+        if (site == null || change.swap() && !fits(source, change.remaining())) return;
         reserved.add(from);
         reserved.add(to);
         try {
@@ -510,23 +522,22 @@ final class PlacedItems implements Listener {
                 repeat(player, mode, from, stack, type, facing, to, site);
                 return;
             }
-            PlacedStack incoming = placed;
             BooleanSupplier ready = () -> player.getFacing() == facing
                     && editTarget(player, from, stack, type, modifier) != null
-                    && destination(player, to, neighbor, incoming) != null
-                    && (!swap || fits(source, neighbor));
+                    && destination(player, to, neighbor, change.placed()) != null
+                    && (!change.swap() || fits(source, change.remaining()));
             if (!authorizeMove(player, mode, source, site, tool, ready)) return;
-            if (swap && !authorizeMove(player, mode, site, source, tool, ready)) return;
+            if (change.swap() && !authorizeMove(player, mode, site, source, tool, ready)) return;
 
             // Write both changes in one replacement file. Do not touch either model until it succeeds.
-            placements.set(from, remaining);
-            if (!store(to, placed)) {
+            placements.set(from, change.remaining());
+            if (!store(to, change.placed())) {
                 placements.set(from, stack);
                 return;
             }
             retryDropsAt.remove(from);
-            rebuild(from, remaining);
-            rebuild(to, placed);
+            rebuild(from, change.remaining());
+            rebuild(to, change.placed());
             player.swingHand(EquipmentSlot.HAND);
         } finally {
             reserved.remove(from);
