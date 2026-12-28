@@ -70,7 +70,7 @@ class ContainerCollectionTest {
         LumiViewPlugin plugin = mock(LumiViewPlugin.class);
         when(plugin.getConfig()).thenReturn(new YamlConfiguration());
         ActivityLabels labels = spy(new ActivityLabels(plugin, mock(PacketHolograms.Sender.class)));
-        doNothing().when(labels).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        doNothing().when(labels).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         InventoryClickEvent event = mock(InventoryClickEvent.class);
         when(event.getWhoClicked()).thenReturn(player);
         when(event.getAction()).thenReturn(InventoryAction.COLLECT_TO_CURSOR);
@@ -86,14 +86,14 @@ class ContainerCollectionTest {
             verify(top).getHolder(false);
             var task = ArgumentCaptor.forClass(Runnable.class);
             verify(scheduler).runTask(same(plugin), task.capture());
-            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
             // Six from the barrel, plus ten from the player's own inventory.
             when(cursor.getAmount()).thenReturn(20);
             when(first.getAmount()).thenReturn(5);
             when(top.getStorageContents()).thenReturn(new ItemStack[]{first, null, null});
             task.getValue().run();
             verify(sample).setAmount(6);
-            verify(labels).animateItem(base, base.clone().add(.5, 1, .5), new Location(world, 5, 65.1, 4),
+            verify(labels).animateItem(player, base, base.clone().add(.5, 1, .5), new Location(world, 5, 65.1, 4),
                     sample, ActivityLabels.ANIMATION_SCALE, ActivityLabels.ANIMATION_TICKS);
             verify(cursor, never()).clone();
             verify(first, never()).setAmount(anyInt());

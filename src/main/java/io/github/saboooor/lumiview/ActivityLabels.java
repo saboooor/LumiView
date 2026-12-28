@@ -429,7 +429,7 @@ final class ActivityLabels implements Listener {
         if (moved <= 0) return;
         afterClick(player, center, currentHand -> {
             if (!top.equals(player.getOpenInventory().getTopInventory()) || !InventoryVisibility.isPublicStorage(top)) return;
-            transfer(origin, currentHand, center, drag.confirmed(top, moved));
+            transfer(player, origin, currentHand, center, drag.confirmed(top, moved));
         });
     }
 
@@ -455,7 +455,8 @@ final class ActivityLabels implements Listener {
             if (plugin == null || !blockCenter.isChunkLoaded()) return;
             var collection = ContainerCollection.capture(top, event.getCursor());
             if (collection == null) return;
-            afterClick(player, blockCenter, hand -> transfer(loc, blockCenter, hand, collection.collectedBy(player)));
+            afterClick(player, blockCenter, hand ->
+                    transfer(player, loc, blockCenter, hand, collection.collectedBy(player)));
             return;
         }
         if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
@@ -464,7 +465,9 @@ final class ActivityLabels implements Listener {
             switch (action) {
                 case PICKUP_ALL -> {
                     // A recipe result can immediately refill with another identical stack.
-                    if (InventoryVisibility.canDisplay(top)) transfer(loc, blockCenter, playerHand, event.getCurrentItem());
+                    if (InventoryVisibility.canDisplay(top)) {
+                        transfer(player, loc, blockCenter, playerHand, event.getCurrentItem());
+                    }
                 }
                 case PICKUP_SOME, PICKUP_HALF, PICKUP_ONE, PLACE_ALL, PLACE_SOME, PLACE_ONE,
                         SWAP_WITH_CURSOR, HOTBAR_SWAP -> animateSlotClick(event, top, player, loc, blockCenter);
@@ -478,9 +481,9 @@ final class ActivityLabels implements Listener {
         return type != null && WorkstationLabels.personal(type.name());
     }
 
-    private void transfer(Location loc, Location from, Location to, ItemStack item) {
+    private void transfer(Player actor, Location loc, Location from, Location to, ItemStack item) {
         if (item != null && !item.isEmpty()) {
-            animateItem(loc.toBlockLocation(), from, to, item, ANIMATION_SCALE, ANIMATION_TICKS);
+            animateItem(actor, loc.toBlockLocation(), from, to, item, ANIMATION_SCALE, ANIMATION_TICKS);
         }
     }
 
@@ -515,14 +518,14 @@ final class ActivityLabels implements Listener {
             if (moved <= 0) return;
             if (outgoing) {
                 before.setAmount(moved);
-                transfer(origin, center, hand, before);
+                transfer(player, origin, center, hand, before);
             } else {
                 // A shift-click can also just move between the player's main inventory and hotbar.
                 MatchingStacks after = MatchingStacks.in(top, before);
                 if (after.first() == null || after.total() - total != moved) return;
                 ItemStack deposited = after.first().clone();
                 deposited.setAmount(moved);
-                transfer(origin, hand, center, deposited);
+                transfer(player, origin, hand, center, deposited);
             }
         });
     }
@@ -544,13 +547,15 @@ final class ActivityLabels implements Listener {
             if (after != null && after.isEmpty()) after = null;
             if (action == InventoryAction.HOTBAR_SWAP || action == InventoryAction.SWAP_WITH_CURSOR) {
                 boolean similar = before != null && after != null && before.isSimilar(after);
-                if (!similar || before.getAmount() > after.getAmount()) transfer(origin, center, hand, before);
-                if (!similar || before.getAmount() < after.getAmount()) transfer(origin, hand, center, after);
+                if (!similar || before.getAmount() > after.getAmount()) transfer(player, origin, center, hand, before);
+                if (!similar || before.getAmount() < after.getAmount()) transfer(player, origin, hand, center, after);
                 return;
             }
             switch (action) {
-                case PLACE_ALL, PLACE_SOME, PLACE_ONE -> transfer(origin, hand, center, difference(after, before, action));
-                case PICKUP_SOME, PICKUP_HALF, PICKUP_ONE -> transfer(origin, center, hand, difference(before, after, action));
+                case PLACE_ALL, PLACE_SOME, PLACE_ONE ->
+                        transfer(player, origin, hand, center, difference(after, before, action));
+                case PICKUP_SOME, PICKUP_HALF, PICKUP_ONE ->
+                        transfer(player, origin, center, hand, difference(before, after, action));
                 default -> { }
             }
         });
@@ -564,8 +569,9 @@ final class ActivityLabels implements Listener {
         return smaller == null ? larger : larger.asQuantity(moved);
     }
 
-    void animateItem(Location key, Location from, Location to, ItemStack item, float scale, int interpolationTicks) {
-        Transient animation = spawn(key, interpolationTicks + 2, item, (player, id, uuid, snapshot) ->
+    void animateItem(Player actor, Location key, Location from, Location to, ItemStack item,
+            float scale, int interpolationTicks) {
+        Transient animation = spawn(key, interpolationTicks + 2, item, actor, (player, id, uuid, snapshot) ->
                 sender.animateItem(player, id, uuid, from, to, snapshot, scale, interpolationTicks));
         if (animation != null) animations.add(animation);
     }
@@ -633,11 +639,11 @@ final class ActivityLabels implements Listener {
 
     private void replace(Location key, int durationTicks, ItemStack item, Spawner spawner) {
         clear(key);
-        Transient entry = spawn(key, durationTicks, item, spawner);
+        Transient entry = spawn(key, durationTicks, item, null, spawner);
         if (entry != null) active.put(key, entry);
     }
 
-    private Transient spawn(Location key, int durationTicks, ItemStack item, Spawner spawner) {
+    private Transient spawn(Location key, int durationTicks, ItemStack item, Player actor, Spawner spawner) {
         var world = key.getWorld();
         int x = key.getBlockX() >> 4, z = key.getBlockZ() >> 4;
         if (world == null || !world.isChunkLoaded(x, z)) return null;
@@ -651,6 +657,8 @@ final class ActivityLabels implements Listener {
         for (Player player : viewers) {
             if (!HologramGroup.ACTIVITY.visibleTo(player) || !player.isChunkSent(chunkKey)
                     || player.getEyeLocation().distanceSquared(center) > RANGE * RANGE) continue;
+            // An inventory animation would otherwise reveal the position of a hidden player.
+            if (actor != null && player != actor && !player.canSee(actor)) continue;
             if (entry == null) {
                 // Allocate once for all qualifying viewers, even for a multi-player animation.
                 entry = new Transient(sender.nextEntityId(), tick + durationTicks);

@@ -44,7 +44,7 @@ class InventoryDragAnimationTest {
     void setup() {
         when(plugin.getConfig()).thenReturn(new YamlConfiguration());
         labels = spy(new ActivityLabels(plugin, mock(PacketHolograms.Sender.class)));
-        doNothing().when(labels).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        doNothing().when(labels).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         InventoryView view = mock(InventoryView.class);
         when(player.getOpenInventory()).thenReturn(view);
         when(player.isOnline()).thenReturn(true);
@@ -78,7 +78,7 @@ class InventoryDragAnimationTest {
 
     private Runnable schedule() {
         labels.onInventoryDrag(drag);
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         var task = ArgumentCaptor.forClass(Runnable.class);
         verify(scheduler).runTask(same(plugin), task.capture());
         return task.getValue();
@@ -97,9 +97,9 @@ class InventoryDragAnimationTest {
         when(stored.asQuantity(10)).thenReturn(moved); // Two added to slot zero, four each to two other slots.
         for (int slot : new int[]{0, 12, 26}) when(top.getItem(slot)).thenReturn(stored);
         task.run();
-        verify(labels).animateItem(base, new Location(world, 16, 67.1, 1),
+        verify(labels).animateItem(player, base, new Location(world, 16, 67.1, 1),
                 base.clone().add(.5, 1, .5), moved, .26f, 6);
-        verify(labels).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         verifyNoInteractions(personal);
         verify(drag, never()).getOldCursor();
         verify(drag, never()).setCancelled(anyBoolean());
@@ -121,7 +121,7 @@ class InventoryDragAnimationTest {
             case REMOTE -> when(player.getLocation()).thenReturn(new Location(world, 150, 64, 0));
         }
         task.run();
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
     }
 
     @Test
@@ -132,7 +132,7 @@ class InventoryDragAnimationTest {
         Runnable task = schedule();
         when(top.getItem(anyInt())).thenReturn(stored);
         task.run();
-        verify(labels).animateItem(any(), any(), any(), same(stored), anyFloat(), anyInt());
+        verify(labels).animateItem(any(), any(), any(), any(), same(stored), anyFloat(), anyInt());
         verify(stored, never()).asQuantity(anyInt());
     }
 
@@ -154,7 +154,7 @@ class InventoryDragAnimationTest {
         when(drag.getNewItems()).thenReturn(Map.of(-1, item, 27, item, 29, item, 10, empty));
         labels.onInventoryDrag(drag);
         verify(top, never()).getLocation();
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
     }
 
     @Test
@@ -164,7 +164,7 @@ class InventoryDragAnimationTest {
         when(barrel.getLootTable()).thenReturn(mock(LootTable.class));
         for (int i = 0; i < 3; i++) labels.onInventoryDrag(drag);
         verifyNoInteractions(scheduler);
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
     }
 
     @Test
@@ -175,7 +175,7 @@ class InventoryDragAnimationTest {
         when(barrel.getInventory()).thenReturn(mock(Inventory.class));
         labels.onInventoryDrag(drag);
         verifyNoInteractions(scheduler);
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
     }
 
     @Test
@@ -192,10 +192,10 @@ class InventoryDragAnimationTest {
         Runnable task = schedule();
         when(top.getItem(1)).thenReturn(stored);
         task.run();
-        verify(labels).animateItem(any(), any(), any(), same(stored), anyFloat(), anyInt());
+        verify(labels).animateItem(any(), any(), any(), any(), same(stored), anyFloat(), anyInt());
         labels.onInventoryDrag(drag);
         verify(scheduler).runTask(same(plugin), any(Runnable.class));
-        verify(labels).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         verify(chest, never()).getInventory();
     }
 
@@ -213,14 +213,14 @@ class InventoryDragAnimationTest {
         when(left.getInventory()).thenReturn(mock(Inventory.class));
         when(right.isLocked()).thenReturn(true);
         labels.onInventoryDrag(drag);
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
 
         when(right.isLocked()).thenReturn(false);
         when(left.getInventory()).thenReturn(top);
         Runnable task = schedule();
         when(top.getItem(1)).thenReturn(stored);
         task.run();
-        verify(labels).animateItem(base, new Location(world, 16, 67.1, 1),
+        verify(labels).animateItem(player, base, new Location(world, 16, 67.1, 1),
                 base.clone().add(.5, 1, .5), stored, .26f, 6);
     }
 
@@ -232,7 +232,7 @@ class InventoryDragAnimationTest {
                 .thenAnswer(call -> new Location(other, 16, 66, 1));
         for (int i = 0; i < 3; i++) labels.onInventoryDrag(drag);
         verify(top, never()).getHolder(false);
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
     }
 
     @Test

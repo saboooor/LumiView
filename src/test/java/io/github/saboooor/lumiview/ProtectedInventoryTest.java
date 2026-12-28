@@ -83,11 +83,11 @@ class ProtectedInventoryTest {
         when(right.isLocked()).thenReturn(false);
         when(left.getLootTable()).thenReturn(mock(LootTable.class));
         labels.onInventoryClick(click);
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
 
         when(left.getLootTable()).thenReturn(null);
         labels.onInventoryClick(click);
-        verify(labels).animateItem(eq(location), any(), any(), same(item), anyFloat(), anyInt());
+        verify(labels).animateItem(same(player), eq(location), any(), any(), same(item), anyFloat(), anyInt());
     }
 
     @Test

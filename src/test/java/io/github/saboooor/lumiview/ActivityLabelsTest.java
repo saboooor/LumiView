@@ -127,8 +127,8 @@ class ActivityLabelsTest {
         when(event.getCurrentItem()).thenReturn(current);
 
         labels.onInventoryClick(event);
-        verify(labels, times(expected)).animateItem(base, center, hand, current, .26f, 6);
-        verify(labels, times(expected)).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, times(expected)).animateItem(player, base, center, hand, current, .26f, 6);
+        verify(labels, times(expected)).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         verify(event, never()).getCursor();
     }
 
@@ -155,10 +155,49 @@ class ActivityLabelsTest {
 
         labels.onInventoryClick(event);
         labels.onInventoryClick(event);
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         labels.onInventoryClick(event);
-        verify(labels).animateItem(eq(base), eq(base.clone().add(.5, 1, .5)),
+        verify(labels).animateItem(same(player), eq(base), eq(base.clone().add(.5, 1, .5)),
                 eq(new Location(world, 6, 65.1, 5)), same(item), anyFloat(), anyInt());
+    }
+
+    @Test
+    void inventoryAnimationsNeverPointAtAPlayerHiddenFromTheViewer() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(73);
+        var labels = new ActivityLabels(null, sender);
+        var event = mock(InventoryClickEvent.class);
+        var top = mock(Inventory.class);
+        var menu = mock(InventoryView.class);
+        var world = mock(World.class);
+        var base = new Location(world, 5, 64, 5);
+        var actor = mock(Player.class);
+        var observer = mock(Player.class);
+        var staff = mock(Player.class);
+        for (Player viewer : List.of(actor, observer, staff)) {
+            when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+            when(viewer.getEyeLocation()).thenReturn(base);
+            when(viewer.isChunkSent(anyLong())).thenReturn(true);
+        }
+        when(staff.canSee(actor)).thenReturn(true);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(actor, observer, staff));
+        when(actor.getLocation()).thenReturn(base.clone());
+        when(event.getWhoClicked()).thenReturn(actor);
+        when(event.getAction()).thenReturn(InventoryAction.PICKUP_ALL);
+        when(event.getClickedInventory()).thenReturn(top);
+        when(event.getView()).thenReturn(menu);
+        when(menu.getTopInventory()).thenReturn(top);
+        when(top.getLocation()).thenReturn(base);
+        ItemStack stack = mock(ItemStack.class);
+        when(stack.clone()).thenReturn(stack);
+        when(event.getCurrentItem()).thenReturn(stack);
+
+        labels.onInventoryClick(event);
+        for (Player recipient : List.of(actor, staff)) {
+            verify(sender).animateItem(same(recipient), eq(73), any(), any(), any(), same(stack), anyFloat(), anyInt());
+        }
+        verify(sender, never()).animateItem(same(observer), anyInt(), any(), any(), any(), any(), anyFloat(), anyInt());
     }
 
     @Test
@@ -187,7 +226,7 @@ class ActivityLabelsTest {
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
 
-            labels.animateItem(key, from, to, stack, ActivityLabels.ANIMATION_SCALE, 6);
+            labels.animateItem(viewer, key, from, to, stack, ActivityLabels.ANIMATION_SCALE, 6);
             verify(sender).animateItem(same(viewer), eq(71), any(UUID.class), eq(from), eq(to),
                     same(stack), eq(ActivityLabels.ANIMATION_SCALE), eq(6));
 
@@ -220,14 +259,15 @@ class ActivityLabelsTest {
 
         labels.showItem(key, key, item, .2f, 10);
         labels.showText(key, key, Component.text("Demo"), 10);
-        labels.animateItem(key, key, key, item, .2f, 6);
+        labels.animateItem(first, key, key, key, item, .2f, 6);
         verify(item, never()).clone();
         verifyNoInteractions(sender);
 
         when(first.isChunkSent(chunk)).thenReturn(true);
+        when(second.canSee(first)).thenReturn(true);
         when(second.getEyeLocation()).thenReturn(key);
         labels.showItem(key, key, item, .2f, 10);
-        labels.animateItem(key, key, key, item, .2f, 6);
+        labels.animateItem(first, key, key, key, item, .2f, 6);
         verify(item, times(2)).clone();
         verify(sender, times(2)).nextEntityId();
         for (Player viewer : List.of(first, second)) {

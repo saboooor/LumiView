@@ -47,7 +47,7 @@ class InventoryShortcutTest {
     void setUp() {
         when(plugin.getConfig()).thenReturn(new YamlConfiguration());
         labels = spy(new ActivityLabels(plugin, mock(PacketHolograms.Sender.class)));
-        doNothing().when(labels).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        doNothing().when(labels).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         when(world.getUID()).thenReturn(worldId);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         when(player.isOnline()).thenReturn(true);
@@ -76,7 +76,7 @@ class InventoryShortcutTest {
         verify(top).getHolder(false);
         var task = ArgumentCaptor.forClass(Runnable.class);
         verify(scheduler).runTask(same(plugin), task.capture());
-        verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         return task.getValue();
     }
 
@@ -90,11 +90,11 @@ class InventoryShortcutTest {
         try (var bukkit = mockStatic(Bukkit.class)) {
             Runnable task = schedule(bukkit);
             task.run();
-            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
             when(top.getItem(3)).thenReturn(after);
             when(after.getAmount()).thenReturn(1);
             task.run();
-            verify(labels).animateItem(base, hand, center, after, .26f, 6);
+            verify(labels).animateItem(player, base, hand, center, after, .26f, 6);
             verify(event, never()).getCursor();
             verifyNoInteractions(cursor);
         }
@@ -116,8 +116,8 @@ class InventoryShortcutTest {
             Runnable task = schedule(bukkit);
             when(top.getItem(3)).thenReturn(after);
             task.run();
-            verify(labels).animateItem(base, incoming ? hand : center, incoming ? center : hand, moved, .26f, 6);
-            verify(labels).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(labels).animateItem(player, base, incoming ? hand : center, incoming ? center : hand, moved, .26f, 6);
+            verify(labels).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
             verify(before, never()).setAmount(anyInt());
             verify(after, never()).setAmount(anyInt());
             verify(event, never()).getCursor();
@@ -139,7 +139,7 @@ class InventoryShortcutTest {
             task.run();
             task.run();
             task.run();
-            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         }
     }
 
@@ -153,8 +153,8 @@ class InventoryShortcutTest {
             task.run();
             verify(top, never()).getItem(anyInt());
             task.run();
-            verify(labels).animateItem(base, center, hand, before, .26f, 6);
-            verify(labels).animateItem(base, hand, center, after, .26f, 6);
+            verify(labels).animateItem(player, base, center, hand, before, .26f, 6);
+            verify(labels).animateItem(player, base, hand, center, after, .26f, 6);
             verify(event, never()).getCursor();
         }
     }
@@ -180,7 +180,7 @@ class InventoryShortcutTest {
             Runnable task = schedule(bukkit);
             when(source.getItem(3)).thenReturn(offered);
             task.run(); // The other inventory was full.
-            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
 
             when(offered.getAmount()).thenReturn(5);
             when(after.getAmount()).thenReturn(fromTop ? 5 : 11);
@@ -188,7 +188,7 @@ class InventoryShortcutTest {
             task.run();
             var moved = fromTop ? before : publicCopy;
             verify(moved).setAmount(3);
-            verify(labels).animateItem(base, fromTop ? center : hand, fromTop ? hand : center, moved, .26f, 6);
+            verify(labels).animateItem(player, base, fromTop ? center : hand, fromTop ? hand : center, moved, .26f, 6);
             verify(offered, never()).setAmount(anyInt());
             verify(after, never()).setAmount(anyInt());
         }
@@ -219,7 +219,7 @@ class InventoryShortcutTest {
             when(barrel.isLocked()).thenReturn(false);
             when(player.getOpenInventory().getTopInventory()).thenReturn(mock(Inventory.class));
             task.run();
-            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         }
     }
 
@@ -232,8 +232,8 @@ class InventoryShortcutTest {
             Runnable task = schedule(bukkit);
             when(top.getItem(3)).thenReturn(incoming ? after : null);
             task.run();
-            verify(labels, times(outgoing ? 1 : 0)).animateItem(base, center, hand, before, .26f, 6);
-            verify(labels, times(incoming ? 1 : 0)).animateItem(base, hand, center, after, .26f, 6);
+            verify(labels, times(outgoing ? 1 : 0)).animateItem(player, base, center, hand, before, .26f, 6);
+            verify(labels, times(incoming ? 1 : 0)).animateItem(player, base, hand, center, after, .26f, 6);
             verify(player, never()).getInventory();
         }
     }
@@ -247,11 +247,11 @@ class InventoryShortcutTest {
         try (var bukkit = mockStatic(Bukkit.class)) {
             Runnable task = schedule(bukkit);
             task.run();
-            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
             when(after.getAmount()).thenReturn(9);
             task.run();
-            verify(labels).animateItem(base, hand, center, after, .26f, 6);
-            verify(labels, never()).animateItem(base, center, hand, before, .26f, 6);
+            verify(labels).animateItem(player, base, hand, center, after, .26f, 6);
+            verify(labels, never()).animateItem(player, base, center, hand, before, .26f, 6);
         }
     }
 
@@ -319,7 +319,7 @@ class InventoryShortcutTest {
             when(barrel.isLocked()).thenReturn(true);
             task.run();
             verify(top, never()).getItem(anyInt());
-            verify(labels, never()).animateItem(any(), any(), any(), any(), anyFloat(), anyInt());
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         }
     }
 }
