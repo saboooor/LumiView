@@ -30,7 +30,7 @@ enum GuideTarget {
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
-    SCAFFOLDING, TARGET;
+    SCAFFOLDING, TARGET, ARROWS;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -55,6 +55,7 @@ enum GuideTarget {
                 if (display.discs()) targets.add(DISCS);
                 if (display.artifacts()) targets.add(ARTIFACTS);
                 if (display.dyes()) targets.add(DYES);
+                if (display.arrows()) targets.add(ARROWS);
                 if (display.foods()) targets.add(MENU);
                 if (display.potions()) targets.add(POTIONS);
                 if (display.books() && display.top().getType() == Material.WRITTEN_BOOK) targets.add(SIGNED_BOOK);

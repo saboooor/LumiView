@@ -532,8 +532,13 @@ enum PlayerGuide {
                 if (displays && placed && tips.includes(GuideTarget.DISCS) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.PAPER, "Aim at a disc collection with paper and press sneak to compare track lengths and comparator outputs.");
                 }
-                if (displays && placed && tips.includes(GuideTarget.POTIONS) && config.getBoolean("potion-readings", true)) {
-                    tips.add(Material.PAPER, "Aim at tabletop potions with paper and press sneak to compare effects and durations.");
+                if (displays && placed && config.getBoolean("potion-readings", true)) {
+                    if (tips.includes(GuideTarget.POTIONS)) {
+                        tips.add(Material.PAPER, "Aim at tabletop potions with paper and press sneak to compare effects and durations.");
+                    }
+                    if (tips.includes(GuideTarget.ARROWS)) {
+                        tips.add(Material.FEATHER, "Aim at an arrow display with a feather and press sneak to compare listed effects and durations by slot.");
+                    }
                 }
                 if (displays && config.getBoolean("food-readings", true)) {
                     if (placed && tips.includes(GuideTarget.MENU)) {

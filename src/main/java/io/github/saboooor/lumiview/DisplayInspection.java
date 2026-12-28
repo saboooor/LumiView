@@ -11,15 +11,19 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-/** Use paper to check a display or public bookshelf without picking up its contents. */
+/** Check a display or public bookshelf without picking up its contents. */
 record DisplayInspection(PlacedItems placed, ActivityLabels labels, ConfigurationSection config) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (held.getType() != Material.PAPER) return;
+        Material tool = held.getType();
+        boolean feather = tool == Material.FEATHER;
+        if (tool != Material.PAPER && !feather) return;
+        if (feather && (placed == null || !config.getBoolean("potion-readings", true))) return;
         var eye = player.getEyeLocation();
         var hit = placed == null ? Sightline.block(player, eye, 6) : Sightline.trace(player, eye, 6, Interaction.class);
         if (hit == null) return;
         if (!(hit.getHitEntity() instanceof Interaction box)) {
+            if (feather) return;
             var block = hit.getHitBlock();
             Component text;
             if (config.getBoolean("food-readings", true) && FoodReading.isCake(block.getType())) {
@@ -33,7 +37,10 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, Configuratio
         var group = placed.displayAt(box);
         if (group == null) return;
         Component text;
-        if (group.showsSupplies()) {
+        if (feather) {
+            if (!group.arrows()) return;
+            text = PotionReading.arrows(group.items());
+        } else if (group.showsSupplies()) {
             text = counts(group.items(), player.getInventory());
         } else if (group.discs() && config.getBoolean("redstone-labels", true)) {
             text = tracks(group.items());

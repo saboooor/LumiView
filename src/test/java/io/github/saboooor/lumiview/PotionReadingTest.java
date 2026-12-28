@@ -74,6 +74,43 @@ class PotionReadingTest extends ItemComponentFixture {
         }
     }
 
+    @Test
+    void featherPreservesSlotNumbersAndSkipsHiddenArrowsWithoutCountingInventory() {
+        var plain = bottle(Material.ARROW);
+        var hidden = bottle(Material.TIPPED_ARROW);
+        var spectral = bottle(Material.SPECTRAL_ARROW);
+        var tipped = bottle(Material.TIPPED_ARROW);
+        var empty = new ItemComponents.Brew(List.of(), 0.125f);
+        components.when(() -> ItemComponents.brew(tipped)).thenReturn(empty);
+        var display = new PlacedStack(List.of(plain, hidden, spectral, tipped));
+        var player = mock(Player.class);
+        var feather = bottle(Material.FEATHER);
+        var box = mock(Interaction.class);
+        var placed = mock(PlacedItems.class);
+        var labels = mock(ActivityLabels.class);
+        var config = new YamlConfiguration();
+        var point = new Location(null, 1, 64, 4);
+        when(box.getLocation()).thenAnswer(call -> point.clone());
+        when(player.getEyeLocation()).thenReturn(point);
+        when(placed.displayAt(box)).thenReturn(display);
+        var inspection = new DisplayInspection(placed, labels, config);
+        try (var sight = mockStatic(Sightline.class)) {
+            var hit = new RayTraceResult(point.toVector(), box);
+            sight.when(() -> Sightline.trace(player, point, 6, Interaction.class)).thenReturn(hit);
+            config.set("potion-readings", false);
+            inspection.inspect(player, feather);
+            verifyNoInteractions(player, labels);
+            config.set("potion-readings", true);
+            inspection.inspect(player, feather);
+            var text = org.mockito.ArgumentCaptor.forClass(Component.class);
+            verify(labels).showPrivateText(eq(player), eq(point.clone().add(0, 1, 0)), text.capture(), eq(100));
+            var line = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(text.getValue());
+            assertEquals("Arrows · Listed effects\n1 · Plain arrow\n3 · effect.minecraft.glowing · 00:10\n4 · effect.none", line);
+            verify(player, never()).getInventory();
+            verify(box, never()).remove();
+        }
+    }
+
     private static ItemStack bottle(Material type) {
         var item = mock(ItemStack.class);
         when(item.getType()).thenReturn(type);

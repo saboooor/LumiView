@@ -335,6 +335,19 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void arrowEffectsRemainReadableWhenFurtherPlacementsAreDisabled() {
+        holding(Material.FEATHER, Material.AIR);
+        var box = lookAt(Interaction.class);
+        var arrows = display(Material.SPECTRAL_ARROW, 2);
+        when(placed.displayAt(box)).thenReturn(arrows);
+        config.set("place-arrows", false);
+        assertTrue(here().contains("arrow display"));
+        assertTrue(match().contains("arrow display"));
+        config.set("potion-readings", false);
+        assertFalse(match().contains("arrow display"));
+    }
+
+    @Test
     void targetPracticeAppearsForProjectilesAtATargetBlock() {
         var inventory = holding(Material.BOW, Material.AIR);
         when(block.getType()).thenReturn(Material.TARGET);

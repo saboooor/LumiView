@@ -229,6 +229,8 @@ To [price template copies](#copy-a-smithing-template), hold a crafting table and
 
 **Put a stick in your offhand and sneak-right-click a solid top with an arrow.** Lay out up to four ordinary, spectral or tipped arrows at a practice range. Each placement uses one arrow in Survival. A brush swaps neighbors and a stick in your main hand turns the group. Right-click one with empty hands to pick it up with its effects intact.
 
+**Hold a feather, aim at an arrow and press sneak** to compare effects by slot. Try a spectral arrow and two tipped arrows with different durations. The private list uses standard Glowing time for spectral arrows and the listed durations for tipped arrows. Hidden details stay out of the list. This uses `potion-readings` and `world-displays`.
+
 Aim at the display with paper and press sneak to count matching arrows. Try two different tipped varieties. Repeating a display uses the matching effects in your inventory. You can also [pack it in a bundle](#rearrange-a-group). Set `place-arrows: false` to disable new arrow displays and additions.
 
 ## Tabletop dye palettes

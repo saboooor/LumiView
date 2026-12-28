@@ -30,17 +30,44 @@ final class PotionReading {
             if (brew == null) continue;
             if (result == null) result = Component.text("Potion · Listed effects", NamedTextColor.GOLD);
             result = result.appendNewline().append(Component.text(kind + " · ", NamedTextColor.AQUA));
-            var effects = brew.effects();
-            if (effects.isEmpty()) result = result.append(Component.translatable("effect.none", NamedTextColor.GRAY));
-            // Include both effects of Turtle Master, but keep custom brews bounded.
-            for (int i = 0; i < Math.min(2, effects.size()); i++) {
-                if (i > 0) result = result.appendNewline().append(Component.text("  + ", NamedTextColor.GRAY));
-                var effect = effects.get(i);
-                result = result.append(effectName(effect.getType().translationKey(), effect.getAmplifier()))
-                        .append(duration(effect.getDuration(), brew.scale()));
-            }
-            if (effects.size() > 2) result = result.append(Component.text(" +" + (effects.size() - 2), NamedTextColor.GRAY));
+            result = effects(result, brew);
         }
+        return result;
+    }
+
+    static Component arrows(List<ItemStack> items) {
+        Component result = null;
+        for (int slot = 0; slot < items.size(); slot++) {
+            var item = items.get(slot);
+            if (!NoteItems.visible(item)) continue;
+            var prefix = Component.text((slot + 1) + " · ", NamedTextColor.AQUA);
+            Component line = switch (item.getType()) {
+                case ARROW -> prefix.append(Component.text("Plain arrow", NamedTextColor.WHITE));
+                case SPECTRAL_ARROW -> prefix.append(effectName("effect.minecraft.glowing", 0)).append(duration(200, 1));
+                case TIPPED_ARROW -> {
+                    var brew = ItemComponents.brew(item);
+                    yield brew == null ? null : effects(prefix, brew);
+                }
+                default -> null;
+            };
+            if (line == null) continue;
+            if (result == null) result = Component.text("Arrows · Listed effects", NamedTextColor.GOLD);
+            result = result.appendNewline().append(line);
+        }
+        return result;
+    }
+
+    private static Component effects(Component result, ItemComponents.Brew brew) {
+        var effects = brew.effects();
+        if (effects.isEmpty()) return result.append(Component.translatable("effect.none", NamedTextColor.GRAY));
+        // Include both effects of Turtle Master, but keep custom brews bounded.
+        for (int i = 0; i < Math.min(2, effects.size()); i++) {
+            if (i > 0) result = result.appendNewline().append(Component.text("  + ", NamedTextColor.GRAY));
+            var effect = effects.get(i);
+            result = result.append(effectName(effect.getType().translationKey(), effect.getAmplifier()))
+                    .append(duration(effect.getDuration(), brew.scale()));
+        }
+        if (effects.size() > 2) result = result.append(Component.text(" +" + (effects.size() - 2), NamedTextColor.GRAY));
         return result;
     }
 
