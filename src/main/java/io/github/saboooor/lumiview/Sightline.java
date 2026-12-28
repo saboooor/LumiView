@@ -49,8 +49,8 @@ final class Sightline {
         return trace(viewer, eye, maximum, type == null ? null : type::isInstance, FluidCollisionMode.NEVER);
     }
 
-    private static RayTraceResult trace(Player viewer, Location eye, double maximum, Predicate<Entity> filter,
-                                        FluidCollisionMode fluids) {
+    static RayTraceResult trace(Player viewer, Location eye, double maximum, Predicate<Entity> filter,
+                                FluidCollisionMode fluids) {
         Vector direction = eye.getDirection();
         double range = loadedRange(eye, direction, maximum, viewer);
         if (range <= 0) return null;

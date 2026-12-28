@@ -7,6 +7,8 @@ import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.translation.Translatable;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.block.Banner;
 import org.bukkit.block.Block;
@@ -14,14 +16,15 @@ import org.bukkit.block.DecoratedPot;
 import org.bukkit.block.DecoratedPot.Side;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.data.Brushable;
+import org.bukkit.entity.Armadillo;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BannerMeta;
 
-/** Read visible decorations without touching block contents, loot or custom names. */
+/** Inspect nearby brush targets without touching decorations, loot or animals. */
 record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boolean armor,
-                       boolean archaeology) implements SneakInspections.Tool {
+                       boolean archaeology, boolean animals) implements SneakInspections.Tool {
     private static final int LOOM_LIMIT = 6;
     // Ten successful strokes finish a dig. The visible state changes after strokes 1, 3 and 6.
     private static final List<Component> PROGRESS = List.of(
@@ -39,8 +42,18 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boo
             if (!supported || player.getInventory().getItemInOffHand().getType() != Material.BRUSH) return;
         }
         var eye = player.getEyeLocation();
-        var hit = Sightline.trace(player, eye, 6, armor && main == Material.BRUSH ? ArmorStand.class : null);
+        var hit = main == Material.BRUSH && (armor || animals)
+                ? Sightline.trace(player, eye, 6, target -> armor && target instanceof ArmorStand
+                        || animals && target instanceof Armadillo, FluidCollisionMode.NEVER)
+                : Sightline.block(player, eye, 6);
         if (hit == null) return;
+        if (hit.getHitEntity() instanceof Armadillo armadillo) {
+            GameMode mode = player.getGameMode();
+            if (mode != GameMode.SPECTATOR && MobLabels.visiblePoint(player, armadillo) != null) {
+                player.sendActionBar(MobLabels.brushing(armadillo, held, mode == GameMode.CREATIVE));
+            }
+            return;
+        }
         if (hit.getHitEntity() instanceof ArmorStand stand) {
             Component text = ArmorStyle.outfit(stand);
             if (text != null) {

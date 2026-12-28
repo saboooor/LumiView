@@ -18,6 +18,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Allay;
+import org.bukkit.entity.Armadillo;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Cat;
@@ -161,6 +162,17 @@ class GuideTargetTest extends ItemComponentFixture {
         lookAt(MushroomCow.class);
         config.set("animal-inspection", false);
         assertFalse(here().contains("stew readiness"));
+    }
+
+    @Test
+    void armadillosUseTheAnimalSettingEvenWithArchaeologyDisabled() {
+        var armadillo = lookAt(Armadillo.class);
+        holding(Material.BRUSH, Material.AIR);
+        config.set("archaeology-hints", false);
+        assertTrue(match().contains("remaining brush uses"));
+        verify(armadillo, never()).getAge();
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("remaining brush uses"));
     }
 
     @Test

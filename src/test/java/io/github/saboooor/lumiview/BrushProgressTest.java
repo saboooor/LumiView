@@ -32,7 +32,7 @@ import org.mockito.MockedStatic;
 class BrushProgressTest {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final ActivityLabels labels = new ActivityLabels(null, sender);
-    private final BrushInspection tool = new BrushInspection(labels, false, false, false, true);
+    private final BrushInspection tool = new BrushInspection(labels, false, false, false, true, false);
     private final UUID id = UUID.randomUUID();
     private final Player viewer = mock(Player.class);
     private final World world = mock(World.class);
@@ -140,7 +140,7 @@ class BrushProgressTest {
 
     @Test
     void disabledToolsOrdinarySandAndUnrecognizedStatesDoNotStartTracking() {
-        new BrushInspection(labels, true, false, false, false).inspect(viewer, brush);
+        new BrushInspection(labels, true, false, false, false, false).inspect(viewer, brush);
         when(block.getType()).thenReturn(Material.SAND, Material.GRAVEL);
         tool.inspect(viewer, brush);
         tool.inspect(viewer, brush);

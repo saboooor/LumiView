@@ -16,6 +16,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.DyeColor;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -23,6 +24,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Allay;
+import org.bukkit.entity.Armadillo;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Bee;
@@ -500,6 +502,47 @@ class MobLabelsTest {
         assertEquals(Component.text("Baby · Age locked", NamedTextColor.GRAY), MobLabels.stew(calf));
         verify(calf, never()).getVariant();
         verify(calf, never()).hasEffectsForNextStew();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,Brush may break", "16,Brush may break", "17,2 uses at base cost", "64,4 uses at base cost",
+            "65,5 uses at base cost", "2147483647,134217728 uses at base cost"})
+    void estimatesBrushUsesIncludingTheOneThatBreaksIt(int left, String detail) {
+        var adult = aimedAnimal(mock(Armadillo.class), Material.BRUSH);
+        when(adult.getAge()).thenReturn(200);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.brushWear(clock)).thenReturn(new ItemComponents.Wear(0, left));
+            new BrushInspection(null, false, false, true, true, true).inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Armadillo · Can brush", NamedTextColor.GREEN)
+                    .append(Component.text(" · " + detail, left <= 16 ? NamedTextColor.GOLD : NamedTextColor.AQUA)));
+        }
+        verify(adult, never()).rollOut();
+        verify(adult, never()).rollUp();
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void armadilloReadingsRespectVisibilityAgeCreativeAndHiddenDurability() {
+        var target = aimedAnimal(mock(Armadillo.class), Material.BRUSH);
+        var tool = new BrushInspection(null, false, false, false, false, true);
+        new BrushInspection(null, false, false, true, true, false).inspect(viewer, clock);
+        when(target.isInvisible()).thenReturn(true, false);
+        tool.inspect(viewer, clock);
+        when(viewer.getGameMode()).thenReturn(GameMode.SPECTATOR, GameMode.SURVIVAL, GameMode.CREATIVE, GameMode.SURVIVAL);
+        tool.inspect(viewer, clock);
+        verify(target, never()).getAge();
+        when(target.getAge()).thenReturn(-21, 0);
+        try (var components = mockStatic(ItemComponents.class)) {
+            tool.inspect(viewer, clock);
+            verify(viewer).sendActionBar(Component.text("Growing · 2s", NamedTextColor.GOLD));
+            var ready = Component.text("Armadillo · Can brush", NamedTextColor.GREEN);
+            tool.inspect(viewer, clock);
+            verify(viewer).sendActionBar(ready.append(Component.text(" · No wear in Creative", NamedTextColor.AQUA)));
+            components.verifyNoInteractions();
+            tool.inspect(viewer, clock);
+            verify(viewer).sendActionBar(ready);
+            components.verify(() -> ItemComponents.brushWear(clock));
+        }
     }
 
     @Test

@@ -16,6 +16,7 @@ import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
+import org.bukkit.entity.Armadillo;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Breedable;
 import org.bukkit.entity.ChestedHorse;
@@ -396,6 +397,19 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         };
         if (detail == null) return status;
         return status.append(Component.newline()).append(Component.text(detail, NamedTextColor.AQUA));
+    }
+
+    static Component brushing(Armadillo armadillo, ItemStack brush, boolean creative) {
+        int age = armadillo.getAge();
+        if (age < 0) return ageStatus(armadillo, age);
+        // Even a rolled-up adult can be brushed. The last use can break the brush.
+        var ready = Component.text("Armadillo · Can brush", NamedTextColor.GREEN);
+        if (creative) return ready.append(Component.text(" · No wear in Creative", NamedTextColor.AQUA));
+        var wear = ItemComponents.brushWear(brush);
+        if (wear == null || wear.remaining() == 0) return ready;
+        int uses = Math.ceilDiv(wear.remaining(), 16);
+        return ready.append(uses == 1 ? Component.text(" · Brush may break", NamedTextColor.GOLD)
+                : Component.text(" · " + uses + " uses at base cost", NamedTextColor.AQUA));
     }
 
     static Component nesting(Player viewer, Turtle turtle) {

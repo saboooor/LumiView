@@ -29,7 +29,7 @@ class ArmorStyleTest extends ItemComponentFixture {
     private final World world = mock(World.class);
     private final ActivityLabels labels = mock(ActivityLabels.class);
     private final ArmorStand stand = mock(ArmorStand.class);
-    private final BrushInspection tool = new BrushInspection(labels, false, false, true, false);
+    private final BrushInspection tool = new BrushInspection(labels, false, false, true, false, false);
     private final ItemStack brush = mock(ItemStack.class);
 
     @ParameterizedTest
@@ -108,7 +108,7 @@ class ArmorStyleTest extends ItemComponentFixture {
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInOffHand()).thenReturn(brush);
         when(brush.getType()).thenReturn(Material.PAPER, Material.BRUSH);
-        new BrushInspection(labels, true, true, false, false).inspect(player, gear);
+        new BrushInspection(labels, true, true, false, false, false).inspect(player, gear);
         tool.inspect(player, gear);
         verify(player, never()).getEyeLocation();
         var hit = new RayTraceResult(new Vector(1, 65, 3), mock(org.bukkit.block.Block.class), org.bukkit.block.BlockFace.NORTH);

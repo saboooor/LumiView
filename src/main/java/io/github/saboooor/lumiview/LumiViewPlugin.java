@@ -181,8 +181,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean archaeology = config.getBoolean("archaeology-hints", true);
             if (armor) inspections.add(new ArmorDye(activityLabels, placedItems, storage));
             if (copies) inspections.add(new TemplateCopies(activityLabels, placedItems));
-            if (pots || banners || armor || archaeology) {
-                inspections.add(new BrushInspection(activityLabels, pots, banners, armor, archaeology));
+            if (pots || banners || armor || archaeology || animals) {
+                inspections.add(new BrushInspection(activityLabels, pots, banners, armor, archaeology, animals));
             }
             if (config.getBoolean("enchanting-rooms", true)) inspections.add(new EnchantingRoom(activityLabels));
             if (config.getBoolean("mending-estimates", true)) inspections.add(new MendingReading(activityLabels));

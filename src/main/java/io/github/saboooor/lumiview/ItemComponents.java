@@ -329,14 +329,18 @@ final class ItemComponents {
 
     // Read the actual components. A custom name or a lore line can also use the item.durability translation.
     static Wear wear(ItemStack item) {
-        return wear(item, false);
+        return wear(item, WearUse.REPAIR);
     }
 
     static Wear gliderWear(ItemStack item) {
         if (!item.hasData(DataComponentTypes.GLIDER)) return null;
         var gear = item.getData(DataComponentTypes.EQUIPPABLE);
         if (gear == null || gear.slot() != EquipmentSlot.CHEST) return null;
-        return wear(item, true);
+        return wear(item, WearUse.GLIDE);
+    }
+
+    static Wear brushWear(ItemStack item) {
+        return item.getAmount() == 1 ? wear(item, WearUse.BRUSH) : null;
     }
 
     static boolean arrow(Material type) {
@@ -389,14 +393,16 @@ final class ItemComponents {
         return wear;
     }
 
-    private static Wear wear(ItemStack item, boolean glider) {
+    private enum WearUse { REPAIR, GLIDE, BRUSH }
+
+    private static Wear wear(ItemStack item, WearUse use) {
         Integer damage = item.getData(DataComponentTypes.DAMAGE);
-        if (damage == null || damage < (glider ? 0 : 1) || item.hasData(DataComponentTypes.UNBREAKABLE)) return null;
+        if (damage == null || damage < (use == WearUse.REPAIR ? 1 : 0) || item.hasData(DataComponentTypes.UNBREAKABLE)) return null;
         Integer maximum = item.getData(DataComponentTypes.MAX_DAMAGE);
         if (maximum == null || maximum < 1 || maximum < damage) return null;
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, DataComponentTypes.DAMAGE, DataComponentTypes.MAX_DAMAGE)) return null;
-        if (glider && hides(display, DataComponentTypes.GLIDER, DataComponentTypes.EQUIPPABLE)) return null;
+        if (use == WearUse.GLIDE && hides(display, DataComponentTypes.GLIDER, DataComponentTypes.EQUIPPABLE)) return null;
         return new Wear(damage, maximum);
     }
 

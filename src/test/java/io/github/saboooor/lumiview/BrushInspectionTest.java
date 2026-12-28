@@ -33,7 +33,7 @@ import org.mockito.ArgumentCaptor;
 
 class BrushInspectionTest {
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final BrushInspection tool = new BrushInspection(labels, true, true, false, false);
+    private final BrushInspection tool = new BrushInspection(labels, true, true, false, false, false);
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block block = mock(Block.class);
@@ -213,14 +213,14 @@ class BrushInspectionTest {
         var banner = mock(Banner.class);
         when(banner.getBaseColor()).thenReturn(DyeColor.BLUE);
         when(block.getState(false)).thenReturn(banner);
-        new BrushInspection(labels, true, false, false, false).inspect(player, brush);
+        new BrushInspection(labels, true, false, false, false, false).inspect(player, brush);
         verify(block, never()).getState(false);
         var item = mock(ItemStack.class);
         Component name = Component.text("Blue Banner");
         when(item.computeTooltipLines(any(), same(player))).thenReturn(List.of(name));
         try (var stacks = mockStatic(ItemStack.class)) {
             stacks.when(() -> ItemStack.of(Material.BLUE_BANNER)).thenReturn(item);
-            new BrushInspection(labels, false, true, false, false).inspect(player, brush);
+            new BrushInspection(labels, false, true, false, false, false).inspect(player, brush);
         }
         verify(labels).showPrivateText(player, new Location(world, 1, 65, 4.9), name, 100);
         verify(banner, never()).setPatterns(any());
@@ -246,7 +246,7 @@ class BrushInspectionTest {
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInOffHand()).thenReturn(brush);
-        new BrushInspection(labels, true, false, false, false).inspect(player, held);
+        new BrushInspection(labels, true, false, false, false, false).inspect(player, held);
         verifyNoInteractions(inventory);
         when(brush.getType()).thenReturn(Material.FEATHER, Material.BRUSH);
         tool.inspect(player, held);
@@ -276,9 +276,9 @@ class BrushInspectionTest {
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getItemInOffHand()).thenReturn(brush);
-        new BrushInspection(labels, false, true, false, false).inspect(player, held);
+        new BrushInspection(labels, false, true, false, false, false).inspect(player, held);
         verifyNoInteractions(inventory);
-        var potsOnly = new BrushInspection(labels, true, false, false, false);
+        var potsOnly = new BrushInspection(labels, true, false, false, false, false);
         when(brush.getType()).thenReturn(Material.STICK, Material.BRUSH);
         potsOnly.inspect(player, held);
         verify(player, never()).getEyeLocation();
