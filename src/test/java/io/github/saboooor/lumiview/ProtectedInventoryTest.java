@@ -9,15 +9,10 @@ import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Dispenser;
-import org.bukkit.block.DoubleChest;
 import org.bukkit.block.data.type.Chest.Type;
-import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockDispenseEvent;
-import org.bukkit.event.inventory.InventoryAction;
-import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootTable;
 import org.junit.jupiter.api.Test;
@@ -53,41 +48,6 @@ class ProtectedInventoryTest {
         when(barrel.getLootTable()).thenReturn(null);
         labels.onMove(move);
         verify(labels).showItem(eq(location), any(), same(item), anyFloat(), anyInt());
-    }
-
-    @Test
-    void checksBothChestHalvesBeforeBroadcastingInventoryClicks() {
-        InventoryClickEvent click = mock(InventoryClickEvent.class);
-        InventoryView view = mock(InventoryView.class);
-        Player player = mock(Player.class);
-        Inventory inventory = mock(Inventory.class);
-        DoubleChest chest = mock(DoubleChest.class);
-        Chest left = mock(Chest.class), right = mock(Chest.class);
-        when(click.getView()).thenReturn(view);
-        when(view.getTopInventory()).thenReturn(inventory);
-        when(click.getWhoClicked()).thenReturn(player);
-        when(player.getLocation()).thenAnswer(call -> location.clone());
-        when(click.getClickedInventory()).thenReturn(inventory);
-        when(click.getAction()).thenReturn(InventoryAction.PICKUP_ALL);
-        when(click.getCurrentItem()).thenReturn(item);
-        when(inventory.getLocation()).thenReturn(location);
-        when(inventory.getHolder(false)).thenReturn(chest);
-        when(chest.getInventory()).thenReturn(inventory);
-        when(left.isPlaced()).thenReturn(true);
-        when(right.isPlaced()).thenReturn(true);
-        when(chest.getLeftSide(false)).thenReturn(left);
-        labels.onInventoryClick(click);
-        when(chest.getRightSide(false)).thenReturn(right);
-        when(right.isLocked()).thenReturn(true);
-        labels.onInventoryClick(click);
-        when(right.isLocked()).thenReturn(false);
-        when(left.getLootTable()).thenReturn(mock(LootTable.class));
-        labels.onInventoryClick(click);
-        verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
-
-        when(left.getLootTable()).thenReturn(null);
-        labels.onInventoryClick(click);
-        verify(labels).animateItem(same(player), eq(location), any(), any(), same(item), anyFloat(), anyInt());
     }
 
     @Test

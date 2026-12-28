@@ -16,6 +16,7 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryType.SlotType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
@@ -105,7 +106,7 @@ class ActivityLabelsTest {
             "SWAP_WITH_CURSOR, false, 0",
             "PLACE_ALL, false, 0"
     })
-    void onlyFullPickupsFromTheTopAnimateImmediately(InventoryAction action, boolean inTop, int expected) {
+    void onlyFullPickupsFromATopResultSlotAnimateImmediately(InventoryAction action, boolean inTop, int expected) {
         ActivityLabels labels = mock(ActivityLabels.class);
         doCallRealMethod().when(labels).onInventoryClick(any());
         InventoryClickEvent event = mock(InventoryClickEvent.class);
@@ -124,6 +125,8 @@ class ActivityLabelsTest {
         when(player.getLocation()).thenReturn(new Location(world, 5, 64, 5));
         when(event.getClickedInventory()).thenReturn(inTop ? top : mock(Inventory.class));
         when(event.getAction()).thenReturn(action);
+        when(event.getSlotType()).thenReturn(SlotType.RESULT);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
         when(event.getCurrentItem()).thenReturn(current);
 
         labels.onInventoryClick(event);
@@ -149,6 +152,8 @@ class ActivityLabelsTest {
         when(event.getWhoClicked()).thenReturn(player);
         when(top.getLocation()).thenReturn(base);
         when(event.getAction()).thenReturn(InventoryAction.PICKUP_ALL);
+        when(event.getSlotType()).thenReturn(SlotType.RESULT);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
         when(event.getCurrentItem()).thenReturn(item);
         when(player.getLocation()).thenReturn(new Location(other, 5, 64, 5),
                 new Location(world, 80, 64, 5), new Location(world, 6, 64, 5));
@@ -185,6 +190,7 @@ class ActivityLabelsTest {
         when(actor.getLocation()).thenReturn(base.clone());
         when(event.getWhoClicked()).thenReturn(actor);
         when(event.getAction()).thenReturn(InventoryAction.PICKUP_ALL);
+        when(event.getSlotType()).thenReturn(SlotType.RESULT);
         when(event.getClickedInventory()).thenReturn(top);
         when(event.getView()).thenReturn(menu);
         when(menu.getTopInventory()).thenReturn(top);

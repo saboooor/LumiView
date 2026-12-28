@@ -41,6 +41,7 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.InventoryType.SlotType;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
@@ -455,14 +456,15 @@ final class ActivityLabels implements Listener {
         if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
             if (InventoryVisibility.canDisplay(top)) animateShiftClick(event, top, clicked, player, loc, blockCenter);
         } else if (inTop) {
-            switch (action) {
-                case PICKUP_ALL -> {
-                    // A recipe result can immediately refill with another identical stack.
-                    if (InventoryVisibility.canDisplay(top)) {
-                        transfer(player, loc, blockCenter, playerHand, event.getCurrentItem());
-                    }
+            // A recipe result can immediately refill with another identical stack.
+            if (action == InventoryAction.PICKUP_ALL && event.getSlotType() == SlotType.RESULT) {
+                if (blockCenter.isChunkLoaded() && InventoryVisibility.canDisplay(top)) {
+                    transfer(player, loc, blockCenter, playerHand, event.getCurrentItem());
                 }
-                case PICKUP_SOME, PICKUP_HALF, PICKUP_ONE, PLACE_ALL, PLACE_SOME, PLACE_ONE,
+                return;
+            }
+            switch (action) {
+                case PICKUP_ALL, PICKUP_SOME, PICKUP_HALF, PICKUP_ONE, PLACE_ALL, PLACE_SOME, PLACE_ONE,
                         SWAP_WITH_CURSOR, HOTBAR_SWAP -> animateSlotClick(event, top, player, loc, blockCenter);
                 default -> { } // No definite transfer between this slot and the player.
             }
@@ -548,6 +550,9 @@ final class ActivityLabels implements Listener {
                 return;
             }
             switch (action) {
+                case PICKUP_ALL -> {
+                    if (after == null) transfer(player, origin, center, hand, before);
+                }
                 case PLACE_ALL, PLACE_SOME, PLACE_ONE ->
                         transfer(player, origin, hand, center, difference(after, before, action));
                 case PICKUP_SOME, PICKUP_HALF, PICKUP_ONE ->

@@ -14,9 +14,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryType.SlotType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.loot.LootTable;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,6 +80,69 @@ class InventoryShortcutTest {
         verify(scheduler).runTask(same(plugin), task.capture());
         verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
         return task.getValue();
+    }
+
+    @Test
+    void onlyAnEmptiedPublicSlotConfirmsAFullPickup() {
+        when(event.getAction()).thenReturn(InventoryAction.PICKUP_ALL);
+        when(event.getSlotType()).thenReturn(SlotType.CONTAINER);
+        when(before.getAmount()).thenReturn(19);
+        when(before.isSimilar(before)).thenReturn(true);
+        when(top.getItem(3)).thenReturn(before, after, after, null);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            task.run(); // No change.
+            task.run(); // An unrelated replacement.
+            when(before.isSimilar(after)).thenReturn(true);
+            when(after.getAmount()).thenReturn(3);
+            task.run(); // A partial change cannot confirm this full pickup.
+            verify(before, never()).asQuantity(anyInt());
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
+            task.run();
+            verify(labels).animateItem(player, base, center, hand, before, .26f, 6);
+            verify(event, never()).getCursor();
+        }
+    }
+
+    @Test
+    void lockingTheContainerAfterAFullPickupSuppressesTheAnimation() {
+        when(event.getAction()).thenReturn(InventoryAction.PICKUP_ALL);
+        when(event.getSlotType()).thenReturn(SlotType.CONTAINER);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            when(barrel.isLocked()).thenReturn(true);
+            task.run();
+            verify(top, never()).getItem(anyInt());
+            verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
+        }
+    }
+
+    @Test
+    void checksBothChestHalvesBeforeBroadcastingInventoryClicks() {
+        var pair = mock(DoubleChest.class);
+        var left = mock(Chest.class);
+        var right = mock(Chest.class);
+        when(event.getAction()).thenReturn(InventoryAction.PICKUP_ALL);
+        when(event.getSlotType()).thenReturn(SlotType.CONTAINER);
+        when(top.getHolder(false)).thenReturn(pair);
+        when(pair.getInventory()).thenReturn(top);
+        when(left.isPlaced()).thenReturn(true);
+        when(right.isPlaced()).thenReturn(true);
+        when(pair.getLeftSide(false)).thenReturn(left);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            labels.onInventoryClick(event);
+            when(pair.getRightSide(false)).thenReturn(right);
+            when(right.isLocked()).thenReturn(true);
+            labels.onInventoryClick(event);
+            when(right.isLocked()).thenReturn(false);
+            when(left.getLootTable()).thenReturn(mock(LootTable.class));
+            labels.onInventoryClick(event);
+            verify(event, never()).getCurrentItem();
+            clearInvocations(top);
+            when(left.getLootTable()).thenReturn(null);
+            schedule(bukkit).run();
+            verify(labels).animateItem(player, base, center, hand, before, .26f, 6);
+        }
     }
 
     @Test
