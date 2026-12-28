@@ -200,6 +200,10 @@ To [price template copies](#copy-a-smithing-template), hold a crafting table and
 
 **Hold dye in your main hand and a stick in your offhand.** Sneak-right-click a solid top once per dye. Try two white dyes, one blue and one red. Each piece occupies one of four spots and costs one dye in Survival. Put away the stick to use dyes normally.
 
+**Preview the mix.** Hold leather armor, leather horse armor or wolf armor in your main hand and leave your offhand empty. Aim at any dye on the palette and press sneak. A private preview shows the current color, one square per dye and the mixed color with its hex code. Repeated colors count each time. Swap in a different piece of gear to see how its current color affects the result.
+
+To craft that color, put the armor and each dye in separate crafting slots. Rearranging the same dyes does not change the mix. The preview leaves both the palette and the gear in place. It follows the [armor design settings](#armor-designs).
+
 Use a brush to rearrange the palette or pick up a single color with empty hands. Press sneak with paper to check your supplies, including duplicate colors. You can [pack the palette](#rearrange-a-group) into a bundle to take it with you. Set `place-dyes: false` to stop new placements and additions.
 
 ## Tabletop lanterns

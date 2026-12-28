@@ -125,13 +125,18 @@ final class ItemComponents {
 
     static DyeMix dyeMix(ItemStack armor, ItemStack dye) {
         var gearDisplay = armor.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        var dyeDisplay = dye.getData(DataComponentTypes.TOOLTIP_DISPLAY);
-        if (hidesName(gearDisplay) || hidesName(dyeDisplay) || hides(gearDisplay, DataComponentTypes.DYED_COLOR)
-                || hides(dyeDisplay, DataComponentTypes.DYE)) return null;
-        var pigment = dye.getData(DataComponentTypes.DYE);
+        if (hidesName(gearDisplay) || hides(gearDisplay, DataComponentTypes.DYED_COLOR)) return null;
+        var pigment = dyePigment(dye);
         if (pigment == null) return null;
         var current = armor.getData(DataComponentTypes.DYED_COLOR);
-        return new DyeMix(current == null ? null : current.color(), pigment.getColor());
+        return new DyeMix(current == null ? null : current.color(), pigment);
+    }
+
+    static Color dyePigment(ItemStack dye) {
+        var display = dye.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.DYE)) return null;
+        var pigment = dye.getData(DataComponentTypes.DYE);
+        return pigment == null ? null : pigment.getColor();
     }
 
     static ArmorStyle armorStyle(ItemStack item) {

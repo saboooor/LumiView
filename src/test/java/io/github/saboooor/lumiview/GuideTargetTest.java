@@ -166,6 +166,19 @@ class GuideTargetTest {
     }
 
     @Test
+    void palettesSuggestPreviewingTheMixEvenWhenNewPlacementsAreOff() {
+        var box = lookAt(Interaction.class);
+        var dyes = display(Material.RED_DYE, 3);
+        when(placed.displayAt(box)).thenReturn(dyes);
+        config.set("place-dyes", false);
+        assertTrue(here().contains("preview its mixed color"));
+        assertTrue(here().contains("count your matching supplies"));
+        config.set("armor-designs", false);
+        assertFalse(here().contains("preview its mixed color"));
+        verify(viewer, never()).getInventory();
+    }
+
+    @Test
     void theCopyHintDoesNotReadContentsAndWorksEvenWhenNewPlacementsAreDisabled() {
         var box = lookAt(Interaction.class);
         var collection = display(Material.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE, 1);

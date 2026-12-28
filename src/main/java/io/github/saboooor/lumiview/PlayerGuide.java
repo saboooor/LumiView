@@ -471,6 +471,10 @@ enum PlayerGuide {
                                 "Hold a decorated pot in your main hand with a brush in your offhand. Aim at a surface and press sneak for the recipe.");
                     }
                 }
+                if (displays && placed && tips.includes(GuideTarget.DYES) && config.getBoolean("armor-designs", true)) {
+                    tips.add(item -> ArmorDye.dyeable(item.getType()),
+                            "Hold leather or wolf armor with an empty offhand. Press sneak at a tabletop dye palette to preview its mixed color.");
+                }
                 if (displays && tips.includes(GuideTarget.CRAFTING) && config.getBoolean("armor-designs", true)) {
                     tips.combination(item -> ArmorDye.pigment(item.getType()) || tips.partner() == null && ArmorDye.dyeable(item.getType()),
                             item -> ArmorDye.dyeable(item.getType()),

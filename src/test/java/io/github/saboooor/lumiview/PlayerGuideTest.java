@@ -477,6 +477,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
             "LEATHER_BOOTS,trim and dye color", "DIAMOND_CHESTPLATE,trim and dye color",
+            "LEATHER_HORSE_ARMOR,tabletop dye palette", "WOLF_ARMOR,tabletop dye palette",
             "RED_DYE,four dyes", "RED_DYE,dye slots", "LIGHT_BLUE_DYE,dye slots",
             "CLOCK,next full moon", "BOOK,next full moon",
             "FIREWORK_ROCKET,elytra", "FIREWORK_STAR,firework", "ELYTRA,glide time",
