@@ -158,6 +158,9 @@ enum PlayerGuide {
                 }
             }
             case INSPECT -> {
+                if (tips.includes(GuideTarget.FRAME) && config.getBoolean("read-framed-books", false)) {
+                    tips.add(Material.FEATHER, "Sneak-right-click a framed signed book with a feather and an empty offhand to read it.");
+                }
                 if (config.getBoolean("hover-labels", true)) {
                     if (tips.includes(GuideTarget.SHELF) || tips.includes(GuideTarget.BOOKSHELF)) {
                         tips.add(ItemStack::isEmpty, "Aim at a shelf slot to see its tooltip.");

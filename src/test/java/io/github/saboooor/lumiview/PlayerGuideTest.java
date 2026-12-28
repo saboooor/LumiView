@@ -120,6 +120,20 @@ class PlayerGuideTest {
     }
 
     @Test
+    void framedBookReadingIsIndependentOfTheOtherLibraryAndHoverOptions() {
+        when(held.getType()).thenReturn(Material.FEATHER);
+        config.set("hover-labels", false);
+        config.set("placed-items", false);
+        config.set("read-chiseled-books", true);
+        assertFalse(page("held").contains("framed signed book"));
+        config.set("read-chiseled-books", false);
+        config.set("read-framed-books", true);
+        assertTrue(page("held").contains("framed signed book"));
+        assertTrue(page("inspect").contains("framed signed book"));
+        assertFalse(page("shelves").contains("signed book"));
+    }
+
+    @Test
     void showsIndependentSavedChoicesDuringGlobalHideAndUsesExplicitActions() {
         HologramGroup.DROPS.setHidden(player, true);
         HologramGroup.GLOBAL.setHidden(player, true);

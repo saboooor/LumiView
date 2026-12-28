@@ -63,8 +63,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         shelfStockCounts = config.getBoolean("shelf-stock-counts", false);
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getOnlinePlayers().forEach(HologramGroup::restore);
-        if (config.getBoolean("read-chiseled-books", false)) {
-            Bukkit.getPluginManager().registerEvents(new BookReading(), this);
+        boolean chiseled = config.getBoolean("read-chiseled-books", false);
+        boolean framed = config.getBoolean("read-framed-books", false);
+        if (chiseled || framed) {
+            Bukkit.getPluginManager().registerEvents(new BookReading(chiseled, framed), this);
         }
         if (config.getBoolean("shelves", true)) {
             shelves = new ShelfUpdates(this, config.getInt("shelf-page-seconds", 0), config.getBoolean("shelf-finder", true));

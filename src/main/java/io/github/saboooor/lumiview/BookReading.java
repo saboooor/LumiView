@@ -9,31 +9,49 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.ChiseledBookshelf;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 
 /** Optional in-place reading. A feather click must never remove the selected book. */
-final class BookReading implements Listener {
+record BookReading(boolean chiseled, boolean framed) implements Listener {
     record Slot(int index, ItemStack book) {}
+
+    private static boolean usingFeather(Player player) {
+        if (!player.isSneaking()) return false;
+        var inventory = player.getInventory();
+        return inventory.getItemInMainHand().getType() == Material.FEATHER && inventory.getItemInOffHand().isEmpty();
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFrame(PlayerInteractEntityEvent event) {
+        if (!framed || event.isCancelled() || event.getHand() != EquipmentSlot.HAND
+                || !(event.getRightClicked() instanceof ItemFrame frame) || !frame.isVisible()) return;
+        Player player = event.getPlayer();
+        if (!usingFeather(player) || !aimedAt(player, frame, ItemFrame.class)) return;
+        ItemStack book = frame.getItem();
+        if (book.getType() != Material.WRITTEN_BOOK) return;
+        event.setCancelled(true); // Leave the rotation and the attached comparator unchanged.
+        open(player, book);
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onRead(PlayerInteractEvent event) {
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
+        if (!chiseled || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND
                 || event.getMaterial() != Material.FEATHER || event.useInteractedBlock() == Event.Result.DENY
                 || event.useItemInHand() == Event.Result.DENY) return;
         Block block = event.getClickedBlock();
         Player player = event.getPlayer();
-        if (block == null || block.getType() != Material.CHISELED_BOOKSHELF || !player.isSneaking()
-                || player.getInventory().getItemInMainHand().getType() != Material.FEATHER
-                || !player.getInventory().getItemInOffHand().isEmpty()) return;
+        if (block == null || block.getType() != Material.CHISELED_BOOKSHELF || !usingFeather(player)) return;
 
         event.setUseInteractedBlock(Event.Result.DENY);
         event.setUseItemInHand(Event.Result.DENY);

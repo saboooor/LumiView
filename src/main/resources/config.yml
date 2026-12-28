@@ -21,6 +21,8 @@ item-presentations: true
 read-placed-books: false
 # Allow readers with a feather to open signed books directly from chiseled bookshelves.
 read-chiseled-books: false
+# Let players read signed books in visible item frames with a feather. Only enable for public books.
+read-framed-books: false
 dropped-items: true
 # Negative shows the full countdown, 0 hides it, positive shows the final N seconds.
 dropped-item-timer-window-seconds: -1

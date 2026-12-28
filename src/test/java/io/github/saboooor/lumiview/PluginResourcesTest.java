@@ -76,6 +76,7 @@ class PluginResourcesTest {
         assertFalse(config.getBoolean("shelf-stock-counts", true));
         assertFalse(config.getBoolean("read-placed-books", true));
         assertFalse(config.getBoolean("read-chiseled-books", true));
+        assertFalse(config.getBoolean("read-framed-books", true));
         assertTrue(config.getBoolean("place-treasures"));
         assertTrue(config.getBoolean("place-tools"));
         assertTrue(config.getBoolean("shelf-finder"));
@@ -131,7 +132,12 @@ class PluginResourcesTest {
             config.set("shelves", false);
             config.set("hover-labels", false);
             plugin.onEnable();
-            verify(manager).registerEvents(isA(BookReading.class), same(plugin));
+            verify(manager).registerEvents(eq(new BookReading(true, false)), same(plugin));
+            plugin.onDisable();
+            config.set("read-chiseled-books", false);
+            config.set("read-framed-books", true);
+            plugin.onEnable();
+            verify(manager).registerEvents(eq(new BookReading(false, true)), same(plugin));
             plugin.onDisable();
             verifyNoInteractions(logger);
         }

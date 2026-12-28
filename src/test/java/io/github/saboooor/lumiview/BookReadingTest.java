@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
@@ -12,9 +13,14 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.ChiseledBookshelf;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.GlowItemFrame;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ChiseledBookshelfInventory;
 import org.bukkit.inventory.EquipmentSlot;
@@ -29,7 +35,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class BookReadingTest {
-    private final BookReading reader = new BookReading();
+    private final BookReading reader = new BookReading(true, false);
+    private final BookReading frames = new BookReading(false, true);
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block block = mock(Block.class);
@@ -68,6 +75,85 @@ class BookReadingTest {
         when(contents.getItem(4)).thenReturn(book);
         when(book.getType()).thenReturn(Material.WRITTEN_BOOK);
         when(book.clone()).thenReturn(copy);
+    }
+
+    @Test
+    void opensACopyFromAGlowFrameWithoutRotatingOrRemovingTheBook() {
+        var frame = aimAt(mock(GlowItemFrame.class));
+        var event = new PlayerInteractAtEntityEvent(player, frame, new Vector(), EquipmentSlot.HAND);
+        reader.onFrame(event);
+        assertFalse(event.isCancelled());
+        verify(frame, never()).getItem();
+        frames.onRead(click);
+        verifyNoInteractions(contents);
+        frames.onFrame(event);
+        assertTrue(event.isCancelled());
+        verify(player).openBook(copy);
+        verify(frame, never()).setRotation(any());
+        verify(frame, never()).setItem(any());
+        verify(feather, never()).setAmount(anyInt());
+    }
+
+    private ItemFrame aimAt(ItemFrame frame) {
+        when(frame.isVisible()).thenReturn(true);
+        when(frame.isValid()).thenReturn(true);
+        when(frame.isTrackedBy(player)).thenReturn(true);
+        when(player.canSee(frame)).thenReturn(true);
+        when(frame.getLocation()).thenReturn(new Location(world, 3.5, 64, 4));
+        when(frame.getItem()).thenReturn(book);
+        when(world.rayTrace(any(), any(), eq(5.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenAnswer(call -> {
+                    Predicate<Entity> filter = call.getArgument(6);
+                    return filter.test(frame) ? new RayTraceResult(new Vector(3.5, 64.25, 4), frame) : null;
+                });
+        return frame;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"offhand", "ordinary", "busy", "cancelled", "invisible", "untracked", "vanished",
+            "spectator", "wall", "unsent", "different", "no feather"})
+    void unverifiableAndUnrelatedFrameClicksNeverInspectTheItem(String reason) {
+        var frame = aimAt(mock(ItemFrame.class));
+        var hand = reason.equals("offhand") ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND;
+        var event = new PlayerInteractEntityEvent(player, frame, hand);
+        switch (reason) {
+            case "ordinary" -> when(player.isSneaking()).thenReturn(false);
+            case "busy" -> when(offhand.isEmpty()).thenReturn(false);
+            case "cancelled" -> event.setCancelled(true);
+            case "invisible" -> when(frame.isVisible()).thenReturn(false);
+            case "untracked" -> when(frame.isTrackedBy(player)).thenReturn(false);
+            case "vanished" -> when(player.canSee(frame)).thenReturn(false);
+            case "spectator" -> when(player.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            case "unsent" -> when(player.isChunkSent(0L)).thenReturn(false);
+            case "no feather" -> when(feather.getType()).thenReturn(Material.STICK);
+            case "wall" -> doReturn(new RayTraceResult(new Vector(3.5, 64.25, 2), block, BlockFace.NORTH))
+                    .when(world).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
+            case "different" -> doReturn(new RayTraceResult(new Vector(3.5, 64.25, 2), mock(ItemFrame.class)))
+                    .when(world).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
+        }
+        frames.onFrame(event);
+        assertEquals(reason.equals("cancelled"), event.isCancelled());
+        verify(frame, never()).getItem();
+        verify(player, never()).openBook(any(ItemStack.class));
+    }
+
+    @Test
+    void aHiddenBookNeverOpensAndOrdinaryFramedItemsStillRotate() {
+        var frame = aimAt(mock(ItemFrame.class));
+        var event = new PlayerInteractEntityEvent(player, frame, EquipmentSlot.HAND);
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK, Material.DIAMOND, Material.WRITTEN_BOOK);
+        frames.onFrame(event);
+        assertFalse(event.isCancelled());
+        frames.onFrame(event);
+        assertFalse(event.isCancelled());
+        var hidden = mock(ItemMeta.class);
+        when(book.hasItemMeta()).thenReturn(true);
+        when(book.getItemMeta()).thenReturn(hidden);
+        when(hidden.isHideTooltip()).thenReturn(true);
+        frames.onFrame(event);
+        assertTrue(event.isCancelled());
+        verify(book, never()).clone();
+        verify(player, never()).openBook(any(ItemStack.class));
     }
 
     @Test
