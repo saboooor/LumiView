@@ -875,6 +875,10 @@ enum PlayerGuide {
                     tips.pair(Material.STRING, Material.GLOW_INK_SAC, "Press sneak with a glow ink sac and offhand string to redraw your last box for up to a minute.");
                     tips.pair(Material.GLOWSTONE_DUST, Material.STRING, "Measure with string and glowstone dust in your offhand for an orange outline and directions to the center from your second mark.");
                     tips.pair(Material.LEAD, Material.STRING, "Measure a flat wall or floor with string and a lead in your offhand. Trace a circle or oval 3–31 blocks per side. Lime dots mark the arch on a wall.");
+                    tips.pair(Material.SNOWBALL, Material.STRING,
+                            "Mark a level floor 3–31 blocks per side with string. The snowball count in your offhand selects a dome layer. Lime marks the top of each column.");
+                    tips.pair(Material.SNOWBALL, BlockMeasurements::sampleBlock,
+                            "Keep snowballs in your offhand and hold a block. Use /" + label + " measure list to price the whole dome in that block.");
                     tips.pair(Material.FLINT_AND_STEEL, Material.STRING,
                             "Mark opposite outer corners of a vertical portal frame with string and offhand flint and steel. Purple dots skip the four optional corners.");
                     tips.pair(Material.SCAFFOLDING, Material.STRING, "Measure a level row with string and offhand scaffolding. Stack size sets walkway height. Build towers at the orange dots, then work inward.");

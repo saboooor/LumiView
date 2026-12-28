@@ -458,6 +458,61 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void snowballsSelectOneDomeLayerAndPriceAllLayersWithTheCurrentSample() {
+        loadWorld();
+        when(world.getMaxHeight()).thenReturn(320);
+        var end = first.clone().add(-8, 0, -8);
+        when(target.getLocation()).thenReturn(first, end);
+        when(sample.getType()).thenReturn(Material.SNOWBALL);
+        when(sample.getAmount()).thenReturn(1, 3, 16);
+        assertTrue(BlockMeasurements.planningTool(sample));
+        tool.onSneak(sneak);
+        tool.onSneak(sneak);
+        var text = ArgumentCaptor.forClass(Component.class);
+        verify(sender).spawnText(same(player), eq(13), any(), any(), text.capture(), anyInt(), anyFloat(), anyFloat(), any());
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(text.getValue()).endsWith("Dome · 105 blocks\nLayer 1/5 · Y 67 · 24 blocks"));
+        var middle = labels.recallMeasurement(player, "lv");
+        assertTrue(plain.serialize(middle).endsWith("Layer 3/5 · Y 69 · 20 blocks"));
+        assertTrue(middle.children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?105x =snow_block").equals(c.clickEvent())));
+        when(string.getType()).thenReturn(Material.GLASS);
+        components.when(() -> ItemComponents.visibleBlock(string)).thenReturn(true);
+        var top = labels.recallMeasurement(player, "lv");
+        assertTrue(plain.serialize(top).endsWith("Layer 5/5 · Y 71 · 13 blocks"));
+        assertTrue(top.children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?105x =glass").equals(c.clickEvent())));
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(57)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        assertEquals(57, points.getAllValues().stream().distinct().count());
+        assertTrue(points.getAllValues().contains(new Location(world, -1.5, 71.5, 3.5)));
+        assertTrue(dust.getAllValues().subList(44, 57).stream().allMatch(d -> d.getColor().equals(Color.LIME)));
+        verify(sample, never()).setAmount(anyInt());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void domeRejectsBadCornersAndTheHeightLimitBeforeSendingMarkersOrOfferingSupplies() {
+        when(world.getMaxHeight()).thenReturn(82);
+        var parts = new java.util.LinkedHashMap<Material, Long>();
+        var plain = PlainTextComponentSerializer.plainText();
+        for (var span : List.of(new BlockMeasurements.Size(3, 2, 3), new BlockMeasurements.Size(2, 1, 7),
+                new BlockMeasurements.Size(9, 1, 32), new BlockMeasurements.Size(Long.MAX_VALUE, 1, 9))) {
+            assertTrue(plain.serialize(BlockDome.preview(player, first, span, 2, parts)).contains("level floor"));
+        }
+        var large = new BlockMeasurements.Size(31, 1, 31);
+        assertTrue(plain.serialize(BlockDome.preview(player, first, large, 16, parts)).contains("height limit"));
+        assertTrue(parts.isEmpty());
+        when(world.getMaxHeight()).thenReturn(83);
+        when(player.isChunkSent(anyLong())).thenReturn(false);
+        var result = plain.serialize(BlockDome.preview(player, first, large, 16, parts));
+        assertEquals("Dome · 1233 blocks\nLayer 16/16 · Y 82 · 45 blocks", result);
+        assertEquals(1233L, parts.get(Material.SNOW_BLOCK));
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
+    @Test
     void leadAtTheSecondCornerTracesOnePrivateCircleAboveTheFloor() {
         var end = first.clone().add(-8, 0, -8);
         when(target.getLocation()).thenReturn(first, end);

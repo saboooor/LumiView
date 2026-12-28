@@ -419,6 +419,14 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 Both lines can rise, cross a floor or span all three axes at once. Long lines initially show the last 64 positions. **Walk along the line and refresh `/lv measure`** to mark the stretch near you. The chat message counts the marked positions from your first block. Follow the same plan with `/lv measure view` while a nearby builder shares it. Check for obstacles and headroom yourself.
 
+### Plan a dome
+
+Hold **string** with **one snowball in your offhand**. Press sneak at opposite corners of a level floor, 3–31 blocks per side. The first layer starts one block above the floor. Each dot marks a block to place. Aqua columns continue upward and lime dots finish a column. The floor stays open.
+
+Change the snowball count and run **`/lv measure`** or click **Refresh** to see another layer. A full stack of 16 always shows the top. A 9 × 9 dome needs **105 blocks** across five layers of 24, 24, 20, 24 and 13. A rectangular footprint makes an oval dome with the shorter side setting the height.
+
+Click **Supplies** for the whole dome in snow blocks. To build in glass, keep the snowballs in your offhand, hold glass in your main hand and run **`/lv measure list`**. The same controls work on a [shared measurement](#share-a-measurement). Each player picks their own layer.
+
 ### Plan a scaffold walkway
 
 Hold **string** in your main hand and **one scaffolding per block of height** in your offhand. Mark two ground blocks on a straight, level row. Orange dots show tower bases. Aqua dots show where the tops meet the walkway. Use sturdy ground under each tower and leave room above it. The plan checks the build height limit and assumes the space is clear.

@@ -415,6 +415,21 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void snowballLayersAndMaterialChecksAreSeparateFromTheGhastlingTool() {
+        when(held.getType()).thenReturn(Material.STRING);
+        when(secondary.getType()).thenReturn(Material.SNOWBALL);
+        assertTrue(page("hands").contains("dome layer"));
+        assertFalse(page("hands").contains("ghastling"));
+        when(held.getType()).thenReturn(Material.GLASS);
+        components.when(() -> ItemComponents.visibleBlock(held)).thenReturn(true);
+        assertTrue(page("hands").contains("price the whole dome"));
+        config.set("block-measurements", false);
+        assertFalse(page("offhand").contains("dome"));
+        when(held.getType()).thenReturn(Material.SNOWBALL);
+        assertTrue(page("held").contains("ghastling"));
+    }
+
+    @Test
     void aBrushAndNotebookHaveDifferentUsesInEachHandOrder() {
         when(held.getType()).thenReturn(Material.BRUSH);
         when(secondary.getType()).thenReturn(Material.WRITABLE_BOOK);

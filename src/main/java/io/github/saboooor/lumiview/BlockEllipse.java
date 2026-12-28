@@ -21,11 +21,16 @@ record BlockEllipse(int width, int height) {
     }
 
     boolean inside(int u, int v) {
+        return margin(u, v) >= 0;
+    }
+
+    // Remaining squared radius, scaled by (width * height)^2. A dome spends it on height.
+    int margin(int u, int v) {
         // Double the coordinates to keep the same symmetry for even and odd spans.
         int dx = (2 * u + 1 - width) * height;
         int dy = (2 * v + 1 - height) * width;
         int scale = width * height;
-        return dx * dx + dy * dy <= scale * scale;
+        return scale * scale - dx * dx - dy * dy;
     }
 
     boolean interior(int u, int v) {

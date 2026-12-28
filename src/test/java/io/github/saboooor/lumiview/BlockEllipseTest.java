@@ -10,6 +10,26 @@ class BlockEllipseTest {
     private record Cell(int x, int y) {}
 
     @Test
+    void domeColumnsMatchTheHalfEllipsoidForEveryFootprint() {
+        for (int width = 3; width <= 31; width++) {
+            for (int depth = 3; depth <= 31; depth++) {
+                var dome = new BlockDome(new BlockEllipse(width, depth));
+                int[] columns = dome.columns();
+                double radius = Math.min(width, depth) / 2.0;
+                for (int x = -1; x <= width; x++) {
+                    for (int z = -1; z <= depth; z++) {
+                        double rx = (2.0 * x + 1 - width) / width;
+                        double rz = (2.0 * z + 1 - depth) / depth;
+                        int levels = 0;
+                        while (Math.hypot(Math.hypot(rx, rz), levels / radius) <= 1 + 1e-12) levels++;
+                        assertEquals(levels, columns[(x + 1) * (depth + 2) + z + 1]);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void everyAllowedShapeHasOneConnectedSymmetricRimReachingAllFourSides() {
         for (int width = 3; width <= 31; width++) {
             for (int height = 3; height <= 31; height++) {
