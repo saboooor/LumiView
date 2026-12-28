@@ -31,7 +31,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
-| Check a workstation | [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
+| Check a workstation | [Recipes](#take-crafting-notes) · [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
 | Test a server | [Build and playtest checks](#verification) · [Inventory privacy](#inventory-activity-settings) · [Limits](#behavior-and-limits) |
 
 ## In-game guide
@@ -691,6 +691,14 @@ Dragging items across slots in a nearby public container plays one placement ani
 Hold a bundle on the cursor and left-click a stack in public storage to see the amount that fits move toward you. Right-click an empty slot to unpack the selected stack. The animation uses the change to the public slot. It never looks inside a bundle on the cursor or in storage.
 
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
+
+## Take crafting notes
+
+Keep a **book and quill in your offhand**. Fill a crafting table until the output appears. Close it yourself while the result is still showing. Only you receive the note in chat. Hover over **Grid** to see the layout and ingredient key. Click **Copy list** to copy the materials for one batch, then paste onto page one of a book and quill.
+
+Try two rows of oak planks, sticks and oak planks. The note shows three oak fences, four planks and two sticks, even if you filled each slot with a whole stack. The list records material IDs. It leaves out custom names and other details such as potion effects. Reusable ingredients count as one per occupied slot.
+
+The note leaves the book, grid and crafting behavior unchanged. Empty results, hidden items, remote tables, forced closes and the personal 2×2 grid give no note. This uses `world-displays` and `crafting-notes` and respects `/lv hide activity`.
 
 ## Check an enchanting room
 

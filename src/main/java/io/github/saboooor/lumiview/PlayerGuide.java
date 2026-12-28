@@ -656,6 +656,10 @@ enum PlayerGuide {
             }
             case WORKSHOP -> {
                 if (!displays) break;
+                if (tips.includes(GuideTarget.CRAFTING) && config.getBoolean("crafting-notes", true)) {
+                    tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
+                            "Keep a book and quill in your offhand. Close a crafting table with a result still showing for private recipe notes. Hover Grid or click Copy list.");
+                }
                 List<String> timers = new ArrayList<>();
                 if (tips.includes(GuideTarget.CAMPFIRE)) timers.add("lit campfires");
                 if (tips.includes(GuideTarget.FURNACE) && config.getBoolean("furnaces", true)) {

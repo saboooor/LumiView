@@ -124,6 +124,19 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void recipeNotesFollowTheActivitySettingsAndTheBookInEitherLookup() {
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(secondary.getType()).thenReturn(Material.WRITABLE_BOOK);
+        assertTrue(page("held").contains("private recipe notes"));
+        assertTrue(page("offhand").contains("private recipe notes"));
+        config.set("crafting-notes", false);
+        assertFalse(page("offhand").contains("private recipe notes"));
+        config.set("crafting-notes", true);
+        config.set("world-displays", false);
+        assertFalse(page("workshop").contains("private recipe notes"));
+    }
+
+    @Test
     void bookAndQuillInEitherHandTeachesHowToTakePriceNotes() {
         when(secondary.getType()).thenReturn(Material.WRITABLE_BOOK);
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);

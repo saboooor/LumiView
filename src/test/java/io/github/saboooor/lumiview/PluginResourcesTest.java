@@ -151,6 +151,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("grindstone-estimates"));
         assertTrue(config.getBoolean("farm-inspection"));
         assertTrue(config.getBoolean("trader-inspection"));
+        assertTrue(config.getBoolean("crafting-notes"));
         assertEquals(0, config.getInt("shelf-page-seconds", -1));
 
         var plugin = mock(LumiViewPlugin.class);
@@ -188,6 +189,7 @@ class PluginResourcesTest {
             verify(manager).registerEvents(isA(SpyglassPins.class), same(plugin));
             verify(manager).registerEvents(isA(FarmInspection.class), same(plugin));
             verify(manager).registerEvents(isA(MobLabels.class), same(plugin));
+            verify(manager).registerEvents(isA(CraftingNotes.class), same(plugin));
             var inspections = ArgumentCaptor.forClass(SneakInspections.class);
             verify(manager).registerEvents(inspections.capture(), same(plugin));
             assertTrue(inspections.getValue().tools().stream().anyMatch(BlockMeasurements.class::isInstance));
