@@ -377,6 +377,10 @@ enum PlayerGuide {
                                 "Hold a decorated pot in your main hand with a brush in your offhand. Aim at a surface and press sneak for the recipe.");
                     }
                 }
+                if (displays && tips.includes(GuideTarget.CRAFTING) && config.getBoolean("armor-designs", true)) {
+                    tips.either(item -> ArmorDye.dyeable(item.getType()) || !tips.offhand() && ArmorDye.pigment(item.getType()),
+                            "Aim at a crafting table with dye in your main hand and leather or wolf armor in your offhand. Press sneak to preview one dye and up to eight dye slots.");
+                }
                 if (displays && tips.includes(GuideTarget.STAND) && config.getBoolean("armor-designs", true)) {
                     tips.add(Material.BRUSH, "Aim at an armor stand with a brush and press sneak for trim patterns, materials and dye colors.");
                     if (tips.targets() == null) {

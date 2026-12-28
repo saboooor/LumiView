@@ -99,6 +99,7 @@ pot-recipes: true
 # Read the base color and loom order on placed banners, held banners and decorated shields with a brush.
 banner-patterns: true
 # Inspect trim patterns, trim materials and dye colors on held armor and visible armor stands with a brush.
+# At a crafting table, preview dyes held in the main hand with dyeable armor in the offhand.
 armor-designs: true
 # Hold honeycomb and press sneak to check wax on copper blocks, copper golems and signs.
 wax-inspection: true

@@ -435,6 +435,10 @@ To check a piece before displaying it, **hold it in your main hand with the brus
 
 Plain pieces, concealed names and hidden tooltips are skipped. Trim and dye visibility are respected separately. The readings require `world-displays` and `armor-designs` and respect `/lumiview hide activity`.
 
+**Try a dye before crafting.** Put leather armor, leather horse armor or wolf armor in your offhand. Hold dye in your main hand, aim at a crafting table and press sneak. Switch hotbar slots to compare colors. Undyed pieces take the dye color directly.
+
+For already dyed gear the reading compares the current color with one dye and up to eight of the same dye, based on the amount in your hand. To reproduce the mix, place one dye in each of that many separate slots alongside the armor. A stack in a single slot contributes just one dye. The preview uses vanilla crafting rules and consumes nothing.
+
 ## Banner patterns
 
 **Aim at a standing or wall banner with a brush in your main hand and press sneak** within six blocks. A private reading shows the base color and numbers the pattern layers in loom order. The colors and patterns use your client's language. Designs with more than six layers show the first six and a count of the rest.

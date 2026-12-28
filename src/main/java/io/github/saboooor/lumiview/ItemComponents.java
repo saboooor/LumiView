@@ -10,6 +10,7 @@ import io.papermc.paper.datacomponent.item.WrittenBookContent;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Color;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.inventory.ItemStack;
@@ -83,6 +84,19 @@ final class ItemComponents {
     }
 
     static Component customName(ItemStack item) { return item.getData(DataComponentTypes.CUSTOM_NAME); }
+
+    record DyeMix(Color current, Color pigment) {}
+
+    static DyeMix dyeMix(ItemStack armor, ItemStack dye) {
+        var gearDisplay = armor.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        var dyeDisplay = dye.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(gearDisplay) || hidesName(dyeDisplay) || hides(gearDisplay, DataComponentTypes.DYED_COLOR)
+                || hides(dyeDisplay, DataComponentTypes.DYE)) return null;
+        var pigment = dye.getData(DataComponentTypes.DYE);
+        if (pigment == null) return null;
+        var current = armor.getData(DataComponentTypes.DYED_COLOR);
+        return new DyeMix(current == null ? null : current.color(), pigment.getColor());
+    }
 
     static ArmorStyle armorStyle(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);

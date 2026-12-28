@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Color;
@@ -50,10 +51,14 @@ record ArmorStyle(Component pattern, Component material, Color dye) {
             line.append(style.pattern).append(Component.text(" · ")).append(style.material);
         }
         if (style.dye != null) {
-            TextColor color = TextColor.color(style.dye.asRGB());
             if (style.pattern != null) line.append(Component.text(" · "));
-            line.append(Component.text("■ ", color)).append(Component.text(color.asHexString()));
+            swatch(line, style.dye);
         }
         return line.build();
+    }
+
+    static void swatch(TextComponent.Builder line, Color dye) {
+        TextColor color = TextColor.color(dye.asRGB());
+        line.append(Component.text("■ ", color)).append(Component.text(color.asHexString()));
     }
 }
