@@ -58,7 +58,16 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
 
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (held.getType() != Material.REDSTONE_TORCH) return;
+        Material type = held.getType();
+        if (type != Material.REDSTONE_TORCH) {
+            if (!isDisc(type) || player.getInventory().getItemInOffHand().getType() != Material.REDSTONE_TORCH) return;
+            var eye = player.getEyeLocation();
+            var hit = Sightline.block(player, eye, 6);
+            if (hit == null) return;
+            Component reading = discSignal(held);
+            if (reading != null) labels.showInspection(player, Sightline.label(eye, hit), reading);
+            return;
+        }
         var eye = player.getEyeLocation();
         var hit = Sightline.trace(player, eye, 6, ItemFrame.class);
         if (hit == null) return;
@@ -119,9 +128,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
             if (!state.hasRecord()) return Component.text("Empty\nComparator output · 0/15", NamedTextColor.RED);
             if (!(block.getState(false) instanceof Jukebox jukebox)) return null;
             ItemStack record = jukebox.getRecord();
-            if (record.isEmpty()) return null;
-            String reading = discSignal(record);
-            return reading == null ? null : Component.text(reading, NamedTextColor.RED);
+            return record.isEmpty() ? null : discSignal(record);
         }
         String signal = signal(block, data);
         if (signal == null) return null;
@@ -132,14 +139,19 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         return text;
     }
 
-    static String discSignal(ItemStack disc) {
+    static boolean isDisc(Material type) {
+        return type.name().startsWith("MUSIC_DISC_");
+    }
+
+    static Component discSignal(ItemStack disc) {
         var display = disc.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (ItemComponents.hides(display, DataComponentTypes.JUKEBOX_PLAYABLE)) return null;
         var playable = disc.getData(DataComponentTypes.JUKEBOX_PLAYABLE);
         if (playable == null) return null;
         var song = playable.jukeboxSong();
         int ticks = (int) Math.ceil(song.getLengthInSeconds() * 20);
-        return "Disc length · " + ActivityLabels.duration(ticks) + "\nComparator output · " + song.getComparatorOutput() + "/15";
+        return Component.text("Disc length · " + ActivityLabels.duration(ticks)
+                + "\nComparator output · " + song.getComparatorOutput() + "/15", NamedTextColor.RED);
     }
 
     static boolean supports(Material type, BlockData data) {

@@ -47,6 +47,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -412,6 +413,43 @@ class RedstoneLabelsTest {
     }
 
     @Test
+    void aTorchInTheOffhandComparesOnlyTheHeldDiscAtAVisibleSurface() {
+        var player = inspectWithCompass();
+        var disc = mock(ItemStack.class);
+        var torch = mock(ItemStack.class);
+        var inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(torch);
+        when(torch.getType()).thenReturn(Material.TORCH, Material.REDSTONE_TORCH);
+        when(disc.getType()).thenReturn(Material.DISC_FRAGMENT_5, Material.MUSIC_DISC_5);
+        listener.inspect(player, disc);
+        verifyNoInteractions(inventory);
+        listener.inspect(player, disc);
+        verify(player, never()).getEyeLocation();
+        var eye = key.clone().add(.5, 2, .5);
+        eye.setPitch(90);
+        when(player.getEyeLocation()).thenReturn(eye);
+        when(block.getX()).thenReturn(16);
+        when(block.getZ()).thenReturn(-1);
+        when(world.rayTraceBlocks(any(), any(), eq(6d), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(null, new RayTraceResult(new Vector(16.5, 65, -.5), block, BlockFace.UP));
+        Component reading = Component.text("Disc length · 1m 5s\nComparator output · 2/15", NamedTextColor.RED);
+        try (var reader = mockStatic(RedstoneLabels.class)) {
+            reader.when(() -> RedstoneLabels.isDisc(Material.MUSIC_DISC_5)).thenCallRealMethod();
+            reader.when(() -> RedstoneLabels.discSignal(disc)).thenReturn(null, reading);
+            listener.inspect(player, disc);
+            reader.verify(() -> RedstoneLabels.discSignal(disc), never());
+            listener.inspect(player, disc);
+            verifyNoInteractions(labels);
+            listener.inspect(player, disc);
+        }
+        verify(labels).showInspection(player, new Location(world, 16.5, 65.1, -.5), reading);
+        verify(block, never()).getState(anyBoolean());
+        verify(disc, never()).setAmount(anyInt());
+        verify(torch, never()).setAmount(anyInt());
+    }
+
+    @Test
     void anEmptyJukeboxReadsZeroWithoutRequestingAnItem() {
         var data = mock(org.bukkit.block.data.type.Jukebox.class);
         when(block.getType()).thenReturn(Material.JUKEBOX);
@@ -432,12 +470,12 @@ class RedstoneLabelsTest {
         when(block.getState(false)).thenReturn(null, jukebox);
         when(jukebox.getRecord()).thenReturn(disc);
         when(disc.isEmpty()).thenReturn(true, false);
-        String reading = "Disc length · 2m 4s\nComparator output · 12/15";
+        Component reading = Component.text("Disc length · 2m 4s\nComparator output · 12/15", NamedTextColor.RED);
         try (var labels = mockStatic(RedstoneLabels.class)) {
             labels.when(() -> RedstoneLabels.reading(block)).thenCallRealMethod();
             labels.when(() -> RedstoneLabels.discSignal(disc)).thenReturn(null, reading);
             for (int i = 0; i < 3; i++) assertNull(RedstoneLabels.reading(block));
-            assertEquals(Component.text(reading, NamedTextColor.RED), RedstoneLabels.reading(block));
+            assertEquals(reading, RedstoneLabels.reading(block));
         }
         verify(jukebox, times(3)).getRecord();
         verifyNoMoreInteractions(jukebox);

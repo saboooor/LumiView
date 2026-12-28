@@ -182,6 +182,8 @@ To plan a comparator circuit, try a cake, hive, bee nest, composter, cauldron, r
 
 **Aim at a jukebox with a redstone torch and press sneak** for the disc’s total length and comparator output, even after playback ends. The check leaves playback alone. An empty jukebox reads 0. Discs with hidden tooltips or hidden playback details give no reading.
 
+To pick a disc for a circuit, **hold the disc in your main hand and a redstone torch in your offhand**. Aim at a nearby surface and press sneak. Compare the readings before putting a disc in the jukebox.
+
 **Aim at an item frame with a redstone torch and press sneak** to read its signal without rotating it. Empty frames read 0. The eight rotation steps of a filled frame read 1 through 8. This also works on glow frames. Fixed frames are marked. The value belongs to the frame itself. A comparator still needs the correct placement to detect it.
 
 ## Personal visibility

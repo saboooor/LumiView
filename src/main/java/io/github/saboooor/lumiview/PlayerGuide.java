@@ -281,6 +281,10 @@ enum PlayerGuide {
                     } else {
                         tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
                     }
+                    if (tips.targets() == null) {
+                        tips.add(item -> item.getType() == Material.REDSTONE_TORCH || RedstoneLabels.isDisc(item.getType()),
+                                "Hold a music disc with a redstone torch in your offhand. Aim at a surface and press sneak for disc length and signal.");
+                    }
                 }
                 if (tips.includes(GuideTarget.FRAME) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.REDSTONE_TORCH, "Aim at an item frame with a redstone torch and press sneak to check its signal without turning it.");
