@@ -86,7 +86,7 @@ class PlayerGuideTest {
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "LEAD,pull a display",
-            "SHIELD,banner design", "GREEN_BANNER,banner design",
+            "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
@@ -225,8 +225,10 @@ class PlayerGuideTest {
         assertFalse(page("farm").contains("farmland"));
         assertTrue(page("inspect").contains("emerald"));
         assertTrue(page("inspect").contains("decorated pot"));
+        assertTrue(page("inspect").contains("pot in your main hand"));
         config.set("pot-recipes", false);
         assertFalse(page("inspect").contains("decorated pot"));
+        assertFalse(page("inspect").contains("pot in your main hand"));
         assertTrue(page("inspect").contains("loom layers"));
         assertTrue(page("inspect").contains("banner design"));
         assertTrue(page("inspect").contains("honeycomb"));

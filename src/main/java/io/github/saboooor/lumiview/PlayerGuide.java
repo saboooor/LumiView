@@ -221,6 +221,10 @@ enum PlayerGuide {
                 }
                 if (displays && tips.includes(GuideTarget.POT) && config.getBoolean("pot-recipes", true)) {
                     tips.add(Material.BRUSH, "Aim at a decorated pot with a brush and press sneak to see its crafting recipe.");
+                    if (tips.targets() == null) {
+                        tips.add(item -> item.getType() == Material.BRUSH || item.getType() == Material.DECORATED_POT,
+                                "Hold a decorated pot in your main hand with a brush in your offhand. Aim at a surface and press sneak for the recipe.");
+                    }
                 }
                 if (displays && tips.includes(GuideTarget.BANNER) && config.getBoolean("banner-patterns", true)) {
                     tips.add(Material.BRUSH, "Aim at a banner with a brush and press sneak for its loom layers.");

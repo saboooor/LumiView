@@ -5,6 +5,7 @@ import io.papermc.paper.inventory.tooltip.TooltipContext;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.translation.Translatable;
 import org.bukkit.Material;
 import org.bukkit.block.Banner;
 import org.bukkit.block.Block;
@@ -22,12 +23,18 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners) imp
     @Override
     public void inspect(Player player, ItemStack held) {
         Material main = held.getType();
-        if (main != Material.BRUSH && (!banners || !hasDesign(main)
-                || player.getInventory().getItemInOffHand().getType() != Material.BRUSH)) return;
+        if (main != Material.BRUSH) {
+            boolean supported = main == Material.DECORATED_POT ? pots : banners && hasDesign(main);
+            if (!supported || player.getInventory().getItemInOffHand().getType() != Material.BRUSH) return;
+        }
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
-        Component text = main == Material.BRUSH ? reading(hit.getHitBlock(), player) : design(held, player);
+        Component text = switch (main) {
+            case BRUSH -> reading(hit.getHitBlock(), player);
+            case DECORATED_POT -> heldRecipe(held);
+            default -> design(held, player);
+        };
         if (text != null) labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
     }
 
@@ -86,15 +93,26 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners) imp
 
     static Component recipe(DecoratedPot pot) {
         // Crafting slots are independent of the pot's direction in the world.
-        return Component.text("Pot recipe", NamedTextColor.GOLD)
-                .append(slot("Top", pot.getSherd(Side.BACK)))
-                .append(slot("Left", pot.getSherd(Side.LEFT)))
-                .append(slot("Right", pot.getSherd(Side.RIGHT)))
-                .append(slot("Bottom", pot.getSherd(Side.FRONT)));
+        return recipe(pot.getSherd(Side.BACK), pot.getSherd(Side.LEFT), pot.getSherd(Side.RIGHT), pot.getSherd(Side.FRONT));
     }
 
-    private static Component slot(String name, Material ingredient) {
+    static Component heldRecipe(ItemStack held) {
+        var display = held.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (display != null && (display.hideTooltip() || display.hiddenComponents().contains(DataComponentTypes.POT_DECORATIONS))) {
+            return null;
+        }
+        var sides = held.getData(DataComponentTypes.POT_DECORATIONS);
+        return sides == null ? recipe(null, null, null, null) : recipe(sides.back(), sides.left(), sides.right(), sides.front());
+    }
+
+    private static Component recipe(Translatable top, Translatable left, Translatable right, Translatable bottom) {
+        return Component.text("Pot recipe", NamedTextColor.GOLD)
+                .append(slot("Top", top)).append(slot("Left", left))
+                .append(slot("Right", right)).append(slot("Bottom", bottom));
+    }
+
+    private static Component slot(String name, Translatable ingredient) {
         return Component.newline().append(Component.text(name + " · ", NamedTextColor.AQUA))
-                .append(Component.translatable(ingredient, NamedTextColor.WHITE));
+                .append(Component.translatable(ingredient == null ? Material.BRICK : ingredient, NamedTextColor.WHITE));
     }
 }

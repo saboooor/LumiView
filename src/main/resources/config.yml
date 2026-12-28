@@ -71,7 +71,7 @@ harvest-hints: true
 inventory-animations: true
 # After a successful deposit, show the decorated pot's fill level only to the player who added the item.
 pot-fill-hints: true
-# Show the four crafting ingredients when a player aims at a decorated pot and presses sneak with a brush.
+# Show the four crafting ingredients of placed or held decorated pots with a brush.
 pot-recipes: true
 # Read the base color and loom order on placed banners, held banners and decorated shields with a brush.
 banner-patterns: true

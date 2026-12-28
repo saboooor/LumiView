@@ -151,6 +151,33 @@ class BrushInspectionTest {
     }
 
     @Test
+    void theOffhandBrushReadsThePotInHandEvenWhenBannersAreDisabled() {
+        var held = mock(ItemStack.class);
+        when(held.getType()).thenReturn(Material.DECORATED_POT);
+        var inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(brush);
+        new BrushInspection(labels, false, true).inspect(player, held);
+        verifyNoInteractions(inventory);
+        var potsOnly = new BrushInspection(labels, true, false);
+        when(brush.getType()).thenReturn(Material.STICK, Material.BRUSH);
+        potsOnly.inspect(player, held);
+        verify(player, never()).getEyeLocation();
+        Component recipe = Component.text("Pot recipe");
+        try (var reader = mockStatic(BrushInspection.class)) {
+            reader.when(() -> BrushInspection.heldRecipe(held)).thenReturn(null, recipe);
+            potsOnly.inspect(player, held);
+            verifyNoInteractions(labels);
+            potsOnly.inspect(player, held);
+        }
+        verify(labels).showPrivateText(player, new Location(world, 1, 65, 4.9), recipe, 100);
+        verify(block, never()).getState(anyBoolean());
+        verifyNoInteractions(pot);
+        verify(held, never()).getItemMeta();
+        verify(brush, never()).setAmount(anyInt());
+    }
+
+    @Test
     void ignoresOtherItemsUnsentBlocksAndNonPots() {
         when(brush.getType()).thenReturn(Material.FEATHER, Material.BRUSH);
         tool.inspect(player, brush);

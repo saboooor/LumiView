@@ -311,6 +311,8 @@ The banner stays put and the brush takes no damage. Use `/lumiview hide activity
 
 **Aim at a decorated pot within six blocks and press sneak with a brush in your main hand.** A private five-second recipe shows the top, left, right and bottom slots of the crafting grid. Use bricks for plain sides. The recipe stays the same from every angle. The brush takes no damage and the pot stays closed.
 
+To check **before placing a pot**, hold it in your main hand with the brush in your offhand. Aim at a nearby surface and press sneak. This reads only the visible decorations. Hidden designs stay hidden.
+
 After you deposit an item into a pot, a separate hint shows how full it is. Set `pot-recipes: false` or `pot-fill-hints: false` to disable either feature independently. Both require `world-displays` and respect `/lumiview hide activity`.
 
 ## Lectern labels
