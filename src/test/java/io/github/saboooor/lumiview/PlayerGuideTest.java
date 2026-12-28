@@ -47,6 +47,21 @@ class PlayerGuideTest {
     }
 
     @Test
+    void publicPileIndexRequiresOptInAndDisplaysButDoesNotGrantBookReading() {
+        when(held.getType()).thenReturn(Material.PAPER);
+        assertFalse(page("edit").contains("pile index"));
+        config.set("book-pile-index", true);
+        assertTrue(page("edit").contains("pile index"));
+        assertTrue(page("held").contains("pile index"));
+        assertFalse(page("edit").contains("read a signed book"));
+        config.set("world-displays", false);
+        assertFalse(page("edit").contains("pile index"));
+        config.set("world-displays", true);
+        config.set("placed-items", false);
+        assertFalse(page("held").contains("pile index"));
+    }
+
+    @Test
     void everyButtonUsesThePlayersAliasAndEveryPageHasAWayBack() {
         Component menu = PlayerGuide.menu("lv");
         var links = menu.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();

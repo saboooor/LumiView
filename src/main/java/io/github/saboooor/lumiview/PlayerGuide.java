@@ -212,6 +212,9 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.CYCLE)) {
                     tips.add(Material.FEATHER, "Sneak-right-click with a feather and empty offhand to cycle the top book.");
+                    if (displays && config.getBoolean("book-pile-index", false)) {
+                        tips.add(Material.PAPER, "Aim at a stack of books and press sneak with paper for a pile index. The numbers count feather turns.");
+                    }
                 }
                 if (tips.includes(GuideTarget.SWAP)) {
                     tips.add(Material.BRUSH, "Sneak-right-click with a brush and empty offhand to swap pieces clockwise.");

@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import com.destroystokyo.paper.ClientOption;
 import io.papermc.paper.text.Filtered;
+import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Chunk;
@@ -32,6 +33,30 @@ record BookReading(boolean chiseled, boolean framed) implements Listener {
         String filtered = text.filtered();
         return filtered != null && Boolean.TRUE.equals(reader.getClientOption(ClientOption.TEXT_FILTERING_ENABLED))
                 ? filtered : text.raw();
+    }
+
+    // Book piles are stored bottom first. Concealed books still take a turn to pass.
+    static Component index(Player reader, List<ItemStack> pile) {
+        Component list = null;
+        var books = pile.reversed();
+        for (int turns = 0; turns < books.size(); turns++) {
+            ItemStack book = books.get(turns);
+            if (ItemComponents.hidesBookName(book)) continue;
+            if (list == null) list = Component.text("Book pile · feather turns", NamedTextColor.GOLD);
+            String label = turns == 0 ? "Top" : Integer.toString(turns);
+            list = list.appendNewline().append(Component.text(label + " · ", NamedTextColor.AQUA))
+                    .append(cover(reader, book));
+        }
+        return list;
+    }
+
+    private static Component cover(Player reader, ItemStack book) {
+        var name = ItemComponents.customName(book);
+        if (name != null) return name;
+        var signed = ItemComponents.writtenBook(book);
+        if (signed == null) return book.effectiveName();
+        String title = textFor(reader, signed.title());
+        return title.isBlank() ? Component.translatable("item.minecraft.written_book") : Component.text(title);
     }
 
     // Lecterns prefer signed content if a custom item carries both components.

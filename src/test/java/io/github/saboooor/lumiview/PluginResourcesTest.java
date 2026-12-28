@@ -76,6 +76,7 @@ class PluginResourcesTest {
         assertFalse(config.getBoolean("shelf-stock-counts", true));
         assertFalse(config.getBoolean("compact-models", true));
         assertFalse(config.getBoolean("read-placed-books", true));
+        assertFalse(config.getBoolean("book-pile-index", true));
         assertFalse(config.getBoolean("read-chiseled-books", true));
         assertFalse(config.getBoolean("read-framed-books", true));
         assertTrue(config.getBoolean("place-treasures"));
@@ -124,7 +125,7 @@ class PluginResourcesTest {
             var inspections = ArgumentCaptor.forClass(SneakInspections.class);
             verify(manager).registerEvents(inspections.capture(), same(plugin));
             assertTrue(inspections.getValue().tools().stream().anyMatch(BlockMeasurements.class::isInstance));
-            assertTrue(inspections.getValue().tools().stream().anyMatch(PaletteSupplies.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(DisplayInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(PortalEstimates.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(LightReading.class::isInstance));

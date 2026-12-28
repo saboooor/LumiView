@@ -33,6 +33,11 @@ final class ItemComponents {
         return display != null && display.hideTooltip();
     }
 
+    static boolean hidesBookName(ItemStack item) {
+        return hides(item.getData(DataComponentTypes.TOOLTIP_DISPLAY), DataComponentTypes.CUSTOM_NAME,
+                DataComponentTypes.ITEM_NAME, DataComponentTypes.WRITTEN_BOOK_CONTENT, DataComponentTypes.WRITABLE_BOOK_CONTENT);
+    }
+
     static boolean hides(TooltipDisplay display, DataComponentType... fields) {
         if (display == null) return false;
         if (display.hideTooltip()) return true;

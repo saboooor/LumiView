@@ -226,10 +226,13 @@ class GuideTargetTest {
         when(placed.displayAt(box)).thenReturn(stack);
         String before = here();
         assertFalse(before.contains("read a signed book"));
+        assertFalse(before.contains("pile index"));
         assertFalse(before.contains("pull a display"));
         assertFalse(before.contains("push a display"));
         when(placed.canMove(stack)).thenReturn(true);
         config.set("read-placed-books", true);
+        assertFalse(here().contains("pile index"));
+        config.set("book-pile-index", true);
         String page = here();
         assertTrue(page.contains("pick up one item"));
         assertTrue(page.contains("pull a display"));
@@ -237,6 +240,7 @@ class GuideTargetTest {
         assertEquals(count > 1, page.contains("sneak-punch"));
         assertEquals(turn, page.contains("stick"));
         assertEquals(cycle, page.contains("feather"));
+        assertEquals(cycle, page.contains("pile index"));
         assertEquals(swap, page.contains("brush"));
         assertEquals(read, page.contains("read a signed book"));
         assertEquals(type == Material.OAK_PLANKS, page.contains("matching supplies"));

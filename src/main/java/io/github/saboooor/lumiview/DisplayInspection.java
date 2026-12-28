@@ -4,22 +4,30 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-/** Compare visible samples with the viewer's supplies. The palette stays on the table. */
-record PaletteSupplies(PlacedItems placed, ActivityLabels labels) implements SneakInspections.Tool {
+/** Use paper to check a tabletop display without picking up its contents. */
+record DisplayInspection(PlacedItems placed, ActivityLabels labels, boolean bookIndex) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
         if (held.getType() != Material.PAPER) return;
         var box = Sightline.entity(player, Interaction.class, 6);
         if (box == null) return;
-        var palette = placed.displayAt(box);
-        if (palette == null || !palette.samples()) return;
-        var text = counts(palette.items(), player.getInventory());
+        var group = placed.displayAt(box);
+        if (group == null) return;
+        Component text;
+        if (group.samples()) {
+            text = counts(group.items(), player.getInventory());
+        } else if (bookIndex && group.canEdit(Material.FEATHER) && player.getGameMode() != GameMode.SPECTATOR) {
+            text = BookReading.index(player, group.items());
+        } else {
+            return;
+        }
         if (text != null) labels.showPrivateText(player, box.getLocation().add(0, 1, 0), text, 100);
     }
 

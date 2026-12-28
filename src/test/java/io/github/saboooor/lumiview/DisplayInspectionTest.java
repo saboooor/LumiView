@@ -21,7 +21,7 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 
-class PaletteSuppliesTest {
+class DisplayInspectionTest {
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final ItemStack wool = mock(ItemStack.class);
     private final ItemStack hidden = mock(ItemStack.class);
@@ -42,11 +42,11 @@ class PaletteSuppliesTest {
         when(meta.isHideTooltip()).thenReturn(true);
         when(hidden.hasItemMeta()).thenReturn(true);
         when(hidden.getItemMeta()).thenReturn(meta);
-        assertNull(PaletteSupplies.counts(List.of(hidden), inventory));
+        assertNull(DisplayInspection.counts(List.of(hidden), inventory));
         verifyNoInteractions(inventory);
         when(inventory.getStorageContents()).thenReturn(new ItemStack[]{extra, null, other, extra});
         when(inventory.getItemInOffHand()).thenReturn(offhand);
-        var result = PaletteSupplies.counts(List.of(wool, hidden, glass, wool), inventory);
+        var result = DisplayInspection.counts(List.of(wool, hidden, glass, wool), inventory);
         assertEquals(Component.text("On hand", NamedTextColor.GOLD)
                 .append(Component.newline()).append(Component.text("Curtain wool")).append(Component.text(" × 79", NamedTextColor.GREEN))
                 .append(Component.newline()).append(Component.text("Glass")).append(Component.text(" × 0", NamedTextColor.RED)), result);
@@ -62,7 +62,7 @@ class PaletteSuppliesTest {
     void onlyPaperAndASentVisiblePaletteReadTheViewersInventory() {
         var placed = mock(PlacedItems.class);
         var labels = mock(ActivityLabels.class);
-        var tool = new PaletteSupplies(placed, labels);
+        var tool = new DisplayInspection(placed, labels, false);
         var player = mock(Player.class);
         var paper = mock(ItemStack.class);
         var world = mock(World.class);
