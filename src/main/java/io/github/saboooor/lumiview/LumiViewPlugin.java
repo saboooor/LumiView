@@ -122,6 +122,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getPluginManager().registerEvents(tileDisplayLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
             activityLabels = new ActivityLabels(this);
+            if (placedItems != null) inspections.add(new PaletteSupplies(placedItems, activityLabels));
             if (config.getBoolean("farm-inspection", true)) {
                 var farm = new FarmInspection(activityLabels);
                 Bukkit.getPluginManager().registerEvents(farm, this);

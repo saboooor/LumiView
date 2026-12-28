@@ -120,6 +120,7 @@ class PluginResourcesTest {
             var inspections = ArgumentCaptor.forClass(SneakInspections.class);
             verify(manager).registerEvents(inspections.capture(), same(plugin));
             assertTrue(inspections.getValue().tools().stream().anyMatch(BlockMeasurements.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(PaletteSupplies.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(PortalEstimates.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(LightReading.class::isInstance));

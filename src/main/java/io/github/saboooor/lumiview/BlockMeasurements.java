@@ -38,8 +38,7 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         Component result = Component.text("X " + x + " · Y " + y + " · Z " + z, NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text(volume + units + stacks(volume, size), NamedTextColor.GREEN));
         if (!estimate) return result;
-        // Paper's storage slots include the hotbar but exclude the offhand and equipment.
-        BigInteger have = BigInteger.valueOf(MatchingStacks.in(inventory, sample).total() + sample.getAmount());
+        BigInteger have = BigInteger.valueOf(MatchingStacks.carried(inventory.getStorageContents(), sample, sample));
         String supply = "Have " + have + " · Fill " + needs(volume, have);
         if (x > 2 && y > 2 && z > 2) {
             BigInteger shell = volume.subtract(volume(x - 2, y - 2, z - 2));

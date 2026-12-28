@@ -168,7 +168,7 @@ class GuideTargetTest {
 
     @ParameterizedTest
     @CsvSource({"POTION,1,false,false,false,false", "GLASS_BOTTLE,2,false,false,true,false",
-            "DIAMOND,3,true,false,true,false", "APPLE,1,true,false,false,false",
+            "DIAMOND,3,true,false,true,false", "APPLE,1,true,false,false,false", "OAK_PLANKS,2,true,false,true,false",
             "CLOCK,1,true,false,false,false", "BOOK,2,true,true,false,false",
             "WRITTEN_BOOK,1,true,false,false,true", "WRITTEN_BOOK,2,true,true,false,true"})
     void advertisesOnlyTheControlsForThisDisplay(Material type, int count, boolean turn, boolean cycle,
@@ -185,6 +185,7 @@ class GuideTargetTest {
         assertEquals(cycle, page.contains("feather"));
         assertEquals(swap, page.contains("brush"));
         assertEquals(read, page.contains("read a signed book"));
+        assertEquals(type == Material.OAK_PLANKS, page.contains("matching supplies"));
         verify(stack.top(), never()).getItemMeta();
         verify(placed, never()).hoverTarget(any());
         verify(viewer, never()).getInventory();

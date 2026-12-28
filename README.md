@@ -81,6 +81,8 @@ Try cherry planks, white wool, light blue stained glass and blue glazed terracot
 
 Use the brush to swap positions or a main-hand stick with an empty offhand to turn the patterns. Right-click with empty hands to take one, or sneak-punch with an empty main hand in Survival to take the palette. Each sample costs one block in Survival. The stick stays with you. Named blocks keep their names across restarts.
 
+**Hold paper, aim at any miniature and press sneak without clicking** to compare the palette with your supplies. The private list shows each distinct sample once. Green counts include matching stacks in your inventory, hotbar and offhand. Red means you have none left. Names and other item details must match. Hidden tooltips are skipped. This requires `world-displays` and respects `/lumiview hide activity`.
+
 ## Placeable tools
 
 Hold a **tool in your main hand and a stick in your offhand**, then sneak-right-click the top of a solid block to lay the tool flat. The stick stays with you. Without the offhand stick you can keep using tools normally. Axes, pickaxes, shovels, hoes, swords, spears, bows, crossbows, tridents, maces, shears, fishing rods, brushes and flint and steel are supported.
