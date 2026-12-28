@@ -24,7 +24,11 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
             }
             return;
         }
-        if (type == Material.STRING) mark(player, 12, null);
+        if (type == Material.STRING || GableRoof.tool(held)
+                && player.getInventory().getItemInOffHand().getType() == Material.STRING) {
+            mark(player, 12, null);
+            return;
+        }
         if (type != Material.GLOW_INK_SAC) return;
         Material other = player.getInventory().getItemInOffHand().getType();
         boolean guest = sharing && other == Material.PAPER;
@@ -118,6 +122,10 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
         Component guide = null;
         boolean estimate = false;
         switch (sample.getType()) {
+            case STRING -> {
+                var stairs = inventory.getItemInMainHand();
+                if (GableRoof.tool(stairs)) guide = GableRoof.preview(player, minimum(first, last), span, stairs.getType(), chatParts);
+            }
             case GLOW_INK_SAC -> span.draw(player, first, last);
             case GLOWSTONE_DUST -> {
                 BlockOutline.center(player, minimum(first, last), x, y, z);

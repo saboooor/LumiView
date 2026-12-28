@@ -387,6 +387,21 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void stairAndStringHandOrderSeparatesRoofPlanningFromBlockEstimates() {
+        when(held.getType()).thenReturn(Material.OAK_STAIRS);
+        when(secondary.getType()).thenReturn(Material.STRING);
+        assertTrue(page("hands").contains("gable roof"));
+        assertFalse(page("hands").contains("fill and shell"));
+        when(held.getType()).thenReturn(Material.STRING);
+        when(secondary.getType()).thenReturn(Material.OAK_STAIRS);
+        components.when(() -> ItemComponents.visibleBlock(secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("fill and shell"));
+        assertFalse(page("hands").contains("gable roof"));
+        config.set("block-measurements", false);
+        assertFalse(page("explore").contains("gable roof"));
+    }
+
+    @Test
     void aBrushAndNotebookHaveDifferentUsesInEachHandOrder() {
         when(held.getType()).thenReturn(Material.BRUSH);
         when(secondary.getType()).thenReturn(Material.WRITABLE_BOOK);

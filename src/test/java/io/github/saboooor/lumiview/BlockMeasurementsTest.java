@@ -170,6 +170,49 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aStairSampleWithOffhandStringMarksARoofAndRefreshUsesTheNewStairs() {
+        loadWorld();
+        when(world.getMaxHeight()).thenReturn(320);
+        when(inventory.getItemInMainHand()).thenReturn(sample);
+        when(inventory.getItemInOffHand()).thenReturn(string);
+        when(sample.isEmpty()).thenReturn(false);
+        when(sample.getType()).thenReturn(Material.OAK_STAIRS);
+        when(target.getLocation()).thenReturn(first, first.clone().add(6, 0, 10));
+        tool.onSneak(sneak);
+        verifyCorner(12);
+        tool.onSneak(sneak);
+        var plain = PlainTextComponentSerializer.plainText();
+        when(sample.getType()).thenReturn(Material.RESIN_BRICK_STAIRS);
+        var result = labels.recallMeasurement(player, "lv");
+        assertTrue(plain.serialize(result).endsWith("Gable · Ridge N–S · 4 high\n66 stairs + 11 slabs"));
+        assertTrue(result.children().stream().anyMatch(c -> ClickEvent.copyToClipboard(
+                "?66x =resin_brick_stairs\n?11x =resin_brick_slab").equals(c.clickEvent())));
+        components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
+        assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("Gable"));
+        verify(sample, never()).setAmount(anyInt());
+        assertFalse(sneak.isCancelled());
+    }
+
+    @Test
+    void aGuestCanDrawARoofWithPersonalStairsWithoutReadingTheBuildersInventory() {
+        second.setY(first.getY());
+        when(world.getMaxHeight()).thenReturn(320);
+        var friend = nearbyBuilder();
+        var tools = mock(PlayerInventory.class);
+        var stairs = mock(ItemStack.class);
+        when(stairs.getType()).thenReturn(Material.BRICK_STAIRS);
+        when(friend.getInventory()).thenReturn(tools);
+        when(tools.getItemInMainHand()).thenReturn(stairs);
+        when(tools.getItemInOffHand()).thenReturn(string);
+        labels.shareMeasurement(player, "lv", true);
+        var result = labels.viewMeasurement(friend, "lv");
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(result).endsWith("Gable · Ridge E–W · 2 high\n20 stairs"));
+        verifyNoInteractions(inventory);
+        labels.shareMeasurement(player, "lv", false);
+        assertNull(labels.viewMeasurement(friend, "lv"));
+    }
+
+    @Test
     void guestRefreshUsesPersonalSuppliesAndKeepsTheirOwnCorner() {
         Player friend = nearbyBuilder();
         var supplies = mock(PlayerInventory.class);

@@ -429,6 +429,14 @@ Swap the offhand stack and run `/lv measure` to change height. **Copy list** cov
 
 **Check a walkway as you build.** Aim at placed scaffolding within six blocks, hold bamboo in your main hand and press sneak. A tower on sturdy ground shows six more blocks of horizontal reach. Four steps out along a single arm, it shows two. At six steps, add support before extending farther. This reads the current block’s support distance. Other towers can support the next section. Your saved measurement stays available.
 
+### Plan a gable roof
+
+Hold **stairs in your main hand and string in your offhand**. Aim at opposite corners of the top of your walls and press sneak at each without clicking. Mark a level rectangle at least 2 × 2. The roof starts one block above the marks and spans exactly that footprint. Include any overhang in your marks.
+
+Orange dots show stairs rising inward from both sides. The ridge follows the longer side, running east–west on a square. Odd widths leave a central row for bottom slabs, marked in aqua. A 7 × 11 roof needs 66 stairs and 11 matching slabs. An 8 × 11 roof needs 88 stairs.
+
+Walk along the ridge and refresh `/lv measure` to see the cross section near you and **Copy list** for the full roof. The guide shows up to 32 blocks across and 16 along. Swap hands for the ordinary block estimate. You can also try the roof on a shared measurement with your own stairs and string.
+
 ### Plan stairs
 
 With leather boots in your offhand, use string to mark the floor blocks at the bottom and top. The plan leaves those blocks in place. Orange dots mark upright stairs, aqua dots mark full blocks and a larger lime dot marks a level turn. Each dot sits just above the planned surface. Face uphill when placing stairs.
