@@ -335,6 +335,21 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void targetPracticeAppearsForProjectilesAtATargetBlock() {
+        var inventory = holding(Material.BOW, Material.AIR);
+        when(block.getType()).thenReturn(Material.TARGET);
+        assertTrue(here().contains("bullseye"));
+        assertTrue(match().contains("bullseye"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.STICK);
+        assertFalse(match().contains("bullseye"));
+        when(block.getType()).thenReturn(Material.STONE);
+        assertFalse(here().contains("bullseye"));
+        when(block.getType()).thenReturn(Material.TARGET);
+        config.set("projectile-readings", false);
+        assertFalse(here().contains("bullseye"));
+    }
+
+    @Test
     void bambooReachAppliesOnlyToVisibleScaffoldingWhenMeasurementsAreEnabled() {
         var inventory = holding(Material.BAMBOO, Material.AIR);
         when(block.getType()).thenReturn(Material.SCAFFOLDING);

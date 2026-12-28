@@ -30,7 +30,7 @@ enum GuideTarget {
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
-    SCAFFOLDING;
+    SCAFFOLDING, TARGET;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -115,6 +115,7 @@ enum GuideTarget {
             case CRAFTING_TABLE -> targets.add(CRAFTING);
             case STONECUTTER -> targets.add(STONECUTTER);
             case SCAFFOLDING -> targets.add(SCAFFOLDING);
+            case TARGET -> targets.add(TARGET);
             case SMITHING_TABLE -> targets.add(SMITHING);
             case RESPAWN_ANCHOR -> targets.add(ANCHOR);
             case BEACON -> targets.add(BEACON);

@@ -901,6 +901,13 @@ enum PlayerGuide {
                                 "Hold a lowered spyglass with paper in your offhand. Aim at a player sharing a marker within five blocks and press sneak to copy it.");
                     }
                 }
+                if (tips.includes(GuideTarget.TARGET) && config.getBoolean("projectile-readings", true)) {
+                    tips.either(item -> switch (item.getType()) {
+                        case BOW, CROSSBOW, TRIDENT, ARROW, TIPPED_ARROW, SPECTRAL_ARROW, SNOWBALL, EGG,
+                                BLUE_EGG, BROWN_EGG, WIND_CHARGE, TARGET -> true;
+                        default -> false;
+                    }, "Hit a target block with a projectile to check your score and range. Aim for a 15/15 bullseye.");
+                }
                 if (tips.targets() == null && config.getBoolean("projectile-readings", true)) {
                     tips.pair(Material.PAPER, Material.BOW,
                             "Hold a bow with paper in your offhand and press sneak for your next arrow stack and its slot. An unloaded crossbow works too.");
