@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -32,7 +33,8 @@ import org.mockito.MockedStatic;
 class BlockMeasurementsTest {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final ActivityLabels labels = new ActivityLabels(null, sender);
-    private final BlockMeasurements tool = new BlockMeasurements(labels);
+    private final BlockMeasurements measurements = new BlockMeasurements(labels);
+    private final SneakInspections tool = new SneakInspections(List.of(measurements));
     private final World world = mock(World.class);
     private final Player player = mock(Player.class);
     private final UUID id = UUID.randomUUID();
@@ -167,7 +169,7 @@ class BlockMeasurementsTest {
             case "death" -> {
                 var event = mock(PlayerDeathEvent.class);
                 when(event.getEntity()).thenReturn(player);
-                tool.onDeath(event);
+                measurements.onDeath(event);
             }
             case "timeout" -> {
                 for (int i = 0; i < 299; i++) labels.refresh();

@@ -32,7 +32,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class RepairEstimatesTest {
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final RepairEstimates listener = new RepairEstimates(labels, true, true);
+    private final SneakInspections listener = new SneakInspections(List.of(new RepairEstimates(labels, true, true)));
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block target = mock(Block.class);
@@ -161,7 +161,7 @@ class RepairEstimatesTest {
     void usesOneEighthForWornArmorAndLeavesTheWolfAndScutesUntouched(boolean sitting) {
         Wolf wolf = aimAtWolf();
         when(wolf.isSitting()).thenReturn(sitting);
-        new RepairEstimates(labels, false, true).onSneak(sneak);
+        new SneakInspections(List.of(new RepairEstimates(labels, false, true))).onSneak(sneak);
         Component result = Component.text("Durability · 15 → 47/64", NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text("7 needed · 4 held", NamedTextColor.GOLD));
         if (!sitting) result = result.append(Component.newline())
@@ -193,10 +193,10 @@ class RepairEstimatesTest {
 
     @Test
     void anvilAndAnimalSettingsAreIndependent() {
-        new RepairEstimates(labels, false, true).onSneak(sneak);
+        new SneakInspections(List.of(new RepairEstimates(labels, false, true))).onSneak(sneak);
         when(gear.getType()).thenReturn(Material.ARMADILLO_SCUTE);
         when(material.isEmpty()).thenReturn(true);
-        new RepairEstimates(labels, true, false).onSneak(sneak);
+        new SneakInspections(List.of(new RepairEstimates(labels, true, false))).onSneak(sneak);
         verify(player, never()).getEyeLocation();
         verifyNoInteractions(labels);
     }

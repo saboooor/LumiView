@@ -6,28 +6,20 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 
 /** Preview a material repair without opening a menu or consuming either item. */
-record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) implements Listener {
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSneak(PlayerToggleSneakEvent event) {
-        var player = event.getPlayer();
-        if (!event.isSneaking() || player.isDead() || player.hasActiveItem() || !HologramGroup.ACTIVITY.visibleTo(player)) return;
-        var inventory = player.getInventory();
-        ItemStack gear = inventory.getItemInMainHand();
+record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) implements SneakInspections.Tool {
+    @Override
+    public void inspect(Player player, ItemStack gear) {
         if (animals && gear.getType() == Material.ARMADILLO_SCUTE) {
             previewArmor(player, gear);
             return;
         }
-        if (!anvils || gear.isEmpty()) return;
-        ItemStack material = inventory.getItemInOffHand();
+        if (!anvils) return;
+        ItemStack material = player.getInventory().getItemInOffHand();
         if (material.isEmpty() || !gear.isRepairableBy(material)) return;
 
         var hit = Sightline.block(player, player.getEyeLocation(), 6);

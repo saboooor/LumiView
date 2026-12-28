@@ -8,10 +8,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.Server;
 import org.bukkit.command.Command;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.permissions.PermissionDefault;
 import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.PluginManager;
@@ -99,10 +105,13 @@ class PluginResourcesTest {
             verify(manager).registerEvents(isA(ProcessingTimers.class), same(plugin));
             verify(manager).registerEvents(isA(SpyglassPins.class), same(plugin));
             verify(manager).registerEvents(isA(BlockMeasurements.class), same(plugin));
-            verify(manager).registerEvents(isA(CompassReading.class), same(plugin));
-            verify(manager).registerEvents(isA(RepairEstimates.class), same(plugin));
             verify(manager).registerEvents(isA(FarmInspection.class), same(plugin));
             verify(manager).registerEvents(isA(MobLabels.class), same(plugin));
+            var inspections = ArgumentCaptor.forClass(SneakInspections.class);
+            verify(manager).registerEvents(inspections.capture(), same(plugin));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(RepairEstimates.class::isInstance));
+            checkSneakListeners(manager, plugin);
             var tasks = ArgumentCaptor.forClass(Runnable.class);
             verify(scheduler, atLeastOnce()).runTaskTimer(same(plugin), tasks.capture(), anyLong(), anyLong());
             tasks.getAllValues().forEach(Runnable::run);
@@ -116,5 +125,26 @@ class PluginResourcesTest {
             plugin.onDisable();
             verifyNoInteractions(logger);
         }
+    }
+
+    private static void checkSneakListeners(PluginManager manager, LumiViewPlugin plugin) throws ReflectiveOperationException {
+        var viewer = mock(Player.class);
+        var inventory = mock(PlayerInventory.class);
+        var item = mock(ItemStack.class);
+        when(viewer.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInMainHand()).thenReturn(item);
+        when(inventory.getItemInOffHand()).thenReturn(mock(ItemStack.class));
+        when(item.getType()).thenReturn(Material.DIRT);
+        var registered = ArgumentCaptor.forClass(Listener.class);
+        verify(manager, atLeastOnce()).registerEvents(registered.capture(), same(plugin));
+        for (var listener : registered.getAllValues()) {
+            for (var method : listener.getClass().getMethods()) {
+                if (method.isAnnotationPresent(EventHandler.class) && method.getParameterCount() == 1
+                        && method.getParameterTypes()[0] == PlayerToggleSneakEvent.class) {
+                    method.invoke(listener, new PlayerToggleSneakEvent(viewer, true));
+                }
+            }
+        }
+        verify(inventory).getItemInMainHand();
     }
 }

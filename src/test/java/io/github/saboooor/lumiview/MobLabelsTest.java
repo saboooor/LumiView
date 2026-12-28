@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -50,6 +51,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class MobLabelsTest {
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final MobLabels labels = new MobLabels(sender, true, true);
+    private final SneakInspections tools = new SneakInspections(List.of(labels));
     private final Animals animal = mock(Animals.class);
     private final World world = mock(World.class);
     private final UUID worldId = UUID.randomUUID();
@@ -205,17 +207,18 @@ class MobLabelsTest {
                     return filter.test(baby) ? new RayTraceResult(new Vector(4, 65, 5), baby) : null;
                 });
         var tradersOnly = new MobLabels(sender, false, true);
-        var animalsOnly = new MobLabels(sender, true, false);
+        var traders = new SneakInspections(List.of(tradersOnly));
+        var animals = new SneakInspections(List.of(new MobLabels(sender, true, false)));
         var sneak = new PlayerToggleSneakEvent(viewer, true);
         tradersOnly.onInspect(event);
-        tradersOnly.onSneak(sneak);
+        traders.onSneak(sneak);
         when(clock.getType()).thenReturn(Material.EMERALD);
-        animalsOnly.onSneak(sneak);
+        animals.onSneak(sneak);
         verify(world, never()).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
         when(baby.isInvisible()).thenReturn(true, false);
-        tradersOnly.onSneak(sneak);
+        traders.onSneak(sneak);
         verifyNoInteractions(sender);
-        tradersOnly.onSneak(sneak);
+        traders.onSneak(sneak);
         verify(sender).spawnText(same(viewer), eq(11), any(), any(), eq(Component.text("Growing · 1s", NamedTextColor.GOLD)),
                 anyInt(), anyFloat(), anyFloat(), any());
         verify(baby, never()).getRecipes();
@@ -224,7 +227,7 @@ class MobLabelsTest {
 
     @Test
     void hidesPetConditionFromNonOwnersAndNeverLooksUpAnOfflineOwner() {
-        for (var pet : java.util.List.of(mock(Wolf.class), mock(Cat.class), mock(Parrot.class))) {
+        for (var pet : List.of(mock(Wolf.class), mock(Cat.class), mock(Parrot.class))) {
             when(pet.isTamed()).thenReturn(false, true);
             when(pet.getOwnerUniqueId()).thenReturn(UUID.randomUUID(), (UUID) null);
             for (int i = 0; i < 3; i++) {
@@ -255,11 +258,11 @@ class MobLabelsTest {
         var sneak = new PlayerToggleSneakEvent(viewer, true);
         when(animal.isTrackedBy(viewer)).thenReturn(false, true);
         when(viewer.canSee(animal)).thenReturn(false, true);
-        labels.onSneak(sneak);
-        labels.onSneak(sneak);
+        tools.onSneak(sneak);
+        tools.onSneak(sneak);
         verifyNoInteractions(sender);
         verify(animal, never()).getAge();
-        labels.onSneak(sneak);
+        tools.onSneak(sneak);
         verify(sender).spawnText(same(viewer), eq(11), any(), any(), eq(Component.text("Adult", NamedTextColor.GREEN)),
                 anyInt(), anyFloat(), anyFloat(), any());
         verify(viewer, never()).openInventory(any(org.bukkit.inventory.Inventory.class));
@@ -269,14 +272,14 @@ class MobLabelsTest {
     void clockShortcutSkipsIneligibleGesturesUnsentChunksAndWalls() {
         var sneak = new PlayerToggleSneakEvent(viewer, true);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        labels.onSneak(new PlayerToggleSneakEvent(viewer, false));
+        tools.onSneak(new PlayerToggleSneakEvent(viewer, false));
         when(clock.getType()).thenReturn(Material.COMPASS, Material.CLOCK);
-        labels.onSneak(sneak);
+        tools.onSneak(sneak);
         when(viewer.isChunkSent(anyLong())).thenReturn(false, true);
-        labels.onSneak(sneak);
+        tools.onSneak(sneak);
         when(world.rayTrace(any(), any(), anyDouble(), any(), eq(false), anyDouble(), any()))
                 .thenReturn(new RayTraceResult(new Vector(4, 65, 4)));
-        labels.onSneak(sneak);
+        tools.onSneak(sneak);
         verify(world).rayTrace(any(), any(), anyDouble(), any(), eq(false), anyDouble(), any());
         verifyNoInteractions(sender);
     }

@@ -4,21 +4,16 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.CompassMeta;
 
 /** Project a private bearing onto a nearby surface without inspecting the destination. */
-record CompassReading(ActivityLabels labels) implements Listener {
+record CompassReading(ActivityLabels labels) implements SneakInspections.Tool {
     private static final String[] HEADINGS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSneak(PlayerToggleSneakEvent event) {
-        var player = event.getPlayer();
-        if (!event.isSneaking() || player.isDead() || player.hasActiveItem() || !HologramGroup.ACTIVITY.visibleTo(player)) return;
-        var held = player.getInventory().getItemInMainHand();
+    @Override
+    public void inspect(Player player, ItemStack held) {
         Material type = held.getType();
         boolean recovery = type == Material.RECOVERY_COMPASS;
         if (!recovery && type != Material.COMPASS) return;

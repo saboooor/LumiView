@@ -90,22 +90,23 @@ class FarmInspectionTest {
         when(world.isChunkLoaded(-1, 0)).thenReturn(true);
         when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
                 .thenReturn(new RayTraceResult(new Vector(-.5, 65.5, 4), plant, BlockFace.NORTH));
+        var tools = new SneakInspections(List.of(inspections));
         var press = new PlayerToggleSneakEvent(viewer, true);
         Component expected = FarmInspection.text(plant);
-        inspections.onSneak(press);
+        tools.onSneak(press);
         verify(sender).spawnText(same(viewer), eq(88), any(), eq(new Location(world, -.5, 65.5, 3.9)),
                 eq(expected), anyInt(), anyFloat(), anyFloat(), any());
         assertFalse(press.isCancelled());
         verify(meal, never()).setAmount(anyInt());
         verify(plant, never()).setBlockData(any());
-        inspections.onSneak(new PlayerToggleSneakEvent(viewer, false));
+        tools.onSneak(new PlayerToggleSneakEvent(viewer, false));
         when(viewer.hasActiveItem()).thenReturn(true, false);
-        inspections.onSneak(press);
+        tools.onSneak(press);
         when(meal.getType()).thenReturn(Material.BONE);
-        inspections.onSneak(press);
+        tools.onSneak(press);
         when(meal.getType()).thenReturn(Material.BONE_MEAL);
         when(viewer.isChunkSent(anyLong())).thenReturn(false);
-        inspections.onSneak(press);
+        tools.onSneak(press);
         verify(world).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
     }
 

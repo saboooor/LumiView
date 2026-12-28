@@ -22,11 +22,11 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
 /** Private readings for crops, soil and eggs. Aim with bone meal to avoid interacting. */
-record FarmInspection(ActivityLabels labels) implements Listener {
+record FarmInspection(ActivityLabels labels) implements Listener, SneakInspections.Tool {
     private static final Component GROWN = Component.text("Fully grown", NamedTextColor.GREEN);
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -42,11 +42,9 @@ record FarmInspection(ActivityLabels labels) implements Listener {
         if (text != null) labels.showInspection(player, block.getLocation().add(.5, 1.1, .5), text);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSneak(PlayerToggleSneakEvent event) {
-        Player player = event.getPlayer();
-        if (!event.isSneaking() || player.isDead() || player.hasActiveItem() || !HologramGroup.ACTIVITY.visibleTo(player)
-                || player.getInventory().getItemInMainHand().getType() != Material.BONE_MEAL) return;
+    @Override
+    public void inspect(Player player, ItemStack held) {
+        if (held.getType() != Material.BONE_MEAL) return;
         Location eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;

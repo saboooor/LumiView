@@ -35,11 +35,11 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
 /** Follow one inspected animal or trader per viewer for two seconds. */
-final class MobLabels implements Listener {
+final class MobLabels implements Listener, SneakInspections.Tool {
     private record Reading(Breedable target, int id, Location point, Component text, long expiresAt) {}
 
     private final PacketHolograms.Sender sender;
@@ -63,11 +63,9 @@ final class MobLabels implements Listener {
     }
 
     // Sneak-clicking a tamed mount opens its inventory. Allow a reading without clicking it.
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSneak(PlayerToggleSneakEvent event) {
-        Player player = event.getPlayer();
-        if (!event.isSneaking() || player.isDead() || player.hasActiveItem() || !HologramGroup.ACTIVITY.visibleTo(player)) return;
-        Material held = player.getInventory().getItemInMainHand().getType();
+    @Override
+    public void inspect(Player player, ItemStack item) {
+        Material held = item.getType();
         Class<? extends Breedable> type;
         if (animals && held == Material.CLOCK) type = Animals.class;
         else if (traders && held == Material.EMERALD) type = AbstractVillager.class;

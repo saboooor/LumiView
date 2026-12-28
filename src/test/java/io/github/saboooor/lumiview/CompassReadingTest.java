@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -32,7 +33,7 @@ class CompassReadingTest {
     private final Player player = mock(Player.class);
     private final ItemStack held = mock(ItemStack.class);
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final CompassReading compass = new CompassReading(labels);
+    private final SneakInspections compass = new SneakInspections(List.of(new CompassReading(labels)));
     private final PlayerToggleSneakEvent sneak = new PlayerToggleSneakEvent(player, true);
     private final Location point = new Location(world, 2, 65, 4.9);
     private MockedStatic<Bukkit> bukkit;

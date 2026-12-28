@@ -5,21 +5,18 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
 
 /** Measure the box between two visible blocks. Never scan or retain the blocks inside it. */
-record BlockMeasurements(ActivityLabels labels) implements Listener {
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSneak(PlayerToggleSneakEvent event) {
-        var player = event.getPlayer();
-        if (!event.isSneaking() || player.isDead() || player.hasActiveItem()
-                || !HologramGroup.ACTIVITY.visibleTo(player)
-                || player.getInventory().getItemInMainHand().getType() != Material.STRING) return;
+record BlockMeasurements(ActivityLabels labels) implements Listener, SneakInspections.Tool {
+    @Override
+    public void inspect(Player player, ItemStack held) {
+        if (held.getType() != Material.STRING) return;
 
         Location eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 12);

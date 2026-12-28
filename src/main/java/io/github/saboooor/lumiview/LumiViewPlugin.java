@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -108,8 +109,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             boolean animals = config.getBoolean("animal-inspection", true);
             boolean traders = config.getBoolean("trader-inspection", true);
+            var inspections = new ArrayList<SneakInspections.Tool>();
             if (animals || traders) {
                 mobLabels = new MobLabels(PacketHolograms.INSTANCE, animals, traders);
+                inspections.add(mobLabels);
                 Bukkit.getPluginManager().registerEvents(mobLabels, this);
                 Bukkit.getScheduler().runTaskTimer(this, mobLabels::refresh, 2L, 2L);
             }
@@ -118,17 +121,24 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
             activityLabels = new ActivityLabels(this);
             if (config.getBoolean("farm-inspection", true)) {
-                Bukkit.getPluginManager().registerEvents(new FarmInspection(activityLabels), this);
+                var farm = new FarmInspection(activityLabels);
+                Bukkit.getPluginManager().registerEvents(farm, this);
+                inspections.add(farm);
             }
             if (config.getBoolean("block-measurements", true)) {
-                Bukkit.getPluginManager().registerEvents(new BlockMeasurements(activityLabels), this);
+                var measurements = new BlockMeasurements(activityLabels);
+                Bukkit.getPluginManager().registerEvents(measurements, this);
+                inspections.add(measurements);
             }
             if (config.getBoolean("compass-readings", true)) {
-                Bukkit.getPluginManager().registerEvents(new CompassReading(activityLabels), this);
+                inspections.add(new CompassReading(activityLabels));
             }
             boolean anvils = config.getBoolean("anvil-estimates", true);
             if (anvils || animals) {
-                Bukkit.getPluginManager().registerEvents(new RepairEstimates(activityLabels, anvils, animals), this);
+                inspections.add(new RepairEstimates(activityLabels, anvils, animals));
+            }
+            if (!inspections.isEmpty()) {
+                Bukkit.getPluginManager().registerEvents(new SneakInspections(List.copyOf(inspections)), this);
             }
             Bukkit.getPluginManager().registerEvents(new ProcessingTimers(this, activityLabels,
                     furnaceLabels != null, brewingStandLabels != null), this);
