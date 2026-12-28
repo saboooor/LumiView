@@ -15,6 +15,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerHarvestBlockEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.inventory.ItemStack;
@@ -78,6 +79,28 @@ class HarvestHintsTest {
     private static Component tally(String item, long amount) {
         return Component.text("Harvest · ", NamedTextColor.GREEN).append(Component.text(item))
                 .append(Component.text(" × " + amount, NamedTextColor.GRAY));
+    }
+
+    @Test
+    void aRespawnStartsAFreshTallyAndLeavesOtherViewersAlone() {
+        hints.onHarvest(harvest);
+        labels.showInspection(player, key, Component.text("Light"));
+        Player other = viewer();
+        when(world.getPlayersSeeingChunk(-1, 1)).thenReturn(List.of(player, other));
+        labels.showText(key, key, Component.text("Note"), 20);
+        var death = mock(PlayerDeathEvent.class);
+        when(death.getEntity()).thenReturn(player);
+        labels.onDeath(death);
+        for (int id : List.of(51, 52, 53)) verify(sender).destroy(player, id);
+        verify(sender, never()).destroy(eq(other), anyInt());
+        when(sender.nextEntityId()).thenReturn(54);
+        hints.onHarvest(harvest);
+        verify(sender).spawnText(same(player), eq(54), any(), any(), eq(tally("Berries", 3)),
+                anyInt(), anyFloat(), anyFloat(), any());
+        verify(sender, never()).updateText(any(), anyInt(), any());
+        labels.disable();
+        verify(sender).destroy(other, 53);
+        verify(sender).destroy(player, 53);
     }
 
     @Test

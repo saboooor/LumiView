@@ -32,6 +32,7 @@ import org.bukkit.entity.Turtle;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -78,8 +79,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         Location point = visiblePoint(player, target);
         if (point == null) return;
 
-        Reading previous = readings.remove(player.getUniqueId());
-        if (previous != null) sender.destroy(player, previous.id());
+        clear(player);
         int id = sender.nextEntityId();
         Component text = statusFor(target, player.getUniqueId());
         sender.spawnText(player, id, UUID.randomUUID(), point, text, ActivityLabels.BACKGROUND_ARGB,
@@ -88,7 +88,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     static Location visiblePoint(Player player, LivingEntity target) {
-        if (!HologramGroup.ACTIVITY.visibleTo(player) || !target.isValid() || target.isInvisible()
+        if (!HologramGroup.ACTIVITY.visibleTo(player) || player.isDead() || !target.isValid() || target.isInvisible()
                 || player.getWorld() != target.getWorld() || !player.canSee(target) || !target.isTrackedBy(player)) {
             return null;
         }
@@ -192,6 +192,14 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             }
         }
     }
+
+    void clear(Player player) {
+        Reading previous = readings.remove(player.getUniqueId());
+        if (previous != null) sender.destroy(player, previous.id());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) { clear(event.getEntity()); }
 
     @EventHandler
     public void quit(PlayerQuitEvent event) { readings.remove(event.getPlayer().getUniqueId()); }

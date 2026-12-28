@@ -43,6 +43,7 @@ class ItemPresentationsTest {
     @Spy private final HoverLabels labels = new HoverLabels(null, null, sender);
     @Mock private SpyglassPins markers;
     @Mock private ActivityLabels activity;
+    @Mock private MobLabels animals;
     @InjectMocks private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private final YamlConfiguration config = new YamlConfiguration();
     private final Command command = mock(Command.class);
@@ -180,9 +181,10 @@ class ItemPresentationsTest {
         assertSame(endPresentation ? null : copy, labels.presentations.sample(owner, viewer));
         if (group.equals("activity") || group.equals("all")) {
             verify(markers).clear(owner);
-            verify(activity).clearMeasurement(owner);
+            verify(activity).clear(owner);
+            verify(animals).clear(owner);
         } else {
-            verifyNoInteractions(markers, activity);
+            verifyNoInteractions(markers, activity, animals);
         }
     }
 

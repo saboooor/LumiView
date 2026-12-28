@@ -169,7 +169,7 @@ class BlockMeasurementsTest {
             case "death" -> {
                 var event = mock(PlayerDeathEvent.class);
                 when(event.getEntity()).thenReturn(player);
-                measurements.onDeath(event);
+                labels.onDeath(event);
             }
             case "timeout" -> {
                 for (int i = 0; i < 299; i++) labels.refresh();

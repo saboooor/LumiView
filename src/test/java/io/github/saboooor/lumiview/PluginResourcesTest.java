@@ -115,11 +115,11 @@ class PluginResourcesTest {
             verify(manager).registerEvents(isA(PlacedItems.class), same(plugin));
             verify(manager).registerEvents(isA(ProcessingTimers.class), same(plugin));
             verify(manager).registerEvents(isA(SpyglassPins.class), same(plugin));
-            verify(manager).registerEvents(isA(BlockMeasurements.class), same(plugin));
             verify(manager).registerEvents(isA(FarmInspection.class), same(plugin));
             verify(manager).registerEvents(isA(MobLabels.class), same(plugin));
             var inspections = ArgumentCaptor.forClass(SneakInspections.class);
             verify(manager).registerEvents(inspections.capture(), same(plugin));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(BlockMeasurements.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(PortalEstimates.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(LightReading.class::isInstance));

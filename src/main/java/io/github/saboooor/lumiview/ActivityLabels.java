@@ -36,6 +36,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.CauldronLevelChangeEvent;
 import org.bukkit.event.block.NotePlayEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -715,11 +716,24 @@ final class ActivityLabels implements Listener {
         }
     }
 
-    void forgetViewer(UUID id) {
-        privateLabels.remove(id);
-        inspections.remove(id);
-        measurements.remove(id);
-        Predicate<Transient> abandoned = entry -> entry.viewers.remove(id) && entry.viewers.isEmpty();
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) { clear(event.getEntity()); }
+
+    void clear(Player player) { removeViewer(player.getUniqueId(), player); }
+
+    void forgetViewer(UUID id) { removeViewer(id, null); }
+
+    // Quitting or changing worlds already cleared the client. Hiding and instant respawns need explicit removal.
+    private void removeViewer(UUID id, Player viewer) {
+        for (var personal : List.of(privateLabels, inspections, measurements)) {
+            Transient entry = personal.remove(id);
+            if (entry != null && viewer != null) sender.destroy(viewer, entry.entityId);
+        }
+        Predicate<Transient> abandoned = entry -> {
+            if (!entry.viewers.remove(id)) return false;
+            if (viewer != null) sender.destroy(viewer, entry.entityId);
+            return entry.viewers.isEmpty();
+        };
         active.values().removeIf(abandoned);
         bites.values().removeIf(abandoned);
         animations.removeIf(abandoned);

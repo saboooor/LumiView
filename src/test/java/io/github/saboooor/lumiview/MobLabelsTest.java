@@ -34,6 +34,7 @@ import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -330,6 +331,35 @@ class MobLabelsTest {
             }
             when(animal.getAge()).thenReturn(-300);
             labels.refresh();
+            labels.disable();
+            verifyNoInteractions(sender);
+        }
+    }
+
+    @Test
+    void instantRespawnEndsTheReadingEvenWhenAnotherRefreshNeverSeesTheDeath() {
+        labels.onInspect(event);
+        var death = mock(PlayerDeathEvent.class);
+        when(death.getEntity()).thenReturn(viewer);
+        labels.onDeath(death);
+        verify(sender).destroy(viewer, 11);
+        clearInvocations(sender);
+        labels.refresh();
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void aDeadViewerCannotStartOrContinueAnInspection() {
+        when(viewer.isDead()).thenReturn(true, false, true);
+        labels.onInspect(event);
+        verifyNoInteractions(sender);
+        labels.onInspect(event);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
+            bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+            labels.refresh();
+            verify(sender).destroy(viewer, 11);
+            clearInvocations(sender);
             labels.disable();
             verifyNoInteractions(sender);
         }

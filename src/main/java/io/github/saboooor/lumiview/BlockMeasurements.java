@@ -6,14 +6,10 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
-import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 
 /** Measure the box between two visible blocks. Never scan or retain the blocks inside it. */
-record BlockMeasurements(ActivityLabels labels) implements Listener, SneakInspections.Tool {
+record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack held) {
         if (held.getType() != Material.STRING) return;
@@ -26,11 +22,6 @@ record BlockMeasurements(ActivityLabels labels) implements Listener, SneakInspec
         }
         var point = Sightline.label(eye, hit);
         labels.measure(player, point, hit.getHitBlock().getLocation());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDeath(PlayerDeathEvent event) {
-        labels.clearMeasurement(event.getEntity());
     }
 
     static Component dimensions(Location first, Location last, ItemStack sample) {

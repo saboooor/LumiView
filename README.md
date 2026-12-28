@@ -146,7 +146,7 @@ Use `/lumiview hide` or `/lumiview show` to set your preference for holograms an
 
 Add a group name to any of the four commands to adjust just that group. For example, `/lumiview hide drops` keeps your other labels, and `/lumiview status drops` checks the saved setting. Use Tab to complete a group name.
 
-Hiding `hover` ends your item presentation. Hiding `activity` clears your marker and any unfinished measurement. Hiding everything does both. Showing labels again won't restart these interactions.
+Hiding `hover` ends your item presentation. Hiding `activity` clears your marker, measurements, inspection hints and harvest totals. Hiding everything does both. Showing labels again or respawning starts fresh.
 
 | Group | What it controls |
 | --- | --- |

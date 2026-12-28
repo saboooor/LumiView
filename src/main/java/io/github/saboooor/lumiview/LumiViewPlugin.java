@@ -128,9 +128,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 inspections.add(farm);
             }
             if (config.getBoolean("block-measurements", true)) {
-                var measurements = new BlockMeasurements(activityLabels);
-                Bukkit.getPluginManager().registerEvents(measurements, this);
-                inspections.add(measurements);
+                inspections.add(new BlockMeasurements(activityLabels));
             }
             if (config.getBoolean("compass-readings", true)) {
                 inspections.add(new CompassReading(activityLabels));
@@ -293,7 +291,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             if (group == HologramGroup.GLOBAL || group == HologramGroup.ACTIVITY) {
                 if (spyglassPins != null) spyglassPins.clear(player);
-                if (activityLabels != null) activityLabels.clearMeasurement(player);
+                if (activityLabels != null) activityLabels.clear(player);
+                if (mobLabels != null) mobLabels.clear(player);
             }
         }
         return true;
