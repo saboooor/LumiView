@@ -622,7 +622,7 @@ enum PlayerGuide {
                                     + " present check to privately check your own supplies."
                                     + (config.getBoolean("carried-storage", true) ? " Add packed to include boxes and bundles." : ""));
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list, aim at one helper and use /" + label
-                                    + " present private list to share exact material goals from page one only. Keep holding the book while they take a supply note.");
+                                    + " present private list to share exact material goals from page one only. They can take a supply note or offer one of the requested materials while you hold the book.");
                         }
                         if (displays && config.getBoolean("carried-storage", true)) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label

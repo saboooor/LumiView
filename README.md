@@ -689,6 +689,8 @@ Starting a private presentation ends your previous one, even if you miss. Both p
 
 **Offer what you can spare.** Hold a matching stack, aim at the requester within five blocks and run **`/lv present offer`**. They can sneak and aim back to see the tooltip and a line like **Offered 12 · Requested 64**. The line turns green if you offer enough. Only the requester can see this offer. They get no message or inventory total. You keep the stack.
 
+If a friend shared a private list, you can offer a stack for any one of its goals. For a list asking for 64 oak logs and 16 iron ingots, offering 20 ingots shows **Offered 20 · Requested 16** in green.
+
 An offer replaces your previous presentation. It ends with the original request, even if the player immediately asks for the same thing again. Either of you can change slots or use `/lv present stop` to end the exchange.
 
 **Take a supply note before leaving.** Hold a book and quill in your main hand, leave the other hand empty, aim at the requester within five blocks and press sneak. A private chat note shows the material, requested amount and your loose count. Click **Copy goal** to copy a shopping list line for the entire request. If you have 12 of the requested 64 oak logs, **Copy missing** gives `?52x =oak_log`. Use the full goal when checking your own inventory again, since the smaller figure already subtracts what you carry.

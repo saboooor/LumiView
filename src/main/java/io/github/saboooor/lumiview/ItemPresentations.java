@@ -24,7 +24,12 @@ final class ItemPresentations implements SneakInspections.Tool {
                         Presentation replyTo, RequestPlan.Shared shared) {
         Component list() { return shared == null ? null : shared.text(); }
         Material type() { return wanted != null ? wanted : sample.getType(); }
-        int replyGoal() { return replyTo == null ? 0 : replyTo.requested(); }
+        int replyGoal() { return replyTo == null ? 0 : replyTo.goalFor(type()); }
+
+        int goalFor(Material material) {
+            if (shared != null) return Math.toIntExact(shared.goals().getOrDefault(material, 0L));
+            return type() == material ? requested : 0;
+        }
 
         Component offered() {
             int amount = sample.getAmount();
@@ -171,7 +176,7 @@ final class ItemPresentations implements SneakInspections.Tool {
     private void reply(Player helper, String label) {
         stop(helper);
         var owner = !active.isEmpty() && eligible(helper) ? Sightline.sharingPartner(helper) : null;
-        var request = requestFrom(owner, helper, false);
+        var request = requestFrom(owner, helper);
         if (request == null) {
             helper.sendMessage(Component.text("Aim at a nearby player requesting supplies. Both of you need visible hover labels.",
                     NamedTextColor.GRAY));
@@ -179,7 +184,7 @@ final class ItemPresentations implements SneakInspections.Tool {
         }
         var inventory = helper.getInventory();
         var held = inventory.getItemInMainHand();
-        if (held.isEmpty() || !MatchingStacks.visibleType(held, request.type())) {
+        if (held.isEmpty() || request.goalFor(held.getType()) == 0 || ItemComponents.hidesName(held)) {
             helper.sendMessage(Component.text("Hold a matching stack with a visible tooltip in your main hand.", NamedTextColor.GRAY));
             return;
         }
@@ -284,7 +289,7 @@ final class ItemPresentations implements SneakInspections.Tool {
     public void inspect(Player viewer, ItemStack held) {
         if (held.getType() != Material.WRITABLE_BOOK || active.isEmpty() || !eligible(viewer)
                 || !viewer.getInventory().getItemInOffHand().isEmpty() || ItemComponents.hidesName(held)) return;
-        var show = requestFrom(Sightline.sharingPartner(viewer), viewer, true);
+        var show = requestFrom(Sightline.sharingPartner(viewer), viewer);
         if (show == null) return;
         if (show.list() != null) {
             viewer.sendMessage(show.list());
@@ -312,7 +317,7 @@ final class ItemPresentations implements SneakInspections.Tool {
             return Component.text("You must be visible with hover and activity labels enabled to check a request.",
                     NamedTextColor.GRAY);
         }
-        var show = active.isEmpty() ? null : requestFrom(Sightline.sharingPartner(viewer), viewer, true);
+        var show = active.isEmpty() ? null : requestFrom(Sightline.sharingPartner(viewer), viewer);
         if (show == null) {
             return Component.text("Aim within five blocks at someone requesting supplies or sharing a list with you.",
                     NamedTextColor.GRAY);
@@ -325,16 +330,17 @@ final class ItemPresentations implements SneakInspections.Tool {
     // Only search for explicitly shared materials. Never pass along the offered stack or the source book.
     Request request(Player viewer) {
         if (active.isEmpty() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return null;
-        var show = requestFrom(Sightline.entity(viewer, Player.class, 5), viewer, HologramGroup.ACTIVITY.visibleTo(viewer));
+        var show = requestFrom(Sightline.entity(viewer, Player.class, 5), viewer);
         if (show == null) return null;
         var search = show.shared() == null ? ShelfSearch.request(show.type()) : ShelfSearch.requests(show.shared().goals().keySet());
         return new Request(search, show.requested());
     }
 
-    private Presentation requestFrom(Player owner, Player viewer, boolean includeLists) {
+    private Presentation requestFrom(Player owner, Player viewer) {
         if (owner == null) return null;
         var show = offer(owner, viewer);
-        if (show == null || show.requested() == 0 && !(includeLists && show.list() != null)) return null;
+        if (show == null) return null;
+        if (show.requested() == 0 && (show.shared() == null || !HologramGroup.ACTIVITY.visibleTo(viewer))) return null;
         if (!current(owner, show)) {
             stop(owner);
             return null;

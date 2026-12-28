@@ -570,13 +570,68 @@ class ItemPresentationsTest extends ItemComponentFixture {
         components.when(() -> ItemComponents.draft(held)).thenReturn(book);
         when(owner.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
         String page = "private notes\n?64x oak log\n?16x =iron_ingot\n?4x minecraft:oak_log\n?secret\n?6x /tell\n+page";
-        when(book.pages()).thenReturn(List.of(Filtered.of("?30x diamond", page), Filtered.of("?15x gold", null)));
+        when(book.pages()).thenReturn(List.of(Filtered.of("?30x diamond", page), Filtered.of("?15x gold_ingot", null)));
         try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(material);
             types.when(() -> Material.getMaterial("IRON_INGOT")).thenReturn(iron);
             plugin.onCommand(owner, command, "lv", new String[]{"present", "PRIVATE", "LiSt"});
-            types.verify(() -> Material.getMaterial("GOLD"), never());
+            types.verify(() -> Material.getMaterial("GOLD_INGOT"), never());
         }
+    }
+
+    @Test
+    void aHelperCanOfferOneLineOfAPrivateListUntilTheSourceBookChanges() {
+        var wood = mock(Material.class);
+        var iron = mock(Material.class);
+        shareFilteredList(wood, iron);
+        var bag = mock(PlayerInventory.class);
+        when(viewer.getInventory()).thenReturn(bag);
+        String[] offer = {"present", "offer"};
+        for (var type : List.of(wood, iron)) {
+            var sample = stack(type, 24);
+            var snapshot = stack(type, 24);
+            when(sample.clone()).thenReturn(snapshot);
+            when(snapshot.isSimilar(sample)).thenReturn(true);
+            when(bag.getItemInMainHand()).thenReturn(sample);
+            plugin.onCommand(viewer, command, "lv", offer);
+            var reply = labels.presentations.offer(viewer, owner);
+            assertNotNull(reply);
+            assertSame(labels.presentations.offer(owner, viewer), reply.replyTo());
+            assertEquals(Component.text(type == wood ? "Offered 24 · Requested 64" : "Offered 24 · Requested 16",
+                    type == wood ? NamedTextColor.YELLOW : NamedTextColor.GREEN), reply.offered());
+            labels.presentations.refresh();
+            assertSame(reply, labels.presentations.offer(viewer, owner));
+            verify(sample, never()).setAmount(anyInt());
+        }
+        verify(owner).sendMessage(any(Component.class));
+        verify(inventory, never()).getStorageContents();
+        verify(bag, never()).getStorageContents();
+        when(copy.isSimilar(held)).thenReturn(false);
+        labels.presentations.refresh();
+        assertNull(labels.presentations.offer(viewer, owner));
+        assertNull(labels.presentations.offer(owner, viewer));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"other-page", "unfiltered", "hidden", "activity", "not-recipient"})
+    void listOffersAreLimitedToVisibleGoalsSharedWithThisHelper(String reason) {
+        var iron = mock(Material.class);
+        shareFilteredList(mock(Material.class), iron);
+        var sample = stack(switch (reason) {
+            case "other-page" -> Material.GOLD_INGOT;
+            case "unfiltered" -> Material.DIAMOND;
+            default -> iron;
+        }, 1);
+        if (reason.equals("hidden")) components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
+        if (reason.equals("activity")) HologramGroup.ACTIVITY.setHidden(viewer, true);
+        if (reason.equals("not-recipient")) when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        var bag = mock(PlayerInventory.class);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(bag.getItemInMainHand()).thenReturn(sample);
+        plugin.onCommand(viewer, command, "lv", new String[]{"present", "offer"});
+        assertNull(labels.presentations.offer(viewer, owner));
+        verify(sample, never()).clone();
+        verify(owner).sendMessage(any(Component.class));
     }
 
     @Test
