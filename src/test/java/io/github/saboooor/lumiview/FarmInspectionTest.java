@@ -381,6 +381,40 @@ class FarmInspectionTest {
         verify(eggs, never()).setEggs(anyInt());
     }
 
+    @ParameterizedTest
+    @CsvSource({"TURTLE_EGG, RED_SAND, true, On sand", "TURTLE_EGG, MOSS_BLOCK, false, Needs sand to hatch",
+            "SNIFFER_EGG, MOSS_BLOCK, true, On hatch boost block", "SNIFFER_EGG, SAND, false, No hatch boost block"})
+    void boneMealChecksTheBlockUnderEachKindOfEgg(Material type, Material below, boolean match, String line) {
+        boolean turtle = type == Material.TURTLE_EGG;
+        Hatchable egg = turtle ? mock(TurtleEgg.class) : mock(Hatchable.class);
+        when(plant.getType()).thenReturn(type);
+        when(plant.getBlockData()).thenReturn(egg);
+        when(ground.getType()).thenReturn(below);
+        var status = FarmInspection.text(plant);
+        try (var tags = mockStatic(ItemComponents.class)) {
+            tags.when(() -> ItemComponents.hatchGround(below, turtle)).thenReturn(match).thenReturn(null);
+            assertEquals(status.appendNewline().append(Component.text(line, match ? NamedTextColor.GREEN : NamedTextColor.GOLD)),
+                    FarmInspection.aimedText(plant));
+            assertEquals(status, FarmInspection.aimedText(plant));
+        }
+        verify(egg, never()).setHatch(anyInt());
+        verify(ground, never()).getState();
+    }
+
+    @Test
+    void aSnifferEggAtMinimumHeightHasNoBoostBlock() {
+        when(world.getMinHeight()).thenReturn(65);
+        when(plant.getType()).thenReturn(Material.SNIFFER_EGG);
+        when(plant.getBlockData()).thenReturn(mock(Hatchable.class));
+        try (var tags = mockStatic(ItemComponents.class)) {
+            tags.when(() -> ItemComponents.hatchGround(Material.AIR, false)).thenReturn(false);
+            assertEquals(FarmInspection.text(plant).appendNewline()
+                    .append(Component.text("No hatch boost block", NamedTextColor.GOLD)), FarmInspection.aimedText(plant));
+            tags.verify(() -> ItemComponents.hatchGround(Material.AIR, false));
+        }
+        verify(plant, never()).getRelative(any(BlockFace.class));
+    }
+
     @Test
     void theLastTorchflowerCropStageStillNeedsToBloom() {
         when(plant.getType()).thenReturn(Material.TORCHFLOWER_CROP);

@@ -718,7 +718,7 @@ enum PlayerGuide {
                         tips.add(ItemStack::isEmpty, "Sneak-right-click crops, farmland or eggs with both hands empty.");
                     }
                     if (tips.includes(GuideTarget.PLANT) || tips.includes(GuideTarget.BERRIES)) {
-                        tips.add(Material.BONE_MEAL, "Aim at crops, soil, eggs or berry plants with bone meal and press sneak.");
+                        tips.add(Material.BONE_MEAL, "Aim at crops, soil, eggs or berry plants with bone meal and press sneak. Eggs include a ground check.");
                     }
                     if (tips.includes(GuideTarget.SOIL)) {
                         tips.add(Material.WATER_BUCKET, "Aim at soil with a water bucket and press sneak to outline a 9 × 9 farm.");

@@ -934,7 +934,9 @@ To check without clicking, **hold bone meal in your main hand, aim within six bl
 
 Check either half of a tall pitcher crop for the same soil reading. A torchflower shows **Growth 1/2** just before it blooms. An attached melon or pumpkin stem tells you which direction to look for the fruit.
 
-Use the same gesture on turtle or sniffer eggs to see their hatch stage. Turtle nests also show the number of eggs. Stage 3/3 means the egg has reached its last crack stage and still needs to hatch.
+Use either gesture on turtle or sniffer eggs to see their hatch stage. Turtle nests also show the number of eggs. Stage 3/3 means the egg has reached its last crack stage and still needs to hatch.
+
+**Check the ground with bone meal.** Turtle eggs need sand to hatch. A sniffer egg can hatch elsewhere, but a boost block such as moss speeds things up. The extra line checks the block currently underneath using the server’s tags. It can’t predict the next crack time.
 
 **Check a composter with bone meal.** Aim at the composter and press sneak to see how many layers it still needs, whether it’s settling or whether bone meal is ready. Put a compostable sample in your offhand to estimate the chance of adding the next layer and the chance of filling the composter with that stack. For example, with one layer left, two wheat seeds have a 51% chance together. An empty composter always accepts the first piece under vanilla rules.
 

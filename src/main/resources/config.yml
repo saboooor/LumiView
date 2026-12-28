@@ -176,6 +176,7 @@ trader-inspection: true
 # With brewing-stands, inspect a held potion at a stand to copy steps from water bottles.
 crafting-notes: true
 # Check crops and eggs, inspect berries and composters with bone meal or plan irrigation with buckets.
+# Bone meal also checks sand under turtle eggs and hatch boost blocks under sniffer eggs.
 # Aim at a hive with shears or a glass bottle and press sneak to check smoke and the exit.
 farm-inspection: true
 

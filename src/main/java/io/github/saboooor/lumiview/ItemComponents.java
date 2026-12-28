@@ -207,6 +207,11 @@ final class ItemComponents {
         return Tag.SNAPS_GOAT_HORN != null && Tag.SNAPS_GOAT_HORN.isTagged(type);
     }
 
+    static Boolean hatchGround(Material type, boolean turtle) {
+        var tag = turtle ? Tag.SAND : Tag.SNIFFER_EGG_HATCH_BOOST;
+        return tag == null ? null : tag.isTagged(type);
+    }
+
     // Prefer the vanilla block. A data pack can replace the tag or leave no obtainable item.
     static Material portalSupply() {
         if (portalFrame(Material.OBSIDIAN)) return Material.OBSIDIAN;

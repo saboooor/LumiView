@@ -103,6 +103,7 @@ record FarmInspection(ActivityLabels labels) implements Listener, SneakInspectio
                 yield vine.hasBerries() ? Component.text("Glow berries · Ready", NamedTextColor.GREEN)
                         : Component.text("No glow berries", NamedTextColor.GOLD);
             }
+            case TURTLE_EGG, SNIFFER_EGG -> eggText(block, true);
             default -> text(block);
         };
     }
@@ -111,7 +112,7 @@ record FarmInspection(ActivityLabels labels) implements Listener, SneakInspectio
         Material type = block.getType();
         return switch (type) {
             case FARMLAND -> moisture(block);
-            case TURTLE_EGG, SNIFFER_EGG -> eggText(block);
+            case TURTLE_EGG, SNIFFER_EGG -> eggText(block, false);
             case TORCHFLOWER -> withSoil(block, GROWN);
             case ATTACHED_MELON_STEM, ATTACHED_PUMPKIN_STEM -> {
                 if (!(block.getBlockData() instanceof Directional stem)) yield null;
@@ -125,7 +126,7 @@ record FarmInspection(ActivityLabels labels) implements Listener, SneakInspectio
         };
     }
 
-    private static Component eggText(Block block) {
+    private static Component eggText(Block block, boolean inspectGround) {
         if (!(block.getBlockData() instanceof Hatchable egg)) return null;
         String name = "Sniffer egg";
         if (egg instanceof TurtleEgg turtles) {
@@ -134,7 +135,16 @@ record FarmInspection(ActivityLabels labels) implements Listener, SneakInspectio
         }
         // The last crack stage is still an egg. Hatch timing varies with server settings.
         String stage = " · Hatch stage " + (egg.getHatch() + 1) + "/" + (egg.getMaximumHatch() + 1);
-        return Component.text(name, NamedTextColor.AQUA).append(Component.text(stage, NamedTextColor.GOLD));
+        var status = Component.text(name, NamedTextColor.AQUA).append(Component.text(stage, NamedTextColor.GOLD));
+        if (!inspectGround) return status;
+        Material below = block.getY() > block.getWorld().getMinHeight()
+                ? block.getRelative(BlockFace.DOWN).getType() : Material.AIR;
+        boolean turtle = egg instanceof TurtleEgg;
+        Boolean suitable = ItemComponents.hatchGround(below, turtle);
+        if (suitable == null) return status;
+        String ground = turtle ? (suitable ? "On sand" : "Needs sand to hatch")
+                : (suitable ? "On hatch boost block" : "No hatch boost block");
+        return status.appendNewline().append(Component.text(ground, suitable ? NamedTextColor.GREEN : NamedTextColor.GOLD));
     }
 
     private static Component growth(Block block, Material type) {
