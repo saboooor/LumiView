@@ -204,6 +204,20 @@ final class ItemComponents {
         return first.hasData(enchantments(first)) && !second.hasData(DataComponentTypes.STORED_ENCHANTMENTS);
     }
 
+    static Integer priorWork(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hides(display, DataComponentTypes.REPAIR_COST)) return null;
+        int cost = item.getDataOrDefault(DataComponentTypes.REPAIR_COST, 0);
+        return cost < 0 ? null : cost;
+    }
+
+    static boolean plainSacrifice(ItemStack item) {
+        var key = enchantments(item);
+        if (hides(item.getData(DataComponentTypes.TOOLTIP_DISPLAY), key)) return false;
+        var data = item.getData(key);
+        return data == null || data.enchantments().isEmpty();
+    }
+
     static GrindstoneReading grinding(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, DataComponentTypes.ENCHANTMENTS, DataComponentTypes.STORED_ENCHANTMENTS)) {

@@ -45,12 +45,13 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
         if (type == Material.GRINDSTONE && single != null) {
             estimate = single.preview();
         } else if (type != Material.GRINDSTONE && repair) {
-            if (ItemComponents.hidesName(material)) return;
-            estimate = estimate(gear, material.getAmount(), false);
+            estimate = materialEstimate(gear, material);
         } else {
             estimate = combine(first, ItemComponents.wear(material), type == Material.GRINDSTONE);
             if (estimate != null && type == Material.GRINDSTONE) {
                 estimate = GrindstoneReading.withExperience(estimate, gear, material);
+            } else if (estimate != null && ItemComponents.plainSacrifice(material)) {
+                estimate = withCost(estimate, gear, material, 2);
             }
         }
         if (estimate != null) labels.showPrivateText(player, base.add(.5, 1.15, .5), estimate, 60);
@@ -95,7 +96,34 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
                 : result;
     }
 
+    static Component materialEstimate(ItemStack gear, ItemStack material) {
+        if (ItemComponents.hidesName(material)) return null;
+        var repair = repair(gear, material.getAmount(), false);
+        return repair == null ? null : withCost(repair.text(), gear, material, repair.used());
+    }
+
+    // Unchanged names and no enchantment transfers. Open menus use their actual server limit instead.
+    static Component withCost(Component text, ItemStack gear, ItemStack material, int work) {
+        Integer left = ItemComponents.priorWork(gear), right = ItemComponents.priorWork(material);
+        if (left == null || right == null) return text;
+        int cost = (int) Math.min(Integer.MAX_VALUE, (long) left + right + work);
+        boolean expensive = cost >= 40;
+        return text.appendNewline().append(Component.text("Survival · " + levels(cost) + (expensive ? " · Too expensive" : ""),
+                expensive ? NamedTextColor.RED : NamedTextColor.GREEN));
+    }
+
+    static String levels(int cost) {
+        return cost + (cost == 1 ? " level" : " levels");
+    }
+
     static Component estimate(ItemStack gear, int available, boolean worn) {
+        var repair = repair(gear, available, worn);
+        return repair == null ? null : repair.text();
+    }
+
+    private record Repair(Component text, int used) {}
+
+    private static Repair repair(ItemStack gear, int available, boolean worn) {
         var wear = ItemComponents.wear(gear);
         if (wear == null) return null;
         int maximum = wear.maximum();
@@ -105,8 +133,9 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
         int needed = Math.ceilDiv(wear.damage(), perPiece);
         int before = wear.remaining();
         int after = available >= needed ? maximum : before + perPiece * available;
-        return Component.text("Durability · " + before + " → " + after + "/" + maximum, NamedTextColor.AQUA)
+        Component text = Component.text("Durability · " + before + " → " + after + "/" + maximum, NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text(needed + " needed · " + available + " held",
                         available >= needed ? NamedTextColor.GREEN : NamedTextColor.GOLD));
+        return new Repair(text, Math.min(needed, available));
     }
 }

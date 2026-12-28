@@ -537,7 +537,7 @@ enum PlayerGuide {
                     boolean material = other != null && !other.isEmpty() && tips.held().isRepairableBy(other);
                     if (!tips.offhand() && (other == null || material && !ItemComponents.hidesName(other))
                             && tips.matches(ItemComponents::materialRepair)) {
-                        tips.lines().add("Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand.");
+                        tips.lines().add("Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand for durability and a Survival level estimate.");
                     }
                     if (pair && (other == null || !material && ItemComponents.anvilPair(tips.held(), other))) {
                         tips.lines().add("Hold two worn tools of the same type, one in each hand. Aim at an anvil and press sneak for combined durability and excess.");

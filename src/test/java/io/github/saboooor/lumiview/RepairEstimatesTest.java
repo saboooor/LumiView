@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -25,6 +26,7 @@ import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -66,13 +68,51 @@ class RepairEstimatesTest extends ItemComponentFixture {
         when(target.getType()).thenReturn(anvil);
         listener.onSneak(sneak);
         Component expected = Component.text("Durability · 1 → 249/250", NamedTextColor.AQUA)
-                .append(Component.newline()).append(Component.text("5 needed · 4 held", NamedTextColor.GOLD));
+                .append(Component.newline()).append(Component.text("5 needed · 4 held", NamedTextColor.GOLD))
+                .appendNewline().append(Component.text("Survival · 4 levels", NamedTextColor.GREEN));
         verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5), expected, 60);
         verify(gear, never()).setItemMeta(any());
         verify(gear, never()).computeTooltipLines(any(), any());
         verify(material, never()).setAmount(anyInt());
         verify(target, never()).getState(anyBoolean());
         assertFalse(sneak.isCancelled());
+    }
+
+    @Test
+    void chargesTwoLevelsForCombiningEvenWhenTheResultIsCapped() {
+        pair();
+        components.when(() -> ItemComponents.plainSacrifice(material)).thenReturn(true);
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(10, 250));
+        components.when(() -> ItemComponents.priorWork(gear)).thenReturn(3);
+        components.when(() -> ItemComponents.priorWork(material)).thenReturn(7);
+        listener.onSneak(sneak);
+        var expected = Component.text("Anvil · 250/250 durability", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text("240 + 70 + 30 bonus · 90 excess", NamedTextColor.GOLD))
+                .appendNewline().append(Component.text("Survival · 12 levels", NamedTextColor.GREEN));
+        verify(labels).showPrivateText(eq(player), any(), eq(expected), eq(60));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,64,0,0,1 level", "62,64,31,7,39 levels", "63,64,31,7,40 levels · Too expensive",
+            "249,2,1,0,3 levels", "249,64,0,0,5 levels", "249,1,2147483647,2147483647,2147483647 levels · Too expensive"})
+    void costsUseBothPriorWorkValuesAndOnlyThePiecesActuallyConsumed(
+            int damage, int held, int left, int right, String price) {
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(damage, 250));
+        components.when(() -> ItemComponents.priorWork(gear)).thenReturn(left);
+        components.when(() -> ItemComponents.priorWork(material)).thenReturn(right);
+        when(material.getAmount()).thenReturn(held);
+        var estimate = RepairEstimates.materialEstimate(gear, material);
+        String text = PlainTextComponentSerializer.plainText().serialize(estimate);
+        assertTrue(text.endsWith("Survival · " + price), text);
+    }
+
+    @Test
+    void hiddenWorkCostsLeaveTheDurabilityEstimateAlone() {
+        components.when(() -> ItemComponents.priorWork(gear)).thenReturn(null).thenReturn(1);
+        components.when(() -> ItemComponents.priorWork(material)).thenReturn(1).thenReturn(null);
+        var durability = RepairEstimates.estimate(gear, 4, false);
+        assertEquals(durability, RepairEstimates.materialEstimate(gear, material));
+        assertEquals(durability, RepairEstimates.materialEstimate(gear, material));
     }
 
     @Test
@@ -88,12 +128,14 @@ class RepairEstimatesTest extends ItemComponentFixture {
     @Test
     void aPairOfWornPickaxesShowsTheAnvilBonusWithoutMutatingEitherHand() {
         pair();
+        components.when(() -> ItemComponents.plainSacrifice(material)).thenReturn(false);
         listener.onSneak(sneak);
         var expected = Component.text("Anvil · 140/250 durability", NamedTextColor.AQUA)
                 .appendNewline().append(Component.text("40 + 70 + 30 bonus", NamedTextColor.GOLD));
         verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5), expected, 60);
         verify(gear, never()).setItemMeta(any());
         verify(material, never()).setItemMeta(any());
+        components.verify(() -> ItemComponents.priorWork(gear), never());
         verify(gear, never()).setAmount(anyInt());
         verify(material, never()).setAmount(anyInt());
         verify(target, never()).getState(anyBoolean());
@@ -259,7 +301,8 @@ class RepairEstimatesTest extends ItemComponentFixture {
         pair();
         when(gear.isRepairableBy(material)).thenReturn(true);
         listener.onSneak(sneak);
-        var expected = RepairEstimates.estimate(gear, 1, false);
+        var expected = RepairEstimates.estimate(gear, 1, false)
+                .appendNewline().append(Component.text("Survival · 1 level", NamedTextColor.GREEN));
         verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5), expected, 60);
         components.verify(() -> ItemComponents.anvilPair(gear, material), never());
     }

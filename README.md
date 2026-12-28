@@ -577,7 +577,9 @@ Hold **damaged gear in your main hand and a matching repair material in your off
 
 To **combine two worn tools**, put one in each hand, aim at an anvil and press sneak. Use the same type of gear in both hands. The main hand goes in the left slot. Two iron pickaxes with 40 and 70 durability left give **140/250** after a 30-point bonus. A capped result shows how much durability would go to waste.
 
-The estimates use vanilla durability rules, including each item's custom maximum. Check the actual anvil for enchantments, XP costs, prior work penalties and server-specific recipes. Unbreakable gear, hidden tooltips, hidden durability and incompatible materials give no reading. Use `/lumiview hide activity` or set `anvil-estimates: false` to turn them off. This requires `world-displays`.
+**Check the level cost.** The Survival estimate assumes you keep the name. It includes prior work on both items, plus one level per material actually used or two levels to combine tools. At 40 levels or more it warns **Too expensive**. If the second tool carries enchantments or either item hides its repair cost, you still see durability. Open the anvil to check transfers, renaming and server-specific prices.
+
+The estimates use vanilla durability rules, including each item's custom maximum. Unbreakable gear, hidden tooltips, hidden durability and incompatible materials give no reading. Use `/lumiview hide activity` or set `anvil-estimates: false` to turn them off. This requires `world-displays`.
 
 With `workstations` enabled, an **open anvil** shows nearby viewers the menu’s level cost and how many repair materials it will use. The label says **Too expensive** when the operation reaches the server’s repair limit for the player using the anvil.
 
