@@ -1,9 +1,11 @@
 package io.github.saboooor.lumiview;
 
+import java.util.Locale;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameRules;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -17,7 +19,9 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         boolean filled = held.getType() == Material.FILLED_MAP;
         if (!filled && (held.getType() != Material.MAP || ItemComponents.hidesName(held))) return;
         ItemStack other = player.getInventory().getItemInOffHand();
-        if (other.getType() != Material.PAPER && (filled ? other.getType() != Material.FILLED_MAP : !other.isEmpty())) return;
+        if (other.getType() == Material.PAPER || filled && other.getType() == Material.MAP) {
+            if (ItemComponents.hidesName(other)) return;
+        } else if (filled ? other.getType() != Material.FILLED_MAP : !other.isEmpty()) return;
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null || !Boolean.FALSE.equals(eye.getWorld().getGameRuleValue(GameRules.REDUCED_DEBUG_INFO))) return;
@@ -42,6 +46,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         if (main == null || main.isVirtual() || main.getWorld() != world) return null;
         if (!pair) {
             var feet = player.getLocation();
+            if (other.getType() == Material.MAP) return adjacent(main, player, feet);
             return coverage(main, feet.getBlockX(), feet.getBlockZ());
         }
         var off = first.equals(second) ? main : player.getServer().getMap(second);
@@ -81,6 +86,31 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         if (z > 0) result.add(z + (wall ? " down" : " south"));
         if (z < 0) result.add(-z + (wall ? " up" : " north"));
         return result.toString();
+    }
+
+    static Component adjacent(MapView map, Player player, Location feet) {
+        int level = scale(map), size = 128 << level;
+        var face = player.getFacing();
+        long west = (long) map.getCenterX() - size / 2 + face.getModX() * size;
+        long north = (long) map.getCenterZ() - size / 2 + face.getModZ() * size;
+        // A custom map center may be impossible to match by opening an ordinary map.
+        if ((west + 64) % size != 0 || (north + 64) % size != 0) {
+            return Component.text("Map edges don’t match the standard grid", NamedTextColor.GOLD);
+        }
+        long x = Math.clamp((long) feet.getBlockX(), west, west + size - 1);
+        long z = Math.clamp((long) feet.getBlockZ(), north, north + size - 1);
+        var target = new Location(feet.getWorld(), x, feet.getY(), z);
+        var border = player.getWorldBorder();
+        if (!feet.getWorld().getWorldBorder().isInside(target) || border != null && !border.isInside(target)) {
+            return Component.text("Next panel is beyond the border", NamedTextColor.GOLD);
+        }
+        long dx = x - feet.getBlockX(), dz = z - feet.getBlockZ();
+        String direction = face.name().toLowerCase(Locale.ROOT);
+        String move = dx == 0 && dz == 0 ? "Open the empty map here" : "Move " + steps(dx, dz, false);
+        String zoom = level == 0 ? "Keep the original scale" : "Then zoom out ×" + level + " · " + level + " paper";
+        return Component.text("Next panel " + direction + " · Map " + level + "/4", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text(move, NamedTextColor.GREEN))
+                .appendNewline().append(Component.text(zoom, NamedTextColor.WHITE));
     }
 
     static Component coverage(MapView map, int x, int z) {

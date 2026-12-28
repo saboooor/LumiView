@@ -7,6 +7,8 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.WorldBorder;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -77,6 +79,78 @@ class MapPlanningTest extends ItemComponentFixture {
         when(off.getCenterX()).thenReturn(Integer.MAX_VALUE - 127);
         assertTrue(plain.serialize(MapPlanning.wall(main, off)).endsWith("33554431 right"));
         assertTrue(plain.serialize(MapPlanning.wall(off, main)).endsWith("33554431 left"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "EAST,0,0,Move 64 east", "WEST,0,0,Move 65 west", "NORTH,0,0,Move 65 north", "SOUTH,0,0,Move 64 south",
+        "NORTH,64,-64,Move 1 west · 1 north", "EAST,192,-66,Move 1 west · 2 south",
+        "WEST,-192,-64,Open the empty map here", "SOUTH,63,191,Open the empty map here"
+    })
+    void guidesToTheNearestBlockInTheSelectedPanel(BlockFace face, int x, int z, String expected) {
+        var world = mock(World.class);
+        var border = mock(WorldBorder.class);
+        when(world.getWorldBorder()).thenReturn(border);
+        when(border.isInside(any())).thenReturn(true);
+        var player = mock(Player.class);
+        when(player.getFacing()).thenReturn(face);
+        var map = mock(MapView.class);
+        when(map.getScale()).thenReturn(MapView.Scale.CLOSEST);
+        var feet = new Location(world, x + .5, 64, z + .5);
+        var text = PlainTextComponentSerializer.plainText().serialize(MapPlanning.adjacent(map, player, feet));
+        assertEquals("Next panel " + face.name().toLowerCase(java.util.Locale.ROOT) + " · Map 0/4\n" + expected
+                + "\nKeep the original scale", text);
+        assertEquals(new Location(world, x + .5, 64, z + .5), feet);
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+        verify(player, never()).getServer();
+    }
+
+    @Test
+    void reportsTheRequiredZoomAndChecksEachBorderBeforeSuggestingOpeningAMap() {
+        var world = mock(World.class);
+        var border = mock(WorldBorder.class);
+        var personal = mock(WorldBorder.class);
+        when(world.getWorldBorder()).thenReturn(border);
+        var player = mock(Player.class);
+        when(player.getWorldBorder()).thenReturn(personal);
+        when(player.getFacing()).thenReturn(BlockFace.EAST);
+        var map = mock(MapView.class);
+        when(map.getScale()).thenReturn(MapView.Scale.NORMAL);
+        when(map.getCenterX()).thenReturn(-320);
+        when(map.getCenterZ()).thenReturn(192);
+        var feet = new Location(world, -65.2, 68, 450);
+        var target = new Location(world, -64, 68, 447);
+        var plain = PlainTextComponentSerializer.plainText();
+        when(border.isInside(target)).thenReturn(false, true);
+        when(personal.isInside(target)).thenReturn(false, true);
+        for (int i = 0; i < 2; i++) assertEquals("Next panel is beyond the border",
+                plain.serialize(MapPlanning.adjacent(map, player, feet)));
+        assertEquals("Next panel east · Map 2/4\nMove 2 east · 3 north\nThen zoom out ×2 · 2 paper",
+                plain.serialize(MapPlanning.adjacent(map, player, feet)));
+        when(map.getCenterZ()).thenReturn(193);
+        assertEquals("Map edges don’t match the standard grid", plain.serialize(MapPlanning.adjacent(map, player, feet)));
+        verify(border, times(3)).isInside(any());
+        verify(personal, times(2)).isInside(any());
+    }
+
+    @Test
+    void hiddenPaperAndEmptyMapsNeverStartAnAdjacentMapOrZoomCheck() {
+        var player = mock(Player.class);
+        var inventory = mock(PlayerInventory.class);
+        var other = mock(ItemStack.class);
+        var held = mock(ItemStack.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(other);
+        var tool = new MapPlanning(mock(ActivityLabels.class));
+        components.when(() -> ItemComponents.hidesName(other)).thenReturn(true);
+        when(held.getType()).thenReturn(Material.FILLED_MAP);
+        when(other.getType()).thenReturn(Material.MAP);
+        tool.inspect(player, held);
+        when(held.getType()).thenReturn(Material.MAP);
+        when(other.getType()).thenReturn(Material.PAPER);
+        tool.inspect(player, held);
+        verify(player, never()).getEyeLocation();
+        verify(other, never()).getAmount();
     }
 
     @Test

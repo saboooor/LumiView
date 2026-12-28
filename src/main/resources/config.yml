@@ -125,6 +125,7 @@ firework-readings: true
 # Press sneak with a clock and an offhand book and quill or target block to check score and time left.
 projectile-readings: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.
+# With a filled map, face the next panel and hold an empty offhand map for directions.
 map-planning: true
 # Outline a beacon base from carried mineral blocks. Offhand paper selects a tier.
 # Aim at a placed beacon with a base block to plan its next complete layer.
