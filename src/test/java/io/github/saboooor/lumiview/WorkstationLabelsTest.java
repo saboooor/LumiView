@@ -203,7 +203,7 @@ class WorkstationLabelsTest {
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         Player first = mock(Player.class), second = mock(Player.class), nearby = mock(Player.class);
         when(world.getPlayers()).thenReturn(List.of(first, second, nearby));
-        for (Player player : world.getPlayers()) {
+        for (Player player : List.of(first, second, nearby)) {
             when(player.getUniqueId()).thenReturn(UUID.randomUUID());
             when(player.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
             when(player.getEyeLocation()).thenReturn(base);
@@ -229,6 +229,8 @@ class WorkstationLabelsTest {
             labels.refresh(Map.of(secondKey, secondView));
             verify(sender).destroy(same(first), anyInt());
             verify(sender, never()).destroy(same(second), anyInt());
+            verify(world, never()).getPlayers();
+            verify(nearby, never()).getEyeLocation();
         }
         assertEquals(WorkstationLabels.StationKey.forView(base, "CHEST", first),
                 WorkstationLabels.StationKey.forView(base, "CHEST", second));

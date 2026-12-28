@@ -272,7 +272,7 @@ final class WorkstationLabels {
             return;
         }
         Location center = base.clone().add(.5, 1.0, .5);
-        Map<UUID, Player> viewers = nearby.select(base, center, null, station.key.privateViewer());
+        Map<UUID, Player> viewers = nearby.selectStation(center, station.key.privateViewer());
         if (!viewers.isEmpty()) viewers.values().removeIf(viewer -> !open.visibleTo(viewer));
         Inventory inv = open.inventory();
         if (viewers.isEmpty()) {

@@ -99,11 +99,20 @@ final class BlockViewers {
         return true;
     }
 
-    Map<UUID, Player> select(Location base, Location center, BlockFace facing) {
-        return select(base, center, facing, null);
+    // A private menu can only have one viewer. Avoid indexing every other player in the world.
+    Map<UUID, Player> selectStation(Location center, UUID owner) {
+        if (owner == null) return select(center, center, null);
+        var player = Bukkit.getPlayer(owner);
+        if (!group.visibleTo(player)) return Map.of();
+        var eye = player.getEyeLocation();
+        if (eye.getWorld() != center.getWorld() || eye.distanceSquared(center) > range * range
+                || !player.isChunkSent(Chunk.getChunkKey(center))) return Map.of();
+        Map<UUID, Player> viewers = HashMap.newHashMap(1);
+        viewers.put(owner, player);
+        return viewers;
     }
 
-    Map<UUID, Player> select(Location base, Location center, BlockFace facing, UUID owner) {
+    Map<UUID, Player> select(Location base, Location center, BlockFace facing) {
         long key = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
         List<Viewer> candidates = candidates(base.getWorld(), key);
         if (candidates.isEmpty()) return Map.of();
@@ -114,7 +123,6 @@ final class BlockViewers {
             if (dx * dx + dy * dy + dz * dz > range * range) continue;
             if (facing != null && dx * facing.getModX() + dz * facing.getModZ() <= -.05) continue;
             Player player = viewer.player();
-            if (owner != null && !owner.equals(player.getUniqueId())) continue;
             viewers.put(player.getUniqueId(), player);
         }
         return viewers;

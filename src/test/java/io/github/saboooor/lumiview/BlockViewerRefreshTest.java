@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -56,6 +57,36 @@ class BlockViewerRefreshTest {
                     .select(base, base, null).keySet());
             assertEquals(Set.of(stations.getUniqueId()), new BlockViewers(12, sender, HologramGroup.WORKSTATIONS)
                     .select(base, base, null).keySet());
+        } finally {
+            HologramGroup.clear();
+        }
+    }
+
+    @Test
+    void checksThePrivateStationOwnerDirectlyOnEachRefresh() {
+        var group = HologramGroup.WORKSTATIONS;
+        var viewers = new BlockViewers(12, mock(PacketHolograms.Sender.class), group);
+        var world = mock(World.class);
+        var center = new Location(world, -.5, 65, -.5);
+        var player = viewer(world, 0);
+        var owner = player.getUniqueId();
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            assertTrue(viewers.selectStation(center, owner).isEmpty());
+            bukkit.when(() -> Bukkit.getPlayer(owner)).thenReturn(player);
+            when(player.getEyeLocation()).thenReturn(center.clone().add(12, 0, 0));
+            assertEquals(Map.of(owner, player), viewers.selectStation(center, owner));
+            group.setHidden(player, true);
+            assertTrue(viewers.selectStation(center, owner).isEmpty());
+            group.setHidden(player, false);
+            when(player.isChunkSent(CHUNK)).thenReturn(false);
+            assertTrue(viewers.selectStation(center, owner).isEmpty());
+            when(player.isChunkSent(CHUNK)).thenReturn(true);
+            when(player.getEyeLocation()).thenReturn(center.clone().add(12.01, 0, 0));
+            assertTrue(viewers.selectStation(center, owner).isEmpty());
+            var other = mock(World.class);
+            when(player.getEyeLocation()).thenReturn(new Location(other, -.5, 65, -.5));
+            assertTrue(viewers.selectStation(center, owner).isEmpty());
+            verify(world, never()).getPlayers();
         } finally {
             HologramGroup.clear();
         }
