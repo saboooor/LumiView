@@ -8,15 +8,20 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.type.Comparator;
+import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.block.data.type.DaylightDetector;
+import org.bukkit.block.data.type.Piston;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.Switch;
 import org.bukkit.entity.Player;
@@ -24,7 +29,10 @@ import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -161,8 +169,62 @@ class RedstoneLabelsTest {
         when(detector.getPower()).thenReturn(11);
         when(detector.getMaximumPower()).thenReturn(15);
         when(block.getBlockData()).thenReturn(comparator, detector);
-        assertEquals("Comparator · Subtract\nUnpowered", RedstoneLabels.signal(block));
-        assertEquals("Sensor · Inverted\nSignal · 11/15", RedstoneLabels.signal(block));
+        assertEquals(Component.text("Comparator · Subtract\nUnpowered", NamedTextColor.RED), RedstoneLabels.reading(block));
+        assertEquals(Component.text("Sensor · Inverted\nSignal · 11/15", NamedTextColor.RED), RedstoneLabels.reading(block));
+    }
+
+    @Test
+    void torchReadsTheVisibleFaceWithoutAnyAdjustmentOrClick() {
+        var player = inspectWithCompass();
+        var held = mock(ItemStack.class);
+        when(held.getType()).thenReturn(Material.TORCH, Material.REDSTONE_TORCH);
+        Location eye = key.clone().add(.5, 1.5, .5);
+        eye.setPitch(90);
+        when(player.getEyeLocation()).thenReturn(eye);
+        when(block.getX()).thenReturn(16);
+        when(block.getZ()).thenReturn(-1);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(16.5, 65, -.5), block, BlockFace.UP));
+        listener.inspect(player, held);
+        when(player.isChunkSent(anyLong())).thenReturn(false, true);
+        listener.inspect(player, held);
+        verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
+        verifyNoInteractions(labels);
+        listener.inspect(player, held);
+        verify(labels).showInspection(player, new Location(world, 16.5, 65.1, -.5),
+                Component.text("Delay · 1 redstone tick\nUnpowered · Unlocked", NamedTextColor.RED));
+        verify(block, never()).getState(anyBoolean());
+        verify(block, never()).setBlockData(any());
+        verify(repeater, never()).setDelay(anyInt());
+        verify(repeater, never()).setPowered(anyBoolean());
+        verifyNoInteractions(plugin, scheduler);
+    }
+
+    @Test
+    void copperBulbsKeepLightAndPowerIndependentAndPistonsReadActualExtension() {
+        var bulb = mock(CopperBulb.class);
+        when(bulb.isLit()).thenReturn(true, false);
+        when(bulb.isPowered()).thenReturn(false, true);
+        var piston = mock(Piston.class);
+        when(piston.isExtended()).thenReturn(false, true);
+        when(block.getType()).thenReturn(Material.COPPER_BULB);
+        when(block.getBlockData()).thenReturn(bulb, bulb, piston, piston);
+        for (String expected : new String[]{"Lit · Unpowered", "Unlit · Powered", "Retracted", "Extended"}) {
+            assertEquals(Component.text(expected, NamedTextColor.RED), RedstoneLabels.reading(block));
+        }
+        verify(block, never()).getBlockPower();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"REDSTONE_LAMP", "REDSTONE_WALL_TORCH", "REDSTONE_TORCH"})
+    void lightReadingsExcludeUnrelatedLitBlocks(Material type) {
+        var lamp = mock(Lightable.class);
+        when(block.getBlockData()).thenReturn(lamp);
+        when(block.getType()).thenReturn(type, type, Material.CAMPFIRE);
+        when(lamp.isLit()).thenReturn(false, true);
+        assertEquals(Component.text("Unlit", NamedTextColor.RED), RedstoneLabels.reading(block));
+        assertEquals(Component.text("Lit", NamedTextColor.RED), RedstoneLabels.reading(block));
+        assertNull(RedstoneLabels.reading(block));
     }
 
     @Test

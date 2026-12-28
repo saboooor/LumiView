@@ -118,6 +118,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(BrushInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RepairEstimates.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(RedstoneLabels.class::isInstance));
             checkSneakListeners(manager, plugin);
             var tasks = ArgumentCaptor.forClass(Runnable.class);
             verify(scheduler, atLeastOnce()).runTaskTimer(same(plugin), tasks.capture(), anyLong(), anyLong());

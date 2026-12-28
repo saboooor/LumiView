@@ -110,6 +110,8 @@ Adjust a repeater, comparator, lever or daylight detector to briefly show its ne
 
 **Sneak-right-click with a compass in your main hand** for a private two-second reading. Dust, weighted plates, targets and daylight detectors show signal strength. Sculk sensors also show their listening range and last vibration frequency, if any. Repeaters show delay, power and lock state. Comparators show mode and power state. Other blocks with a powered flag show whether it is on or off. This uses the same `redstone-labels` setting.
 
+To check a circuit without clicking, **hold a redstone torch, aim at a component within six blocks and press sneak**. Try a note block to read its instrument, tuning and power without playing or retuning it. A mob head shows the head type instead of a pitch. Copper bulbs show light and power separately, so you can tell when a pulse has left the bulb lit. Lamps and redstone torches show whether they're lit. Pistons show whether they're extended.
+
 ## Personal visibility
 
 Open **`/lumiview help settings`** to see your saved choices in chat. Click **Show** or **Hide** on one row, then **Refresh** to see the updated list. You can edit individual groups while the global switch is off.

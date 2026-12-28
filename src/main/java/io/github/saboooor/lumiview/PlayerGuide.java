@@ -192,6 +192,7 @@ enum PlayerGuide {
                 tips.add(Material.CLOCK, "Sneak-right-click with a clock for timers on " + String.join(" or ", timers) + ".");
                 if (config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power.");
+                    tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to check circuits or read a note block silently.");
                 }
                 if (config.getBoolean("anvil-estimates", true)) {
                     tips.add(item -> item.hasItemMeta() && RepairEstimates.repairTarget(item) != null,

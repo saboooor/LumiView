@@ -62,5 +62,5 @@ banner-patterns: true
 # Privately show remaining charges after adding glowstone or respawning at an anchor.
 anchor-charge-hints: true
 transfer-labels: true
-# Briefly show settings when a player adjusts a redstone control.
+# Show manual adjustments and let players inspect circuits with a redstone torch or compass.
 redstone-labels: true

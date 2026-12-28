@@ -83,7 +83,7 @@ class PlayerGuideTest {
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
-            "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf"})
+            "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));
@@ -186,6 +186,9 @@ class PlayerGuideTest {
         assertTrue(page("farm").contains("animal"));
         assertTrue(page("workshop").contains("clock"));
         assertTrue(page("workshop").contains("anvil"));
+        assertTrue(page("workshop").contains("redstone torch"));
+        config.set("redstone-labels", false);
+        assertFalse(page("workshop").contains("redstone torch"));
         assertTrue(page("inspect").contains("/lv present"));
         config.set("item-presentations", false);
         assertFalse(page("inspect").contains("present"));

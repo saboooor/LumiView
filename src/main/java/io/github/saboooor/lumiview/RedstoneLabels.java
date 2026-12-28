@@ -9,11 +9,16 @@ import org.bukkit.block.Block;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.Powerable;
 import org.bukkit.block.data.type.Comparator;
+import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.block.data.type.DaylightDetector;
+import org.bukkit.block.data.type.NoteBlock;
+import org.bukkit.block.data.type.Piston;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.Switch;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -21,15 +26,28 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
-/** Feedback for manual adjustments and private, read-only compass checks. */
-final class RedstoneLabels implements Listener {
+/** Feedback for manual adjustments and private, read-only circuit checks. */
+final class RedstoneLabels implements Listener, SneakInspections.Tool {
     private final LumiViewPlugin plugin;
     private final ActivityLabels labels;
 
     RedstoneLabels(LumiViewPlugin plugin, ActivityLabels labels) {
         this.plugin = plugin;
         this.labels = labels;
+    }
+
+    @Override
+    public void inspect(Player player, ItemStack held) {
+        if (held.getType() != Material.REDSTONE_TORCH) return;
+        var eye = player.getEyeLocation();
+        var hit = Sightline.block(player, eye, 6);
+        if (hit == null) return;
+        Component text = reading(hit.getHitBlock());
+        if (text == null) return;
+        var point = Sightline.label(hit.getHitPosition().toLocation(eye.getWorld()), hit.getHitBlockFace());
+        labels.showInspection(player, point, text);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -42,9 +60,8 @@ final class RedstoneLabels implements Listener {
             if (event.useItemInHand() == Event.Result.DENY || plugin.isContainerCheck(event)) return;
             Location base = block.getLocation();
             if (!ActivityLabels.canInspect(event.getPlayer(), base)) return;
-            String reading = signal(block);
-            if (reading != null) labels.showPrivateText(event.getPlayer(), base.clone().add(.5, 1.1, .5),
-                    Component.text(reading, NamedTextColor.RED), 40);
+            Component text = reading(block);
+            if (text != null) labels.showPrivateText(event.getPlayer(), base.clone().add(.5, 1.1, .5), text, 40);
             return;
         }
         Material type = block.getType();
@@ -63,9 +80,24 @@ final class RedstoneLabels implements Listener {
         });
     }
 
-    static String signal(Block block) {
-        // Block#getBlockPower reports power from neighbours. Read the component itself.
+    static Component reading(Block block) {
         BlockData data = block.getBlockData();
+        String signal = signal(block, data);
+        if (signal == null) return null;
+        Component text = Component.text(signal, NamedTextColor.RED);
+        if (data instanceof NoteBlock note) {
+            return ActivityLabels.noteText(note.getInstrument(), note.getNote()).append(Component.newline()).append(text);
+        }
+        return text;
+    }
+
+    // Block#getBlockPower reports power from neighbours. Read the component itself.
+    private static String signal(Block block, BlockData data) {
+        if (data instanceof Piston piston) return piston.isExtended() ? "Extended" : "Retracted";
+        if (data instanceof Lightable light && switch (block.getType()) {
+            case REDSTONE_LAMP, REDSTONE_TORCH, REDSTONE_WALL_TORCH -> true;
+            default -> false;
+        }) return light.isLit() ? "Lit" : "Unlit";
         if (data instanceof AnaloguePowerable analogue) {
             String signal = "Signal · " + analogue.getPower() + "/" + analogue.getMaximumPower();
             if (data instanceof DaylightDetector) return setting(data) + "\n" + signal;
@@ -78,6 +110,7 @@ final class RedstoneLabels implements Listener {
         }
         if (!(data instanceof Powerable powerable)) return null;
         String state = powerable.isPowered() ? "Powered" : "Unpowered";
+        if (data instanceof CopperBulb bulb) return (bulb.isLit() ? "Lit" : "Unlit") + " · " + state;
         if (data instanceof Repeater repeater) {
             return setting(data) + "\n" + state + (repeater.isLocked() ? " · Locked" : " · Unlocked");
         }

@@ -142,6 +142,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (anvils || animals) {
                 inspections.add(new RepairEstimates(activityLabels, anvils, animals));
             }
+            if (config.getBoolean("redstone-labels", true)) {
+                var redstone = new RedstoneLabels(this, activityLabels);
+                Bukkit.getPluginManager().registerEvents(redstone, this);
+                inspections.add(redstone);
+            }
             if (!inspections.isEmpty()) {
                 Bukkit.getPluginManager().registerEvents(new SneakInspections(List.copyOf(inspections)), this);
             }
@@ -158,9 +163,6 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             Bukkit.getPluginManager().registerEvents(activityLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, activityLabels::refresh, 2L, 2L);
-            if (config.getBoolean("redstone-labels", true)) {
-                Bukkit.getPluginManager().registerEvents(new RedstoneLabels(this, activityLabels), this);
-            }
         }
         if (tracksBlockEntities()) {
             Bukkit.getWorlds().forEach(world -> {
