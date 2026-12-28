@@ -91,8 +91,9 @@ class ArmorStandSwapTest {
             verify(sender, times(place ? 1 : 0)).animateItem(same(player), anyInt(), any(), eq(hand), eq(head),
                     same(after), eq(.26f), eq(6));
             for (int i = 0; i < 4; i++) labels.refresh();
-            verify(sender).destroy(player, 7);
-            verify(sender, times(take && place ? 1 : 0)).destroy(player, 8);
+            verify(sender).destroy(player, take && place ? new int[]{7, 8} : new int[]{7});
+            verify(sender, times(take && place ? 2 : 1)).nextEntityId();
+            verifyNoMoreInteractions(sender);
             verify(player, never()).getInventory();
             verify(world, never()).getPlayers();
             verify(event, never()).setCancelled(anyBoolean());

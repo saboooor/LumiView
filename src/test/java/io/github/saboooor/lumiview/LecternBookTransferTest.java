@@ -69,8 +69,7 @@ class LecternBookTransferTest extends ItemComponentFixture {
             verify(sender, times(2)).nextEntityId();
             verify(insert, never()).getLectern();
             for (int i = 0; i < 4; i++) labels.refresh();
-            verify(sender).destroy(reader, 10);
-            verify(sender).destroy(reader, 11);
+            verify(sender).destroy(reader, 10, 11);
             verifyNoMoreInteractions(sender);
         }
     }

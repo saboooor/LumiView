@@ -340,13 +340,56 @@ class ActivityLabelsTest {
             verify(sender).animateItem(same(actor), eq(93), any(), any(), any(), any(), anyFloat(), anyInt());
             verify(sender).spawnItem(same(viewer), eq(94), any(), any(), any(), anyFloat(), any());
             for (int i = 0; i < 4; i++) labels.refresh();
-            verify(sender).destroy(actor, 91);
-            verify(sender).destroy(actor, 93);
+            verify(sender).destroy(actor, 91, 93);
             verify(sender).destroy(viewer, 91);
             verify(sender, never()).destroy(viewer, 92);
             verify(sender, never()).destroy(viewer, 94);
         } finally {
             HologramGroup.clear();
+        }
+    }
+
+    @Test
+    void expiresEachViewersOwnAnimationIdsInOnePacketWithoutShiftingLaterDeadlines() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(101, 102, 103, 104, 105);
+        var labels = new ActivityLabels(null, sender);
+        var world = mock(World.class);
+        var here = new Location(world, 3, 65, 5);
+        var actor = mock(Player.class);
+        var helper = mock(Player.class);
+        var stack = mock(ItemStack.class);
+        when(stack.clone()).thenReturn(stack);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(helper.canSee(actor)).thenReturn(true);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            for (var player : List.of(actor, helper)) {
+                var id = UUID.randomUUID();
+                when(player.getUniqueId()).thenReturn(id);
+                when(player.getEyeLocation()).thenReturn(here);
+                when(player.isChunkSent(0L)).thenReturn(true);
+                bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
+            }
+            when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(actor, helper));
+            labels.animateItem(actor, here, here, here, stack, .2f, 6);
+            labels.animateItem(actor, here, here, here, stack, .2f, 12);
+            when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(helper));
+            labels.animateItem(actor, here, here, here, stack, .2f, 6);
+            when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(actor));
+            labels.animateItem(actor, here, here, here, stack, .2f, 6);
+            labels.animateItem(actor, here, here, here, stack, .2f, 12);
+            for (int i = 0; i < 3; i++) labels.refresh();
+            bukkit.verifyNoInteractions();
+            labels.refresh();
+            verify(sender).destroy(actor, 101, 104);
+            verify(sender).destroy(helper, 101, 103);
+            bukkit.verify(() -> Bukkit.getPlayer(any(UUID.class)), times(2));
+            for (int i = 0; i < 3; i++) labels.refresh();
+            verify(sender).destroy(actor, 102, 105);
+            verify(sender).destroy(helper, 102);
+            clearInvocations(sender);
+            labels.disable();
+            verifyNoInteractions(sender);
         }
     }
 

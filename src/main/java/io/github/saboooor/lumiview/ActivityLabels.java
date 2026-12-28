@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import io.papermc.paper.event.player.PlayerInsertLecternBookEvent;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -985,10 +986,59 @@ final class ActivityLabels implements Listener {
         tickList(privateLabels.values(), HologramGroup.ACTIVITY, recheck);
         tickList(active.values(), HologramGroup.ACTIVITY, recheck);
         tickList(bites.values(), HologramGroup.ACTIVITY, recheck);
-        tickList(animations, HologramGroup.ANIMATIONS, recheck);
+        if (animations.size() > 1) expireAnimations();
+        if (recheck || animations.size() == 1) tickList(animations, HologramGroup.ANIMATIONS, recheck);
         tickList(inspections.values(), HologramGroup.ACTIVITY, recheck);
         tickList(measurements.values(), HologramGroup.ACTIVITY, recheck);
         checkedHides = hides;
+    }
+
+    // Many items can finish together. Send each viewer only the IDs they saw and compact the list once.
+    private void expireAnimations() {
+        int count = 0;
+        Transient first = null;
+        boolean shared = true;
+        for (var entry : animations) {
+            if (tick < entry.expiresAt) continue;
+            if (first == null) first = entry;
+            else if (shared) shared = first.viewers.equals(entry.viewers);
+            count++;
+        }
+        if (first == null) return;
+        if (count == 1) {
+            animations.remove(first);
+            first.destroy(sender);
+            return;
+        }
+        if (shared) {
+            int[] ids = new int[count];
+            int index = 0;
+            for (var entry : animations) {
+                if (tick >= entry.expiresAt) ids[index++] = entry.entityId;
+            }
+            removeExpired(count);
+            for (var viewer : first.viewers) destroyAnimations(viewer, ids);
+        } else {
+            Map<UUID, IntArrayList> batches = new HashMap<>();
+            for (var entry : animations) {
+                if (tick < entry.expiresAt) continue;
+                for (UUID id : entry.viewers) {
+                    batches.computeIfAbsent(id, ignored -> new IntArrayList()).add(entry.entityId);
+                }
+            }
+            removeExpired(count);
+            batches.forEach((viewer, ids) -> destroyAnimations(viewer, ids.toIntArray()));
+        }
+    }
+
+    private void removeExpired(int count) {
+        if (count == animations.size()) animations.clear();
+        else animations.removeIf(entry -> tick >= entry.expiresAt);
+    }
+
+    private void destroyAnimations(UUID id, int[] entities) {
+        var viewer = Bukkit.getPlayer(id);
+        if (viewer != null) sender.destroy(viewer, entities);
     }
 
     private void tickList(Collection<Transient> entries, HologramGroup group, boolean recheck) {
