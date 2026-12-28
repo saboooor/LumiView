@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -254,6 +255,74 @@ class DroppedItemLabelsTest extends ItemComponentFixture {
             verify(first).getItemStack();
             verify(other).getItemStack();
             verify(sender, times(2)).destroy(same(viewer), anyInt());
+        }
+    }
+
+    @Test
+    void indexesBusyDropsOncePerWorldButChecksEachVehicleAndResamplesNextRefresh() {
+        var sender = mock(PacketHolograms.Sender.class);
+        var ids = new AtomicInteger();
+        when(sender.nextEntityId()).thenAnswer(ignored -> ids.incrementAndGet());
+        var labels = new DroppedItemLabels(sender, 0);
+        var world = mock(World.class);
+        var point = new Location(world, -.5, 64, -1);
+        when(world.isChunkLoaded(-1, -1)).thenReturn(true);
+        Player edge = mock(Player.class), other = mock(Player.class), far = mock(Player.class);
+        Player hidden = mock(Player.class), unsent = mock(Player.class), optedOut = mock(Player.class);
+        var players = List.of(edge, other, far, hidden, unsent, optedOut);
+        when(world.getPlayers()).thenReturn(players);
+        when(world.getPlayerCount()).thenReturn(players.size());
+        for (Player player : players) {
+            int id = players.indexOf(player);
+            when(player.getUniqueId()).thenAnswer(ignored -> new UUID(0, id));
+            when(player.getLocation()).thenReturn(point);
+            when(player.canSee(any(Item.class))).thenReturn(player != hidden);
+            when(player.isChunkSent(Chunk.getChunkKey(-1, -1))).thenReturn(player != unsent);
+        }
+        when(edge.getLocation()).thenReturn(point.clone().add(16, 0, 0));
+        when(far.getLocation()).thenReturn(point.clone().add(0, 16.01, 0));
+        var stack = mock(ItemStack.class);
+        when(stack.effectiveName()).thenReturn(Component.text("Apple"));
+        when(stack.clone()).thenReturn(stack);
+        when(stack.isSimilar(stack)).thenReturn(true);
+        var copies = new AtomicInteger();
+        for (int i = 0; i < 32; i++) {
+            Item item = mock(Item.class);
+            when(item.getUniqueId()).thenReturn(UUID.randomUUID());
+            when(item.getEntityId()).thenReturn(100 + i);
+            when(item.isValid()).thenReturn(true);
+            when(item.isEmpty()).thenReturn(true);
+            when(item.getLocation()).thenReturn(point);
+            when(item.getItemStack()).thenReturn(stack);
+            var tracked = i % 2 == 0 ? Set.copyOf(players) : Set.of(edge, far, hidden, unsent, optedOut);
+            when(item.getTrackedBy()).thenAnswer(ignored -> {
+                copies.incrementAndGet();
+                return tracked;
+            });
+            when(item.isTrackedBy(any())).thenAnswer(call -> tracked.contains(call.getArgument(0)));
+            labels.track(item);
+        }
+        HologramGroup.DROPS.setHidden(optedOut, true);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(edge.getUniqueId())).thenReturn(edge);
+            labels.refresh();
+            labels.refresh();
+            assertEquals(2, copies.get());
+            verify(world, times(2)).getPlayers();
+            verify(edge, times(2)).getLocation();
+            verify(edge, never()).getEyeLocation();
+            verify(sender, times(32)).mount(same(edge), anyInt(), anyInt());
+            verify(sender, times(16)).mount(same(other), anyInt(), anyInt());
+            verify(sender, times(48)).mount(any(), anyInt(), any(int[].class));
+            verify(sender, never()).destroy(any(), any(int[].class));
+
+            when(edge.getLocation()).thenReturn(new Location(mock(World.class), -.5, 64, -1));
+            HologramGroup.DROPS.setHidden(optedOut, false);
+            labels.refresh();
+            verify(sender, times(32)).destroy(same(edge), anyInt());
+            verify(sender, times(32)).mount(same(optedOut), anyInt(), anyInt());
+        } finally {
+            HologramGroup.DROPS.setHidden(optedOut, false);
         }
     }
 

@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -178,9 +179,13 @@ final class DroppedItemLabels implements Listener {
         if (items.isEmpty()) return;
         // Positions are stable for this synchronous pass. Never keep players across ticks.
         Map<Player, Location> positions = new IdentityHashMap<>();
-        Map<UUID, Player> viewers = new HashMap<>();
+        BlockViewers nearby = null;
+        // Refill the same slots across drops without allocating a map node per viewer and item.
+        Map<UUID, Player> viewers = new Object2ObjectOpenHashMap<>(2);
+        int remaining = items.size();
         Iterator<Tracked> iterator = items.values().iterator();
         while (iterator.hasNext()) {
+            remaining--;
             Tracked tracked = iterator.next();
             Item item = tracked.item;
             Location location = item.isValid() ? item.getLocation() : null;
@@ -191,7 +196,14 @@ final class DroppedItemLabels implements Listener {
             }
             viewers.clear();
             // A SetPassengers packet replaces the entire list. Leave real riders to the server.
-            if (item.isEmpty() && !item.isInvisible()) collectViewers(item, location, positions, viewers);
+            if (item.isEmpty() && !item.isInvisible()
+                    && (nearby == null || !nearby.collectIndexedDrop(item, location, viewers))) {
+                int watchers = collectViewers(item, location, positions, viewers);
+                if (worthIndexing(location.getWorld(), watchers, remaining)) {
+                    if (nearby == null) nearby = new BlockViewers(RANGE, sender, HologramGroup.DROPS);
+                    nearby.indexDrops(location.getWorld(), positions);
+                }
+            }
             if (viewers.isEmpty()) {
                 if (tracked.entityId != 0) tracked.removeDisplay(sender);
                 continue;
@@ -206,11 +218,18 @@ final class DroppedItemLabels implements Listener {
         }
     }
 
-    private static void collectViewers(Item item, Location location, Map<Player, Location> positions,
+    private static boolean worthIndexing(World world, int watchers, int remaining) {
+        // Paper copies the tracking set for each item. Keep small sets direct and only pay for
+        // nine chunk entries per player when many more tracking entries are likely to follow.
+        return remaining >= 16 && watchers > 0 && (long) watchers * remaining >= 16L * world.getPlayerCount();
+    }
+
+    private static int collectViewers(Item item, Location location, Map<Player, Location> positions,
             Map<UUID, Player> viewers) {
+        var tracking = item.getTrackedBy();
         // A sent chunk does not guarantee the client has the item needed for a passenger packet.
-        long chunkKey = Chunk.getChunkKey(location.getBlockX() >> 4, location.getBlockZ() >> 4);
-        for (Player player : item.getTrackedBy()) {
+        long chunkKey = Chunk.getChunkKey(location);
+        for (Player player : tracking) {
             if (!HologramGroup.DROPS.visibleTo(player)) continue;
             Location viewer = positions.computeIfAbsent(player, Player::getLocation);
             if (location.getWorld().equals(viewer.getWorld()) && viewer.distanceSquared(location) <= RANGE * RANGE
@@ -218,6 +237,7 @@ final class DroppedItemLabels implements Listener {
                 viewers.put(player.getUniqueId(), player);
             }
         }
+        return tracking.size();
     }
 
     void update(Tracked tracked, Location location, ItemStack stack, Map<UUID, Player> viewers) {
