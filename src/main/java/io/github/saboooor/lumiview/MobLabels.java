@@ -55,6 +55,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     private final boolean traders;
     private final Map<UUID, Reading> readings = new HashMap<>();
     private final Map<UUID, TradeNotes> notes = new HashMap<>();
+    private final Map<UUID, LeashGauge> leads = new HashMap<>();
     private final LinkedHashMap<UUID, Reference<HorseTraits>> horseMarks = new LinkedHashMap<>();
     private final LinkedHashMap<UUID, Reference<DyeColor>> sheepMarks = new LinkedHashMap<>();
     private long tick;
@@ -106,6 +107,12 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack item) {
         Material held = item.getType();
+        if (animals && held == Material.LEAD) {
+            var gauge = LeashGauge.start(player, tick);
+            if (gauge == null) leads.remove(player.getUniqueId());
+            else leads.put(player.getUniqueId(), gauge);
+            return;
+        }
         if (animals && (held == Material.AMETHYST_SHARD || held == Material.NOTE_BLOCK)) {
             var allay = Sightline.entity(player, Allay.class, 6);
             if (allay == null || visiblePoint(player, allay) == null) return;
@@ -336,8 +343,12 @@ final class MobLabels implements Listener, SneakInspections.Tool {
     }
 
     void refresh() {
-        if (readings.isEmpty() && horseMarks.isEmpty() && sheepMarks.isEmpty()) return;
+        if (readings.isEmpty() && horseMarks.isEmpty() && sheepMarks.isEmpty() && leads.isEmpty()) return;
         tick += 2;
+        if (!leads.isEmpty() && tick % 10 == 0) {
+            leads.entrySet().removeIf(entry -> tick >= entry.getValue().expiresAt()
+                    || !entry.getValue().show(Bukkit.getPlayer(entry.getKey())));
+        }
         expire(horseMarks);
         expire(sheepMarks);
         if (readings.isEmpty()) return;
@@ -370,6 +381,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
 
     private void clearMarks(Player player) {
         notes.remove(player.getUniqueId());
+        leads.remove(player.getUniqueId());
         horseMarks.remove(player.getUniqueId());
         sheepMarks.remove(player.getUniqueId());
     }
@@ -400,6 +412,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         });
         readings.clear();
         notes.clear();
+        leads.clear();
         horseMarks.clear();
         sheepMarks.clear();
     }

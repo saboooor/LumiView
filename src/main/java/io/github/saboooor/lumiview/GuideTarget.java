@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import io.papermc.paper.entity.Leashable;
 import java.util.EnumSet;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -22,7 +23,7 @@ enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
-    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER;
+    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -33,6 +34,7 @@ enum GuideTarget {
             classify(hit.getHitBlock(), targets);
             return targets;
         }
+        if (hit.getHitEntity() instanceof Leashable) targets.add(LEASH);
         switch (hit.getHitEntity()) {
             case Interaction box when placed != null -> {
                 PlacedStack display = placed.displayAt(box);

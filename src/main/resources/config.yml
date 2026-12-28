@@ -128,6 +128,7 @@ grindstone-estimates: true
 # Hold XP bottles with damaged Mending gear in the offhand to estimate a full repair.
 mending-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.
+# Press sneak with a spare lead to watch the distance to a mob or boat leashed to you.
 # Press sneak with an amethyst shard to check an allay's dancing and duplication cooldown.
 # Hold a note block with an offhand sample to compare an allay's item filter.
 # A bowl in the offhand adds a private list of carried foods for the animal.

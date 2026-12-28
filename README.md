@@ -844,6 +844,8 @@ Quotes skip hidden items and leave the book untouched. Forced closes and custom 
 
 For a hands-off check, **hold the clock, aim at a nearby animal and press sneak**. This works up to six blocks away and leaves tamed mounts’ inventories closed. Walls block the reading.
 
+**Watch a lead while walking.** Hold a spare lead, aim at a mob or boat leashed directly to you within 16 blocks and press sneak without clicking. Keep the lead in your main hand. For ten seconds the action bar updates twice a second, even after you turn to walk away. It measures between hitbox centers, including height. Yellow means within three blocks of the standard breaking distance and red means within one block or closer. The default limit is 12 blocks, or 16 for ghasts including Happy Ghasts. Server settings can change it. Switch items or press sneak while aiming away to stop.
+
 **Check an allay before spending an amethyst shard.** Hold the shard in your main hand, aim at an allay within six blocks and press sneak without clicking. Play a disc in a nearby jukebox and check again. The action bar turns green when the allay is dancing and ready to duplicate. After a duplication, check either allay for its remaining cooldown. This uses the same animal settings and leaves your stack untouched.
 
 **Test an allay’s item filter.** Hold a note block with a sample in your offhand, aim at the allay and press sneak. Try a renamed version of the item it holds, then two tipped arrows with different effects. Names and durability don’t affect a match. Potion contents do. Hidden samples give no comparison. A green result means the filter matches. Pickup still depends on space, game rules and the allay reaching the drop.

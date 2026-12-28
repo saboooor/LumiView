@@ -391,6 +391,20 @@ class GuideTargetTest {
     }
 
     @Test
+    void boatAndMobHelpExplainsTheGaugeWithoutQueryingTheHolder() {
+        var boat = lookAt(org.bukkit.entity.Boat.class);
+        assertTrue(here().contains("lead distance"));
+        holding(Material.LEAD, Material.AIR);
+        assertTrue(match().contains("lead distance"));
+        var cow = lookAt(Cow.class);
+        assertTrue(match().contains("lead distance"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("lead distance"));
+        verify(boat, never()).getLeashHolder();
+        verify(cow, never()).getLeashHolder();
+    }
+
+    @Test
     void horseControlsNeedNoAccessToTheMountsAttributesOrSaddle() {
         Horse horse = lookAt(Horse.class);
         String tips = here();
