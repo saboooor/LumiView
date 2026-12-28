@@ -89,7 +89,8 @@ class PlayerGuideTest {
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
             "TORCH,read light", "SOUL_TORCH,read light", "COPPER_TORCH,read light", "CHERRY_PLANKS,building samples",
-            "PAPER,matching supplies", "FLOWER_POT,tabletop plants", "OAK_SAPLING,flower pot", "ALLIUM,flower pot"})
+            "PAPER,matching supplies", "FLOWER_POT,tabletop plants", "OAK_SAPLING,flower pot", "ALLIUM,flower pot",
+            "GREEN_SHULKER_BOX,packing list", "BUNDLE,packing list"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));
@@ -163,6 +164,9 @@ class PlayerGuideTest {
     @Test
     void listsOnlyAvailableGesturesAndHonorsDefaultOffOptions() {
         assertTrue(page("inspect").contains("read light"));
+        assertTrue(page("inspect").contains("packing list"));
+        config.set("carried-storage", false);
+        assertFalse(page("inspect").contains("packing list"));
         assertTrue(page("place").contains("building samples"));
         config.set("place-samples", false);
         assertFalse(page("place").contains("building samples"));

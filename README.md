@@ -61,6 +61,14 @@ Rotation is off by default (`0`). **Anyone who can see the shelf can see every p
 
 Hover labels follow the preview sent to you. When a hopper rearranges storage, the label stays with the pictured item until the next shelf update. Locking the container suppresses its tooltip immediately.
 
+## Check a packed box or bundle
+
+Hold a **shulker box or bundle in your main hand and paper in your offhand**. Aim at a surface within six blocks and press sneak. A five-second packing list appears just for you. The container stays in your hand.
+
+Matching stacks add up even when they're in different slots. Named variants stay separate. The list shows the first five distinct items, then how many more kinds are inside. Nested containers count as items. An empty box or bundle shows **Empty**.
+
+Locked boxes, unresolved loot tables, concealed contents and items with hidden tooltips are skipped. This requires `world-displays` and `carried-storage`. Use `/lumiview hide activity` to turn off personal readings.
+
 ## Placement settings
 
 With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples`, `place-plants` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.

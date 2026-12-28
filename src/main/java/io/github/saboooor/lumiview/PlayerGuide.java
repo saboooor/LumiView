@@ -174,6 +174,10 @@ enum PlayerGuide {
                 }
             }
             case INSPECT -> {
+                if (displays && tips.targets() == null && config.getBoolean("carried-storage", true)) {
+                    tips.add(item -> item.getType() == Material.PAPER || CarriedStorage.supports(item.getType()),
+                            "Hold a shulker box or bundle with paper in your offhand. Aim at a surface and press sneak for a private packing list.");
+                }
                 if (displays && placed && tips.includes(GuideTarget.PALETTE)) {
                     tips.add(Material.PAPER, "Aim at a miniature palette with paper and press sneak to count your matching supplies.");
                 }
