@@ -255,7 +255,11 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("hands").contains("per extra copy"));
         when(held.getType()).thenReturn(Material.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE);
         assertTrue(page("hands").contains("per extra copy"));
+        when(held.getType()).thenReturn(Material.CRAFTING_TABLE);
+        assertTrue(page("hands").contains("displayed smithing template"));
         config.set("template-copies", false);
+        assertFalse(page("hands").contains("displayed smithing template"));
+        when(held.getType()).thenReturn(Material.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE);
         assertFalse(page("hands").contains("per extra copy"));
         assertFalse(page("offhand").contains("smithing template"));
     }

@@ -4,7 +4,11 @@ import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameRules;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -13,25 +17,42 @@ import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.inventory.ShapedRecipe;
 
 /** Read one active duplication recipe without opening a menu or firing a craft. */
-record TemplateCopies(ActivityLabels labels) implements SneakInspections.Tool {
+record TemplateCopies(ActivityLabels labels, PlacedItems placed) implements SneakInspections.Tool {
     static boolean supports(Material type) {
         return type.name().endsWith("_SMITHING_TEMPLATE");
     }
 
     @Override
     public void inspect(Player player, ItemStack held) {
-        Material template = held.getType();
-        if (!supports(template) || ItemComponents.hidesName(held)) return;
-        var eye = player.getEyeLocation();
-        var hit = Sightline.block(player, eye, 6);
-        if (hit == null || hit.getHitBlock().getType() != Material.CRAFTING_TABLE) return;
+        Material type = held.getType();
+        if (type == Material.CRAFTING_TABLE) {
+            if (ItemComponents.hidesName(held)) return;
+            var target = Sightline.entity(player, Entity.class, 6);
+            if (target instanceof ItemFrame frame && frame.isVisible()) {
+                inspectDisplay(player, frame.getItem(), Sightline.label(frame));
+            } else if (target instanceof Interaction box && placed != null) {
+                var artifact = placed.hoverTarget(box);
+                if (artifact != null) inspectDisplay(player, artifact.item(), box.getLocation().add(0, 1, 0));
+            }
+        } else if (supports(type) && !ItemComponents.hidesName(held)) {
+            var eye = player.getEyeLocation();
+            var hit = Sightline.block(player, eye, 6);
+            if (hit != null && hit.getHitBlock().getType() == Material.CRAFTING_TABLE) {
+                quote(player, type, Sightline.label(eye, hit));
+            }
+        }
+    }
+
+    private void inspectDisplay(Player player, ItemStack item, Location point) {
+        if (supports(item.getType()) && !ItemComponents.hidesName(item)) quote(player, item.getType(), point);
+    }
+
+    private void quote(Player player, Material template, Location point) {
         var key = template.getKey();
         if (!player.hasDiscoveredRecipe(key)
-                && !Boolean.FALSE.equals(eye.getWorld().getGameRuleValue(GameRules.LIMITED_CRAFTING))) return;
+                && !Boolean.FALSE.equals(point.getWorld().getGameRuleValue(GameRules.LIMITED_CRAFTING))) return;
         var options = centers(player.getServer().getRecipe(key), template);
-        if (!options.isEmpty()) {
-            labels.showPrivateText(player, Sightline.label(eye, hit), reading(player.getInventory(), options), 100);
-        }
+        if (!options.isEmpty()) labels.showPrivateText(player, point, reading(player.getInventory(), options), 100);
     }
 
     // Paper can assign a different symbol to every slot, including the seven diamonds.

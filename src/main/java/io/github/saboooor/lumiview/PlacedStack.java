@@ -66,11 +66,12 @@ final class PlacedStack {
         return kind == Kind.BOTTLES && items.stream().anyMatch(item -> PotionReading.form(item.getType()) != null);
     }
     boolean discs() { return kind == Kind.DISCS; }
+    boolean artifacts() { return kind == Kind.ARTIFACTS; }
     boolean treasures() { return kind == Kind.TREASURES; }
     boolean samples() { return kind == Kind.SAMPLES; }
     boolean lanterns() { return kind == Kind.LANTERNS; }
-    boolean showsSupplies() { return samples() || treasures() || kind == Kind.PLANTS || lanterns() || kind == Kind.ARTIFACTS; }
-    boolean usesItemDisplay() { return foods() || discs() || kind == Kind.ARTIFACTS || tool(); }
+    boolean showsSupplies() { return samples() || treasures() || kind == Kind.PLANTS || lanterns() || artifacts(); }
+    boolean usesItemDisplay() { return foods() || discs() || artifacts() || tool(); }
     boolean tool() { return kind == Kind.TOOL; }
     boolean sameKind(PlacedStack other) { return kind == other.kind; }
     boolean rotatable() { return kind != Kind.BOTTLES; }

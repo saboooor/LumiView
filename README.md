@@ -178,7 +178,7 @@ Use a brush to swap neighbors or a stick in your main hand to turn the discs. Ri
 
 Use a brush to swap neighbors, turn the collection with a stick or pick up a single piece with empty hands. Survival placement costs one item. Names, order and facing survive restarts. Aim at a collection with paper and press sneak to count matching sets. Use `/lv locate missing` with an empty main hand to find missing pieces on nearby shelves.
 
-To [price template copies](#copy-a-smithing-template), pick the template back up and press sneak at a crafting table. Set `place-artifacts: false` to disable new artifact displays and additions.
+To [price template copies](#copy-a-smithing-template), hold a crafting table and press sneak at the template. Set `place-artifacts: false` to disable new artifact displays and additions.
 
 ## Tabletop lanterns
 
@@ -542,6 +542,8 @@ For already dyed gear the reading compares the current color with one dye and up
 **Hold a trim or netherite upgrade template, aim at a crafting table within six blocks and press sneak.** The preview shows what goes in the center, how many diamonds you need and what you're missing. One craft takes a template in the top middle, the center ingredient and seven diamonds. It gives you two templates.
 
 **Use one paper in your offhand per extra copy.** Starting with one Bolt template, hold three paper to plan enough trims for a full set of armor. You'll need 21 diamonds and three copper blocks. Regular and waxed copper blocks both count. Reuse one template each time you craft.
+
+**To check a template on display**, hold a crafting table in your main hand. Aim at the template on a tabletop or in a visible item frame and press sneak. The same paper counts work here. The template stays where it is. You'll still need a template to craft with.
 
 The preview checks the server's current recipe and counts visible materials in your hotbar, inventory and offhand. It consumes nothing. Missing recipes, incompatible grids and recipes you haven't learned when limited crafting is enabled are skipped. The reading requires `world-displays` and `template-copies` and respects `/lv hide activity`.
 

@@ -28,6 +28,7 @@ record FoodReading(ActivityLabels labels) implements SneakInspections.Tool {
         Material type = item.getType();
         if (type == Material.MAP || type == Material.FILLED_MAP || type == Material.WRITABLE_BOOK
                 || type == Material.PAPER || type == Material.COMPASS || type == Material.GLOW_INK_SAC
+                || type == Material.CRAFTING_TABLE
                 || type == Material.RECOVERY_COMPASS || type == Material.SPYGLASS || CarriedStorage.supports(type)
                 || FireworkReading.supports(type) || TemplateCopies.supports(type)) return null;
         return ItemComponents.food(item);

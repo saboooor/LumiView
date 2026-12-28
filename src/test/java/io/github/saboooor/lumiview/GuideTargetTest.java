@@ -20,6 +20,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
@@ -160,6 +161,24 @@ class GuideTargetTest {
         when(viewer.canSee(entity)).thenReturn(true);
         target = entity;
         return entity;
+    }
+
+    @Test
+    void theCopyHintDoesNotReadContentsAndWorksEvenWhenNewPlacementsAreDisabled() {
+        var box = lookAt(Interaction.class);
+        var collection = display(Material.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE, 1);
+        when(placed.displayAt(box)).thenReturn(collection);
+        config.set("place-artifacts", false);
+        assertTrue(here().contains("displayed smithing template"));
+        verify(placed, never()).hoverTarget(box);
+        var frame = lookAt(ItemFrame.class);
+        when(frame.isVisible()).thenReturn(false, true);
+        assertFalse(here().contains("displayed smithing template"));
+        assertTrue(here().contains("displayed smithing template"));
+        config.set("template-copies", false);
+        assertFalse(here().contains("displayed smithing template"));
+        verify(frame, never()).getItem();
+        verify(viewer, never()).getInventory();
     }
 
     @Test

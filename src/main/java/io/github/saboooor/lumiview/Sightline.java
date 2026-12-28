@@ -7,6 +7,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -68,6 +69,13 @@ final class Sightline {
 
     static Location label(Location eye, RayTraceResult hit) {
         return label(hit.getHitPosition().toLocation(eye.getWorld()), hit.getHitBlockFace());
+    }
+
+    static Location label(ItemFrame frame) {
+        var face = frame.getFacing();
+        var point = frame.getLocation().add(face.getDirection().multiply(.2));
+        // The ordinary item tooltip appears above a wall frame.
+        return face.getModY() == 0 ? point.subtract(0, .35, 0) : point;
     }
 
     // Keep the text outside the hit face, including when looking up at a ceiling.

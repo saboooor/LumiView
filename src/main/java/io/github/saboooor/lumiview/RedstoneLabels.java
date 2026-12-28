@@ -69,11 +69,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         if (hit == null) return;
         if (hit.getHitEntity() instanceof ItemFrame frame) {
             if (!frame.isVisible()) return;
-            var face = frame.getFacing();
-            var point = frame.getLocation().add(face.getDirection().multiply(.2));
-            // The ordinary item tooltip appears above a wall frame.
-            if (face.getModY() == 0) point.subtract(0, .35, 0);
-            labels.showInspection(player, point, frameSignal(frame));
+            labels.showInspection(player, Sightline.label(frame), frameSignal(frame));
             return;
         }
         Component text = reading(hit.getHitBlock());

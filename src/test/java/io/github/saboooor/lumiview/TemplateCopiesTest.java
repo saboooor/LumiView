@@ -3,9 +3,11 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.FluidCollisionMode;
@@ -15,6 +17,9 @@ import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -119,10 +124,69 @@ class TemplateCopiesTest extends ItemComponentFixture {
     }
 
     @Test
+    void readsOnlyTheVisibleAimedPieceAndNeverChangesFrameOrTabletopContents() {
+        var player = mock(Player.class);
+        var labels = mock(ActivityLabels.class);
+        var placed = mock(PlacedItems.class);
+        var table = item(Material.CRAFTING_TABLE, 1);
+        var template = item(TEMPLATE, 1);
+        var tool = new TemplateCopies(labels, placed);
+        var server = mock(Server.class);
+        var world = mock(World.class);
+        var box = mock(Interaction.class);
+        var frame = mock(ItemFrame.class);
+        var base = new Location(world, 1, 65, 4);
+        var paper = item(Material.PAPER, 3);
+        when(player.getServer()).thenReturn(server);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(paper);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{table});
+        when(player.getEyeLocation()).thenReturn(new Location(world, 1, 65, 1));
+        when(player.isChunkSent(0L)).thenReturn(true);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(player.hasDiscoveredRecipe(TEMPLATE.getKey())).thenReturn(true);
+        when(server.getRecipe(TEMPLATE.getKey())).thenReturn(recipe);
+        when(frame.getFacing()).thenReturn(BlockFace.NORTH);
+        when(frame.getItem()).thenReturn(template);
+        when(frame.isVisible()).thenReturn(false, true);
+        var aimed = new ArrayDeque<Entity>(List.of(frame, frame, box, box, box, frame));
+        for (Entity target : List.of(frame, box)) {
+            when(target.isTrackedBy(player)).thenReturn(true);
+            when(player.canSee(target)).thenReturn(true);
+            when(target.getLocation()).thenAnswer(call -> base.clone());
+        }
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0.0), any()))
+                .thenAnswer(call -> {
+                    Entity target = aimed.remove();
+                    Predicate<Entity> filter = call.getArgument(6);
+                    return filter.test(target) ? new RayTraceResult(base.toVector(), target) : null;
+                });
+        var pattern = item(Material.FLOW_BANNER_PATTERN, 1);
+        when(placed.hoverTarget(box)).thenReturn(null, new PlacedItems.HoverTarget(base, pattern, 0),
+                new PlacedItems.HoverTarget(base, template, 0));
+        components.when(() -> ItemComponents.hidesName(template)).thenReturn(true, false);
+        tool.inspect(player, table);
+        verify(frame, never()).getItem();
+        for (int i = 0; i < 3; i++) tool.inspect(player, table);
+        verifyNoInteractions(server, labels, inventory);
+        tool.inspect(player, table);
+        var text = ArgumentCaptor.forClass(Component.class);
+        verify(labels).showPrivateText(eq(player), eq(base.clone().add(0, 1, 0)), text.capture(), eq(100));
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text.getValue()).startsWith("3 extra copies"));
+        new TemplateCopies(labels, null).inspect(player, table);
+        verify(labels).showPrivateText(player, base.clone().subtract(0, .35, .2), text.getValue(), 100);
+        verify(frame, never()).setItem(any());
+        verify(template, never()).setAmount(anyInt());
+        verify(paper, never()).setAmount(anyInt());
+        verify(placed, times(3)).hoverTarget(box);
+        verifyNoMoreInteractions(placed);
+    }
+
+    @Test
     void checksVisibilityAndTheActualTableBeforeLookingUpTheCurrentRecipeByKey() {
         var player = mock(Player.class);
         var labels = mock(ActivityLabels.class);
-        var tool = new TemplateCopies(labels);
+        var tool = new TemplateCopies(labels, null);
         var held = item(TEMPLATE, 1);
         var server = mock(Server.class);
         components.when(() -> ItemComponents.hidesName(held)).thenReturn(true, false);

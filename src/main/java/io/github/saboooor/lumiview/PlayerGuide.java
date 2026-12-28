@@ -446,6 +446,10 @@ enum PlayerGuide {
                     tips.pair(Material.PAPER, item -> TemplateCopies.supports(item.getType()),
                             "Hold a smithing template and press sneak at a crafting table to price one extra copy. Use one offhand paper per extra copy to plan more.");
                 }
+                if (displays && config.getBoolean("template-copies", true)
+                        && (tips.includes(GuideTarget.FRAME) || placed && tips.includes(GuideTarget.ARTIFACTS))) {
+                    tips.pair(Material.PAPER, Material.CRAFTING_TABLE, "Hold a crafting table and press sneak at a displayed smithing template to check copy costs. Offhand paper sets the quantity.");
+                }
                 if (displays && tips.includes(GuideTarget.STAND) && config.getBoolean("armor-designs", true)) {
                     tips.add(Material.BRUSH, "Aim at an armor stand with a brush and press sneak for trim patterns, materials and dye colors.");
                     if (tips.targets() == null) {
