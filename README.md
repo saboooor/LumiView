@@ -61,6 +61,8 @@ Hold a **tool in your main hand and a stick in your offhand**, then sneak-right-
 
 Each tool gets a space of its own. To turn it, switch the stick to your main hand, empty your offhand and sneak-right-click. Right-click with empty hands or punch to retrieve it. The stored item keeps its damage, name and enchantments in `potions.yml`. Creative placement and removal are free and return no items.
 
+**Make a desk clock** with the same gesture. Hold a clock in your main hand and a stick in your offhand, then sneak-right-click a tabletop. Aim at the clock to read world time and moon phase. Put away the stick when checking cooking or brewing timers.
+
 ## Placeable treasures
 
 **Sneak-right-click the top of a solid block** with an iron, copper, gold or netherite ingot, diamond, emerald, lapis lazuli, amethyst shard or nether quartz. Mix up to four pieces on one block. Bars, cut gems and crystals have separate pickup targets. Aim at one to see its tooltip, then right-click with empty hands or punch to take just that piece.

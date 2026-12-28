@@ -62,6 +62,7 @@ class PlayerGuideTest {
         var clicks = page.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.runCommand("/lv help held")), clicks);
         assertTrue(page("held").contains("animal"));
+        assertTrue(page("held").contains("tool or clock"));
         assertTrue(page("held").contains("campfires"));
         when(held.getType()).thenReturn(Material.EMERALD);
         assertFalse(page("held").contains("clock"));

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class PlacementCategoriesTest {
     @TempDir File folder;
@@ -91,8 +92,9 @@ class PlacementCategoriesTest {
         assertFalse(PlacedItems.addingGesture(player, gem));
     }
 
-    @Test
-    void toolsLeaveNormalUseAloneWithoutTheWholeTwoHandGesture() {
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"COPPER_HOE", "CLOCK"})
+    void toolsLeaveNormalUseAloneWithoutTheWholeTwoHandGesture(Material type) {
         var config = new YamlConfiguration();
         var items = placements(config);
         Player player = mock(Player.class);
@@ -104,10 +106,10 @@ class PlacementCategoriesTest {
         BlockData data = mock(BlockData.class);
         when(support.getBlockData()).thenReturn(data);
         when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
-        var hoe = mock(ItemStack.class);
-        when(hoe.getAmount()).thenReturn(1);
-        when(hoe.getType()).thenReturn(Material.COPPER_HOE);
-        var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, hoe, support, BlockFace.UP, EquipmentSlot.HAND);
+        var tool = mock(ItemStack.class);
+        when(tool.getAmount()).thenReturn(1);
+        when(tool.getType()).thenReturn(type);
+        var click = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, tool, support, BlockFace.UP, EquipmentSlot.HAND);
         when(stick.getType()).thenReturn(Material.STICK);
         assertFalse(items.handlesPlacement(click));
         when(player.isSneaking()).thenReturn(true);
@@ -115,12 +117,12 @@ class PlacementCategoriesTest {
         assertFalse(items.handlesPlacement(click));
         assertTrue(items.handlesPlacement(click));
         assertFalse(items.handlesPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
-                hoe, support, BlockFace.EAST, EquipmentSlot.HAND)));
+                tool, support, BlockFace.EAST, EquipmentSlot.HAND)));
         assertFalse(items.handlesPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
-                hoe, support, BlockFace.UP, EquipmentSlot.OFF_HAND)));
+                tool, support, BlockFace.UP, EquipmentSlot.OFF_HAND)));
         config.set("place-tools", false);
         assertFalse(placements(config).handlesPlacement(click));
-        verify(hoe, never()).setAmount(anyInt());
+        verify(tool, never()).setAmount(anyInt());
     }
 
     @Test

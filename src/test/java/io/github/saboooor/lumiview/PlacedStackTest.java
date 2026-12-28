@@ -183,6 +183,20 @@ class PlacedStackTest {
     }
 
     @Test
+    void deskClocksKeepTheirNameAndOnlyOccupyOneDisplaySpace() {
+        var name = mock(ItemMeta.class);
+        var clock = item(Material.CLOCK, name, 8);
+        var placed = new PlacedStack(List.of(clock), 90).quarterTurn();
+        assertTrue(placed.tool());
+        assertEquals(1, placed.top().getAmount());
+        assertSame(name, placed.top().getItemMeta());
+        assertEquals(8, clock.getAmount());
+        assertEquals(180, placed.rotation());
+        assertFalse(placed.canAdd(clock));
+        assertNull(placed.withoutTop());
+    }
+
+    @Test
     void aSingleToolKeepsDamageAndEnchantmentsAndCannotJoinAGroup() {
         var meta = mock(ItemMeta.class);
         var tool = item(Material.NETHERITE_SWORD, meta, 1);

@@ -135,7 +135,7 @@ enum PlayerGuide {
                 }
                 if (categories.tools()) {
                     tips.add(item -> item.getType() == Material.STICK || ToolModel.isTool(item),
-                            "Put a stick in your offhand. Sneak-right-click a solid top with a tool.");
+                            "Put a stick in your offhand. Sneak-right-click a solid top with a tool or clock.");
                 }
             }
             case EDIT -> {
