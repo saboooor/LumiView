@@ -319,13 +319,21 @@ final class ItemComponents {
     }
 
     static boolean collarSample(ItemStack item) {
-        return !item.isEmpty() && (collarDye(item, false) || collarDye(item, true)) && dyeColor(item) != null;
+        return collarSample(item, false) || collarSample(item, true);
+    }
+
+    static boolean collarSample(ItemStack item, boolean wolf) {
+        return !item.isEmpty() && collarDye(item, wolf) && dyeColor(item) != null;
     }
 
     static boolean petFood(ItemStack item) {
-        return !item.isEmpty() && (Tag.ITEMS_WOLF_FOOD != null && Tag.ITEMS_WOLF_FOOD.isTagged(item.getType())
-                || Tag.ITEMS_CAT_FOOD != null && Tag.ITEMS_CAT_FOOD.isTagged(item.getType()) && !collarDye(item, false))
-                && petNutrition(item) > 0;
+        return petFood(item, true) || petFood(item, false);
+    }
+
+    static boolean petFood(ItemStack item, boolean wolf) {
+        if (item.isEmpty()) return false;
+        var tag = wolf ? Tag.ITEMS_WOLF_FOOD : Tag.ITEMS_CAT_FOOD;
+        return tag != null && tag.isTagged(item.getType()) && (wolf || !collarDye(item, false)) && petNutrition(item) > 0;
     }
 
     static int petNutrition(ItemStack item) {

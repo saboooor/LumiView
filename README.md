@@ -52,6 +52,8 @@ Search for **`inventory privacy`** or **`hide animations`** to open Settings wit
 
 Choose **Looking at** or run **`/lumiview help here`** while aiming within six blocks. Try a copper bulb, a shelf, a crop or a wolf. Aim at something else and click **Refresh**. Try a single bottle, then add a second bottle to see the brush and group pickup controls. The guide suggests controls without checking a container’s contents, inspecting equipment or starting an interaction.
 
+**Choose Match** on that page or run **`/lv help match`** to narrow the tips to the target and your two held items. Aim at a cow with a clock and offhand bowl. Switch to an amethyst shard, aim at an allay and click **Refresh**. Choose **All tools** to see other controls for that target. The guide only suggests actions. Ownership, permissions and the current state of the target still apply.
+
 ## Shelves
 
 1. Place a container and put items inside.

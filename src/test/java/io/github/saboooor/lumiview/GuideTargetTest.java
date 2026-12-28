@@ -19,6 +19,8 @@ import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Cat;
+import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
@@ -28,6 +30,7 @@ import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,7 +65,102 @@ class GuideTargetTest {
     private String here() {
         var result = PlayerGuide.page("lv", "HERE", "all", config, viewer, placed);
         assertTrue(result.children().stream().anyMatch(part -> ClickEvent.runCommand("/lv help here").equals(part.clickEvent())));
+        assertTrue(result.children().stream().anyMatch(part -> ClickEvent.runCommand("/lv help match").equals(part.clickEvent())));
         return PlainTextComponentSerializer.plainText().serialize(result);
+    }
+
+    private String match() {
+        var page = PlayerGuide.page("lumiview", "MATCH", "all", config, viewer, placed);
+        assertEquals(List.of(ClickEvent.runCommand("/lumiview help"), ClickEvent.runCommand("/lumiview help match"),
+                ClickEvent.runCommand("/lumiview help here")), page.children().stream()
+                .map(part -> part.clickEvent()).filter(java.util.Objects::nonNull).toList());
+        return PlainTextComponentSerializer.plainText().serialize(page);
+    }
+
+    private PlayerInventory holding(Material primary, Material other) {
+        var inventory = mock(PlayerInventory.class);
+        var main = mock(ItemStack.class);
+        var offhand = mock(ItemStack.class);
+        when(main.getType()).thenReturn(primary);
+        when(offhand.getType()).thenReturn(other);
+        when(offhand.isEmpty()).thenReturn(other == Material.AIR);
+        when(inventory.getItemInMainHand()).thenReturn(main);
+        when(inventory.getItemInOffHand()).thenReturn(offhand);
+        when(viewer.getInventory()).thenReturn(inventory);
+        return inventory;
+    }
+
+    @Test
+    void matchRefreshCombinesTheVisibleTargetWithOnlyTheViewersTwoHands() {
+        var cow = lookAt(Cow.class);
+        var inventory = holding(Material.CLOCK, Material.BOWL);
+        var meal = match();
+        assertTrue(meal.contains("which foods"), meal);
+        assertFalse(meal.contains("healing"));
+        assertFalse(meal.contains("cooking"));
+        when(inventory.getItemInOffHand().getType()).thenReturn(Material.STICK);
+        assertFalse(match().contains("which foods"));
+        var allay = lookAt(Allay.class);
+        assertTrue(match().contains("No matching tools"));
+        when(inventory.getItemInMainHand().getType()).thenReturn(Material.AMETHYST_SHARD);
+        assertTrue(match().contains("duplication"));
+        config.set("animal-inspection", false);
+        assertTrue(match().contains("No matching tools"));
+        verify(cow, never()).isBreedItem(any(ItemStack.class));
+        verify(allay, never()).getEquipment();
+        verify(inventory, never()).getStorageContents();
+        verify(viewer, never()).getPersistentDataContainer();
+    }
+
+    @Test
+    void matchUsesTheTargetSpeciesWithoutCheckingOwnershipOrHealth() {
+        var sample = holding(Material.CLOCK, Material.COD).getItemInOffHand();
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.petFood(sample, false)).thenReturn(true);
+            var cat = lookAt(Cat.class);
+            assertTrue(match().contains("preview healing"));
+            verify(cat, never()).getOwnerUniqueId();
+            var wolf = lookAt(Wolf.class);
+            assertFalse(match().contains("preview healing"));
+            verify(wolf, never()).getHealth();
+            components.when(() -> ItemComponents.collarSample(sample, true)).thenReturn(true);
+            assertTrue(match().contains("compare collar colors"));
+            lookAt(Cat.class);
+            assertFalse(match().contains("compare collar colors"));
+        }
+    }
+
+    @Test
+    void hiddenTargetsSkipBothHandsAndEquipment() {
+        var wolf = lookAt(Wolf.class);
+        when(viewer.canSee(wolf)).thenReturn(false);
+        assertTrue(match().contains("Aim at"));
+        verify(viewer, never()).getInventory();
+        verify(wolf, never()).getEquipment();
+    }
+
+    @Test
+    void matchKnowsWhichOffhandItemsCanReverseAnEdit() {
+        var box = lookAt(Interaction.class);
+        var display = display(Material.DIAMOND, 2);
+        when(placed.displayAt(box)).thenReturn(display);
+        holding(Material.BRUSH, Material.AIR);
+        assertTrue(match().contains("clockwise"));
+        holding(Material.BRUSH, Material.PAPER);
+        assertTrue(match().contains("counterclockwise"));
+        holding(Material.BRUSH, Material.APPLE);
+        assertFalse(match().contains("clockwise"));
+        verify(placed, never()).hoverTarget(any());
+    }
+
+    @Test
+    void aTradingNotebookInTheOffhandMatchesOnlyAtATrader() {
+        var villager = lookAt(Villager.class);
+        holding(Material.EMERALD, Material.WRITABLE_BOOK);
+        assertTrue(match().contains("price quotes"));
+        lookAt(Cow.class);
+        assertFalse(match().contains("price quotes"));
+        verify(villager, never()).getRecipes();
     }
 
     @ParameterizedTest

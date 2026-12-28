@@ -159,7 +159,7 @@ class GuideNavigationTest extends ItemComponentFixture {
 
     @Test
     void tabCompletionForBothHandsDoesNotReadInventoryOrAim() {
-        for (String topic : List.of("held", "offhand", "hands", "here")) {
+        for (String topic : List.of("held", "offhand", "hands", "here", "match")) {
             assertEquals(List.of("all"), plugin.onTabComplete(player, command, "lv", new String[]{"help", topic, ""}));
         }
         verify(player, never()).getInventory();

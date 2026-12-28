@@ -20,7 +20,7 @@ enum PlayerGuide {
     SHELVES("Shelves"), PLACE("Place items"), EDIT("Edit displays"),
     INSPECT("Inspect"), FARM("Farm"), WORKSHOP("Workshop"),
     EXPLORE("Explore"), HELD("In hand"), OFFHAND("Offhand"), HANDS("Both hands"),
-    HERE("Looking at"), SETTINGS("Settings"), FIND("Find");
+    HERE("Looking at"), MATCH("Match"), SETTINGS("Settings"), FIND("Find");
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
     private static final int TIPS_PER_PAGE = 3;
@@ -35,7 +35,7 @@ enum PlayerGuide {
 
     private String topic() { return name().toLowerCase(Locale.ROOT); }
 
-    private boolean contextual() { return this == HELD || this == OFFHAND || this == HANDS || this == HERE; }
+    private boolean contextual() { return this == HELD || this == OFFHAND || this == HANDS || this == HERE || this == MATCH; }
 
     private static Component button(String text, String command) {
         return Component.text("[" + text + "]", NamedTextColor.AQUA)
@@ -88,13 +88,22 @@ enum PlayerGuide {
             if (page.contextual()) {
                 lines = new ArrayList<>();
                 text = text.append(Component.space()).append(button("Refresh", "/" + label + " help " + page.topic()));
+                var targets = page == HERE || page == MATCH ? GuideTarget.at(player, placed) : null;
+                if (page == HERE) text = text.appendSpace().append(button("Match", "/" + label + " help match"));
+                if (page == MATCH) {
+                    text = text.appendSpace().append(button("All tools", "/" + label + " help here"));
+                    if (targets.isEmpty()) {
+                        return text.appendNewline().append(Component.text(
+                                "• Aim at a shelf, crop, animal or workstation within six blocks and refresh.", NamedTextColor.GRAY));
+                    }
+                }
                 var item = switch (page) {
-                    case HELD, HANDS -> player.getInventory().getItemInMainHand();
+                    case HELD, HANDS, MATCH -> player.getInventory().getItemInMainHand();
                     case OFFHAND -> player.getInventory().getItemInOffHand();
                     default -> null;
                 };
-                var partner = page == HANDS ? player.getInventory().getItemInOffHand() : null;
-                var tips = new Tips(item, page == OFFHAND, partner, page == HERE ? GuideTarget.at(player, placed) : null, lines);
+                var partner = page == HANDS || page == MATCH ? player.getInventory().getItemInOffHand() : null;
+                var tips = new Tips(item, page == OFFHAND, partner, targets, lines);
                 for (var source : values()) source.collect(label, config, tips);
                 if (lines.isEmpty() && page == HANDS) {
                     var swapped = new Tips(partner, false, item, null, lines);
@@ -107,6 +116,7 @@ enum PlayerGuide {
                     case HELD -> "No special controls for this item. Switch items and refresh.";
                     case OFFHAND -> "Try paper, a stick or a compass in your offhand and refresh.";
                     case HANDS -> "No two-hand controls for this pair. Switch items and refresh.";
+                    case MATCH -> "No matching tools here. Switch items and refresh or choose All tools.";
                     default -> "Aim at a shelf, crop, animal or workstation within six blocks and refresh.";
                 });
             } else {
@@ -227,11 +237,16 @@ enum PlayerGuide {
         }
 
         void add(Material trigger, String text) {
-            if (partner == null && !offhand && (held == null || held.getType() == trigger)) lines.add(text);
+            if (mainControls() && (held == null || held.getType() == trigger)) lines.add(text);
         }
 
         void add(Predicate<ItemStack> trigger, String text) {
-            if (partner == null && !offhand && matches(trigger)) lines.add(text);
+            if (mainControls() && matches(trigger)) lines.add(text);
+        }
+
+        // Both hands is specifically for combinations. Match also covers single-tool gestures at this target.
+        private boolean mainControls() {
+            return !offhand && (partner == null || targets != null);
         }
 
         boolean matches(Predicate<ItemStack> trigger) {
@@ -239,7 +254,9 @@ enum PlayerGuide {
         }
 
         void either(Predicate<ItemStack> trigger, String text) {
-            if (partner == null && matches(trigger)) lines.add(text);
+            if (partner == null ? matches(trigger) : targets != null && (matches(trigger) || trigger.test(partner))) {
+                lines.add(text);
+            }
         }
 
         void combination(Predicate<ItemStack> main, Predicate<ItemStack> other, String text) {
@@ -261,6 +278,11 @@ enum PlayerGuide {
         void modifier(Material type, Predicate<ItemStack> main, String text) {
             if (partner != null) pair(type, main, text);
             else if (held == null || held.getType() == type) lines.add(text);
+        }
+
+        void reversible(Material tool, String text) {
+            if (targets != null && partner != null && partner.isEmpty()) add(tool, text);
+            else pair(Material.PAPER, tool, text);
         }
     }
 
@@ -375,16 +397,16 @@ enum PlayerGuide {
                     tips.add(ItemStack::isEmpty, "In Survival, sneak-punch with an empty main hand to collect a whole group.");
                 }
                 if (tips.includes(GuideTarget.TURN)) {
-                    tips.pair(Material.PAPER, Material.STICK, "Sneak-right-click with a stick and empty offhand to turn a display, except bottles. Hold paper in your offhand to reverse.");
+                    tips.reversible(Material.STICK, "Sneak-right-click with a stick and empty offhand to turn a display, except bottles. Hold paper in your offhand to reverse.");
                 }
                 if (tips.includes(GuideTarget.CYCLE)) {
-                    tips.pair(Material.PAPER, Material.FEATHER, "Sneak-right-click with a feather and empty offhand to cycle the top book. Hold paper in your offhand to go back.");
+                    tips.reversible(Material.FEATHER, "Sneak-right-click with a feather and empty offhand to cycle the top book. Hold paper in your offhand to go back.");
                     if (displays && config.getBoolean("book-pile-index", false)) {
                         tips.add(Material.PAPER, "Aim at a stack of books and press sneak with paper for a pile index. The numbers count feather turns.");
                     }
                 }
                 if (tips.includes(GuideTarget.SWAP)) {
-                    tips.pair(Material.PAPER, Material.BRUSH, "Sneak-right-click with a brush and empty offhand to swap pieces clockwise. Hold paper in your offhand to swap counterclockwise.");
+                    tips.reversible(Material.BRUSH, "Sneak-right-click with a brush and empty offhand to swap pieces clockwise. Hold paper in your offhand to swap counterclockwise.");
                 }
                 if (tips.includes(GuideTarget.SIGNED_BOOK) && config.getBoolean("read-placed-books", false)) {
                     tips.add(ItemStack::isEmpty, "Sneak-right-click with empty hands to read a signed book.");
@@ -571,13 +593,16 @@ enum PlayerGuide {
                         tips.pair(Material.GOLDEN_CARROT, Material.CLOCK, "After marking a horse, hold a clock with an offhand golden carrot and press sneak at another adult horse for possible foal traits.");
                         tips.pair(Material.FEATHER, Material.CLOCK, "Hold a clock with an offhand feather and press sneak at an adult horse to preview full jump height in blocks. Orange marks the peak.");
                     }
-                    if (tips.includes(GuideTarget.WOLF) || tips.includes(GuideTarget.CAT)) {
-                        tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::petFood,
+                    boolean wolf = tips.includes(GuideTarget.WOLF);
+                    if (wolf || tips.includes(GuideTarget.CAT)) {
+                        tips.combination(item -> item.getType() == Material.CLOCK,
+                                tips.targets() == null ? ItemComponents::petFood : item -> ItemComponents.petFood(item, wolf),
                                 "Aim at your wolf or cat with a clock and suitable food in your offhand. Press sneak to preview healing and portions needed.");
-                        tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::collarSample,
+                        tips.combination(item -> item.getType() == Material.CLOCK,
+                                tips.targets() == null ? ItemComponents::collarSample : item -> ItemComponents.collarSample(item, wolf),
                                 "Aim at your wolf or cat with a clock and dye in your offhand. Press sneak to compare collar colors without using the dye.");
                     }
-                    if (tips.includes(GuideTarget.WOLF)) {
+                    if (wolf) {
                         tips.add(Material.ARMADILLO_SCUTE, "Aim at your armored wolf with armadillo scutes and press sneak to estimate repairs.");
                     }
                 }
