@@ -271,6 +271,10 @@ class GuideNavigationTest extends ItemComponentFixture {
         when(item.getType()).thenReturn(Material.STRING);
         assertTrue(links(help("held")).contains("/lv help held 2"));
         when(item.getType()).thenReturn(Material.WATER_BUCKET);
+        assertTrue(links(help("held")).contains("/lv help held 2"));
+        assertTrue(tips(help("held")).stream().anyMatch(line -> line.contains("drying time")));
+        assertTrue(tips(help("held 2")).stream().anyMatch(line -> line.contains("water tiles")));
+        config.set("animal-inspection", false);
         var fresh = help("held 2");
         assertEquals(help("held"), fresh);
         assertTrue(tips(fresh).stream().anyMatch(line -> line.contains("water bucket")));

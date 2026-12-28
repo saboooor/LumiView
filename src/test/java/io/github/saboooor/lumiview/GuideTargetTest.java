@@ -160,6 +160,24 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void aRescuePairReplacesTheSchoolTipOnlyForEligibleAquariumMobs() {
+        holding(Material.NAUTILUS_SHELL, Material.WATER_BUCKET);
+        var fish = lookAt(Salmon.class);
+        assertTrue(match().contains("drying"));
+        assertFalse(match().contains("school"));
+        verify(fish, never()).getRemainingAir();
+        lookAt(Axolotl.class);
+        assertTrue(match().contains("drying"));
+        lookAt(Tadpole.class);
+        assertTrue(match().contains("drying"));
+        lookAt(Nautilus.class);
+        assertFalse(match().contains("drying"));
+        config.set("animal-inspection", false);
+        lookAt(Cod.class);
+        assertFalse(match().contains("drying"));
+    }
+
+    @Test
     void schoolTipsOnlyMatchSchoolingSpeciesAndNeverQueryTheGroup() {
         holding(Material.NAUTILUS_SHELL, Material.AIR);
         var cod = lookAt(Cod.class);

@@ -1031,7 +1031,8 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("farm").contains("clear exit"));
         assertFalse(page("farm").contains("existing water with an empty bucket"));
         assertTrue(page("farm").contains("sulfur cube"));
-        assertFalse(page("farm").contains("water bucket"));
+        assertFalse(page("farm").contains("soil with a water bucket"));
+        assertTrue(page("farm").contains("drying time"));
         assertFalse(page("farm").contains("bone meal"));
         assertFalse(page("farm").contains("farmland"));
         assertTrue(page("inspect").contains("emerald"));
@@ -1079,6 +1080,9 @@ class PlayerGuideTest extends ItemComponentFixture {
     void searchesEnabledControlsByAllWordsAndKeepsNavigationReadOnly() {
         var grid = PlainTextComponentSerializer.plainText().serialize(PlayerGuide.find("lv", "water bucket", config));
         assertTrue(grid.contains("water tiles"));
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(PlayerGuide.find("lv", "water bucket drying", config))
+                .contains("drying time"));
+        config.set("animal-inspection", false);
         config.set("block-measurements", false);
         var result = PlayerGuide.find("lv", "  BuCkEt_WATER   ", config);
         var text = PlainTextComponentSerializer.plainText().serialize(result);

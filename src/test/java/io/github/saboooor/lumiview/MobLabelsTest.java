@@ -56,6 +56,7 @@ import org.bukkit.entity.Pig;
 import org.bukkit.entity.Piglin;
 import org.bukkit.entity.PiglinBrute;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.PufferFish;
 import org.bukkit.entity.Rabbit;
 import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
@@ -359,6 +360,57 @@ class MobLabelsTest {
         labels.inspect(viewer, clock);
         verify(viewer, times(3)).getEyeLocation();
         verify(viewer, times(3)).sendActionBar(any(Component.class));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "300,16s", "21,3s", "0,1s", "-19,1s", "-20,0s", "-2147483648,0s", "2147483647,1789569m 44s"
+    })
+    void aShellAndWaterBucketTimeTheNextDryHitWithoutChangingTheFish(int air, String time) {
+        var fish = aimedAnimal(mock(Cod.class), Material.NAUTILUS_SHELL);
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.WATER_BUCKET);
+        when(fish.getRemainingAir()).thenReturn(air);
+        when(fish.isInRain()).thenReturn(true);
+        tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+        verify(viewer).sendActionBar(Component.text("Drying · Damage in ~" + time + " · No bucket record", NamedTextColor.RED));
+        verify(fish, never()).getSchoolLeader();
+        verify(fish, never()).setRemainingAir(anyInt());
+        verify(fish, never()).setFromBucket(anyBoolean());
+        verify(clock, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void rescueRespectsAxolotlRainAndSkipsTadpolesConstantBucketFlag() {
+        var axolotl = aimedAnimal(mock(Axolotl.class), Material.NAUTILUS_SHELL);
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.WATER_BUCKET);
+        when(axolotl.isInRain()).thenReturn(true, false);
+        when(axolotl.isFromBucket()).thenReturn(true);
+        when(axolotl.getRemainingAir()).thenReturn(6000);
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("In rain · From bucket", NamedTextColor.AQUA));
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Drying · Damage in ~5m 1s · From bucket", NamedTextColor.RED));
+        var tadpole = aimedAnimal(mock(Tadpole.class), Material.NAUTILUS_SHELL);
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.WATER_BUCKET);
+        when(tadpole.isInWater()).thenReturn(true);
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("In water · Tadpole", NamedTextColor.AQUA));
+        verify(tadpole, never()).isFromBucket();
+        verify(tadpole, never()).getRemainingAir();
+    }
+
+    @Test
+    void rescueRequiresAVisibleLivingTargetAndWithholdsDamageEstimatesForInvulnerableFish() {
+        var fish = aimedAnimal(mock(PufferFish.class), Material.NAUTILUS_SHELL);
+        when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.WATER_BUCKET);
+        when(fish.isDead()).thenReturn(true, false);
+        when(fish.isTrackedBy(viewer)).thenReturn(false, true);
+        when(fish.isMarkedInvulnerable()).thenReturn(true);
+        for (int i = 0; i < 3; i++) labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Out of water · Invulnerable · No bucket record", NamedTextColor.YELLOW));
+        verify(viewer).sendActionBar(any(Component.class));
+        verify(fish, never()).getRemainingAir();
+        verify(fish, never()).getBaseBucketItem();
     }
 
     @Test

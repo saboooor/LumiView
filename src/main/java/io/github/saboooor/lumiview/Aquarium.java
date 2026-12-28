@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import io.papermc.paper.entity.Bucketable;
 import io.papermc.paper.entity.SchoolableFish;
 import java.util.Locale;
 import java.util.StringJoiner;
@@ -11,9 +12,11 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Axolotl;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Salmon;
+import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.inventory.ItemStack;
 
@@ -31,8 +34,11 @@ final class Aquarium {
     static void inspect(Player viewer, ItemStack held) {
         var eye = viewer.getEyeLocation();
         if (held.getType() == Material.NAUTILUS_SHELL) {
-            var fish = Sightline.entity(viewer, eye, SchoolableFish.class, 6);
-            if (fish != null && !fish.isDead() && MobLabels.visibleMob(viewer, fish)) school(viewer, eye, fish);
+            boolean water = viewer.getInventory().getItemInOffHand().getType() == Material.WATER_BUCKET;
+            var target = Sightline.matchingEntity(viewer, eye, 6, water ? Aquarium::rescueTarget : SchoolableFish.class::isInstance);
+            if (!(target instanceof LivingEntity animal) || animal.isDead() || !MobLabels.visibleMob(viewer, animal)) return;
+            if (water) viewer.sendActionBar(rescue(animal));
+            else if (animal instanceof SchoolableFish fish) school(viewer, eye, fish);
             return;
         }
         var hit = Sightline.matchingEntity(viewer, eye, 6, entity -> entity instanceof TropicalFish
@@ -49,6 +55,24 @@ final class Aquarium {
             default -> null;
         };
         if (reading != null) viewer.sendActionBar(reading);
+    }
+
+    static boolean rescueTarget(Entity target) {
+        return target instanceof org.bukkit.entity.Fish || target instanceof Axolotl;
+    }
+
+    static Component rescue(LivingEntity animal) {
+        // Tadpole.fromBucket() always returns true, even for a freshly hatched tadpole.
+        String origin = animal instanceof Tadpole ? " · Tadpole"
+                : animal instanceof Bucketable fish && fish.isFromBucket() ? " · From bucket" : " · No bucket record";
+        if (animal.isInWater()) return Component.text("In water" + origin, NamedTextColor.AQUA);
+        if (animal instanceof Axolotl && animal.isInRain()) return Component.text("In rain" + origin, NamedTextColor.AQUA);
+        if (animal.isMarkedInvulnerable()) {
+            return Component.text("Out of water · Invulnerable" + origin, NamedTextColor.YELLOW);
+        }
+        // Fish and axolotls take damage when the air counter reaches -20, then reset it to zero.
+        long ticks = Math.max(0, animal.getRemainingAir() + 20L);
+        return Component.text("Drying · Damage in ~" + ActivityLabels.duration(ticks) + origin, NamedTextColor.RED);
     }
 
     private static void school(Player viewer, Location eye, SchoolableFish fish) {
