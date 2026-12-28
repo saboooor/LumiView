@@ -22,6 +22,11 @@ enum PlayerGuide {
 
     static final List<String> TOPICS = Arrays.stream(values()).map(PlayerGuide::topic).toList();
     private static final int TIPS_PER_PAGE = 3;
+    // Settings uses live toggle buttons. Search should describe them without running a toggle.
+    private static final List<String> SETTINGS_HINTS = List.of(
+            "Use inventory privacy to keep your workstation previews and click and drag animations private.",
+            "Show or hide all holograms, hover labels, drops and block displays.",
+            "Show or hide previews at workstations, activity hints and moving item animations.");
     private final String title;
 
     PlayerGuide(String title) { this.title = title; }
@@ -140,12 +145,12 @@ enum PlayerGuide {
         String[] words = normalized.split("\\s+");
         boolean found = false;
         for (var page : values()) {
-            var lines = page.instructions(label, config);
+            var lines = page == SETTINGS ? SETTINGS_HINTS : page.instructions(label, config);
             for (int i = 0; i < lines.size(); i++) {
                 String line = lines.get(i);
                 String candidate = searchable(line);
                 if (!Arrays.stream(words).allMatch(candidate::contains)) continue;
-                String link = command(help + " " + page.topic(), i / TIPS_PER_PAGE + 1);
+                String link = command(help + " " + page.topic(), page == SETTINGS ? 1 : i / TIPS_PER_PAGE + 1);
                 result.appendNewline().append(button(page.title, link)).appendSpace()
                         .append(Component.text(line, NamedTextColor.WHITE));
                 found = true;

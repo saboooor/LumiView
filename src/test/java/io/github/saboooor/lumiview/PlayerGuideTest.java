@@ -486,6 +486,21 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertEquals(PlayerGuide.find("lv", "", config), PlayerGuide.find("lv", " __--  ", config));
     }
 
+    @ParameterizedTest
+    @CsvSource({"inventory privacy,private", "hide animations,activity", "show drops,hover", "holograms,block",
+            "private previews,privacy", "show workstations,animations"})
+    void searchingPreferencesOnlyLinksToTheSettingsPage(String query, String hint) {
+        var result = PlayerGuide.find("lv", query, config);
+        String text = PlainTextComponentSerializer.plainText().serialize(result);
+        assertTrue(text.contains("[Settings]"), text);
+        assertTrue(text.contains(hint), text);
+        assertEquals(List.of(ClickEvent.runCommand("/lv help"), ClickEvent.suggestCommand("/lv help find "),
+                ClickEvent.runCommand("/lv help settings")),
+                result.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
+        assertTrue(PlayerGuide.pageOptions("lv", "settings", config).isEmpty());
+        verify(player, never()).getPersistentDataContainer();
+    }
+
     @Test
     void wordsInASearchNeverBecomeCommandsOrChangePreferences() {
         var plugin = mock(LumiViewPlugin.class);
