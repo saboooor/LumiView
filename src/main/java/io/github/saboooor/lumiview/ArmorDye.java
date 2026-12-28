@@ -14,7 +14,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /** Preview one dye per crafting slot without running crafting events or changing equipment. */
-record ArmorDye(ActivityLabels labels, PlacedItems placed) implements SneakInspections.Tool {
+record ArmorDye(ActivityLabels labels, PlacedItems placed, boolean storage) implements SneakInspections.Tool {
+    private static final int SLOTS = 8;
+
     static boolean pigment(Material type) { return type.name().endsWith("_DYE"); }
 
     static boolean dyeable(Material type) {
@@ -39,14 +41,30 @@ record ArmorDye(ActivityLabels labels, PlacedItems placed) implements SneakInspe
             if (preview != null) labels.showPrivateText(player, box.getLocation().add(0, 1, 0), preview, 100);
             return;
         }
-        if (!pigment(type)) return;
+        boolean packed = storage && CarriedStorage.bundle(type);
+        if (!packed && !pigment(type)) return;
         var armor = player.getInventory().getItemInOffHand();
         if (!dyeable(armor.getType())) return;
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
-        if (hit == null || hit.getHitBlock().getType() != Material.CRAFTING_TABLE) return;
-        var mix = ItemComponents.dyeMix(armor, held);
-        if (mix != null) labels.showPrivateText(player, Sightline.label(eye, hit), reading(mix, held.getAmount()), 100);
+        if (hit == null) return;
+        Component preview;
+        if (packed) {
+            preview = bundle(armor, held);
+        } else {
+            if (hit.getHitBlock().getType() != Material.CRAFTING_TABLE) return;
+            var mix = ItemComponents.dyeMix(armor, held);
+            if (mix == null) return;
+            preview = reading(mix, held.getAmount());
+        }
+        if (preview != null) labels.showPrivateText(player, Sightline.label(eye, hit), preview, 100);
+    }
+
+    static Component bundle(ItemStack armor, ItemStack bundle) {
+        var dyes = CarriedStorage.bundlePieces(bundle, SLOTS);
+        if (dyes == null) return null;
+        for (var dye : dyes) if (!pigment(dye.getType())) return null;
+        return palette(armor, dyes);
     }
 
     private static TextComponent.Builder current(Color color) {
@@ -60,7 +78,7 @@ record ArmorDye(ActivityLabels labels, PlacedItems placed) implements SneakInspe
     }
 
     static Component palette(ItemStack armor, List<ItemStack> dyes) {
-        if (dyes.isEmpty() || dyes.size() > 8) return null;
+        if (dyes.isEmpty() || dyes.size() > SLOTS) return null;
         var first = ItemComponents.dyeMix(armor, dyes.getFirst());
         if (first == null) return null;
         var pigments = new ArrayList<Color>(dyes.size());
@@ -83,7 +101,7 @@ record ArmorDye(ActivityLabels labels, PlacedItems placed) implements SneakInspe
         result.appendNewline().append(Component.text("1 dye · "));
         ArmorStyle.swatch(result, mix(mix, 1));
         if (amount > 1 && mix.current() != null) {
-            int slots = Math.min(8, amount);
+            int slots = Math.min(SLOTS, amount);
             result.appendNewline().append(Component.text(slots + " dyes · "));
             ArmorStyle.swatch(result, mix(mix, slots));
         }

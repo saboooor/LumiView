@@ -583,6 +583,10 @@ Plain pieces, concealed names and hidden tooltips are skipped. Trim and dye visi
 
 For already dyed gear the reading compares the current color with one dye and up to eight of the same dye, based on the amount in your hand. To reproduce the mix, place one dye in each of that many separate slots alongside the armor. A stack in a single slot contributes just one dye. The preview uses vanilla crafting rules and consumes nothing.
 
+**Take a dye recipe with you.** Pack a bundle with one to eight dyes and nothing else, or [pack a tabletop dye palette](#tabletop-dye-palettes). Hold the bundle in your main hand with dyeable armor in your offhand. Aim at any nearby surface and press sneak. Each dye in the bundle counts as a separate crafting slot, so a stack of three whites and one blue previews four slots plus the armor. The bundle stays packed.
+
+The preview skips concealed ingredients, locked or hidden bundles and recipes that exceed eight dyes. It requires `carried-storage` and `armor-designs`. Tabletop palettes still hold up to four pieces.
+
 ## Copy a smithing template
 
 **Hold a trim or netherite upgrade template, aim at a crafting table within six blocks and press sneak.** The preview shows what goes in the center, how many diamonds you need and what you're missing. One craft takes a template in the top middle, the center ingredient and seven diamonds. It gives you two templates.

@@ -74,6 +74,19 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void packedDyeTipsDependOnBothReadingsAndWorkWithoutPlacedItems() {
+        when(held.getType()).thenReturn(Material.BLUE_BUNDLE);
+        when(secondary.getType()).thenReturn(Material.LEATHER_CHESTPLATE);
+        config.set("placed-items", false);
+        assertTrue(page("hands").contains("bundle of 1–8 dyes"));
+        config.set("carried-storage", false);
+        assertFalse(page("hands").contains("bundle of 1–8 dyes"));
+        config.set("carried-storage", true);
+        config.set("armor-designs", false);
+        assertFalse(page("hands").contains("bundle of 1–8 dyes"));
+    }
+
+    @Test
     void openWaterInstructionsFollowFishingHints() {
         when(held.getType()).thenReturn(Material.FISHING_ROD);
         assertTrue(page("held").contains("open water"));
@@ -201,7 +214,8 @@ class PlayerGuideTest extends ItemComponentFixture {
             "CLOCK,FEATHER,jump height", "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots",
             "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs",
             "SPYGLASS,ARROW,from your marker", "SPYGLASS,LEATHER_BOOTS,from your marker",
-            "BLUE_BUNDLE,LEATHER,pack a display", "GUNPOWDER,PAPER,flight levels"})
+            "BLUE_BUNDLE,LEATHER,pack a display", "GUNPOWDER,PAPER,flight levels",
+            "RED_BUNDLE,WOLF_ARMOR,bundle of 1–8 dyes", "BUNDLE,LEATHER_BOOTS,bundle of 1–8 dyes"})
     void suggestsASwapOnlyWhenItWouldEnableACombination(Material main, Material other, String tip) {
         when(held.getType()).thenReturn(other);
         when(secondary.getType()).thenReturn(main);

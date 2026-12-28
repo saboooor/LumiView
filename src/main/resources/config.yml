@@ -139,6 +139,7 @@ banner-patterns: true
 # Inspect trim patterns, trim materials and dye colors on held armor and visible armor stands with a brush.
 # At a crafting table, preview dyes held in the main hand with dyeable armor in the offhand.
 # With an empty offhand, aim dyeable armor at a tabletop dye palette to preview its mixed color.
+# With carried-storage, preview a bundle of 1–8 dyes on armor in your offhand at any surface.
 armor-designs: true
 # Price extra smithing templates at a crafting table. Offhand paper sets the number of copies.
 template-copies: true

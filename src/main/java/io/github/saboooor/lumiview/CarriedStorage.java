@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +23,20 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
 
     static boolean bundle(Material type) {
         return type == Material.BUNDLE || type != null && type.name().endsWith("_BUNDLE");
+    }
+
+    // Read-only references, one per unit. Adjacent copies can point to the same stack.
+    static List<ItemStack> bundlePieces(ItemStack bundle, int limit) {
+        var entries = ItemComponents.packedContents(bundle);
+        if (entries == null || entries.isEmpty() || entries.size() > limit) return null;
+        var pieces = new ArrayList<ItemStack>(limit);
+        for (var entry : entries) {
+            if (entry == null || entry.isEmpty()) return null;
+            int count = entry.getAmount();
+            if (count < 1 || count > limit - pieces.size()) return null;
+            for (int i = 0; i < count; i++) pieces.add(entry);
+        }
+        return pieces;
     }
 
     @Override

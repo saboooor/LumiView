@@ -136,7 +136,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (placedItems != null || meals || config.getBoolean("bookshelf-index", false)) {
                 inspections.add(new DisplayInspection(placedItems, activityLabels, config));
             }
-            if (config.getBoolean("carried-storage", true)) inspections.add(new CarriedStorage(activityLabels));
+            boolean storage = config.getBoolean("carried-storage", true);
+            if (storage) inspections.add(new CarriedStorage(activityLabels));
             if (config.getBoolean("farm-inspection", true)) {
                 var farm = new FarmInspection(activityLabels);
                 Bukkit.getPluginManager().registerEvents(farm, this);
@@ -163,7 +164,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean pots = config.getBoolean("pot-recipes", true);
             boolean banners = config.getBoolean("banner-patterns", true);
             boolean armor = config.getBoolean("armor-designs", true);
-            if (armor) inspections.add(new ArmorDye(activityLabels, placedItems));
+            if (armor) inspections.add(new ArmorDye(activityLabels, placedItems, storage));
             if (config.getBoolean("template-copies", true)) inspections.add(new TemplateCopies(activityLabels, placedItems));
             if (pots || banners || armor) {
                 inspections.add(new BrushInspection(activityLabels, pots, banners, armor));

@@ -479,6 +479,10 @@ enum PlayerGuide {
                     tips.combination(item -> ArmorDye.pigment(item.getType()) || tips.partner() == null && ArmorDye.dyeable(item.getType()),
                             item -> ArmorDye.dyeable(item.getType()),
                             "Aim at a crafting table with dye in your main hand and leather or wolf armor in your offhand. Press sneak to preview one dye and up to eight dye slots.");
+                    if (config.getBoolean("carried-storage", true)) {
+                        tips.combination(item -> CarriedStorage.bundle(item.getType()), item -> ArmorDye.dyeable(item.getType()),
+                                "Hold a bundle of 1–8 dyes with leather or wolf armor in your offhand. Press sneak at any surface to preview the mix. Each dye counts separately.");
+                    }
                 }
                 if (displays && tips.includes(GuideTarget.CRAFTING) && config.getBoolean("template-copies", true)) {
                     tips.pair(Material.PAPER, item -> TemplateCopies.supports(item.getType()),

@@ -90,8 +90,8 @@ class ArmorDyeTest extends ItemComponentFixture {
         when(display.dyes()).thenReturn(false, true);
         when(display.items()).thenReturn(List.of(dye));
         when(box.getLocation()).thenReturn(point.clone());
-        var tool = new ArmorDye(labels, placed);
-        new ArmorDye(labels, null).inspect(player, armor);
+        var tool = new ArmorDye(labels, placed, true);
+        new ArmorDye(labels, null, true).inspect(player, armor);
         verifyNoInteractions(player);
         tool.inspect(player, armor);
         verifyNoInteractions(placed);
@@ -113,9 +113,80 @@ class ArmorDyeTest extends ItemComponentFixture {
     }
 
     @Test
+    void packedColorsUseOneSlotPerUnitAndRequireEveryIngredientToBeVisible() {
+        var armor = mock(ItemStack.class);
+        var bundle = mock(ItemStack.class);
+        var red = mock(ItemStack.class);
+        var blue = mock(ItemStack.class);
+        var extra = mock(ItemStack.class);
+        when(red.getType()).thenReturn(Material.RED_DYE);
+        when(blue.getType()).thenReturn(Material.BLUE_DYE);
+        when(extra.getType()).thenReturn(Material.LAPIS_LAZULI);
+        when(extra.getAmount()).thenReturn(1);
+        when(red.getAmount()).thenReturn(3);
+        when(blue.getAmount()).thenReturn(5);
+        components.when(() -> ItemComponents.dyeMix(armor, red)).thenReturn(new ItemComponents.DyeMix(null, Color.RED));
+        components.when(() -> ItemComponents.dyePigment(red)).thenReturn(Color.RED);
+        assertNull(ArmorDye.bundle(armor, bundle));
+        components.when(() -> ItemComponents.packedContents(bundle))
+                .thenReturn(List.of()).thenReturn(List.of(red, extra)).thenReturn(List.of(red, blue));
+        assertNull(ArmorDye.bundle(armor, bundle));
+        assertNull(ArmorDye.bundle(armor, bundle));
+        assertNull(ArmorDye.bundle(armor, bundle));
+        components.when(() -> ItemComponents.dyePigment(blue)).thenReturn(Color.BLUE);
+        assertEquals(ArmorDye.palette(armor, List.of(red, red, red, blue, blue, blue, blue, blue)),
+                ArmorDye.bundle(armor, bundle));
+        assertNull(DisplaySupplies.unpack(bundle, 0));
+        for (int amount : new int[]{6, 0, -1, Integer.MAX_VALUE}) {
+            when(blue.getAmount()).thenReturn(amount);
+            assertNull(ArmorDye.bundle(armor, bundle));
+        }
+        verify(blue, never()).setAmount(anyInt());
+        verify(red, never()).setAmount(anyInt());
+        verifyNoInteractions(armor, bundle);
+    }
+
+    @Test
+    void checksPackedDyesOnlyWithStorageEnabledAndOnlyAfterFindingASurface() {
+        var labels = mock(ActivityLabels.class);
+        var player = mock(Player.class);
+        var inventory = mock(PlayerInventory.class);
+        var armor = mock(ItemStack.class);
+        var bundle = mock(ItemStack.class);
+        var dye = mock(ItemStack.class);
+        when(bundle.getType()).thenReturn(Material.LIME_BUNDLE);
+        when(dye.getType()).thenReturn(Material.LIME_DYE);
+        when(dye.getAmount()).thenReturn(1);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(armor);
+        when(armor.getType()).thenReturn(Material.IRON_HELMET, Material.LEATHER_HELMET);
+        new ArmorDye(labels, null, false).inspect(player, bundle);
+        verifyNoInteractions(player);
+        var tool = new ArmorDye(labels, null, true);
+        tool.inspect(player, bundle);
+        verify(player, never()).getEyeLocation();
+        var eye = new Location(null, 1, 64, 1);
+        var label = eye.clone().add(0, .1, 2);
+        when(player.getEyeLocation()).thenReturn(eye);
+        var hit = new RayTraceResult(label.toVector(), mock(Block.class), BlockFace.NORTH);
+        try (var sight = mockStatic(Sightline.class)) {
+            sight.when(() -> Sightline.block(player, eye, 6)).thenReturn(null, hit);
+            sight.when(() -> Sightline.label(eye, hit)).thenReturn(label);
+            tool.inspect(player, bundle);
+            components.verifyNoInteractions();
+            components.when(() -> ItemComponents.packedContents(bundle)).thenReturn(List.of(dye));
+            components.when(() -> ItemComponents.dyeMix(armor, dye)).thenReturn(new ItemComponents.DyeMix(null, Color.LIME));
+            tool.inspect(player, bundle);
+            verify(labels).showPrivateText(player, label, ArmorDye.palette(armor, List.of(dye)), 100);
+            verify(inventory, never()).setItemInMainHand(any());
+            verify(inventory, never()).setItemInOffHand(any());
+        }
+    }
+
+    @Test
     void restrictsThePreviewToVanillaTargetsAndAVisibleCraftingTable() {
         var labels = mock(ActivityLabels.class);
-        var tool = new ArmorDye(labels, null);
+        var tool = new ArmorDye(labels, null, false);
         var player = mock(Player.class);
         var armor = mock(ItemStack.class);
         var dye = mock(ItemStack.class);

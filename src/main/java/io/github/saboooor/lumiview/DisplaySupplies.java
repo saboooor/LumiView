@@ -31,15 +31,8 @@ record DisplaySupplies(PlacedStack display, List<Slot> slots) {
     }
 
     static PlacedStack unpack(ItemStack bundle, float rotation) {
-        var entries = ItemComponents.packedContents(bundle);
-        if (entries == null || entries.isEmpty() || entries.size() > PlacedStack.MAX_ITEMS) return null;
-        var pieces = new ArrayList<ItemStack>();
-        for (var entry : entries) {
-            if (entry == null || entry.isEmpty() || entry.getAmount() < 1
-                    || entry.getAmount() > PlacedStack.MAX_ITEMS - pieces.size()) return null;
-            // PlacedStack detaches one piece per position, including adjacent identical entries.
-            for (int i = 0; i < entry.getAmount(); i++) pieces.add(entry);
-        }
+        var pieces = CarriedStorage.bundlePieces(bundle, PlacedStack.MAX_ITEMS);
+        if (pieces == null) return null;
         try {
             var display = new PlacedStack(pieces, rotation);
             return visible(display) ? display : null;
