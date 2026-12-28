@@ -28,7 +28,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Organize storage | [Shelves](#shelves) · [Shopping lists](#search-with-a-shopping-list) · [Packed boxes](#check-a-packed-box-or-bundle) |
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
-| Explore | [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
+| Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
 | Check a workstation | [Cooking](#cooking-and-brewing-timers) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
@@ -344,6 +344,14 @@ To lead a friend to the same spot, run **`/lumiview pin share`**. Your friend ca
 Your friend can also **hold a spyglass in the main hand and paper in the offhand**, aim at you within five blocks and press sneak **without zooming**. “Marker copied” confirms the handoff. Both items stay in hand. This uses the same permission as the command and leaves their current marker alone if you haven't shared one. Zooming still marks a fresh point.
 
 Click **Stop** or run `/lumiview pin stop` to prevent new copies. Existing copies last until cleared or expired and cannot be shared again. Each new marker starts private. Set `pin-sharing: false` to keep markers personal server-wide.
+
+## Check a rocket before flight
+
+Hold a **firework rocket** with **paper in your offhand**. Aim at a nearby surface and press sneak without clicking. The private label shows the flight level, number of matching rockets in your hotbar and inventory, and the fuse range at 20 ticks per second. A flight 1 rocket normally lasts 1.05–1.60 seconds. Collisions and server adjustments can change the timing.
+
+Look for **No explosive stars** before boosting with elytra. Rockets with stars can hurt you. A red warning counts all the stars and shows the first three designs. Try a **firework star** on its own to compare its shape, trail, flicker and colors. The arrow shows the fade colors. Each palette shows up to eight swatches.
+
+The check leaves both items in hand, skips hidden firework details and never launches a rocket. Set `firework-readings: false` to turn it off. It also requires `world-displays`.
 
 ## Pocket moon calendar
 

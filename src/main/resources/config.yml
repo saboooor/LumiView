@@ -64,6 +64,8 @@ block-measurements: true
 compass-readings: true
 # A plain book and an offhand clock show world time, moon phase and days to the next full moon.
 moon-calendar: true
+# With paper in the offhand, check a firework's colors or a rocket's fuse and explosive stars.
+firework-readings: true
 # With an empty map, show the center and distances to adjacent maps. Offhand paper previews zoom levels.
 map-planning: true
 # Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.

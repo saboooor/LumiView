@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Fireworks;
 import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.LodestoneTracker;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.inventory.ItemStack;
@@ -143,6 +145,18 @@ final class ItemComponents {
     static WrittenBookContent writtenBook(ItemStack item) { return item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT); }
 
     static WritableBookContent draft(ItemStack item) { return item.getData(DataComponentTypes.WRITABLE_BOOK_CONTENT); }
+
+    static Fireworks rocket(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        return hidesName(display) || hides(display, DataComponentTypes.FIREWORKS)
+                ? null : item.getData(DataComponentTypes.FIREWORKS);
+    }
+
+    static FireworkEffect star(ItemStack item) {
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        return hidesName(display) || hides(display, DataComponentTypes.FIREWORK_EXPLOSION)
+                ? null : item.getData(DataComponentTypes.FIREWORK_EXPLOSION);
+    }
 
     static FoodProperties food(ItemStack item) {
         var food = item.getData(DataComponentTypes.FOOD);

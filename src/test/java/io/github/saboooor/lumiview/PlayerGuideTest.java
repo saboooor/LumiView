@@ -163,6 +163,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "GLOW_INK_SAC,brief outline", "GLOWSTONE_DUST,center", "FLOWER_POT,tabletop plants", "CLOCK,next full moon",
             "STRING,spyglass", "NAME_TAG,label your marker", "BRUSH,banner design", "BRUSH,one replacement", "BRUSH,decorated pot",
             "CHEST,loose supplies", "BRUSH,trim and dye color", "REDSTONE,repeater positions", "PAPER,batch time",
+            "PAPER,firework",
             "LEATHER_HORSE_ARMOR,dye slots", "WOLF_ARMOR,dye slots", "HOPPER,move one piece",
             "WRITABLE_BOOK,packing goals", "REDSTONE_TORCH,disc length", "PAPER,one serving", "PAPER,saved respawn"})
     void offhandTipsShowTheMatchingPartner(Material material, String tip) {
@@ -221,6 +222,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "LEATHER_BOOTS,trim and dye color", "DIAMOND_CHESTPLATE,trim and dye color",
             "RED_DYE,dye slots", "LIGHT_BLUE_DYE,dye slots",
             "CLOCK,next full moon", "BOOK,next full moon",
+            "FIREWORK_ROCKET,elytra", "FIREWORK_STAR,firework",
             "MUSIC_DISC_WAIT,disc length", "MUSIC_DISC_CREATOR_MUSIC_BOX,disc length",
             "MUSIC_DISC_STAL,display up to four discs",
             "LANTERN,decorative lanterns", "WAXED_OXIDIZED_COPPER_LANTERN,decorative lanterns",
@@ -379,6 +381,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("pin clear"));
         assertTrue(page("explore").contains("ordinary compass"));
         assertTrue(page("explore").contains("next full moon"));
+        assertTrue(page("explore").contains("firework"));
+        config.set("firework-readings", false);
+        assertFalse(page("explore").contains("firework"));
         config.set("moon-calendar", false);
         assertFalse(page("explore").contains("next full moon"));
         assertTrue(page("explore").contains("active spyglass marker"));
