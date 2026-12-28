@@ -324,6 +324,8 @@ Only the angler sees these hints. Use `/lumiview hide activity` to hide them alo
 
 Hold the item in your main hand and run **`/lumiview present`**. For 20 seconds, people within five blocks can **sneak and aim at you** to see its normal LumiView tooltip. You keep the item. Other players never receive an inventory window or a copy. No one can inspect your hand without that command.
 
+**Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count matches material, so renamed oak logs count too. It turns green when they have enough. The requester never sees anyone’s count. No items move.
+
 Click **Stop**, run `/lumiview present stop`, or change hotbar slots to end it early. Changing the item or its count, becoming invisible, dying, changing worlds, disconnecting or hiding hover labels also ends it. Walls block the reading. Items with hidden tooltips are ineligible. Both players need `hover` enabled. Set `item-presentations: false` to disable this interaction independently of other hover labels.
 
 ## Hover labels

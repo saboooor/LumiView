@@ -8,9 +8,11 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -103,6 +105,80 @@ class ItemPresentationsTest extends ItemComponentFixture {
         assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"PRESENT"}));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"-1", "+2", "0", "0001", "1.5", "64x", "1000000000", "9223372036854775808", " "})
+    void invalidRequestsLeaveTheActivePresentationAlone(String amount) {
+        present();
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", amount}));
+        assertEquals(0, labels.presentations.offer(owner, viewer).requested());
+        verify(owner).getInventory();
+        verify(held).clone();
+    }
+
+    private static ItemStack stack(Material type, int amount) {
+        var item = mock(ItemStack.class);
+        when(item.getType()).thenReturn(type);
+        when(item.getAmount()).thenReturn(amount);
+        return item;
+    }
+
+    private static Component request(int amount, int carried, NamedTextColor color) {
+        return Component.empty().append(Component.text("Gift")).appendNewline()
+                .append(Component.text("Requested × " + amount, NamedTextColor.GOLD)
+                        .appendNewline().append(Component.text("You carry " + carried + " of this type", color)));
+    }
+
+    @Test
+    void countsArePrivateToEachViewerAndOnlyRefreshOnDemandAndEveryHalfSecond() {
+        var guest = mock(Player.class);
+        var bag = mock(PlayerInventory.class);
+        var empty = mock(PlayerInventory.class);
+        var renamed = stack(Material.OAK_LOG, 13);
+        var offhand = stack(Material.OAK_LOG, 17);
+        var other = stack(Material.SPRUCE_LOG, 64);
+        var air = stack(Material.AIR, 0);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(bag.getStorageContents()).thenReturn(new ItemStack[]{null, renamed, other});
+        when(bag.getItemInOffHand()).thenReturn(offhand);
+        when(guest.getInventory()).thenReturn(empty);
+        when(empty.getStorageContents()).thenReturn(new ItemStack[36]);
+        when(empty.getItemInOffHand()).thenReturn(air);
+        when(guest.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(guest.getEyeLocation()).thenAnswer(call -> new Location(world, 4, 65, 3));
+        when(guest.isSneaking()).thenReturn(true);
+        when(guest.isChunkSent(0L)).thenReturn(true);
+        when(guest.canSee((Entity) owner)).thenReturn(true);
+        when(owner.canSee(guest)).thenReturn(true);
+        when(owner.isTrackedBy(guest)).thenReturn(true);
+        when(copy.getType()).thenReturn(Material.OAK_LOG);
+        when(copy.computeTooltipLines(any(), same(guest))).thenReturn(List.of(Component.text("Gift")));
+        bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer, guest));
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "64"}));
+        for (int i = 0; i < 4; i++) labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(55), any(), any(), eq(request(64, 30, NamedTextColor.YELLOW)),
+                anyInt(), anyFloat(), anyFloat(), any());
+        verify(sender).spawnText(same(guest), eq(55), any(), any(), eq(request(64, 0, NamedTextColor.RED)),
+                anyInt(), anyFloat(), anyFloat(), any());
+        verify(bag).getStorageContents();
+        verify(empty).getStorageContents();
+        verify(inventory, never()).getStorageContents();
+        verify(renamed, never()).isSimilar(any());
+        when(renamed.getAmount()).thenReturn(47);
+        labels.refresh();
+        verify(sender).updateText(viewer, 55, request(64, 64, NamedTextColor.GREEN));
+        verify(sender, never()).updateText(same(guest), anyInt(), any());
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "999999999"}));
+        labels.refresh();
+        verify(sender).updateText(viewer, 55, request(999999999, 64, NamedTextColor.YELLOW));
+        present();
+        labels.refresh();
+        verify(sender).updateText(viewer, 55, Component.empty().append(Component.text("Gift")));
+        verify(copy).computeTooltipLines(any(), same(viewer));
+        verify(renamed, never()).setAmount(anyInt());
+        verify(offhand, never()).setAmount(anyInt());
+        verify(viewer, never()).sendMessage(any(Component.class));
+    }
+
     @Test
     void requiresExplicitConsentAndSneakingAndOnlySendsTooltipTextToTheViewer() {
         labels.refresh();
@@ -156,7 +232,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         present();
         HologramGroup.HOVER.setHidden(viewer, false);
         labels.refresh();
-        assertNull(labels.presentations.sample(owner, viewer));
+        assertNull(labels.presentations.offer(owner, viewer));
         verify(sender).nextEntityId();
     }
 
@@ -172,7 +248,9 @@ class ItemPresentationsTest extends ItemComponentFixture {
         assertTrue(HologramGroup.HOVER.visibleTo(owner));
         assertTrue(HologramGroup.ACTIVITY.visibleTo(owner));
         boolean endPresentation = group.equals("hover") || group.equals("all");
-        assertSame(endPresentation ? null : copy, labels.presentations.sample(owner, viewer));
+        var offer = labels.presentations.offer(owner, viewer);
+        if (endPresentation) assertNull(offer);
+        else assertSame(copy, offer.sample());
         if (group.equals("activity") || group.equals("all")) {
             verify(markers).clear(owner);
             verify(activity).clear(owner);
@@ -190,9 +268,9 @@ class ItemPresentationsTest extends ItemComponentFixture {
     void expiresInTwentySecondsWithoutNeedingAViewer() {
         present();
         for (int i = 0; i < 199; i++) labels.presentations.refresh();
-        assertSame(copy, labels.presentations.sample(owner, viewer));
+        assertSame(copy, labels.presentations.offer(owner, viewer).sample());
         labels.refresh();
-        assertNull(labels.presentations.sample(owner, viewer));
+        assertNull(labels.presentations.offer(owner, viewer));
         verifyNoInteractions(sender);
     }
 
@@ -246,7 +324,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         }
         if (reason.equals("disable")) labels.disable();
         labels.refresh();
-        assertNull(labels.presentations.sample(owner, viewer));
+        assertNull(labels.presentations.offer(owner, viewer));
         verify(sender).destroy(viewer, 55);
         verify(sender, never()).updateText(any(), anyInt(), any());
         verify(other, never()).computeTooltipLines(any(), any());

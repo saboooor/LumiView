@@ -323,7 +323,7 @@ enum PlayerGuide {
                     }
                     if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("item-presentations", true)) {
                         tips.add(item -> !item.isEmpty() && !ItemComponents.hidesName(item),
-                                "Use /" + label + " present to show your held item for 20 seconds. Sneak and aim at a presenter to inspect it.");
+                                "Use /" + label + " present to show your held item for 20 seconds. Add a quantity to request supplies. Sneak and aim at a presenter to inspect it.");
                     }
                 }
                 if (displays && tips.targets() == null && config.getBoolean("light-readings", true)) {

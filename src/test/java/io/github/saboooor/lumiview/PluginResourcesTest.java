@@ -52,8 +52,8 @@ class PluginResourcesTest {
         var presentation = plugin.onTabComplete(player, command, "lumiview", new String[]{"present", ""});
         var pin = plugin.onTabComplete(player, command, "lumiview", new String[]{"pin", ""});
         var controls = actions.stream().filter(action -> !List.of("help", "present", "pin").contains(action)).toList();
-        assertEquals("/lumiview pin <" + String.join("|", pin) + ">\n/lumiview present ["
-                + String.join("|", presentation) + "]\n/lumiview help ["
+        assertEquals(List.of("stop", "16", "64"), presentation);
+        assertEquals("/lumiview pin <" + String.join("|", pin) + ">\n/lumiview present [stop|amount]\n/lumiview help ["
                 + String.join("|", topics) + "] [page|all]\n/lumiview help find <words...>\n/lumiview <" + String.join("|", controls)
                 + "> [" + String.join("|", groups) + "]", declaration.get("usage"));
         assertEquals("lumiview.toggle", declaration.get("permission"));

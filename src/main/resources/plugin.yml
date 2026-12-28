@@ -10,7 +10,7 @@ commands:
     description: Browse LumiView controls, share markers, present a held item and manage personal holograms.
     usage: |-
       /lumiview pin <status|share|copy|stop|clear>
-      /lumiview present [stop]
+      /lumiview present [stop|amount]
       /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|held|here|settings|find] [page|all]
       /lumiview help find <words...>
       /lumiview <toggle|show|hide|status> [hover|drops|blocks|workstations|activity|animations]
