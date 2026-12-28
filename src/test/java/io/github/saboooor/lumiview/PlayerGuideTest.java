@@ -387,6 +387,20 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void showsBottleEstimatesForVisibleDamagedMendingGear() {
+        when(held.getType()).thenReturn(Material.EXPERIENCE_BOTTLE);
+        when(secondary.getType()).thenReturn(Material.ELYTRA);
+        assertFalse(page("hands").contains("bottle counts"));
+        components.when(() -> ItemComponents.mendingWear(secondary)).thenReturn(new ItemComponents.Wear(7, 432));
+        assertTrue(page("hands").contains("bottle counts"));
+        assertTrue(page("offhand").contains("Mending"));
+        components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
+        assertFalse(page("hands").contains("bottle counts"));
+        config.set("mending-estimates", false);
+        assertFalse(page("offhand").contains("Mending"));
+    }
+
+    @Test
     void aPlainBookInTheOffhandShowsHowToPreviewGrindstoneExperience() {
         when(secondary.getType()).thenReturn(Material.BOOK);
         assertTrue(page("offhand").contains("grindstone XP"));

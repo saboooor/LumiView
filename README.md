@@ -32,7 +32,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
-| Check a workstation | [Recipes](#take-crafting-notes) · [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
+| Check a workstation | [Recipes](#take-crafting-notes) · [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) · [Mending](#plan-a-mending-repair) |
 | Test a server | [Build and playtest checks](#verification) · [Inventory privacy](#inventory-activity-settings) · [Limits](#behavior-and-limits) |
 
 ## In-game guide
@@ -748,6 +748,14 @@ With `workstations` enabled, an **open anvil** shows nearby viewers the menu’s
 The range is in XP points. For example, Efficiency II alone gives **6–11 XP** under vanilla rules. The two-tool preview also shows the combined range if either tool is enchanted. Concealed enchantments suppress the XP estimate. Server plugins can change the actual reward.
 
 Requires `world-displays` and `grindstone-estimates`. The anvil setting is independent. Use `/lumiview hide activity` to hide both previews.
+
+## Plan a Mending repair
+
+Hold **Bottles o' Enchanting** in your main hand with one damaged Mending item in your offhand. Aim at a block within six blocks and press sneak without clicking. The private preview gives the XP points needed, a range of bottle counts and the XP range for your held stack. It throws nothing.
+
+An item missing 50 durability needs **25 XP**, or **3–9 bottles**. Green means even the lowest rolls would cover the repair. Yellow means it depends on the rolls. Red means the stack falls short. These estimates use vanilla rules and assume the item gets all the XP. Other damaged Mending gear, missed orbs and custom server rules can change the outcome.
+
+Unbreakable gear and items with hidden durability or enchantments give no reading. Requires `world-displays` and `mending-estimates`. Use `/lv hide activity` to hide the preview.
 
 ## Cooking and brewing timers
 

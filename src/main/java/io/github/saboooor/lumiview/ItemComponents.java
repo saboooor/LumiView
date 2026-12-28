@@ -22,6 +22,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.Tag;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
@@ -236,6 +237,14 @@ final class ItemComponents {
         var gear = item.getData(DataComponentTypes.EQUIPPABLE);
         if (gear == null || gear.slot() != EquipmentSlot.CHEST) return null;
         return wear(item, true);
+    }
+
+    static Wear mendingWear(ItemStack item) {
+        if (item.getAmount() != 1 || item.getType() == Material.ENCHANTED_BOOK) return null;
+        var wear = wear(item);
+        if (wear == null || hides(item.getData(DataComponentTypes.TOOLTIP_DISPLAY), DataComponentTypes.ENCHANTMENTS)
+                || item.getEnchantmentLevel(Enchantment.MENDING) <= 0) return null;
+        return wear;
     }
 
     private static Wear wear(ItemStack item, boolean glider) {

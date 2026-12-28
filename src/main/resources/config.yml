@@ -125,6 +125,8 @@ anvil-estimates: true
 enchanting-rooms: true
 # Preview worn tool pairs at a grindstone or hold an enchanted item and offhand book for XP and curses.
 grindstone-estimates: true
+# Hold XP bottles with damaged Mending gear in the offhand to estimate a full repair.
+mending-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.
 # Press sneak with an amethyst shard to check an allay's dancing and duplication cooldown.
 # Hold a note block with an offhand sample to compare an allay's item filter.

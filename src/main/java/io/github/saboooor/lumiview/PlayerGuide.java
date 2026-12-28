@@ -710,6 +710,11 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.ENCHANTING) && config.getBoolean("enchanting-rooms", true)) {
                     tips.add(Material.LAPIS_LAZULI, "Aim at an enchanting table with lapis lazuli and press sneak. Green marks active bookshelves, aqua marks open spots and orange marks blocked gaps.");
                 }
+                if (tips.targets() == null && config.getBoolean("mending-estimates", true)) {
+                    tips.combination(item -> item.getType() == Material.EXPERIENCE_BOTTLE && !ItemComponents.hidesName(item),
+                            item -> ItemComponents.mendingWear(item) != null,
+                            "Hold XP bottles and put damaged Mending gear in your offhand. Aim at a block and press sneak to preview XP and bottle counts for that item alone.");
+                }
                 boolean anvil = tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true);
                 boolean grindstone = tips.includes(GuideTarget.GRINDSTONE) && config.getBoolean("grindstone-estimates", true);
                 if (grindstone) {

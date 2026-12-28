@@ -175,6 +175,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 inspections.add(new BrushInspection(activityLabels, pots, banners, armor, archaeology));
             }
             if (config.getBoolean("enchanting-rooms", true)) inspections.add(new EnchantingRoom(activityLabels));
+            if (config.getBoolean("mending-estimates", true)) inspections.add(new MendingReading(activityLabels));
             boolean anvils = config.getBoolean("anvil-estimates", true);
             boolean grindstones = config.getBoolean("grindstone-estimates", true);
             if (anvils || grindstones || animals) {

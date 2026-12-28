@@ -149,6 +149,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("anvil-estimates"));
         assertTrue(config.getBoolean("enchanting-rooms"));
         assertTrue(config.getBoolean("grindstone-estimates"));
+        assertTrue(config.getBoolean("mending-estimates"));
         assertTrue(config.getBoolean("farm-inspection"));
         assertTrue(config.getBoolean("trader-inspection"));
         assertTrue(config.getBoolean("crafting-notes"));
@@ -198,6 +199,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(SpyglassPins.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(MoonCalendar.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(MendingReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(FuelReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(PortalEstimates.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(BeaconPlanning.class::isInstance));
