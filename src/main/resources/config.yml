@@ -41,6 +41,7 @@ spyglass-pins: true
 # Allow nearby players to offer and copy one spyglass marker. New markers are always private.
 pin-sharing: true
 # With string in hand, press sneak at two corners to measure their inclusive dimensions and volume.
+# An offhand block estimates supplies. An offhand glow ink sac outlines the box for the builder.
 block-measurements: true
 # Press sneak at a surface for a bearing to your last death, lodestone or active spyglass marker.
 compass-readings: true

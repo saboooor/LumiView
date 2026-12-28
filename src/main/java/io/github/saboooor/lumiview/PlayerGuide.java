@@ -265,6 +265,7 @@ enum PlayerGuide {
                 if (tips.targets() == null && config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
                     tips.add(Material.STRING, "Put a block in your offhand to compare your supplies with the fill and hollow shell costs.");
+                    tips.add(Material.STRING, "Mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
                 }
                 if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("spyglass-pins", true)) {
                     if (tips.targets() == null) {

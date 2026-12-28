@@ -9,9 +9,11 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -99,6 +101,66 @@ class BlockMeasurementsTest {
     }
 
     @Test
+    void glowInkOnTheSecondMarkOutlinesTheInclusiveEdgesOnceForThisBuilder() {
+        tool.onSneak(sneak);
+        verifyNoInteractions(sample);
+        when(sample.getType()).thenReturn(Material.GLOW_INK_SAC);
+        when(sample.isEmpty()).thenReturn(false);
+        tool.onSneak(sneak);
+        for (int i = 0; i < 50; i++) labels.refresh();
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(44)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        assertEquals(44, points.getAllValues().stream().distinct().count());
+        assertEquals(8, dust.getAllValues().stream().filter(d -> d.getSize() > 1).count());
+        assertTrue(points.getAllValues().contains(new Location(world, -2, 64, 4)));
+        assertTrue(points.getAllValues().contains(new Location(world, 3, 67, 8)));
+        for (var point : points.getAllValues()) {
+            int sides = point.getX() == -2 || point.getX() == 3 ? 1 : 0;
+            if (point.getY() == 64 || point.getY() == 67) sides++;
+            if (point.getZ() == 4 || point.getZ() == 8) sides++;
+            assertTrue(sides >= 2);
+        }
+        verify(inventory, never()).getStorageContents();
+        verify(sample, never()).setAmount(anyInt());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void theLargestBoxUsesABoundedNumberOfPointsAndLeavesTheMarksIntact() {
+        when(sample.getType()).thenReturn(Material.GLOW_INK_SAC);
+        var min = new Location(world, -29999999, -2032, -29999999);
+        var max = new Location(world, 29999999, 2031, 29999999);
+        var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(max, min, player));
+        assertTrue(text.endsWith("14630399512320004064 blocks"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(68)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertEquals(68, points.getAllValues().stream().distinct().count());
+        assertTrue(points.getAllValues().contains(min));
+        assertTrue(points.getAllValues().contains(max.clone().add(1, 1, 1)));
+        assertEquals(new Location(world, -29999999, -2032, -29999999), min);
+        assertEquals(new Location(world, 29999999, 2031, 29999999), max);
+    }
+
+    @Test
+    void aSingleBlockOutlineSkipsUnloadedAndUnsentColumnsAtTheChunkCorner() {
+        when(sample.getType()).thenReturn(Material.GLOW_INK_SAC);
+        var corner = new Location(world, 15, 70, -1);
+        when(world.isChunkLoaded(1, -1)).thenReturn(false);
+        when(player.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(false);
+        BlockMeasurements.measure(corner, corner, player);
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(4)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        for (var point : points.getAllValues()) {
+            assertTrue(point.getX() == 15 && point.getZ() == -1 || point.getX() == 16 && point.getZ() == 0);
+        }
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+    }
+
+    @Test
     void usesTheOffhandBlockAtTheSecondCornerForFillAndShellCosts() {
         tool.onSneak(sneak);
         verifyNoInteractions(sample);
@@ -130,12 +192,12 @@ class BlockMeasurementsTest {
 
     @Test
     void orderDoesNotMatterAndTheSameBlockCountsOnce() {
-        assertEquals(BlockMeasurements.dimensions(first, second, inventory), BlockMeasurements.dimensions(second, first, inventory));
+        assertEquals(BlockMeasurements.measure(first, second, player), BlockMeasurements.measure(second, first, player));
         var plain = PlainTextComponentSerializer.plainText();
-        assertEquals("X 1 · Y 1 · Z 1\n1 block", plain.serialize(BlockMeasurements.dimensions(first, first, inventory)));
+        assertEquals("X 1 · Y 1 · Z 1\n1 block", plain.serialize(BlockMeasurements.measure(first, first, player)));
         var min = new Location(world, -29999999, -2032, -29999999);
         var max = new Location(world, 29999999, 2031, 29999999);
-        assertTrue(plain.serialize(BlockMeasurements.dimensions(min, max, inventory)).endsWith("14630399512320004064 blocks"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(min, max, player)).endsWith("14630399512320004064 blocks"));
     }
 
     @Test
@@ -149,13 +211,13 @@ class BlockMeasurementsTest {
         var wall = first.clone().add(7, 7, 0);
         var plain = PlainTextComponentSerializer.plainText();
         assertEquals("X 8 · Y 8 · Z 1\n64 blocks · 1×64\nHave 64 · Fill ready",
-                plain.serialize(BlockMeasurements.dimensions(first, wall, inventory)));
+                plain.serialize(BlockMeasurements.measure(first, wall, player)));
         assertEquals("X 5 · Y 3 · Z 4\n60 blocks\nShell 54\nHave 64 · Fill ready",
-                plain.serialize(BlockMeasurements.dimensions(first, second, inventory)));
+                plain.serialize(BlockMeasurements.measure(first, second, player)));
         when(sample.getMaxStackSize()).thenReturn(1);
         when(sample.getAmount()).thenReturn(1);
         assertEquals("X 8 · Y 8 · Z 1\n64 blocks\nHave 1 · Fill needs 63",
-                plain.serialize(BlockMeasurements.dimensions(first, wall, inventory)));
+                plain.serialize(BlockMeasurements.measure(first, wall, player)));
     }
 
     @Test
@@ -167,25 +229,25 @@ class BlockMeasurementsTest {
         when(sample.getAmount()).thenReturn(1);
         var min = new Location(world, -29999999, -2032, -29999999);
         var max = new Location(world, 29999999, 2031, 29999999);
-        var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.dimensions(min, max, inventory));
+        var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(min, max, player));
         assertTrue(text.contains("Have 1 · Fill needs 14630399512320004063 · Shell needs "));
-        assertTrue(PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.dimensions(first, second, inventory))
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(first, second, player))
                 .endsWith("Have 1 · Fill needs 59 · Shell needs 53"));
     }
 
     @Test
     void nonBlocksAndHiddenItemsGiveTheOrdinaryMeasurement() {
-        Component ordinary = BlockMeasurements.dimensions(first, second, inventory);
+        Component ordinary = BlockMeasurements.measure(first, second, player);
         var material = mock(Material.class);
         when(sample.isEmpty()).thenReturn(false);
         when(sample.getType()).thenReturn(material);
-        assertEquals(ordinary, BlockMeasurements.dimensions(first, second, inventory));
+        assertEquals(ordinary, BlockMeasurements.measure(first, second, player));
         when(material.isBlock()).thenReturn(true);
         var meta = mock(org.bukkit.inventory.meta.ItemMeta.class);
         when(sample.hasItemMeta()).thenReturn(true);
         when(sample.getItemMeta()).thenReturn(meta);
         when(meta.isHideTooltip()).thenReturn(true);
-        assertEquals(ordinary, BlockMeasurements.dimensions(first, second, inventory));
+        assertEquals(ordinary, BlockMeasurements.measure(first, second, player));
         verify(sample, never()).getMaxStackSize();
         verify(inventory, never()).getStorageContents();
     }

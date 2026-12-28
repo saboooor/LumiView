@@ -191,6 +191,8 @@ Hold **string in your main hand**, aim at a block within 12 blocks and press sne
 
 The last line counts matching blocks in your inventory, hotbar and offhand. With 128 stone in this example, you'll see **Have 128 · Fill needs 32 · Shell ready**. Named blocks and other custom items count only when they match the sample. Blocks inside bundles, shulker boxes or nearby storage stay out of the count.
 
+**Put a glow ink sac in your offhand for the second mark** to see a brief dotted outline of the box. Larger aqua dots mark its eight corners. Long edges use wider spacing. Only you see the particles, and your client particle settings can limit them.
+
 Press sneak while aiming at open sky with the string to reset. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
 
 ## Check the lighting
