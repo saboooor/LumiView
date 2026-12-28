@@ -7,8 +7,9 @@ description: Container shelf previews, placeable items, and client-side hologram
 author: saboooor
 commands:
   lumiview:
-    description: Browse LumiView controls, share markers, present a held item and manage personal holograms.
+    description: Browse LumiView controls, locate shelf items, share markers, present items and manage personal holograms.
     usage: |-
+      /lumiview locate [missing]
       /lumiview pin <status|share|copy|stop|clear>
       /lumiview present [stop|amount]
       /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|held|offhand|here|settings|find] [page|all]
@@ -17,5 +18,5 @@ commands:
     permission: lumiview.toggle
 permissions:
   lumiview.toggle:
-    description: Allows browsing the guide, sharing markers, presenting a held item and managing personal LumiView holograms.
+    description: Allows browsing the guide, locating shelf items, sharing markers, presenting items and managing personal LumiView holograms.
     default: true

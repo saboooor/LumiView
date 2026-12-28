@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
@@ -41,6 +43,13 @@ final class ShelfUpdates implements Listener {
 
     // PreviewItems returns detached, single-item stacks. Never cache a live shelf or inventory.
     private record Preview(BlockData state, List<ItemStack> items) {}
+
+    private record Match(Location point, int slot, double distanceSquared) {}
+    private static final Comparator<Match> NEAREST = Comparator.comparingDouble(Match::distanceSquared)
+            .thenComparingDouble(match -> match.point().getX())
+            .thenComparingDouble(match -> match.point().getY())
+            .thenComparingDouble(match -> match.point().getZ());
+    private static final List<String> SLOTS = List.of("Left", "Middle", "Right");
 
     private static final class Group {
         final Map<Location, Preview> shelves = new HashMap<>();
@@ -137,12 +146,55 @@ final class ShelfUpdates implements Listener {
         if (missingOnly && search != null) search = search.missing(inventory);
         if (search == null) return;
         Location eye = viewer.getEyeLocation();
+        for (Match match : matches(viewer, eye, search)) {
+            if (visible(viewer, eye, match)) {
+                viewer.spawnParticle(Particle.HAPPY_VILLAGER, match.point(), 2, .04, .04, .04, 0);
+            }
+        }
+    }
+
+    boolean finderEnabled() { return finder; }
+
+    Component locate(Player viewer, boolean missingOnly) {
+        if (!HologramGroup.HOVER.visibleTo(viewer)) {
+            return Component.text("Show hover labels to use the shelf finder.", NamedTextColor.GRAY);
+        }
+        var inventory = viewer.getInventory();
+        ShelfSearch search = ShelfSearch.from(viewer, inventory.getItemInMainHand());
+        if (viewer.isDead() || search == null) {
+            return Component.text("Hold a sample or a shopping list in your main hand.", NamedTextColor.GRAY);
+        }
+        if (missingOnly) {
+            if (search.terms().isEmpty()) {
+                return Component.text("Hold a book and quill with a shopping list on page one.", NamedTextColor.GRAY);
+            }
+            search = search.missing(inventory);
+            if (search == null) return Component.text("All shopping list items are on hand.", NamedTextColor.GREEN);
+        }
+        Location eye = viewer.getEyeLocation();
+        var nearest = new ArrayList<>(matches(viewer, eye, search));
+        nearest.sort(NEAREST);
+        for (Match match : nearest) {
+            if (!visible(viewer, eye, match)) continue;
+            // Commands can arrive between refreshes, after a shelf was filled, rotated or locked.
+            if (!(match.point().getBlock().getState(false) instanceof Shelf shelf)
+                    || !shelf.getInventory().isEmpty()) continue;
+            ItemStack item = shown(viewer, shelf, match.slot());
+            if (item == null || LumiViewPlugin.previewContainer(shelf) == null) continue;
+            String direction = CompassReading.bearing(viewer.getLocation(), match.point());
+            return Component.translatable(item.getType(), NamedTextColor.GREEN)
+                    .append(Component.text(" · " + SLOTS.get(match.slot()) + " slot · " + direction, NamedTextColor.WHITE));
+        }
+        return Component.text("No matching shelf previews in sight within " + SEARCH_RANGE + " blocks.", NamedTextColor.GRAY);
+    }
+
+    private PriorityQueue<Match> matches(Player viewer, Location eye, ShelfSearch search) {
         int minX = Location.locToBlock(eye.getX() - SEARCH_RANGE) >> 4;
         int maxX = Location.locToBlock(eye.getX() + SEARCH_RANGE) >> 4;
         int minZ = Location.locToBlock(eye.getZ() - SEARCH_RANGE) >> 4;
         int maxZ = Location.locToBlock(eye.getZ() + SEARCH_RANGE) >> 4;
         // Keep only the nearest candidates to bound work in dense storage rooms.
-        var matches = new PriorityQueue<>(SEARCH_LIMIT, Comparator.comparingDouble(eye::distanceSquared).reversed());
+        var matches = new PriorityQueue<>(SEARCH_LIMIT, NEAREST.reversed());
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 Group group = chunks.get(new Key(eye.getWorld(), x, z));
@@ -150,16 +202,17 @@ final class ShelfUpdates implements Listener {
                 collect(group, eye, search, matches);
             }
         }
-        for (Location point : matches) {
-            var ray = point.toVector().subtract(eye.toVector());
-            double distance = ray.length();
-            if (distance < .01 || Sightline.loadedRange(eye, ray.normalize(), distance, viewer) < distance) continue;
-            if (eye.getWorld().rayTraceBlocks(eye, ray, distance, FluidCollisionMode.NEVER, false) != null) continue;
-            viewer.spawnParticle(Particle.HAPPY_VILLAGER, point, 2, .04, .04, .04, 0);
-        }
+        return matches;
     }
 
-    private static void collect(Group group, Location eye, ShelfSearch search, PriorityQueue<Location> matches) {
+    private static boolean visible(Player viewer, Location eye, Match match) {
+        var ray = match.point().toVector().subtract(eye.toVector());
+        double distance = Math.sqrt(match.distanceSquared());
+        return distance >= .01 && Sightline.loadedRange(eye, ray.normalize(), distance, viewer) >= distance
+                && eye.getWorld().rayTraceBlocks(eye, ray, distance, FluidCollisionMode.NEVER, false) == null;
+    }
+
+    private static void collect(Group group, Location eye, ShelfSearch search, PriorityQueue<Match> matches) {
         for (var entry : group.shelves.entrySet()) {
             Location base = entry.getKey();
             Preview preview = entry.getValue();
@@ -174,8 +227,10 @@ final class ShelfUpdates implements Listener {
             for (int slot = 0; slot < preview.items().size(); slot++) {
                 if (!search.matches(preview.items().get(slot))) continue;
                 Location point = slotAnchor(base, face, slot);
-                if (eye.distanceSquared(point) <= SEARCH_RANGE * SEARCH_RANGE) {
-                    matches.add(point);
+                double distance = eye.distanceSquared(point);
+                if (distance <= SEARCH_RANGE * SEARCH_RANGE
+                        && (matches.size() < SEARCH_LIMIT || distance <= matches.element().distanceSquared())) {
+                    matches.add(new Match(point, slot, distance));
                     if (matches.size() > SEARCH_LIMIT) matches.remove();
                 }
                 if (search.terms().isEmpty()) break; // Only an exact sample is unique on a shelf.

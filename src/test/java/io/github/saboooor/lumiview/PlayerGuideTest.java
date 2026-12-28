@@ -334,11 +334,13 @@ class PlayerGuideTest extends ItemComponentFixture {
         config.set("place-tools", false);
         assertTrue(page("shelves").contains("?iron"));
         assertTrue(page("shelves").contains("recovery compass"));
+        assertTrue(page("shelves").contains("/lv locate missing"));
         when(held.getType()).thenReturn(Material.RECOVERY_COMPASS);
         assertTrue(page("held").contains("missing supplies"));
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
         assertTrue(page("held").contains("missing supplies"));
         config.set("shelf-finder", false);
+        assertFalse(page("shelves").contains("locate"));
         assertFalse(page("held").contains("missing supplies"));
         assertTrue(page("edit").contains("signed book"));
         assertTrue(page("shelves").contains("next page"));

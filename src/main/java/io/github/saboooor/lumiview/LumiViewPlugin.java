@@ -41,7 +41,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
-    private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin");
+    private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin", "locate");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -277,6 +277,16 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             return true;
         }
+        if (action.equals("locate")) {
+            if (args.length > 2 || args.length == 2 && !args[1].equalsIgnoreCase("missing")) {
+                player.sendMessage(Component.text("/" + label + " locate [missing]", NamedTextColor.GRAY));
+            } else if (shelves == null || !shelves.finderEnabled()) {
+                player.sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
+            } else {
+                player.sendMessage(shelves.locate(player, args.length == 2));
+            }
+            return true;
+        }
         if (action.equals("present")) {
             if (hoverLabels == null || !getConfig().getBoolean("item-presentations", true)) {
                 player.sendMessage(Component.text("Item presentations are disabled on this server.", NamedTextColor.GRAY));
@@ -326,6 +336,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "help" -> PlayerGuide.TOPICS;
                 case "present" -> List.of("stop", "16", "64");
                 case "pin" -> SpyglassPins.OPTIONS;
+                case "locate" -> List.of("missing");
                 default -> HologramGroup.OPTIONS;
             };
         } else if (args.length == 3 && args[0].equalsIgnoreCase("help")) {
@@ -386,6 +397,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     private boolean empty(Shelf shelf) { return shelf.getInventory().isEmpty(); }
 
+    static Container previewContainer(Shelf shelf) {
+        Container container = containerBehind(shelf);
+        return container != null && safeToPreview(container) ? container : null;
+    }
+
     List<ItemStack> shelfPreview(Shelf shelf) {
         if (!empty(shelf)) return List.of();
         PreviewSource source = previewSource(shelf);
@@ -404,8 +420,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         ItemStack shown = shelves.shown(viewer, shelf, slot);
         if (shown == null) return null;
         // The image is cached. A newly locked or unlinked container must still go quiet at once.
-        Container container = containerBehind(shelf);
-        if (container == null || !safeToPreview(container)) return null;
+        Container container = previewContainer(shelf);
+        if (container == null) return null;
         return new PreviewItems.Stock(shown, shelfStockCounts ? PreviewItems.total(container.getInventory(), shown) : 0);
     }
 
@@ -413,8 +429,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
 
     private PreviewSource previewSource(Shelf shelf) {
         if (shelves == null) return null;
-        Container container = containerBehind(shelf);
-        if (container == null || !safeToPreview(container)) return null;
+        Container container = previewContainer(shelf);
+        if (container == null) return null;
         Inventory inventory = container.getInventory();
         long page = shelves.page();
         PreviewSource single = new PreviewSource(inventory, page, 3, 0);

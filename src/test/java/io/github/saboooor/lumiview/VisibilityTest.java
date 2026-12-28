@@ -206,7 +206,7 @@ class VisibilityTest {
         }
         verify(player, never()).getPersistentDataContainer();
         assertTrue(HologramGroup.GLOBAL.visibleTo(player));
-        assertEquals(List.of("toggle", "show", "hide", "status", "help", "present", "pin"),
+        assertEquals(List.of("toggle", "show", "hide", "status", "help", "present", "pin", "locate"),
                 plugin.onTabComplete(player, command, "lv", new String[]{""}));
         assertEquals(List.of("show", "status"), plugin.onTabComplete(player, command, "lv", new String[]{"S"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"z"}).isEmpty());
@@ -215,6 +215,9 @@ class VisibilityTest {
         assertEquals(List.of("workstations"), plugin.onTabComplete(player, command, "lv", new String[]{"SHOW", "Wo"}));
         assertEquals(List.of("stop"), plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "S"}));
         assertEquals(List.of("copy", "clear"), plugin.onTabComplete(player, command, "lv", new String[]{"PIN", "C"}));
+        assertEquals(List.of("missing"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "M"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate"}));
+        verify(player).sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"pin", "share"}));
         verify(player).sendMessage(Component.text("Spyglass markers are disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"present", "drops"}).isEmpty());

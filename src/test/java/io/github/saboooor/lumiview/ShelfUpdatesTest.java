@@ -12,6 +12,7 @@ import io.papermc.paper.text.Filtered;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -20,6 +21,7 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.Container;
 import org.bukkit.block.Shelf;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -155,6 +157,92 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         var data = (org.bukkit.block.data.type.Shelf) live.getBlockData();
         when(data.getFacing()).thenReturn(BlockFace.NORTH);
         return sample;
+    }
+
+    @Test
+    void textSearchUsesTheClosestVisibleSlotAndRechecksAccessWithoutScanningStorage() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var sample = searchWithCompass();
+        when(viewer.isSneaking()).thenReturn(false);
+        when(viewer.getLocation()).thenReturn(new Location(world, -1.5, 63, 2));
+        var material = mock(Material.class);
+        when(material.translationKey()).thenReturn("block.minecraft.stone");
+        when(display.getType()).thenReturn(material);
+        when(plugin.shelfPreview(live)).thenReturn(List.of(mock(ItemStack.class), display));
+        when(live.getLocation()).thenReturn(first);
+        when(live.getBlock()).thenReturn(block);
+        var slots = mock(ShelfInventory.class);
+        when(slots.isEmpty()).thenReturn(true);
+        when(live.getInventory()).thenReturn(slots);
+        var storage = mock(Container.class);
+        var behind = mock(Block.class);
+        when(block.getRelative(BlockFace.SOUTH)).thenReturn(behind);
+        when(behind.getWorld()).thenReturn(world);
+        when(behind.getX()).thenReturn(-2);
+        when(behind.getState(false)).thenReturn(storage);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+        }
+        var none = Component.text("No matching shelf previews in sight within 12 blocks.", NamedTextColor.GRAY);
+        assertEquals(Component.translatable("block.minecraft.stone", NamedTextColor.GREEN)
+                .append(Component.text(" · Middle slot · S · 3 blocks · 1 above", NamedTextColor.WHITE)),
+                search.locate(viewer, false));
+        when(storage.isLocked()).thenReturn(true, false);
+        assertEquals(none, search.locate(viewer, false));
+        when(slots.isEmpty()).thenReturn(false, true);
+        assertEquals(none, search.locate(viewer, false));
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false))).thenReturn(mock(RayTraceResult.class));
+        assertEquals(none, search.locate(viewer, false));
+        when(viewer.isChunkSent(anyLong())).thenReturn(false);
+        assertEquals(none, search.locate(viewer, false));
+        verify(world, times(4)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+        when(viewer.isChunkSent(anyLong())).thenReturn(true);
+        search.track(second);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+        }
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false)))
+                .thenReturn(mock(RayTraceResult.class)).thenReturn(null);
+        when(live.getLocation()).thenReturn(second);
+        assertEquals(Component.translatable("block.minecraft.stone", NamedTextColor.GREEN)
+                .append(Component.text(" · Middle slot · S · 3 blocks · 1 above", NamedTextColor.WHITE)),
+                search.locate(viewer, false));
+        verify(world).getBlockAt(ShelfUpdates.slotAnchor(second, BlockFace.NORTH, 1));
+        verify(world, times(6)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+        verify(storage, never()).getInventory();
+        verify(viewer.getInventory(), never()).getItemInOffHand();
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void textSearchDistinguishesHiddenHoverEmptySamplesAndFinishedLists() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        var held = searchWithCompass();
+        HologramGroup.HOVER.setHidden(viewer, true);
+        try {
+            assertEquals(Component.text("Show hover labels to use the shelf finder.", NamedTextColor.GRAY),
+                    search.locate(viewer, false));
+        } finally {
+            HologramGroup.HOVER.setHidden(viewer, false);
+        }
+        when(held.isEmpty()).thenReturn(true, false);
+        assertEquals(Component.text("Hold a sample or a shopping list in your main hand.", NamedTextColor.GRAY),
+                search.locate(viewer, false));
+        assertEquals(Component.text("Hold a book and quill with a shopping list on page one.", NamedTextColor.GRAY),
+                search.locate(viewer, true));
+        var draft = mock(WritableBookContent.class);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        components.when(() -> ItemComponents.draft(held)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?64x stone", null)));
+        when(display.getType()).thenReturn(Material.STONE);
+        when(display.getAmount()).thenReturn(64, 63);
+        when(viewer.getInventory().getStorageContents()).thenReturn(new ItemStack[]{held, display});
+        assertEquals(Component.text("All shopping list items are on hand.", NamedTextColor.GREEN), search.locate(viewer, true));
+        assertEquals(Component.text("No matching shelf previews in sight within 12 blocks.", NamedTextColor.GRAY),
+                search.locate(viewer, true));
     }
 
     @Test

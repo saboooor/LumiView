@@ -2,6 +2,7 @@
 shelves: true
 # Private sparkles for samples and book-and-quill shopping lists with an offhand compass.
 # A recovery compass highlights only shopping list entries the player still needs.
+# Also enables /lumiview locate [missing] for private directions without particles.
 shelf-finder: true
 # Allow anyone who can see a shelf preview to check the matching stock total.
 shelf-stock-counts: false

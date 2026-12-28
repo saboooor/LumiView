@@ -63,7 +63,9 @@ All wood variants work. Shelves without a supported container, or shelves alread
 
 Put a **compass in your offhand**, hold the item you’re looking for in your main hand, and sneak. Green sparkles appear at matching preview slots just for you. Swap the item or release sneak to change or stop the search. Stack size can differ, but names, enchantments and other metadata must match.
 
-The finder checks the twelve nearest matching slots within twelve blocks, on the front of linked shelves. It skips obstructions, items with hidden tooltips, and everything outside the current preview page. Use `/lumiview hide hover` to hide the sparkles or set `shelf-finder: false` to disable the feature server-wide.
+For **directions in private chat**, hold a sample or shopping list and run `/lumiview locate`. You’ll get the material, left/middle/right slot, direction, distance and height of the closest visible match. Use `/lumiview locate missing` to skip shopping list entries you already have. Both commands work without a compass or sneaking.
+
+The finder checks the twelve nearest matching slots within twelve blocks, on the front of linked shelves. It skips obstructions, items with hidden tooltips, and everything outside the current preview page. Use `/lumiview hide hover` to hide the sparkles and disable directions for yourself or set `shelf-finder: false` to disable the feature server-wide.
 
 ### Search with a shopping list
 
@@ -263,7 +265,7 @@ Use **`/lumiview hide animations`** to stop moving items while keeping inspectio
 
 | Group | What it controls |
 | --- | --- |
-| `hover` | Item presentations, shelf finder sparkles and tooltips on shelves, chiseled bookshelves, placed items, item frames and armor stands |
+| `hover` | Item presentations, shelf finder sparkles and directions, and tooltips on shelves, chiseled bookshelves, placed items, item frames and armor stands |
 | `drops` | Floating item names, counts and despawn timers |
 | `blocks` | Furnace, brewing stand, beacon, hive, jukebox, lectern and campfire displays |
 | `workstations` | Item previews and status text above open menus |

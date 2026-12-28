@@ -241,6 +241,8 @@ enum PlayerGuide {
                     tips.pair(Material.COMPASS, Material.WRITABLE_BOOK, "Write ?iron or ?oak log on separate lines on page one of a book and quill. Sneak holding the book with a compass in your offhand.");
                     tips.pair(Material.RECOVERY_COMPASS, Material.WRITABLE_BOOK,
                             "Sneak with a shopping list and a recovery compass in your offhand. Only missing supplies sparkle. Try ?64x stone.");
+                    tips.add("Hold a sample or list and use /" + label + " locate for the closest visible slot in chat. Use /"
+                            + label + " locate missing for unfinished list entries.");
                 }
                 if (config.getInt("shelf-page-seconds", 0) > 0) tips.add("Wait for the next page to see more items.");
             }
