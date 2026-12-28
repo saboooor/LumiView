@@ -364,22 +364,34 @@ final class PlacedItems implements Listener {
         if (!authorized(breaking, player, mode, location)
                 || placements.get(position) != stack || !loaded(location) || !location.getBlock().isEmpty()
                 || group && !collectingGroup(player)) return;
-        ItemStack retrieved = stack.items().get(index);
         PlacedStack remaining = group ? null : stack.without(index);
         if (!store(position, remaining)) return;
         rebuild(position, remaining);
-        if (mode != GameMode.CREATIVE) {
-            player.getInventory().addItem(retrieved.clone()).values().forEach(leftover ->
-                    dropNearby(location, leftover));
-            if (group) {
-                // Give the targeted item priority, then work down from the top of the pile.
-                for (int i = stack.items().size() - 1; i >= 0; i--) {
-                    if (i == index) continue;
-                    ItemStack item = stack.items().get(i).clone();
-                    player.getInventory().addItem(item).values().forEach(leftover -> dropNearby(location, leftover));
+        if (mode == GameMode.CREATIVE) return;
+
+        // Every placed item has count one. Remove it from the recovery list only after
+        // delivery, starting with the target and then working down from the top.
+        List<ItemStack> pending = new ArrayList<>(stack.items());
+        try {
+            while (player.isOnline() && !player.isDead()) {
+                var leftover = player.getInventory().addItem(pending.get(index).clone()).get(0);
+                if (leftover != null) {
+                    if (!loaded(location)) break;
+                    dropNearby(location, leftover);
                 }
+                pending.remove(index);
+                if (!group || pending.isEmpty()) return;
+                index = pending.size() - 1;
             }
+        } catch (RuntimeException exception) {
+            plugin.getLogger().severe("Cannot return placed items at " + position + ": " + exception.getMessage());
         }
+        // A spawn callback can replace this pile. Never overwrite a newer placement.
+        if (placements.get(position) != remaining) return;
+        PlacedStack restored = new PlacedStack(pending, stack.rotation());
+        placements.set(position, restored);
+        persist();
+        rebuild(position, restored);
     }
 
     boolean store(Position position, PlacedStack stack) {

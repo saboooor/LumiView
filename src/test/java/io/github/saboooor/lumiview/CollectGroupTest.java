@@ -40,10 +40,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 
 class CollectGroupTest {
+    enum Interruption { INVENTORY, DROP, DISCONNECT, UNLOAD }
+
     @TempDir Path folder;
     private final Player player = mock(Player.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
@@ -144,13 +147,74 @@ class CollectGroupTest {
         punch(targets.getFirst());
         verify(manager).callEvent(any(BlockBreakEvent.class));
         verify(player, times(2)).getZ();
-        verify(world, times(2)).isChunkLoaded(0, 0);
+        verify(world, times(3)).isChunkLoaded(0, 0); // Includes the check before dropping excess items.
         var order = inOrder(inventory);
         order.verify(inventory).addItem(selected);
         order.verify(inventory).addItem(extra);
         verify(inventory, times(2)).addItem(any(ItemStack.class));
         verify(world).dropItemNaturally(new Location(world, .5, 70.2, .5), extra);
         assertTrue(targets.stream().noneMatch(items::isHitbox));
+        assertFalse(Files.readString(folder.resolve("potions.yml")).contains("world:"));
+    }
+
+    @Test
+    void failedSinglePickupLeavesTheEntirePileAvailable() throws IOException {
+        ItemStack bottom = place(Material.BOOK);
+        ItemStack top = place(Material.WRITTEN_BOOK);
+        when(player.isSneaking()).thenReturn(false);
+        String original = Files.readString(folder.resolve("potions.yml"));
+        when(inventory.addItem(top)).thenThrow(new IllegalStateException("inventory unavailable"))
+                .thenReturn(new HashMap<>());
+        punch(targets.getFirst());
+        assertEquals(original, Files.readString(folder.resolve("potions.yml")));
+        assertEquals(2, items.hoverTarget(targets.getLast()).books());
+        punch(targets.getLast());
+        assertEquals(1, items.hoverTarget(targets.getLast()).books());
+        verify(inventory, times(2)).addItem(top);
+        verify(inventory, never()).addItem(bottom);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Interruption.class)
+    void interruptedGroupPickupPreservesOnlyUnreturnedItems(Interruption interruption) throws IOException {
+        ItemStack first = place(Material.GLASS_BOTTLE);
+        ItemStack middle = place(Material.POTION);
+        ItemStack last = place(Material.EXPERIENCE_BOTTLE);
+        switch (interruption) {
+            case INVENTORY -> when(inventory.addItem(last)).thenThrow(new IllegalStateException("cannot add"))
+                    .thenReturn(new HashMap<>());
+            case DROP, UNLOAD -> {
+                var leftover = new HashMap<Integer, ItemStack>();
+                leftover.put(0, last);
+                when(inventory.addItem(last)).thenAnswer(call -> {
+                    if (interruption == Interruption.UNLOAD) when(world.isChunkLoaded(0, 0)).thenReturn(false);
+                    return leftover;
+                }).thenReturn(new HashMap<>());
+                when(world.dropItemNaturally(any(), same(last))).thenThrow(new IllegalStateException("cannot drop"));
+            }
+            case DISCONNECT -> when(inventory.addItem(middle)).thenAnswer(call -> {
+                when(player.isOnline()).thenReturn(false);
+                return new HashMap<Integer, ItemStack>();
+            });
+        }
+        punch(targets.get(1));
+        verify(inventory, never()).addItem(first);
+        verify(world, times(interruption == Interruption.DROP ? 1 : 0)).dropItemNaturally(any(), same(last));
+        assertTrue(Files.readString(folder.resolve("potions.yml")).contains("world:"));
+        when(player.isOnline()).thenReturn(true);
+        if (interruption == Interruption.UNLOAD) {
+            when(world.isChunkLoaded(0, 0)).thenReturn(true);
+            var chunk = mock(org.bukkit.Chunk.class);
+            when(world.getChunkAt(0, 0)).thenReturn(chunk);
+            when(chunk.isEntitiesLoaded()).thenReturn(true);
+            items.validate();
+        }
+        assertSame(first, items.hoverTarget(targets.get(targets.size() - 2)).item());
+        assertSame(last, items.hoverTarget(targets.getLast()).item());
+        punch(targets.getLast());
+        verify(inventory).addItem(first);
+        verify(inventory).addItem(middle);
+        verify(inventory, times(interruption == Interruption.DISCONNECT ? 1 : 2)).addItem(last);
         assertFalse(Files.readString(folder.resolve("potions.yml")).contains("world:"));
     }
 
