@@ -25,7 +25,8 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
         var first = pair ? ItemComponents.wear(gear) : null;
         var single = grindstones && first == null && material.getType() == Material.BOOK ? GrindstoneReading.single(gear) : null;
         boolean canGrind = grindstones && (first != null || single != null);
-        boolean canAnvil = repair || (anvils && first != null && ItemComponents.anvilPair(gear, material));
+        boolean canAnvil = repair ? ItemComponents.materialRepair(gear)
+                : anvils && first != null && ItemComponents.anvilPair(gear, material);
         if (!canAnvil && !canGrind) return;
 
         var hit = Sightline.block(player, player.getEyeLocation(), 6);

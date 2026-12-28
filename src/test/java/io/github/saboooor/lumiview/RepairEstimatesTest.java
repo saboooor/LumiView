@@ -45,6 +45,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
         when(inventory.getItemInMainHand()).thenReturn(gear);
         when(inventory.getItemInOffHand()).thenReturn(material);
         when(gear.isRepairableBy(material)).thenReturn(true);
+        components.when(() -> ItemComponents.materialRepair(gear)).thenReturn(true);
         components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(249, 250));
         when(material.getAmount()).thenReturn(4);
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
@@ -261,6 +262,19 @@ class RepairEstimatesTest extends ItemComponentFixture {
         var expected = RepairEstimates.estimate(gear, 1, false);
         verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5), expected, 60);
         components.verify(() -> ItemComponents.anvilPair(gear, material), never());
+    }
+
+    @Test
+    void unsupportedMaterialRepairsNeverFallBackToCombiningTheSameGear() {
+        pair();
+        when(gear.isRepairableBy(material)).thenReturn(true);
+        components.when(() -> ItemComponents.materialRepair(gear)).thenReturn(false);
+        listener.onSneak(sneak);
+        verifyNoInteractions(labels);
+        components.verify(() -> ItemComponents.anvilPair(gear, material), never());
+        when(target.getType()).thenReturn(Material.GRINDSTONE);
+        listener.onSneak(sneak);
+        verify(labels).showPrivateText(eq(player), any(), any(), eq(60));
     }
 
     @Test

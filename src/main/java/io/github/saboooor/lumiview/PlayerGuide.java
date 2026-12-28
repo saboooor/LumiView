@@ -535,7 +535,8 @@ enum PlayerGuide {
                 boolean pair = other == null || RepairEstimates.matchingPair(tips.held(), other) && ItemComponents.wear(other) != null;
                 if (anvil) {
                     boolean material = other != null && !other.isEmpty() && tips.held().isRepairableBy(other);
-                    if (!tips.offhand() && (other == null || material && !ItemComponents.hidesName(other))) {
+                    if (!tips.offhand() && (other == null || material && !ItemComponents.hidesName(other))
+                            && tips.matches(ItemComponents::materialRepair)) {
                         tips.lines().add("Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand.");
                     }
                     if (pair && (other == null || !material && ItemComponents.anvilPair(tips.held(), other))) {

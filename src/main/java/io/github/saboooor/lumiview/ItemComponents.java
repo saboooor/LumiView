@@ -4,6 +4,7 @@ import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Fireworks;
 import io.papermc.paper.datacomponent.item.FoodProperties;
+import io.papermc.paper.datacomponent.item.ItemEnchantments;
 import io.papermc.paper.datacomponent.item.LodestoneTracker;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
@@ -186,9 +187,21 @@ final class ItemComponents {
         return new Wear(damage, maximum);
     }
 
+    private static DataComponentType.Valued<ItemEnchantments> enchantments(ItemStack item) {
+        // Only enchanted books use stored enchantments, even on items carrying both components.
+        return item.getType() == Material.ENCHANTED_BOOK
+                ? DataComponentTypes.STORED_ENCHANTMENTS : DataComponentTypes.ENCHANTMENTS;
+    }
+
+    static boolean materialRepair(ItemStack gear) {
+        // The anvil requires an enchantment component even for a repair with raw materials.
+        return gear.hasData(enchantments(gear)) && gear.hasData(DataComponentTypes.REPAIRABLE)
+                && !hides(gear.getData(DataComponentTypes.TOOLTIP_DISPLAY), DataComponentTypes.REPAIRABLE);
+    }
+
     static boolean anvilPair(ItemStack first, ItemStack second) {
         // Stored enchantments select the book recipe, even on custom gear.
-        return first.hasData(DataComponentTypes.ENCHANTMENTS) && !second.hasData(DataComponentTypes.STORED_ENCHANTMENTS);
+        return first.hasData(enchantments(first)) && !second.hasData(DataComponentTypes.STORED_ENCHANTMENTS);
     }
 
     static GrindstoneReading grinding(ItemStack item) {
@@ -196,9 +209,7 @@ final class ItemComponents {
         if (hidesName(display) || hides(display, DataComponentTypes.ENCHANTMENTS, DataComponentTypes.STORED_ENCHANTMENTS)) {
             return null;
         }
-        // Vanilla uses stored enchantments only for enchanted books, even on items carrying both components.
-        var data = item.getData(item.getType() == Material.ENCHANTED_BOOK
-                ? DataComponentTypes.STORED_ENCHANTMENTS : DataComponentTypes.ENCHANTMENTS);
+        var data = item.getData(enchantments(item));
         if (data == null) return null;
         int cost = 0, removed = 0, curses = 0;
         for (var entry : data.enchantments().entrySet()) {

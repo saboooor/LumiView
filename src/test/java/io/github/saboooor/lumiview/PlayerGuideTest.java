@@ -278,6 +278,8 @@ class PlayerGuideTest extends ItemComponentFixture {
         components.when(() -> ItemComponents.wear(held)).thenReturn(new ItemComponents.Wear(40, 250));
         assertTrue(page("hands").contains("No two-hand controls"));
         when(held.isRepairableBy(secondary)).thenReturn(true);
+        assertFalse(page("hands").contains("repair material"));
+        components.when(() -> ItemComponents.materialRepair(held)).thenReturn(true);
         assertTrue(page("hands").contains("repair material"));
         assertFalse(page("hands").contains("grindstone"));
         when(held.isRepairableBy(secondary)).thenReturn(false);
@@ -352,8 +354,10 @@ class PlayerGuideTest extends ItemComponentFixture {
         components.when(() -> ItemComponents.visibleBlock(secondary)).thenReturn(true);
         assertTrue(page("offhand").contains("shell costs"));
         components.when(() -> ItemComponents.wear(held)).thenReturn(new ItemComponents.Wear(5, 120));
+        assertFalse(page("held").contains("repair material"));
+        components.when(() -> ItemComponents.materialRepair(held)).thenReturn(true);
         assertTrue(page("held").contains("repair material"));
-        components.verify(() -> ItemComponents.wear(held));
+        components.verify(() -> ItemComponents.wear(held), times(2));
     }
 
     @Test
