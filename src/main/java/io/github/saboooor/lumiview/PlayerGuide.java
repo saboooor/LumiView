@@ -403,6 +403,8 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true)) {
                     tips.add(item -> ItemComponents.wear(item) != null,
                             "Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand.");
+                    tips.add(item -> ItemComponents.wear(item) != null,
+                            "Hold two worn tools of the same type, one in each hand. Aim at an anvil and press sneak for combined durability and excess.");
                 }
             }
             case EXPLORE -> {

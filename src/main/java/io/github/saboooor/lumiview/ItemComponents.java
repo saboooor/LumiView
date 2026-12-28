@@ -64,6 +64,11 @@ final class ItemComponents {
         return new Wear(damage, maximum);
     }
 
+    static boolean anvilPair(ItemStack first, ItemStack second) {
+        // Stored enchantments select the book recipe, even on custom gear.
+        return first.hasData(DataComponentTypes.ENCHANTMENTS) && !second.hasData(DataComponentTypes.STORED_ENCHANTMENTS);
+    }
+
     static WrittenBookContent writtenBook(ItemStack item) { return item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT); }
 
     static WritableBookContent draft(ItemStack item) { return item.getData(DataComponentTypes.WRITABLE_BOOK_CONTENT); }

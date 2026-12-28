@@ -65,6 +65,7 @@ carried-storage: true
 # Paper in the offhand previews the effect of a single serving of food held in the main hand.
 food-readings: true
 # Press sneak while aiming at an anvil with damaged gear and its repair material in the offhand.
+# With two worn tools of the same type, preview combined durability and any excess.
 anvil-estimates: true
 # Check animals with a clock or estimate worn wolf armor repairs with armadillo scutes.
 animal-inspection: true

@@ -85,6 +85,77 @@ class RepairEstimatesTest extends ItemComponentFixture {
     }
 
     @Test
+    void aPairOfWornPickaxesShowsTheAnvilBonusWithoutMutatingEitherHand() {
+        pair();
+        listener.onSneak(sneak);
+        var expected = Component.text("Anvil · 140/250 durability", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text("40 + 70 + 30 bonus", NamedTextColor.GOLD));
+        verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5), expected, 60);
+        verify(gear, never()).setItemMeta(any());
+        verify(material, never()).setItemMeta(any());
+        verify(gear, never()).setAmount(anyInt());
+        verify(material, never()).setAmount(anyInt());
+        verify(target, never()).getState(anyBoolean());
+    }
+
+    private void pair() {
+        when(gear.isRepairableBy(material)).thenReturn(false);
+        when(gear.getType()).thenReturn(Material.IRON_PICKAXE);
+        when(material.getType()).thenReturn(Material.IRON_PICKAXE);
+        when(gear.getAmount()).thenReturn(1);
+        when(material.getAmount()).thenReturn(1);
+        components.when(() -> ItemComponents.anvilPair(gear, material)).thenReturn(true);
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(210, 250));
+        components.when(() -> ItemComponents.wear(material)).thenReturn(new ItemComponents.Wear(180, 250));
+    }
+
+    @Test
+    void theMainHandDeterminesTheCapAndBonusEvenWithDifferentCustomMaxima() {
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(20, 101));
+        components.when(() -> ItemComponents.wear(material)).thenReturn(new ItemComponents.Wear(200, 240));
+        assertEquals(Component.text("Anvil · 101/101 durability", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text("81 + 40 + 12 bonus · 32 excess", NamedTextColor.GOLD)),
+                RepairEstimates.combine(gear, material));
+        assertEquals(Component.text("Anvil · 149/240 durability", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text("40 + 81 + 28 bonus", NamedTextColor.GOLD)),
+                RepairEstimates.combine(material, gear));
+    }
+
+    @Test
+    void invalidPairsDoNotTraceOrReadTheAnvil() {
+        pair();
+        when(material.getType()).thenReturn(Material.IRON_AXE, Material.IRON_PICKAXE);
+        when(gear.getAmount()).thenReturn(2, 1);
+        when(material.getAmount()).thenReturn(2, 1);
+        components.when(() -> ItemComponents.anvilPair(gear, material)).thenReturn(false);
+        for (int i = 0; i < 4; i++) listener.onSneak(sneak);
+        verify(player, never()).getEyeLocation();
+        verifyNoInteractions(labels);
+    }
+
+    @Test
+    void ignoreMissingWearNoBenefitAndOverflow() {
+        pair();
+        components.when(() -> ItemComponents.wear(material)).thenReturn(null);
+        listener.onSneak(sneak);
+        components.when(() -> ItemComponents.wear(material)).thenReturn(new ItemComponents.Wear(1, 1));
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(null, new ItemComponents.Wear(1, 8),
+                new ItemComponents.Wear(1, Integer.MAX_VALUE));
+        for (int i = 0; i < 3; i++) listener.onSneak(sneak);
+        verifyNoInteractions(labels);
+    }
+
+    @Test
+    void anExplicitMaterialRepairTakesPrecedenceOverTheMatchingType() {
+        pair();
+        when(gear.isRepairableBy(material)).thenReturn(true);
+        listener.onSneak(sneak);
+        var expected = RepairEstimates.estimate(gear, 1, false);
+        verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5), expected, 60);
+        components.verify(() -> ItemComponents.anvilPair(gear, material), never());
+    }
+
+    @Test
     void requiresVisibleWearAndVisibleMaterials() {
         components.when(() -> ItemComponents.wear(gear)).thenReturn(null, new ItemComponents.Wear(249, 250));
         listener.onSneak(sneak);

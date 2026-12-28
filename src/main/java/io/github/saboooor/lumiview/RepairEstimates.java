@@ -9,7 +9,7 @@ import org.bukkit.entity.Wolf;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
-/** Preview a material repair without opening a menu or consuming either item. */
+/** Preview durability changes without opening a menu or consuming either item. */
 record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack gear) {
@@ -19,7 +19,10 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) i
         }
         if (!anvils) return;
         ItemStack material = player.getInventory().getItemInOffHand();
-        if (material.isEmpty() || !gear.isRepairableBy(material)) return;
+        if (material.isEmpty()) return;
+        boolean repair = gear.isRepairableBy(material);
+        if (!repair && (gear.getType() != material.getType() || gear.getAmount() != 1 || material.getAmount() != 1
+                || !ItemComponents.anvilPair(gear, material))) return;
 
         var hit = Sightline.block(player, player.getEyeLocation(), 6);
         if (hit == null) return;
@@ -28,7 +31,7 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) i
         if (type != Material.ANVIL && type != Material.CHIPPED_ANVIL && type != Material.DAMAGED_ANVIL) return;
         Location base = block.getLocation();
         if (!ActivityLabels.canInspect(player, base) || ItemComponents.hidesName(material)) return;
-        Component estimate = estimate(gear, material.getAmount(), false);
+        Component estimate = repair ? estimate(gear, material.getAmount(), false) : combine(gear, material);
         if (estimate != null) labels.showPrivateText(player, base.add(.5, 1.15, .5), estimate, 60);
     }
 
@@ -46,6 +49,23 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) i
             text = text.append(Component.newline()).append(Component.text("Have your wolf sit to repair", NamedTextColor.GRAY));
         }
         labels.showInspection(player, point, text);
+    }
+
+    static Component combine(ItemStack gear, ItemStack donor) {
+        var first = ItemComponents.wear(gear);
+        var second = ItemComponents.wear(donor);
+        if (first == null || second == null) return null;
+        int maximum = first.maximum();
+        // Vanilla computes the bonus with integer multiplication. Skip custom values that would overflow.
+        if (maximum > Integer.MAX_VALUE / 12) return null;
+        int bonus = maximum * 12 / 100;
+        long total = (long) first.remaining() + second.remaining() + bonus;
+        if (total > Integer.MAX_VALUE || total <= first.remaining()) return null;
+        int after = Math.min((int) total, maximum);
+        String detail = first.remaining() + " + " + second.remaining() + " + " + bonus + " bonus";
+        if (total > maximum) detail += " · " + (total - maximum) + " excess";
+        return Component.text("Anvil · " + after + "/" + maximum + " durability", NamedTextColor.AQUA)
+                .appendNewline().append(Component.text(detail, NamedTextColor.GOLD));
     }
 
     static Component estimate(ItemStack gear, int available, boolean worn) {
