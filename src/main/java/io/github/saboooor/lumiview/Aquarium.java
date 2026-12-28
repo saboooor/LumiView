@@ -4,7 +4,6 @@ import java.util.Locale;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Axolotl;
@@ -70,13 +69,7 @@ final class Aquarium {
         if (bucket != null) return new Fish(pattern, body, markings).compare(ItemComponents.fishBucket(bucket));
         var title = ItemComponents.fishName(pattern, body, markings);
         if (title == null) return null;
-        return Component.empty().append(title).append(Component.text(" · Body ", NamedTextColor.GOLD)).append(swatch(body))
-                .append(Component.text(" · Markings ", NamedTextColor.GOLD)).append(swatch(markings));
-    }
-
-    private static Component swatch(DyeColor color) {
-        String key = "color.minecraft." + color.name().toLowerCase(Locale.ROOT);
-        return Component.text("■ ", TextColor.color(color.getColor().asRGB()))
-                .append(Component.translatable(key, NamedTextColor.WHITE));
+        return Component.empty().append(title).append(Component.text(" · Body ", NamedTextColor.GOLD)).append(DyeSwatches.COLOR.of(body))
+                .append(Component.text(" · Markings ", NamedTextColor.GOLD)).append(DyeSwatches.COLOR.of(markings));
     }
 }

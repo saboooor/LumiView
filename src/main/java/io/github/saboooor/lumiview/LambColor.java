@@ -1,10 +1,8 @@
 package io.github.saboooor.lumiview;
 
 import java.util.EnumMap;
-import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -41,23 +39,17 @@ final class LambColor {
     static Component outcome(DyeColor first, DyeColor second, Recipe forward, Recipe reverse) {
         var result = Component.text("Lamb · ", NamedTextColor.GOLD);
         if (forward == null && reverse == null) {
-            if (first == second) return result.append(wool(first));
-            return result.append(wool(first)).append(Component.text(" or ")).append(wool(second))
+            if (first == second) return result.append(DyeSwatches.WOOL.of(first));
+            return result.append(DyeSwatches.WOOL.of(first)).append(Component.text(" or ")).append(DyeSwatches.WOOL.of(second))
                     .append(Component.text(" · 50/50", NamedTextColor.GRAY));
         }
         var mixed = color(forward);
         if (mixed == null || mixed != color(reverse)) return Component.text("Lamb color unknown", NamedTextColor.GRAY);
-        return result.append(wool(mixed));
+        return result.append(DyeSwatches.WOOL.of(mixed));
     }
 
     private static DyeColor color(Recipe recipe) {
         if (!(recipe instanceof ShapelessRecipe || recipe instanceof ShapedRecipe)) return null;
         return ItemComponents.dyeColor(recipe.getResult());
-    }
-
-    static Component wool(DyeColor color) {
-        var key = "block.minecraft." + color.name().toLowerCase(Locale.ROOT) + "_wool";
-        return Component.text("■ ", TextColor.color(color.getColor().asRGB()))
-                .append(Component.translatable(key, NamedTextColor.WHITE));
     }
 }

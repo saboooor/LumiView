@@ -198,7 +198,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             var color = sheep.getColor();
             if (color == null) return;
             sheepMarks.putLast(player.getUniqueId(), new Reference<>(sheep.getUniqueId(), color, tick + MARK_TICKS));
-            player.sendActionBar(LambColor.wool(color)
+            player.sendActionBar(DyeSwatches.WOOL.of(color)
                     .append(Component.text(" marked · Swap hands to compare for 30s", NamedTextColor.AQUA)));
         }
     }

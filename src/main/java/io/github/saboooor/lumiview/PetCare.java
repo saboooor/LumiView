@@ -1,12 +1,9 @@
 package io.github.saboooor.lumiview;
 
 import io.papermc.paper.entity.CollarColorable;
-import java.util.Locale;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.DyeColor;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Tameable;
@@ -42,15 +39,9 @@ final class PetCare {
         var proposed = ItemComponents.dyeColor(item);
         if (proposed == null) return null;
         var current = pet.getCollarColor();
-        var text = Component.text("Collar · ", NamedTextColor.GOLD).append(swatch(current));
+        var text = Component.text("Collar · ", NamedTextColor.GOLD).append(DyeSwatches.DYE.of(current));
         if (proposed == current) return text.append(Component.text(" · Already wearing", NamedTextColor.GRAY));
-        return text.append(Component.text(" → ")).append(swatch(proposed));
-    }
-
-    private static Component swatch(DyeColor color) {
-        String key = "item.minecraft." + color.name().toLowerCase(Locale.ROOT) + "_dye";
-        return Component.text("■ ", TextColor.color(color.getColor().asRGB()))
-                .append(Component.translatable(key, NamedTextColor.WHITE));
+        return text.append(Component.text(" → ")).append(DyeSwatches.DYE.of(proposed));
     }
 
     static Component meal(double health, double maximum, long gain, int stack) {

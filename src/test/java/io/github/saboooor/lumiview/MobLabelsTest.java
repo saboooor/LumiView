@@ -623,7 +623,7 @@ class MobLabelsTest {
         tools.onSneak(press);
         verify(sheep, never()).getColor();
         tools.onSneak(press);
-        verify(viewer).sendActionBar(LambColor.wool(DyeColor.RED)
+        verify(viewer).sendActionBar(DyeSwatches.WOOL.of(DyeColor.RED)
                 .append(Component.text(" marked · Swap hands to compare for 30s", NamedTextColor.AQUA)));
         verifyNoInteractions(sender);
         when(clock.getType()).thenReturn(Material.CLOCK);
