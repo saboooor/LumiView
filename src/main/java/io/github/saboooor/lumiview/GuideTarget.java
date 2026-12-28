@@ -24,7 +24,7 @@ enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
-    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER;
+    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, SMITHING;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -102,6 +102,7 @@ enum GuideTarget {
             case CARTOGRAPHY_TABLE -> targets.add(CARTOGRAPHY);
             case CRAFTING_TABLE -> targets.add(CRAFTING);
             case STONECUTTER -> targets.add(STONECUTTER);
+            case SMITHING_TABLE -> targets.add(SMITHING);
             case RESPAWN_ANCHOR -> targets.add(ANCHOR);
             case BEACON -> targets.add(BEACON);
             case CONDUIT -> targets.add(CONDUIT);

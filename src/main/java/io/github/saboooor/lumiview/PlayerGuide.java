@@ -680,6 +680,12 @@ enum PlayerGuide {
                     tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
                             "Keep a book and quill in your offhand, select a stonecutter recipe and close it with a result showing for a private cut list and stack yield.");
                 }
+                if (tips.includes(GuideTarget.SMITHING) && config.getBoolean("crafting-notes", true)) {
+                    String extra = config.getBoolean("template-copies", true)
+                            ? " Keep template includes supplies to duplicate it first when available." : "";
+                    tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
+                            "Close a smithing table with a result showing and a book and quill in your offhand for a private smithing note." + extra);
+                }
                 if ((tips.includes(GuideTarget.CRAFTING) || tips.includes(GuideTarget.STONECUTTER))
                         && config.getBoolean("crafting-notes", true) && config.getBoolean("block-measurements", true)) {
                     tips.either(item -> item.getType() == Material.WRITABLE_BOOK || item.getType() == Material.STRING,

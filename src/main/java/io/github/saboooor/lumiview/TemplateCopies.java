@@ -48,11 +48,15 @@ record TemplateCopies(ActivityLabels labels, PlacedItems placed) implements Snea
     }
 
     private void quote(Player player, Material template, Location point) {
+        var options = availableCenters(player, template, point);
+        if (!options.isEmpty()) labels.showPrivateText(player, point, reading(player.getInventory(), options), 100);
+    }
+
+    static List<Material> availableCenters(Player player, Material template, Location point) {
         var key = template.getKey();
         if (!player.hasDiscoveredRecipe(key)
-                && !Boolean.FALSE.equals(point.getWorld().getGameRuleValue(GameRules.LIMITED_CRAFTING))) return;
-        var options = centers(player.getServer().getRecipe(key), template);
-        if (!options.isEmpty()) labels.showPrivateText(player, point, reading(player.getInventory(), options), 100);
+                && !Boolean.FALSE.equals(point.getWorld().getGameRuleValue(GameRules.LIMITED_CRAFTING))) return List.of();
+        return centers(player.getServer().getRecipe(key), template);
     }
 
     // Paper can assign a different symbol to every slot, including the seven diamonds.

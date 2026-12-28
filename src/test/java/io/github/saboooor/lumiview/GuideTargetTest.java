@@ -196,6 +196,7 @@ class GuideTargetTest {
             "CHIPPED_ANVIL,damaged gear", "GRINDSTONE,non-curse enchantments", "CARTOGRAPHY_TABLE,empty map",
             "CRAFTING_TABLE,dye slots", "CRAFTING_TABLE,smithing template", "CRAFTING_TABLE,private recipe notes",
             "STONECUTTER,private cut list",
+            "SMITHING_TABLE,private smithing note",
             "ENCHANTING_TABLE,blocked gaps",
             "REDSTONE_LAMP,redstone torch", "STONE,within six blocks",
             "LAVA_CAULDRON,comparator signals", "GREEN_CANDLE_CAKE,comparator signals",

@@ -19,6 +19,7 @@ import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.StonecutterInventory;
 import org.bukkit.inventory.view.StonecutterView;
 import org.junit.jupiter.api.AfterEach;
@@ -31,7 +32,7 @@ import org.mockito.ArgumentCaptor;
 
 class CraftingNotesTest extends ItemComponentFixture {
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final CraftingNotes notes = new CraftingNotes(labels);
+    private final CraftingNotes notes = new CraftingNotes(labels, false);
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block table = mock(Block.class);
@@ -226,6 +227,92 @@ class CraftingNotesTest extends ItemComponentFixture {
         }
         notes.onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
         verify(player, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
+    void smithingRecordsOneOfEachMaterialAndLeavesCustomNamesOut() {
+        var smith = smithing();
+        var template = smith.getInputTemplate();
+        when(template.getAmount()).thenReturn(16);
+        close();
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        var note = capture.getValue();
+        assertEquals("Private smithing · item.minecraft.coast_armor_trim_smithing_template + item.minecraft.diamond_helmet"
+                + " + item.minecraft.gold_ingot → item.minecraft.diamond_helmet [Copy list]",
+                PlainTextComponentSerializer.plainText().serialize(note));
+        assertEquals(ClickEvent.copyToClipboard("?1x coast_armor_trim_smithing_template\n?1x diamond_helmet\n?1x gold_ingot"),
+                note.children().getLast().clickEvent());
+        verify(player, never()).getServer();
+        verify(smith, never()).getRecipe();
+        verify(smith.getResult(), never()).effectiveName();
+        verify(template, never()).setAmount(anyInt());
+        verifyNoInteractions(labels);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void preservationUsesOnlyAvailableAlternativesAndKeepsTheirCostsSeparate(int options) {
+        var smith = smithing();
+        var template = smith.getInputTemplate().getType();
+        var site = smith.getLocation();
+        var choices = java.util.List.of(Material.COPPER_BLOCK, Material.WAXED_COPPER_BLOCK).subList(0, options);
+        try (var copies = mockStatic(TemplateCopies.class)) {
+            copies.when(() -> TemplateCopies.supports(template)).thenReturn(true);
+            copies.when(() -> TemplateCopies.availableCenters(player, template, site)).thenReturn(choices);
+            new CraftingNotes(labels, true).onClose(new InventoryCloseEvent(view, InventoryCloseEvent.Reason.PLAYER));
+        }
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        var buttons = capture.getValue().children().stream().filter(c -> c.clickEvent() != null).toList();
+        assertEquals(1 + options, buttons.size());
+        String original = "?1x coast_armor_trim_smithing_template\n?1x diamond_helmet\n?1x gold_ingot";
+        assertEquals(ClickEvent.copyToClipboard(original), buttons.getFirst().clickEvent());
+        for (int i = 0; i < options; i++) {
+            String center = choices.get(i).name().toLowerCase(Locale.ROOT);
+            assertEquals(ClickEvent.copyToClipboard(original + "\n?7x diamond\n?1x " + center), buttons.get(i + 1).clickEvent());
+        }
+    }
+
+    private SmithingInventory smithing() {
+        var smith = mock(SmithingInventory.class);
+        when(view.getTopInventory()).thenReturn(smith);
+        when(table.getType()).thenReturn(Material.SMITHING_TABLE);
+        when(smith.getLocation()).thenReturn(new Location(world, 2, 70, 4));
+        var template = item("coast_armor_trim_smithing_template");
+        var gear = item("diamond_helmet");
+        var metal = item("gold_ingot");
+        var trimmed = item("diamond_helmet");
+        when(smith.getInputTemplate()).thenReturn(template);
+        when(smith.getInputEquipment()).thenReturn(gear);
+        when(smith.getInputMineral()).thenReturn(metal);
+        when(smith.getResult()).thenReturn(trimmed);
+        return smith;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"no-output", "no-template", "no-input", "no-mineral", "hidden-output", "hidden-template",
+            "hidden-equipment", "hidden-mineral", "wrong-block", "virtual", "cancelled", "no-book", "activity"})
+    void incompleteOrConcealedSmithingGivesNoPartialNote(String reason) {
+        var smith = smithing();
+        switch (reason) {
+            case "no-output" -> when(smith.getResult()).thenReturn(null);
+            case "no-template" -> when(smith.getInputTemplate()).thenReturn(null);
+            case "no-input" -> when(smith.getInputEquipment()).thenReturn(null);
+            case "no-mineral" -> when(smith.getInputMineral()).thenReturn(null);
+            case "hidden-output" -> components.when(() -> ItemComponents.hidesName(smith.getResult())).thenReturn(true);
+            case "hidden-template" -> components.when(() -> ItemComponents.hidesName(smith.getInputTemplate())).thenReturn(true);
+            case "hidden-equipment" -> components.when(() -> ItemComponents.hidesName(smith.getInputEquipment())).thenReturn(true);
+            case "hidden-mineral" -> components.when(() -> ItemComponents.hidesName(smith.getInputMineral())).thenReturn(true);
+            case "wrong-block" -> when(table.getType()).thenReturn(Material.ANVIL);
+            case "virtual" -> when(smith.getLocation()).thenReturn(null);
+            case "no-book" -> when(book.getType()).thenReturn(Material.BOOK);
+            case "activity" -> HologramGroup.ACTIVITY.setHidden(player, true);
+        }
+        notes.onClose(new InventoryCloseEvent(view, reason.equals("cancelled")
+                ? InventoryCloseEvent.Reason.PLUGIN : InventoryCloseEvent.Reason.PLAYER));
+        verify(player, never()).sendMessage(any(Component.class));
+        verify(player, never()).getServer();
     }
 
     @Test

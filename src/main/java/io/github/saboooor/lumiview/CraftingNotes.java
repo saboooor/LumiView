@@ -6,6 +6,7 @@ import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -14,17 +15,19 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.StonecutterInventory;
 import org.bukkit.inventory.view.StonecutterView;
 
 /** Snapshot the player's own table before the server returns the inputs. No recipes or grids are retained. */
-record CraftingNotes(ActivityLabels labels) implements Listener {
+record CraftingNotes(ActivityLabels labels, boolean templateCopies) implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onClose(InventoryCloseEvent event) {
         if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;
         var inventory = event.getInventory();
-        if (!(inventory instanceof CraftingInventory || inventory instanceof StonecutterInventory)
-                || !(event.getPlayer() instanceof Player player) || player.getGameMode() == GameMode.SPECTATOR) return;
+        if (!(inventory instanceof CraftingInventory || inventory instanceof StonecutterInventory
+                || inventory instanceof SmithingInventory)) return;
+        if (!(event.getPlayer() instanceof Player player) || player.getGameMode() == GameMode.SPECTATOR) return;
         // Both grids implement CraftingInventory. Only the table has nine inputs plus the result.
         if (inventory instanceof CraftingInventory && inventory.getSize() != 10) return;
         var book = player.getInventory().getItemInOffHand();
@@ -34,6 +37,7 @@ record CraftingNotes(ActivityLabels labels) implements Listener {
         var type = site.getBlock().getType();
         var text = switch (inventory) {
             case CraftingInventory table when type == Material.CRAFTING_TABLE -> recipe(player, table);
+            case SmithingInventory table when type == Material.SMITHING_TABLE -> smith(player, site, table);
             case StonecutterInventory cutter when type == Material.STONECUTTER
                     && event.getView() instanceof StonecutterView view && view.getSelectedRecipeIndex() >= 0 -> cut(player, cutter);
             default -> null;
@@ -43,6 +47,35 @@ record CraftingNotes(ActivityLabels labels) implements Listener {
 
     private static boolean visible(ItemStack stack) {
         return stack != null && !stack.isEmpty() && !ItemComponents.hidesName(stack);
+    }
+
+    private Component smith(Player player, Location site, SmithingInventory table) {
+        var result = table.getResult();
+        if (!visible(result)) return null;
+        var template = table.getInputTemplate();
+        var gear = table.getInputEquipment();
+        var mineral = table.getInputMineral();
+        if (!visible(template) || !visible(gear) || !visible(mineral)) return null;
+        var costs = new LinkedHashMap<Material, Long>();
+        costs.put(template.getType(), 1L);
+        costs.merge(gear.getType(), 1L, Long::sum);
+        costs.merge(mineral.getType(), 1L, Long::sum);
+        var note = Component.text("Private smithing · ", NamedTextColor.GOLD)
+                .append(Component.translatable(template.getType())).append(Component.text(" + "))
+                .append(Component.translatable(gear.getType())).append(Component.text(" + "))
+                .append(Component.translatable(mineral.getType())).append(Component.text(" → "))
+                .append(Component.translatable(result.getType())).appendSpace().append(RequestPlan.copyList(costs));
+        if (!templateCopies || !TemplateCopies.supports(template.getType())) return note;
+        // Duplicate the original first. One of the resulting pair is used here and the other stays available.
+        var centers = TemplateCopies.availableCenters(player, template.getType(), site);
+        for (int i = 0; i < centers.size(); i++) {
+            var extra = new LinkedHashMap<>(costs);
+            extra.merge(Material.DIAMOND, 7L, Long::sum);
+            extra.merge(centers.get(i), 1L, Long::sum);
+            String title = centers.size() == 1 ? "Keep template" : "Keep template " + (i + 1);
+            note = note.appendSpace().append(RequestPlan.copyList(extra, title));
+        }
+        return note;
     }
 
     private Component cut(Player player, StonecutterInventory cutter) {

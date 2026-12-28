@@ -139,8 +139,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             }
             boolean storage = config.getBoolean("carried-storage", true);
             if (storage) inspections.add(new CarriedStorage(activityLabels));
+            boolean copies = config.getBoolean("template-copies", true);
             if (config.getBoolean("crafting-notes", true)) {
-                Bukkit.getPluginManager().registerEvents(new CraftingNotes(activityLabels), this);
+                Bukkit.getPluginManager().registerEvents(new CraftingNotes(activityLabels, copies), this);
             }
             if (config.getBoolean("farm-inspection", true)) {
                 var farm = new FarmInspection(activityLabels);
@@ -171,7 +172,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean armor = config.getBoolean("armor-designs", true);
             boolean archaeology = config.getBoolean("archaeology-hints", true);
             if (armor) inspections.add(new ArmorDye(activityLabels, placedItems, storage));
-            if (config.getBoolean("template-copies", true)) inspections.add(new TemplateCopies(activityLabels, placedItems));
+            if (copies) inspections.add(new TemplateCopies(activityLabels, placedItems));
             if (pots || banners || armor || archaeology) {
                 inspections.add(new BrushInspection(activityLabels, pots, banners, armor, archaeology));
             }

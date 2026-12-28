@@ -130,6 +130,11 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("held").contains("private recipe notes"));
         assertTrue(page("offhand").contains("private recipe notes"));
         assertTrue(page("offhand").contains("private cut list"));
+        assertTrue(page("offhand").contains("private smithing note"));
+        assertTrue(page("offhand").contains("Keep template"));
+        config.set("template-copies", false);
+        assertTrue(page("offhand").contains("private smithing note"));
+        assertFalse(page("offhand").contains("Keep template"));
         assertTrue(page("offhand").contains("measured fill"));
         config.set("block-measurements", false);
         assertFalse(page("offhand").contains("measured fill"));
@@ -137,6 +142,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         config.set("crafting-notes", false);
         assertFalse(page("offhand").contains("measured fill"));
         assertFalse(page("offhand").contains("private cut list"));
+        assertFalse(page("offhand").contains("private smithing note"));
         assertFalse(page("offhand").contains("private recipe notes"));
         config.set("crafting-notes", true);
         config.set("world-displays", false);
