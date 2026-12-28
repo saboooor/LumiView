@@ -13,8 +13,59 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class StationTransitionTest {
+    enum Remote { TOO_FAR, DIFFERENT_WORLD, UNSENT_CHUNK }
+
+    @ParameterizedTest
+    @EnumSource(Remote.class)
+    void remoteMenusCannotExposeTheirContentsToNearbyPlayers(Remote reason) {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(23);
+        var labels = spy(new WorkstationLabels(sender));
+        var world = mock(World.class);
+        var base = new Location(world, 4, 64, 6);
+        var opener = mock(Player.class);
+        var nearby = mock(Player.class);
+        var viewerId = UUID.randomUUID();
+        when(nearby.getUniqueId()).thenReturn(viewerId);
+        when(nearby.getEyeLocation()).thenReturn(base);
+        when(nearby.isChunkSent(anyLong())).thenReturn(true);
+        when(nearby.canSee(opener)).thenReturn(true);
+        when(world.getPlayers()).thenReturn(List.of(nearby));
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(opener.getEyeLocation()).thenReturn(base);
+        when(opener.isChunkSent(anyLong())).thenReturn(true);
+        var menu = mock(InventoryView.class);
+        var inventory = mock(Inventory.class);
+        var item = mock(ItemStack.class);
+        when(item.clone()).thenReturn(item);
+        when(opener.getOpenInventory()).thenReturn(menu);
+        when(menu.getTopInventory()).thenReturn(inventory);
+        when(inventory.getLocation()).thenReturn(base);
+        doReturn("WORKBENCH").when(labels).menuType(inventory);
+        when(inventory.getSize()).thenReturn(10);
+        when(inventory.getItem(1)).thenReturn(item);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(opener, nearby));
+            bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(nearby);
+            labels.refresh();
+            verify(sender).spawnItem(same(nearby), eq(23), any(), any(), same(item), anyFloat(), any());
+            clearInvocations(inventory);
+            switch (reason) {
+                case TOO_FAR -> when(opener.getEyeLocation()).thenReturn(base.clone().add(30, 0, 0));
+                case DIFFERENT_WORLD -> when(opener.getEyeLocation()).thenReturn(new Location(mock(World.class), 4, 64, 6));
+                case UNSENT_CHUNK -> when(opener.isChunkSent(anyLong())).thenReturn(false);
+            }
+            labels.refresh();
+            labels.refresh();
+            verify(sender).destroy(nearby, 23);
+            verify(inventory, never()).getItem(anyInt());
+        }
+    }
+
     @Test
     void replacingAMenuBetweenRefreshesRemovesOldSlotsAndResetsTheTransform() {
         var sender = mock(PacketHolograms.Sender.class);

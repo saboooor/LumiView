@@ -14,6 +14,7 @@ import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -193,12 +194,20 @@ final class WorkstationLabels {
             Inventory top = view.getTopInventory();
             String typeName = menuType(top);
             if (layoutFor(typeName).isEmpty()) continue;
-            if (!canPreviewStorage(top, typeName)) continue;
             Location loc = top.getLocation();
-            if (loc == null || loc.getWorld() == null) continue;
+            if (!localMenu(player, loc) || !canPreviewStorage(top, typeName)) continue;
             active.putIfAbsent(StationKey.forView(loc, typeName, player), new OpenStation(top, typeName, statusText(view)));
         }
         refresh(active);
+    }
+
+    private static boolean localMenu(Player opener, Location block) {
+        // A plugin can keep a menu open across teleports or access a block remotely.
+        if (block == null || block.getWorld() == null) return false;
+        Location eye = opener.getEyeLocation();
+        return block.getWorld() == eye.getWorld() && block.isChunkLoaded()
+                && opener.isChunkSent(Chunk.getChunkKey(block))
+                && eye.distanceSquared(block.toBlockLocation().add(.5, 1, .5)) <= RANGE * RANGE;
     }
 
     void refresh(Map<StationKey, OpenStation> active) {

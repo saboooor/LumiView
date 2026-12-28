@@ -126,6 +126,8 @@ With `world-displays` enabled, a lectern shows the book’s name and reading pro
 
 Ender chest previews are private to the player viewing that inventory, even when two people use the same block. LumiView skips public click animations and transfer labels for Ender chests, player inventories, personal crafting grids and creative inventories.
 
+Workstation previews require the player using the menu to be within 12 blocks and have the block’s chunk in view. Opening a container remotely or teleporting away with its menu open leaves no preview for players beside it.
+
 With `world-displays` enabled, two settings in `plugins/LumiView/config.yml` control which item movements nearby players can see. Both default to `true` when omitted. Restart the server after editing.
 
 - Set `inventory-animations: false` to hide animations between players and open inventories. Number-key and swap-offhand shortcuts show what changed in the targeted public container slot. A rejected swap leaves the slot unchanged and plays no animation.
