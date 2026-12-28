@@ -14,6 +14,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.BrewingRecipe;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -86,6 +87,27 @@ class BrewingPlanTest extends ItemComponentFixture {
         for (int i = 0; i < 5; i++) assertNull(BrewingPlan.preview(server, bottle, ingredient));
         verify(output, never()).effectiveName();
         components.verify(() -> ItemComponents.brew(output));
+    }
+
+    @Test
+    void mixedBatchKeepsMenuNumbersAndStopsAtHiddenIngredients() {
+        var inventory = mock(BrewerInventory.class);
+        when(inventory.getIngredient()).thenReturn(null, ingredient);
+        components.when(() -> ItemComponents.hidesName(ingredient)).thenReturn(true, false);
+        assertNull(BrewingPlan.batch(server, inventory));
+        assertNull(BrewingPlan.batch(server, inventory));
+        verify(inventory, never()).getItem(anyInt());
+        var hidden = mock(ItemStack.class);
+        when(hidden.getType()).thenReturn(Material.SPLASH_POTION);
+        when(inventory.getItem(0)).thenReturn(bottle);
+        when(inventory.getItem(1)).thenReturn(hidden);
+        when(inventory.getItem(2)).thenReturn(bottle);
+        when(server.getRecipe(any())).thenReturn(recipe).thenReturn(null);
+        var lines = BrewingPlan.batch(server, inventory);
+        assertEquals("1 · Result\n3 · No standard mix", PlainTextComponentSerializer.plainText().serialize(lines));
+        verify(server, times(2)).getRecipe(any());
+        verify(inventory, never()).getFuel();
+        verify(inventory, never()).setItem(anyInt(), any());
     }
 
     @Test

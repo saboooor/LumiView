@@ -873,6 +873,8 @@ If a recipe is already progressing, **Batch** shows how many pieces of your samp
 
 **Sneak-right-click with a clock in your main hand** to check a burning furnace, smoker or blast furnace. The private reading shows the time left on the current recipe and how long the current fuel will burn. After cooking finishes, you can still check the remaining burn time. An active brewing stand shows time left on the batch and remaining fuel charges.
 
+**Check a mixed batch.** Keep a clock in your main hand and paper in your offhand. Sneak-right-click an unlocked stand with a brewing ingredient in the top slot. The timer adds the standard result for each visible bottle in menu order. Try redstone over Swiftness, an empty slot and Healing. Look for a longer effect in slot 1 and **No standard mix** in slot 3. You can check before adding fuel. Empty and hidden bottles keep their place but have no line.
+
 **Put paper in your offhand** and sneak-right-click with the clock while a furnace, smoker or blast furnace is cooking. **Batch** estimates how long all remaining inputs would take at the current recipe speed, including progress on the first one. **This burn** shows how many inputs the fuel already burning can finish. For a fresh load of ten raw iron and one coal in a regular furnace, expect **8/10** before the first ingot finishes.
 
 The batch estimate assumes continued cooking with room for the output. It excludes queued fuel, ignores future hopper changes and skips hidden inputs. The longer reading lasts five seconds. Ordinary timers last two seconds. Check again for a fresh estimate. This requires `world-displays` and the corresponding `furnaces` or `brewing-stands` setting. Locked blocks stay private.

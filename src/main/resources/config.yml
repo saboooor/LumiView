@@ -71,6 +71,7 @@ dropped-item-timer-window-seconds: -1
 furnaces: true
 # Includes an Add blaze powder hint for idle stands with a bottle, ingredient and no fuel left.
 # With world-displays, hold a potion and an offhand ingredient to preview a standard mix.
+# A clock and offhand paper preview each visible bottle at an unlocked stand.
 brewing-stands: true
 # Includes open hopper, dropper and dispenser blocks. Locked and unopened loot inventories stay hidden.
 workstations: true

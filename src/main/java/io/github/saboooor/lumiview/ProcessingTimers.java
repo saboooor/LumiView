@@ -17,7 +17,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
-/** A private, point-in-time reading of an active cooking or brewing block. */
+/** A private, point-in-time reading of a cooking or brewing block. */
 record ProcessingTimers(LumiViewPlugin plugin, ActivityLabels labels, boolean furnaces, boolean brewing) implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInspect(PlayerInteractEvent event) {
@@ -37,10 +37,11 @@ record ProcessingTimers(LumiViewPlugin plugin, ActivityLabels labels, boolean fu
         Location base = block.getLocation();
         if (!ActivityLabels.canInspect(player, base)) return;
         var state = block.getState(false);
-        boolean batch = state instanceof Furnace && player.getInventory().getItemInOffHand().getType() == Material.PAPER;
+        boolean batch = (state instanceof Furnace || state instanceof BrewingStand)
+                && player.getInventory().getItemInOffHand().getType() == Material.PAPER;
         Component reading = switch (state) {
             case Furnace furnace when InventoryVisibility.canDisplay(furnace) -> cookingTime(furnace, batch);
-            case BrewingStand stand when InventoryVisibility.canDisplay(stand) -> brewingTime(stand);
+            case BrewingStand stand when InventoryVisibility.canDisplay(stand) -> brewingTime(stand, player, batch);
             case Campfire fire -> CampfireCooking.details(fire);
             default -> null;
         };
@@ -79,10 +80,12 @@ record ProcessingTimers(LumiViewPlugin plugin, ActivityLabels labels, boolean fu
         return new Batch(count, remaining, Math.min(count, ((long) elapsed + usable) / total), Math.max(0, remaining - usable));
     }
 
-    private static Component brewingTime(BrewingStand stand) {
+    private static Component brewingTime(BrewingStand stand, Player player, boolean batch) {
         int ticks = stand.getBrewingTime();
-        if (ticks <= 0) return null;
-        return Component.text("Brewing · " + ActivityLabels.duration(ticks) + "\nFuel · " + stand.getFuelLevel(),
-                NamedTextColor.LIGHT_PURPLE);
+        var slots = batch ? BrewingPlan.batch(player.getServer(), stand.getSnapshotInventory()) : null;
+        if (ticks <= 0 && slots == null) return null;
+        String time = ticks <= 0 ? "Idle" : "Brewing · " + ActivityLabels.duration(ticks);
+        var timer = Component.text(time + "\nFuel · " + stand.getFuelLevel(), NamedTextColor.LIGHT_PURPLE);
+        return slots == null ? timer : timer.appendNewline().append(slots);
     }
 }

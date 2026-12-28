@@ -20,6 +20,7 @@ import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.FurnaceInventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -166,6 +167,36 @@ class ProcessingTimersTest extends ItemComponentFixture {
     }
 
     @Test
+    void paperChecksAnUnlockedBatchBeforeFuelAndWhileBrewing() {
+        var stand = mock(BrewingStand.class);
+        var slots = mock(BrewerInventory.class);
+        var server = mock(org.bukkit.Server.class);
+        when(player.getServer()).thenReturn(server);
+        when(block.getType()).thenReturn(Material.BREWING_STAND);
+        when(block.getState(false)).thenReturn(stand);
+        when(offhand.getType()).thenReturn(Material.PAPER);
+        when(stand.isLocked()).thenReturn(true, false);
+        when(stand.getSnapshotInventory()).thenReturn(slots);
+        when(stand.getBrewingTime()).thenReturn(0, 0, 40);
+        when(stand.getFuelLevel()).thenReturn(0, 19);
+        var line = Component.text("2 · Awkward Potion");
+        try (var brews = mockStatic(BrewingPlan.class)) {
+            brews.when(() -> BrewingPlan.batch(server, slots)).thenReturn(null, line);
+            timers.onInspect(click);
+            verify(stand, never()).getSnapshotInventory();
+            timers.onInspect(click);
+            verifyNoInteractions(labels);
+            timers.onInspect(click);
+            timers.onInspect(click);
+            var idle = Component.text("Idle\nFuel · 0", NamedTextColor.LIGHT_PURPLE);
+            var active = Component.text("Brewing · 2s\nFuel · 19", NamedTextColor.LIGHT_PURPLE);
+            verify(labels).showPrivateText(same(player), any(), eq(idle.appendNewline().append(line)), eq(100));
+            verify(labels).showPrivateText(same(player), any(), eq(active.appendNewline().append(line)), eq(100));
+            verify(stand, never()).getInventory();
+        }
+    }
+
+    @Test
     void reportsBrewingTimeAndFuelOnlyForAnActiveUnlockedStand() {
         BrewingStand stand = mock(BrewingStand.class);
         when(block.getType()).thenReturn(Material.BREWING_STAND);
@@ -181,6 +212,7 @@ class ProcessingTimersTest extends ItemComponentFixture {
         verify(labels).showPrivateText(same(player), any(),
                 eq(Component.text("Brewing · 3s\nFuel · 8", NamedTextColor.LIGHT_PURPLE)), eq(40));
         verify(stand, never()).getInventory();
+        verify(stand, never()).getSnapshotInventory();
     }
 
     @Test

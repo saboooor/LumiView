@@ -797,6 +797,7 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.BREWING) && config.getBoolean("brewing-stands", true)) {
                     timers.add("active brewing stands");
+                    tips.pair(Material.PAPER, Material.CLOCK, "Sneak-right-click a brewing stand with a clock and offhand paper to check each bottle slot, even before adding fuel.");
                     tips.combination(BrewingPlan::bottle, BrewingPlan::ingredient,
                             "Hold a potion with a brewing ingredient in your offhand. Aim at a brewing stand and press sneak to preview the standard mix.");
                 }

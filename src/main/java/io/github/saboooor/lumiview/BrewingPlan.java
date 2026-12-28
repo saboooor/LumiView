@@ -7,6 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.BrewingRecipe;
 import org.bukkit.inventory.ItemStack;
 
@@ -20,10 +21,7 @@ record BrewingPlan(ActivityLabels labels) implements SneakInspections.Tool {
             Material.SLIME_BLOCK, Material.SPIDER_EYE, Material.STONE, Material.SUGAR, Material.TURTLE_HELMET);
 
     static boolean bottle(ItemStack item) {
-        return switch (item.getType()) {
-            case POTION, SPLASH_POTION, LINGERING_POTION -> true;
-            default -> false;
-        };
+        return PotionReading.form(item.getType()) != null;
     }
 
     static boolean ingredient(ItemStack item) {
@@ -43,8 +41,27 @@ record BrewingPlan(ActivityLabels labels) implements SneakInspections.Tool {
     }
 
     static Component preview(Server server, ItemStack bottle, ItemStack ingredient) {
+        return ItemComponents.hidesName(ingredient) ? null : mix(server, bottle, ingredient, false);
+    }
+
+    static Component batch(Server server, BrewerInventory inventory) {
+        var added = inventory.getIngredient();
+        if (added == null || !ingredient(added) || ItemComponents.hidesName(added)) return null;
+        Component lines = null;
+        for (int slot = 0; slot < 3; slot++) {
+            var sample = inventory.getItem(slot);
+            if (sample == null || !bottle(sample)) continue;
+            var result = mix(server, sample, added, true);
+            if (result == null) continue;
+            var row = Component.text((slot + 1) + " · ", NamedTextColor.AQUA).append(result);
+            lines = lines == null ? row : lines.appendNewline().append(row);
+        }
+        return lines;
+    }
+
+    private static Component mix(Server server, ItemStack bottle, ItemStack ingredient, boolean compact) {
         String base = ItemComponents.brewBase(bottle);
-        if (base == null || ItemComponents.hidesName(ingredient)) return null;
+        if (base == null) return null;
         // Bukkit's input choice omits the potion predicate. The standard ID includes the base.
         var key = NamespacedKey.minecraft("brewing/" + ItemIds.id(bottle.getType()) + "_"
                 + base + "_" + ItemIds.id(ingredient.getType()));
@@ -56,6 +73,11 @@ record BrewingPlan(ActivityLabels labels) implements SneakInspections.Tool {
         if (result.isEmpty() || !bottle(result)) return null;
         var brew = ItemComponents.brew(result);
         if (brew == null) return null;
+        if (compact) {
+            if (brew.effects().isEmpty()) return result.effectiveName();
+            var form = Component.text(PotionReading.form(result.getType()) + " · ", NamedTextColor.WHITE);
+            return PotionReading.effects(form, brew);
+        }
         var heading = Component.text("Brew · ", NamedTextColor.GOLD).append(result.effectiveName());
         return brew.effects().isEmpty() ? heading : PotionReading.effects(heading.appendNewline(), brew);
     }

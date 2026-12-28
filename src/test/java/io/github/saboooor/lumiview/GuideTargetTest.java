@@ -456,8 +456,12 @@ class GuideTargetTest extends ItemComponentFixture {
         assertTrue(match().contains("standard mix"));
         when(hands.getItemInOffHand().getType()).thenReturn(Material.COBBLESTONE);
         assertFalse(match().contains("standard mix"));
+        when(hands.getItemInMainHand().getType()).thenReturn(Material.CLOCK);
+        when(hands.getItemInOffHand().getType()).thenReturn(Material.PAPER);
+        assertTrue(match().contains("each bottle slot"));
         config.set("brewing-stands", false);
         assertFalse(here().contains("standard mix"));
+        assertFalse(match().contains("each bottle slot"));
         verify(block, never()).getState(anyBoolean());
     }
 
