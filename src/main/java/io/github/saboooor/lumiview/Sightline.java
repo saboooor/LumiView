@@ -23,12 +23,21 @@ final class Sightline {
         return trace(viewer, eye, maximum, null);
     }
 
+    static RayTraceResult blockOrFluid(Player viewer, Location eye, double maximum) {
+        return trace(viewer, eye, maximum, null, FluidCollisionMode.ALWAYS);
+    }
+
     static RayTraceResult trace(Player viewer, Location eye, double maximum, Class<? extends Entity> type) {
+        return trace(viewer, eye, maximum, type, FluidCollisionMode.NEVER);
+    }
+
+    private static RayTraceResult trace(Player viewer, Location eye, double maximum, Class<? extends Entity> type,
+                                        FluidCollisionMode fluids) {
         Vector direction = eye.getDirection();
         double range = loadedRange(eye, direction, maximum, viewer);
         if (range <= 0) return null;
-        var hit = type == null ? eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false)
-                : eye.getWorld().rayTrace(eye, direction, range, FluidCollisionMode.NEVER, false, 0,
+        var hit = type == null ? eye.getWorld().rayTraceBlocks(eye, direction, range, fluids, false)
+                : eye.getWorld().rayTrace(eye, direction, range, fluids, false, 0,
                         target -> target != viewer && type.isInstance(target) && !target.isInvisible()
                                 && tracked(viewer, target));
         if (hit == null || hit.getHitPosition().distanceSquared(eye.toVector()) > range * range) return null;

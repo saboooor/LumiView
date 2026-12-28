@@ -92,7 +92,7 @@ class FarmInspectionTest {
         when(viewer.getEyeLocation()).thenReturn(new Location(world, -.5, 67, 2));
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(viewer.isChunkSent(anyLong())).thenReturn(true);
-        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.ALWAYS), eq(false)))
                 .thenReturn(new RayTraceResult(new Vector(-.5, 66, 4.5), plant, BlockFace.UP));
         return bucket;
     }
@@ -123,6 +123,41 @@ class FarmInspectionTest {
         verify(plant, never()).setType(any());
         verify(bucket, never()).setAmount(anyInt());
         assertFalse(press.isCancelled());
+    }
+
+    @Test
+    void emptyBucketOutlinesTheAimedWaterWithoutScoopingItOrCheckingSoilBehindIt() {
+        var bucket = waterBucket(Material.OAK_SLAB);
+        when(bucket.getType()).thenReturn(Material.BUCKET);
+        try (var fluids = mockStatic(FarmInspection.class)) {
+            fluids.when(() -> FarmInspection.hasWater(plant)).thenReturn(false, true);
+            inspections.inspect(viewer, bucket);
+            verifyNoInteractions(sender);
+            inspections.inspect(viewer, bucket);
+            fluids.verify(() -> FarmInspection.hasWater(plant), times(2));
+        }
+        var text = ArgumentCaptor.forClass(Component.class);
+        verify(sender).spawnText(same(viewer), eq(88), any(), eq(new Location(world, -.5, 66.1, 4.5)),
+                text.capture(), anyInt(), anyFloat(), anyFloat(), any());
+        assertTrue(text.getValue().toString().contains("9 × 9"));
+        assertTrue(text.getValue().toString().contains("one below"));
+        verify(viewer, times(36)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), eq(FluidCollisionMode.NEVER), anyBoolean());
+        verify(plant, never()).getState(anyBoolean());
+        verify(plant, never()).setType(any());
+        verify(bucket, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void noFluidLookupPastAnUnsentTargetOrForAFullBucketOverWater() {
+        var bucket = waterBucket(Material.WATER);
+        inspections.inspect(viewer, bucket);
+        when(bucket.getType()).thenReturn(Material.BUCKET);
+        when(viewer.isChunkSent(Chunk.getChunkKey(-1, 0))).thenReturn(false);
+        inspections.inspect(viewer, bucket);
+        verify(world, never()).getFluidData(anyInt(), anyInt(), anyInt());
+        verifyNoInteractions(sender);
     }
 
     @Test

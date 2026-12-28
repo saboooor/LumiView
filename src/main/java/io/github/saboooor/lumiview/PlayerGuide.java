@@ -249,6 +249,9 @@ enum PlayerGuide {
                     if (tips.includes(GuideTarget.SOIL)) {
                         tips.add(Material.WATER_BUCKET, "Aim at soil with a water bucket and press sneak to outline a 9 × 9 farm.");
                     }
+                    if (tips.targets() == null) {
+                        tips.add(Material.BUCKET, "Aim at existing water with an empty bucket and press sneak to check its reach.");
+                    }
                 }
                 if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");

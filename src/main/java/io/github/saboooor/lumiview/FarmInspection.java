@@ -4,6 +4,7 @@ import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Chunk;
+import org.bukkit.Fluid;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -31,6 +32,8 @@ record FarmInspection(ActivityLabels labels) implements Listener, SneakInspectio
     private static final Component GROWN = Component.text("Fully grown", NamedTextColor.GREEN);
     private static final Component IRRIGATION = Component.text("Water here · 9 × 9", NamedTextColor.AQUA)
             .appendNewline().append(Component.text("Up to 80 crops on level ground", NamedTextColor.GREEN));
+    private static final Component COVERAGE = Component.text("Water reach · 9 × 9", NamedTextColor.AQUA)
+            .appendNewline().append(Component.text("Soil at this level or one below", NamedTextColor.GREEN));
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onFarmInspect(PlayerInteractEvent event) {
@@ -48,20 +51,27 @@ record FarmInspection(ActivityLabels labels) implements Listener, SneakInspectio
     @Override
     public void inspect(Player player, ItemStack held) {
         Material type = held.getType();
-        if (type != Material.BONE_MEAL && type != Material.WATER_BUCKET) return;
+        if (type != Material.BONE_MEAL && type != Material.WATER_BUCKET && type != Material.BUCKET) return;
         Location eye = player.getEyeLocation();
-        var hit = Sightline.block(player, eye, 6);
+        var hit = type == Material.BONE_MEAL ? Sightline.block(player, eye, 6) : Sightline.blockOrFluid(player, eye, 6);
         if (hit == null) return;
         Block block = hit.getHitBlock();
-        if (type == Material.WATER_BUCKET) {
-            if (!canPlanWater(block.getType(), block.getWorld())) return;
-            // Replace the center tile with water. Farmland can reach four blocks in both axes.
+        if (type != Material.BONE_MEAL) {
+            boolean planning = type == Material.WATER_BUCKET;
+            boolean eligible = planning ? canPlanWater(block.getType(), block.getWorld()) : hasWater(block);
+            if (!eligible) return;
+            // A single water tile reaches four blocks in both horizontal axes.
             BlockOutline.draw(player, block.getLocation().add(-4, 1.05, -4), 9, 0, 9);
-            labels.showInspection(player, Sightline.label(eye, hit), IRRIGATION);
+            labels.showInspection(player, Sightline.label(eye, hit), planning ? IRRIGATION : COVERAGE);
             return;
         }
         Component text = aimedText(block);
         if (text != null) labels.showInspection(player, Sightline.label(eye, hit), text);
+    }
+
+    static boolean hasWater(Block block) {
+        var fluid = block.getWorld().getFluidData(block.getX(), block.getY(), block.getZ()).getFluidType();
+        return fluid == Fluid.WATER || fluid == Fluid.FLOWING_WATER;
     }
 
     static boolean canPlanWater(Material type, World world) {

@@ -376,7 +376,9 @@ With `world-displays` enabled, lit campfires and soul campfires show how many it
 
 **Hold a water bucket, aim at dirt, grass, a dirt path or farmland within six blocks and press sneak.** A private outline marks a 9 × 9 field. Dig out the center block and put water in its place to irrigate up to 80 other tiles on level ground. Farmland can also draw from water one block above it.
 
-The outline is a plan. It does not check the terrain, dig or pour water. The preview skips the Nether and requires `world-displays` and `farm-inspection`. Use `/lumiview hide activity` to hide it.
+**Switch to an empty bucket, aim at existing water and press sneak** to check its reach without scooping it up. This works on flowing water and waterlogged blocks too. The outline covers only the tile you aimed at. Each other water tile has its own reach.
+
+Neither outline scans neighboring blocks or changes terrain. Planning a new water tile skips the Nether. Both gestures require `world-displays` and `farm-inspection`. Use `/lumiview hide activity` to hide them.
 
 ## Checking crops and eggs
 
