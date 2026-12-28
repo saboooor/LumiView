@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
 
 class PlacementCategoriesTest {
     @TempDir File folder;
@@ -93,8 +92,8 @@ class PlacementCategoriesTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Material.class, names = {"COPPER_HOE", "CLOCK"})
-    void toolsLeaveNormalUseAloneWithoutTheWholeTwoHandGesture(Material type) {
+    @CsvSource({"COPPER_HOE,place-tools", "CLOCK,place-tools", "OAK_PLANKS,place-samples", "BLUE_WOOL,place-samples"})
+    void toolsAndSamplesLeaveNormalUseAloneWithoutTheWholeTwoHandGesture(Material type, String option) {
         var config = new YamlConfiguration();
         var items = placements(config);
         Player player = mock(Player.class);
@@ -120,13 +119,13 @@ class PlacementCategoriesTest {
                 tool, support, BlockFace.EAST, EquipmentSlot.HAND)));
         assertFalse(items.handlesPlacement(new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK,
                 tool, support, BlockFace.UP, EquipmentSlot.OFF_HAND)));
-        config.set("place-tools", false);
+        config.set(option, false);
         assertFalse(placements(config).handlesPlacement(click));
         verify(tool, never()).setAmount(anyInt());
     }
 
     @Test
     void missingSettingsKeepEveryCategoryEnabled() {
-        assertEquals(new PlacedItems.Categories(true, true, true, true, true), new PlacedItems.Categories(new YamlConfiguration()));
+        assertEquals(new PlacedItems.Categories(true, true, true, true, true, true), new PlacedItems.Categories(new YamlConfiguration()));
     }
 }

@@ -79,6 +79,7 @@ class PluginResourcesTest {
         assertFalse(config.getBoolean("read-framed-books", true));
         assertTrue(config.getBoolean("place-treasures"));
         assertTrue(config.getBoolean("place-tools"));
+        assertTrue(config.getBoolean("place-samples"));
         assertTrue(config.getBoolean("shelf-finder"));
         assertTrue(config.getBoolean("item-presentations"));
         assertTrue(config.getBoolean("spyglass-pins"));

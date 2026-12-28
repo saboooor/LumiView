@@ -88,7 +88,7 @@ class PlayerGuideTest {
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
             "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block",
             "WRITABLE_BOOK,?iron", "HONEYCOMB,check wax", "FLINT_AND_STEEL,portal",
-            "TORCH,read light", "SOUL_TORCH,read light", "COPPER_TORCH,read light"})
+            "TORCH,read light", "SOUL_TORCH,read light", "COPPER_TORCH,read light", "CHERRY_PLANKS,building samples"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));
@@ -162,6 +162,9 @@ class PlayerGuideTest {
     @Test
     void listsOnlyAvailableGesturesAndHonorsDefaultOffOptions() {
         assertTrue(page("inspect").contains("read light"));
+        assertTrue(page("place").contains("building samples"));
+        config.set("place-samples", false);
+        assertFalse(page("place").contains("building samples"));
         config.set("light-readings", false);
         assertFalse(page("inspect").contains("read light"));
         assertFalse(page("edit").contains("signed book"));

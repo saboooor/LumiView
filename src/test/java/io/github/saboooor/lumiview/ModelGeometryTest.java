@@ -56,16 +56,37 @@ class ModelGeometryTest {
     }
 
     @Test
-    void treasurePickupTargetsAreSeparateAndWithinTheSupport() {
+    void sampleCubesUseTheChosenMaterialAndStayWithinTheRotatingTarget() {
+        for (Material type : List.of(Material.CHERRY_PLANKS, Material.LIGHT_BLUE_WOOL, Material.BROWN_GLAZED_TERRACOTTA,
+                Material.GREEN_STAINED_GLASS, Material.LIME_CONCRETE_POWDER, Material.SULFUR_BRICKS, Material.QUARTZ_BRICKS,
+                Material.DEEPSLATE_REDSTONE_ORE, Material.STRIPPED_OAK_LOG, Material.WARPED_STEM, Material.ANCIENT_DEBRIS)) {
+            var parts = SampleModel.parts(type);
+            assertSame(parts, SampleModel.parts(type));
+            assertEquals(1, parts.size());
+            var cube = parts.getFirst();
+            assertEquals(type, cube.material());
+            assertEquals(0, cube.y());
+            assertEquals(SampleModel.SIZE, cube.height());
+            assertTrue(Math.hypot(cube.width(), cube.depth()) <= SampleModel.WIDTH + .00001);
+        }
+        for (Material type : List.of(Material.CHEST, Material.INFESTED_STONE_BRICKS, Material.CYAN_BED,
+                Material.CYAN_STAINED_GLASS_PANE, Material.OAK_SLAB, Material.JUNGLE_STAIRS, Material.BRICK)) {
+            assertNull(SampleModel.parts(type));
+        }
+    }
+
+    @Test
+    void treasureAndSamplePickupTargetsAreSeparateAndWithinTheSupport() {
+        float width = Math.max(SampleModel.WIDTH, TreasureModel.WIDTH);
         for (int count = 1; count <= PlacedStack.MAX_ITEMS; count++) {
             for (int i = 0; i < count; i++) {
                 var position = TreasureModel.offset(count, i);
-                assertTrue(Math.abs(position.x()) + TreasureModel.WIDTH / 2 <= .5);
-                assertTrue(Math.abs(position.z()) + TreasureModel.WIDTH / 2 <= .5);
+                assertTrue(Math.abs(position.x()) + width / 2 <= .5);
+                assertTrue(Math.abs(position.z()) + width / 2 <= .5);
                 for (int j = 0; j < i; j++) {
                     var other = TreasureModel.offset(count, j);
-                    assertTrue(Math.abs(position.x() - other.x()) > TreasureModel.WIDTH
-                            || Math.abs(position.z() - other.z()) > TreasureModel.WIDTH);
+                    assertTrue(Math.abs(position.x() - other.x()) > width
+                            || Math.abs(position.z() - other.z()) > width);
                 }
             }
         }

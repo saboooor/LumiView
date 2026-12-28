@@ -238,6 +238,33 @@ class PlacedStackTest {
     }
 
     @Test
+    void palettesKeepTheOriginalBlocksThroughSwapsAndRemoval() {
+        var name = mock(ItemMeta.class);
+        var plank = item(Material.BAMBOO_PLANKS, name, 48);
+        var wool = item(Material.CYAN_WOOL, null, 1);
+        var glass = item(Material.GLASS, null, 32);
+        var ore = item(Material.DIAMOND_ORE, null, 1);
+        var display = new PlacedStack(List.of(plank), 90).add(wool).add(glass).add(ore);
+        assertTrue(display.samples());
+        assertEquals(48, plank.getAmount());
+        assertTrue(display.items().stream().allMatch(piece -> piece.getAmount() == 1));
+        assertFalse(display.canAdd(glass));
+        assertThrows(IllegalArgumentException.class, () -> display.add(ore));
+        var moved = display.brush(0).quarterTurn().without(0);
+        assertEquals(180, moved.rotation());
+        assertEquals(List.of(Material.BAMBOO_PLANKS, Material.GLASS, Material.DIAMOND_ORE),
+                moved.items().stream().map(ItemStack::getType).toList());
+        assertSame(name, moved.items().getFirst().getItemMeta());
+        assertFalse(moved.canAdd(item(Material.DIAMOND, null, 1)));
+        assertThrows(IllegalArgumentException.class, () -> new PlacedStack(List.of(plank, item(Material.POTION, null, 1))));
+        try (var food = mockStatic(FoodModel.class)) {
+            food.when(() -> FoodModel.isFood(glass)).thenReturn(true);
+            assertTrue(new PlacedStack(List.of(glass)).foods());
+            assertFalse(moved.canAdd(glass));
+        }
+    }
+
+    @Test
     void customEdibleBooksKeepBookGeometryAndCannotJoinNewFoodGroups() {
         ItemStack book = item(Material.WRITTEN_BOOK, mock(ItemMeta.class), 1);
         ItemStack apple = item(Material.APPLE, mock(ItemMeta.class), 1);

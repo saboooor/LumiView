@@ -1,6 +1,6 @@
 # LumiView
 
-Paper **26.3**, Java **25**. Container previews on vanilla shelves and placeable bottles, food, tools, treasures, and book piles. No resource pack or client mod.
+Paper **26.3**, Java **25**. Container previews on vanilla shelves, tabletop decorations, private building tools and inspection hints. No resource pack or client mod.
 
 ## Install
 
@@ -63,15 +63,23 @@ Hover labels follow the preview sent to you. When a hopper rearranges storage, t
 
 ## Placement settings
 
-With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
+With `placed-items: true`, you can turn off new placements and additions by setting `place-books`, `place-bottles`, `place-foods`, `place-treasures`, `place-samples` or `place-tools` to `false` in `plugins/LumiView/config.yml`. All default to `true`. Restart after editing. A disabled category leaves normal block interactions available. Existing items remain visible and can still be retrieved with an empty hand or a punch.
 
-To add to an existing display, right-click it with the item in either hand. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
+For books, food, treasures and bottles, right-click an existing display with the item in either hand to add to it. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
 
 ## Rearrange a group
 
-**Sneak-right-click a bottle, food item or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
+**Sneak-right-click a bottle, food item, building sample or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
 
 The brush takes no damage. Names, effects, facing and the new order survive restarts. A soft brushing sound confirms the swap. Use a feather on a book pile instead.
+
+## Miniature building samples
+
+Hold a **building block in your main hand and a stick in your offhand**. Sneak-right-click a solid top face to place a miniature of that material. Repeat on the support or on a miniature to compare up to four blocks side by side. Put away the stick to build normally.
+
+Try cherry planks, white wool, light blue stained glass and blue glazed terracotta. You can also use concrete, concrete powder, plain terracotta, glass, tinted glass, logs, Nether wood stems, brick blocks, ores and ancient debris. Each miniature uses the block's default appearance. Glass panes, slabs, stairs, containers and infested blocks are excluded.
+
+Use the brush to swap positions or a main-hand stick with an empty offhand to turn the patterns. Right-click with empty hands to take one, or sneak-punch with an empty main hand in Survival to take the palette. Each sample costs one block in Survival. The stick stays with you. Named blocks keep their names across restarts.
 
 ## Placeable tools
 

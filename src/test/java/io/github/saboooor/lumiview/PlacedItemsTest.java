@@ -22,6 +22,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -212,6 +213,59 @@ class PlacedItemsTest {
             if (change == Change.STACK) verify(setup.item).isSimilar(setup.original);
             else verify(setup.player, never()).getInventory();
             assertFalse(folder.resolve("potions.yml").toFile().exists());
+        }
+    }
+
+    @Test
+    void paletteRequiresTheStickAfterProtectionAndCanGrowThroughItsHitbox() throws IOException {
+        var setup = new Placement(Material.RED_WOOL);
+        var items = potions();
+        var stick = item(Material.STICK);
+        var shield = item(Material.SHIELD);
+        when(setup.inventory.getItemInOffHand()).thenReturn(stick);
+        var first = mock(Interaction.class);
+        var left = mock(Interaction.class);
+        var right = mock(Interaction.class);
+        for (var hit : List.of(first, left, right)) when(hit.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(setup.world.getBlockAt(any(Location.class))).thenReturn(setup.target);
+        when(setup.world.spawn(any(Location.class), eq(BlockDisplay.class), ArgumentMatchers.<Consumer<BlockDisplay>>any()))
+                .thenAnswer(call -> mock(BlockDisplay.class));
+        when(setup.world.spawn(any(Location.class), eq(Interaction.class), ArgumentMatchers.<Consumer<Interaction>>any()))
+                .thenReturn(first, left, right);
+        doAnswer(call -> {
+            when(setup.inventory.getItemInOffHand()).thenReturn(shield);
+            return null;
+        }).doNothing().when(setup.manager).callEvent(any(BlockPlaceEvent.class));
+        UUID id = setup.world.getUID();
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getPluginManager).thenReturn(setup.manager);
+            bukkit.when(() -> Bukkit.getWorld(id)).thenReturn(setup.world);
+            setup.place(items);
+            verify(setup.item, never()).setAmount(anyInt());
+            assertFalse(Files.exists(folder.resolve("potions.yml")));
+            when(setup.inventory.getItemInOffHand()).thenReturn(stick);
+            setup.place(items);
+            verify(setup.item).setAmount(0);
+            assertTrue(items.displayAt(first).samples());
+            var second = item(Material.OAK_PLANKS);
+            var copy = item(Material.OAK_PLANKS);
+            when(second.clone()).thenReturn(copy);
+            when(second.isSimilar(copy)).thenReturn(true);
+            when(setup.original.clone()).thenReturn(setup.original);
+            when(setup.inventory.getItem(EquipmentSlot.HAND)).thenReturn(second);
+            var click = new PlayerInteractEntityEvent(setup.player, first, EquipmentSlot.HAND);
+            items.interact(click);
+            assertTrue(click.isCancelled());
+            verify(second).setAmount(0);
+            verify(stick, never()).setAmount(anyInt());
+            verify(setup.manager, never()).callEvent(any(BlockBreakEvent.class));
+            assertNull(items.displayAt(first));
+            assertSame(items.displayAt(left), items.displayAt(right));
+            assertEquals(List.of(Material.RED_WOOL, Material.OAK_PLANKS),
+                    items.displayAt(left).items().stream().map(ItemStack::getType).toList());
+            verify(setup.world, times(3)).spawn(any(Location.class), eq(BlockDisplay.class),
+                    ArgumentMatchers.<Consumer<BlockDisplay>>any());
+            verify(setup.target, never()).setType(any());
         }
     }
 
