@@ -997,6 +997,86 @@ class BlockMeasurementsTest extends ItemComponentFixture {
                 points.getAllValues().stream().map(p -> p.getBlockZ() - first.getBlockZ()).toList());
     }
 
+    private void torch(Material type, int light) {
+        var data = mock(org.bukkit.block.data.BlockData.class);
+        when(data.getLightEmission()).thenReturn(light);
+        bukkit.when(() -> Bukkit.createBlockData(type)).thenReturn(data);
+        when(sample.getType()).thenReturn(type);
+        when(sample.isEmpty()).thenReturn(false);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"TORCH,14,27", "SOUL_TORCH,10,19", "COPPER_TORCH,14,27"})
+    void oneTorchCoversExactlyOneOpenStripInEitherDirection(Material type, int light, int length) {
+        torch(type, light);
+        var end = first.clone().add(0, 0, length - 1);
+        var plan = BlockMeasurements.measure(first, end, player);
+        assertEquals(plan, BlockMeasurements.measure(end, first, player));
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(plan).contains("1 torch · Min block light 1"));
+        assertTrue(plain.serialize(plan).endsWith("First · 1 from west · " + light + " from north"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(2)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertEquals(points.getAllValues().getFirst(), points.getValue());
+        assertEquals(first.clone().add(.5, 1.12, light - .5), points.getValue());
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, end.add(0, 0, 1), player)).contains("2 torches"));
+        verify(inventory, never()).getStorageContents();
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void changingTorchesRepricesTheSameFloorAndCopiesTheSelectedMaterial() {
+        loadWorld();
+        var corner = first.clone().add(12, 0, 12);
+        labels.measure(player, first, first);
+        labels.measure(player, corner, corner);
+        torch(Material.TORCH, 14);
+        var report = labels.recallMeasurement(player, "lv");
+        assertEquals(ClickEvent.copyToClipboard("?1x torch"), report.children().get(2).clickEvent());
+        torch(Material.SOUL_TORCH, 10);
+        assertEquals(ClickEvent.copyToClipboard("?2x soul_torch"),
+                labels.recallMeasurement(player, "lv").children().get(2).clickEvent());
+        torch(Material.COPPER_TORCH, 14);
+        assertEquals(ClickEvent.copyToClipboard("?1x copper_torch"),
+                labels.recallMeasurement(player, "lv").children().get(2).clickEvent());
+    }
+
+    @Test
+    void aNarrowFloorCanMarkMoreThanEightTorchesWithinTheParticleBudget() {
+        torch(Material.SOUL_TORCH, 10);
+        var end = first.clone().add(44, 0, 14);
+        var plan = BlockMeasurements.measure(first, end, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(plan).contains("9 torches"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(9)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertEquals(List.of(4, 9, 14, 19, 24, 29, 34, 39, 44),
+                points.getAllValues().stream().map(Location::getBlockX).toList());
+        assertTrue(points.getAllValues().stream().allMatch(point -> point.getBlockZ() == 14));
+    }
+
+    @Test
+    void worldWideLightingUsesExactCountsAndRefreshesOnlyNearbyPositions() {
+        torch(Material.TORCH, 14);
+        long expected = Math.ceilDiv(1L << 32, 13) * Math.ceilDiv(1L << 32, 15);
+        verifyNearbyGrid(expected + " torches", 113);
+    }
+
+    @Test
+    void slopingFloorsAndConcealedTorchesGiveNoMarkersOrParts() {
+        torch(Material.TORCH, 14);
+        var parts = new java.util.HashMap<Material, Long>();
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, second, player, parts)).contains("level floor"));
+        components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
+        assertEquals("X 1 · Y 1 · Z 1\n1 block", plain.serialize(BlockMeasurements.measure(first, first, player, parts)));
+        assertTrue(parts.isEmpty());
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
     @Test
     void waterTilesAreCenteredEveryNineBlocksRegardlessOfCornerOrder() {
         when(sample.getType()).thenReturn(Material.WATER_BUCKET);
@@ -1021,21 +1101,24 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     @Test
     void aVeryLargeWaterGridUsesExactCountsAndRefreshesTheNearestEightRowsAndColumns() {
         when(sample.getType()).thenReturn(Material.WATER_BUCKET);
+        verifyNearbyGrid("227737581687150921 water tiles · 18219006492022400695 crops", 68);
+    }
+
+    private void verifyNearbyGrid(String expected, int range) {
         var west = new Location(world, Integer.MIN_VALUE, 66, Integer.MIN_VALUE);
         var east = new Location(world, Integer.MAX_VALUE, 66, Integer.MAX_VALUE);
         when(player.getEyeLocation()).thenReturn(west.clone(), east.clone());
-        var field = BlockMeasurements.measure(west, east, player);
-        assertTrue(PlainTextComponentSerializer.plainText().serialize(field)
-                .contains("227737581687150921 water tiles · 18219006492022400695 crops"));
-        assertEquals(field, BlockMeasurements.measure(west, east, player));
+        var plan = BlockMeasurements.measure(west, east, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(plan).contains(expected));
+        assertEquals(plan, BlockMeasurements.measure(east, west, player));
         var points = ArgumentCaptor.forClass(Location.class);
         verify(player, times(128)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
                 eq(0d), eq(0d), any(Particle.DustOptions.class));
         for (int i = 0; i < 128; i++) {
             var corner = i < 64 ? west : east;
             var point = points.getAllValues().get(i);
-            assertTrue(Math.abs(point.getX() - corner.getX()) <= 68);
-            assertTrue(Math.abs(point.getZ() - corner.getZ()) <= 68);
+            assertTrue(Math.abs(point.getX() - corner.getX()) <= range);
+            assertTrue(Math.abs(point.getZ() - corner.getZ()) <= range);
         }
     }
 

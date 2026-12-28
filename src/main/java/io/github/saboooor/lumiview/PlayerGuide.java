@@ -752,8 +752,8 @@ enum PlayerGuide {
                 if (!displays) break;
                 if (tips.targets() == null && config.getBoolean("block-measurements", true)) {
                     tips.add(Material.STRING, "Hold string and press sneak at two corners within 30 seconds to measure a build. Aim at air to reset.");
-                    tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies. Click Copy list for rails or wire.");
-                    tips.combination(item -> item.getType() == Material.STRING, ItemComponents::visibleBlock,
+                    tips.add(Material.STRING, "Use /" + label + " measure for one minute after marking both corners. Change your offhand item and click Refresh to redraw or check supplies. Click Copy list for rails, wire or torches.");
+                    tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::sampleBlock,
                             "Measure with string and a block in your offhand to check fill and shell costs. Flat walls and floors show the border cost.");
                     tips.pair(Material.GLOW_INK_SAC, Material.STRING, "Measure with string and mark the second corner with a glow ink sac in your offhand for a brief outline only you can see.");
                     tips.pair(Material.STRING, Material.GLOW_INK_SAC, "Press sneak with a glow ink sac and offhand string to redraw your last box for up to a minute.");
@@ -763,6 +763,8 @@ enum PlayerGuide {
                     tips.pair(Material.ARROW, Material.STRING, "Measure with string and an ordinary arrow in your offhand to trace a diagonal path or roofline. Refresh /" + label + " measure for the nearby stretch.");
                     tips.pair(Material.SPECTRAL_ARROW, Material.STRING, "Use string with an offhand spectral arrow for a connected border. Each orange dot shares a block face with the next. Refresh /" + label + " measure as you walk.");
                     tips.pair(Material.REDSTONE, Material.STRING, "Measure level supports with string and offhand redstone dust. Follow X first. Lime marks a dust turn and red dots mark repeater positions. Refresh /" + label + " measure as you walk.");
+                    tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::lightingTool,
+                            "Measure a level floor with string and an offhand torch. Orange dots mark torch positions for open air. Compare regular, soul and copper torches with /" + label + " measure.");
                     tips.pair(Material.WATER_BUCKET, Material.STRING, "Measure a level field with string and an offhand water bucket. Aqua dots mark water tiles every nine blocks. Walk and refresh /" + label + " measure for the next rows.");
                     tips.pair(Material.LEATHER_BOOTS, Material.STRING, "Measure between two floors with string and offhand leather boots. Orange marks stairs, aqua marks full blocks and lime marks a landing. Reverse the marks to turn the other way.");
                     tips.pair(Material.MINECART, Material.STRING, "Measure between two supports with string and an offhand minecart. Orange marks slopes, aqua marks flat rails and lime marks a curve. Count both stations.");
@@ -774,7 +776,7 @@ enum PlayerGuide {
                                 "Measure repeatedly from a marker. Keep the spyglass down, put string in your offhand and press sneak at each new endpoint.");
                         tips.combination(item -> item.getType() == Material.SPYGLASS, BlockMeasurements::planningTool,
                                 "Plan from your marker. Keep the spyglass down and press sneak at a new endpoint. Use the same offhand tools as string, like an arrow for a line or leather boots for stairs.");
-                        tips.combination(item -> item.getType() == Material.SPYGLASS, ItemComponents::visibleBlock,
+                        tips.combination(item -> item.getType() == Material.SPYGLASS, BlockMeasurements::sampleBlock,
                                 "Price a build from your marker. Keep the spyglass down with a sample block in your offhand. Press sneak at each new endpoint to check your supplies.");
                     }
                 }

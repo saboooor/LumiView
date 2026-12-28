@@ -71,7 +71,16 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
         }
     }
 
+    static boolean sampleBlock(ItemStack item) {
+        return !LightReading.isTorch(item.getType()) && ItemComponents.visibleBlock(item);
+    }
+
+    static boolean lightingTool(ItemStack item) {
+        return LightReading.isTorch(item.getType()) && !ItemComponents.hidesName(item);
+    }
+
     static boolean planningTool(ItemStack item) {
+        if (lightingTool(item)) return true;
         return switch (item.getType()) {
             case GLOW_INK_SAC, GLOWSTONE_DUST, LEAD, WATER_BUCKET, LEATHER_BOOTS, MINECART, FURNACE_MINECART, STICK,
                     ARROW, SPECTRAL_ARROW, REDSTONE -> true;
@@ -99,7 +108,7 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
                 guide = centerOffsets(first, last, x, y, z);
             }
             case LEAD -> guide = BlockEllipse.preview(player, minimum(first, last), x, y, z);
-            case WATER_BUCKET -> guide = IrrigationGrid.preview(player, minimum(first, last), span, volume);
+            case WATER_BUCKET -> guide = FloorGrid.irrigation(player, minimum(first, last), span, volume);
             case LEATHER_BOOTS -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.STAIRS, chatParts);
             case MINECART -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.TRACK, chatParts);
             case FURNACE_MINECART -> guide = GradedPath.preview(player, first, last, GradedPath.Kind.POWERED_TRACK, chatParts);
@@ -109,7 +118,11 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
             case REDSTONE -> guide = y == 1
                     ? new RedstoneLine(x + z - 1, x > 1 && z > 1 ? x : 0).preview(player, first, last, chatParts)
                     : Component.text("Wire · mark level supports", NamedTextColor.GOLD);
-            case null, default -> estimate = ItemComponents.visibleBlock(sample);
+            case null, default -> {
+                if (lightingTool(sample)) {
+                    guide = FloorGrid.lighting(player, minimum(first, last), span, sample.getType(), chatParts);
+                } else estimate = sampleBlock(sample);
+            }
         }
         int size = estimate ? sample.getMaxStackSize() : 0;
         String units = volume.equals(BigInteger.ONE) ? " block" : " blocks";
