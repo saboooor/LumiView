@@ -98,6 +98,16 @@ class SpyglassPinsTest {
     }
 
     @Test
+    void aBoundaryHitCannotRevealTheUnsentSideOfAChunkBorder() {
+        when(target.getZ()).thenReturn(48);
+        when(player.isChunkSent(Chunk.getChunkKey(0, 3))).thenReturn(false);
+        when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean()))
+                .thenReturn(new RayTraceResult(new Vector(4, 65, 47.999), target, BlockFace.NORTH));
+        pins.onSneak(sneak);
+        verifyNoInteractions(sender);
+    }
+
+    @Test
     void aHitOutsideTheClippedRangeCannotBecomeAMarker() {
         when(world.isChunkLoaded(0, 1)).thenReturn(false);
         when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean()))

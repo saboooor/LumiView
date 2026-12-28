@@ -7,10 +7,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -42,20 +40,15 @@ final class SpyglassPins implements Listener {
         if (previous != null) sender.destroy(player, previous.id());
 
         Location eye = player.getEyeLocation();
-        var direction = eye.getDirection();
-        double range = Sightline.loadedRange(eye, direction, RANGE, player);
-        if (range <= 0) return;
-        var hit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false);
-        if (hit == null || hit.getHitBlock() == null || hit.getHitBlockFace() == null) return;
+        var hit = Sightline.block(player, eye, RANGE);
+        if (hit == null) return;
         var block = hit.getHitBlock();
         long chunk = Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4);
         Location point = hit.getHitPosition().toLocation(eye.getWorld());
         double distance = point.distance(eye);
-        if (distance <= 2 || distance > range || !player.isChunkSent(chunk)) return;
+        if (distance <= 2) return;
 
-        // Keep the text outside the hit face, including when looking up at a ceiling.
-        BlockFace face = hit.getHitBlockFace();
-        Location label = point.clone().add(face.getDirection().multiply(face == BlockFace.DOWN ? .5 : .1));
+        Location label = Sightline.label(point, hit.getHitBlockFace());
         Pin pin = new Pin(sender.nextEntityId(), point, chunk, (int) Math.round(distance), tick + LIFETIME);
         sender.spawnText(player, pin.id(), UUID.randomUUID(), label, text(pin.distance()), ActivityLabels.BACKGROUND_ARGB,
                 0f, .8f, Display.Billboard.CENTER);

@@ -1,14 +1,33 @@
 package io.github.saboooor.lumiview;
 
 import org.bukkit.Chunk;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 /** Stop ray tracing before an unloaded column or, for a scoped view, an unsent one. */
 final class Sightline {
     private Sightline() {}
+
+    static RayTraceResult block(Player viewer, Location eye, double maximum) {
+        Vector direction = eye.getDirection();
+        double range = loadedRange(eye, direction, maximum, viewer);
+        if (range <= 0) return null;
+        var hit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false);
+        if (hit == null || hit.getHitBlock() == null || hit.getHitBlockFace() == null
+                || hit.getHitPosition().distanceSquared(eye.toVector()) > range * range) return null;
+        var block = hit.getHitBlock();
+        return available(eye.getWorld(), viewer, block.getX() >> 4, block.getZ() >> 4) ? hit : null;
+    }
+
+    // Keep the text outside the hit face, including when looking up at a ceiling.
+    static Location label(Location point, BlockFace face) {
+        return point.clone().add(face.getDirection().multiply(face == BlockFace.DOWN ? .5 : .1));
+    }
 
     static double loadedRange(Location eye, Vector direction, double maximum, Player viewer) {
         int chunkX = eye.getBlockX() >> 4, chunkZ = eye.getBlockZ() >> 4;

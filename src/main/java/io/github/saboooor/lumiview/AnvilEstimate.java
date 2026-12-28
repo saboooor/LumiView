@@ -2,7 +2,6 @@ package io.github.saboooor.lumiview;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
@@ -24,12 +23,8 @@ record AnvilEstimate(ActivityLabels labels) implements Listener {
         ItemStack gear = inventory.getItemInMainHand();
         if (gear.isEmpty() || !gear.isRepairableBy(material)) return;
 
-        Location eye = player.getEyeLocation();
-        var direction = eye.getDirection();
-        double range = Sightline.loadedRange(eye, direction, 6, player);
-        if (range <= 0) return;
-        var hit = eye.getWorld().rayTraceBlocks(eye, direction, range, FluidCollisionMode.NEVER, false);
-        if (hit == null || hit.getHitBlock() == null) return;
+        var hit = Sightline.block(player, player.getEyeLocation(), 6);
+        if (hit == null) return;
         var block = hit.getHitBlock();
         Material type = block.getType();
         if (type != Material.ANVIL && type != Material.CHIPPED_ANVIL && type != Material.DAMAGED_ANVIL) return;
