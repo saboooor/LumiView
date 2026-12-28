@@ -6,7 +6,10 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.SculkSensor;
+import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Powerable;
 import org.bukkit.block.data.type.Comparator;
 import org.bukkit.block.data.type.DaylightDetector;
 import org.bukkit.block.data.type.Repeater;
@@ -19,7 +22,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
-/** Brief feedback for manual adjustments, independent of redstone power updates. */
+/** Feedback for manual adjustments and private, read-only compass checks. */
 final class RedstoneLabels implements Listener {
     private final LumiViewPlugin plugin;
     private final ActivityLabels labels;
@@ -35,6 +38,15 @@ final class RedstoneLabels implements Listener {
                 || event.useInteractedBlock() == Event.Result.DENY) return;
         Block block = event.getClickedBlock();
         if (block == null) return;
+        if (event.getMaterial() == Material.COMPASS && event.getPlayer().isSneaking()) {
+            if (event.useItemInHand() == Event.Result.DENY || plugin.isContainerCheck(event)) return;
+            Location base = block.getLocation();
+            if (!ActivityLabels.canInspect(event.getPlayer(), base)) return;
+            String reading = signal(block);
+            if (reading != null) labels.showPrivateText(event.getPlayer(), base.clone().add(.5, 1.1, .5),
+                    Component.text(reading, NamedTextColor.RED), 40);
+            return;
+        }
         Material type = block.getType();
         if (type != Material.REPEATER && type != Material.COMPARATOR
                 && type != Material.LEVER && type != Material.DAYLIGHT_DETECTOR) return;
@@ -49,6 +61,28 @@ final class RedstoneLabels implements Listener {
             double height = type == Material.LEVER ? 1.0 : .55;
             labels.showText(key, key.clone().add(.5, height, .5), Component.text(after, NamedTextColor.RED), 30);
         });
+    }
+
+    static String signal(Block block) {
+        // Block#getBlockPower reports power from neighbours. Read the component itself.
+        BlockData data = block.getBlockData();
+        if (data instanceof AnaloguePowerable analogue) {
+            String signal = "Signal · " + analogue.getPower() + "/" + analogue.getMaximumPower();
+            if (data instanceof DaylightDetector) return setting(data) + "\n" + signal;
+            if (data instanceof org.bukkit.block.data.type.SculkSensor && block.getState(false) instanceof SculkSensor sensor) {
+                int frequency = sensor.getLastVibrationFrequency();
+                signal += "\nRange · " + sensor.getListenerRange() + " blocks";
+                if (frequency > 0) signal += "\nLast frequency · " + frequency;
+            }
+            return signal;
+        }
+        if (!(data instanceof Powerable powerable)) return null;
+        String state = powerable.isPowered() ? "Powered" : "Unpowered";
+        if (data instanceof Repeater repeater) {
+            return setting(data) + "\n" + state + (repeater.isLocked() ? " · Locked" : " · Unlocked");
+        }
+        if (data instanceof Comparator) return setting(data) + "\n" + state;
+        return state;
     }
 
     static String setting(BlockData data) {

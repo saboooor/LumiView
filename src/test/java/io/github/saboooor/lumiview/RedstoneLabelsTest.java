@@ -7,14 +7,19 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.SculkSensor;
+import org.bukkit.block.data.AnaloguePowerable;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Comparator;
 import org.bukkit.block.data.type.DaylightDetector;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.Switch;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -22,6 +27,8 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
 class RedstoneLabelsTest {
@@ -100,6 +107,98 @@ class RedstoneLabelsTest {
             verify(block, never()).getBlockData();
             verifyNoInteractions(scheduler, labels);
         }
+    }
+
+    @Test
+    void compassReadsDelayPowerAndLockWithoutSchedulingAnAdjustment() {
+        Player player = inspectWithCompass();
+        when(repeater.isPowered()).thenReturn(true);
+        when(repeater.isLocked()).thenReturn(true);
+        listener.onAdjust(click);
+        verify(labels).showPrivateText(player, key.clone().add(.5, 1.1, .5),
+                Component.text("Delay · 1 redstone tick\nPowered · Locked", NamedTextColor.RED), 40);
+        verify(click, never()).setCancelled(anyBoolean());
+        verify(block, never()).getBlockPower();
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    private Player inspectWithCompass() {
+        var player = mock(Player.class);
+        when(click.getPlayer()).thenReturn(player);
+        when(click.getMaterial()).thenReturn(Material.COMPASS);
+        when(player.isSneaking()).thenReturn(true);
+        when(player.isOnline()).thenReturn(true);
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(player.getWorld()).thenReturn(world);
+        when(player.isChunkSent(Chunk.getChunkKey(1, -1))).thenReturn(true);
+        when(player.getEyeLocation()).thenReturn(key.clone().add(0, 2, 0));
+        when(world.isChunkLoaded(1, -1)).thenReturn(true);
+        return player;
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"REDSTONE_WIRE", "TARGET", "LIGHT_WEIGHTED_PRESSURE_PLATE",
+            "HEAVY_WEIGHTED_PRESSURE_PLATE"})
+    void reportsTheComponentsOwnSignal(Material type) {
+        Player player = inspectWithCompass();
+        var analogue = mock(AnaloguePowerable.class);
+        when(block.getType()).thenReturn(type);
+        when(block.getBlockData()).thenReturn(analogue);
+        when(analogue.getPower()).thenReturn(7);
+        when(analogue.getMaximumPower()).thenReturn(15);
+        listener.onAdjust(click);
+        verify(labels).showPrivateText(same(player), any(), eq(Component.text("Signal · 7/15", NamedTextColor.RED)), eq(40));
+        verify(block, never()).getBlockPower();
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @Test
+    void reportsComparatorModeAndSensorInversionAlongsidePower() {
+        var comparator = mock(Comparator.class);
+        when(comparator.getMode()).thenReturn(Comparator.Mode.SUBTRACT);
+        var detector = mock(DaylightDetector.class);
+        when(detector.isInverted()).thenReturn(true);
+        when(detector.getPower()).thenReturn(11);
+        when(detector.getMaximumPower()).thenReturn(15);
+        when(block.getBlockData()).thenReturn(comparator, detector);
+        assertEquals("Comparator · Subtract\nUnpowered", RedstoneLabels.signal(block));
+        assertEquals("Sensor · Inverted\nSignal · 11/15", RedstoneLabels.signal(block));
+    }
+
+    @Test
+    void includesSensorRangeAndLastFrequencySeparatelyFromCurrentPower() {
+        Player player = inspectWithCompass();
+        var sensor = mock(org.bukkit.block.data.type.CalibratedSculkSensor.class);
+        var state = mock(SculkSensor.class);
+        when(block.getType()).thenReturn(Material.CALIBRATED_SCULK_SENSOR);
+        when(block.getBlockData()).thenReturn(sensor);
+        when(block.getState(false)).thenReturn(state);
+        when(sensor.getMaximumPower()).thenReturn(15);
+        when(state.getLastVibrationFrequency()).thenReturn(9);
+        when(state.getListenerRange()).thenReturn(16);
+        listener.onAdjust(click);
+        verify(labels).showPrivateText(same(player), any(),
+                eq(Component.text("Signal · 0/15\nRange · 16 blocks\nLast frequency · 9", NamedTextColor.RED)), eq(40));
+        verify(state, never()).setLastVibrationFrequency(anyInt());
+    }
+
+    @Test
+    void readingsRequireAnAllowedNearbyClickAndARelevantComponent() {
+        Player player = inspectWithCompass();
+        when(click.useItemInHand()).thenReturn(Event.Result.DENY, Event.Result.DEFAULT);
+        listener.onAdjust(click);
+        when(plugin.isContainerCheck(click)).thenReturn(true, false);
+        listener.onAdjust(click);
+        when(player.isChunkSent(anyLong())).thenReturn(false, true);
+        listener.onAdjust(click);
+        when(player.getEyeLocation()).thenReturn(key.clone().add(50, 0, 0), key.clone());
+        listener.onAdjust(click);
+        verify(block, never()).getBlockData();
+        when(block.getType()).thenReturn(Material.LODESTONE);
+        when(block.getBlockData()).thenReturn(mock(BlockData.class));
+        listener.onAdjust(click);
+        verifyNoInteractions(labels);
+        verify(click, never()).setUseItemInHand(any());
     }
 
     @Test

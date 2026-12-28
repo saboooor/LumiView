@@ -81,6 +81,8 @@ These hints require `world-displays` and respect `/lumiview hide activity`. Set 
 
 Adjust a repeater, comparator, lever or daylight detector to briefly show its new delay or mode above the block. Automatic power changes do not trigger labels. Set `redstone-labels: false` to disable these hints independently of other `world-displays` effects.
 
+**Sneak-right-click with a compass in your main hand** for a private two-second reading. Dust, weighted plates, targets and daylight detectors show signal strength. Sculk sensors also show their listening range and last vibration frequency, if any. Repeaters show delay, power and lock state. Comparators show mode and power state. Other blocks with a powered flag show whether it is on or off. This uses the same `redstone-labels` setting.
+
 ## Personal visibility
 
 Use `/lumiview hide` or `/lumiview show` to set your preference for holograms and item animations. Repeating either command keeps the same setting. Use `/lumiview status` to check it or `/lumiview toggle` to switch it.
