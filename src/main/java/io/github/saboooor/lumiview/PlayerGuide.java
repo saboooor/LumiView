@@ -521,6 +521,9 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.FRAME) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.REDSTONE_TORCH, "Aim at an item frame with a redstone torch and press sneak to check its signal without turning it.");
                 }
+                if (tips.includes(GuideTarget.ENCHANTING) && config.getBoolean("enchanting-rooms", true)) {
+                    tips.add(Material.LAPIS_LAZULI, "Aim at an enchanting table with lapis lazuli and press sneak. Green marks active bookshelves, aqua marks open spots and orange marks blocked gaps.");
+                }
                 boolean anvil = tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true);
                 boolean grindstone = tips.includes(GuideTarget.GRINDSTONE) && config.getBoolean("grindstone-estimates", true);
                 if (grindstone) {

@@ -384,7 +384,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "STICK,offhand to reverse", "FEATHER,offhand to go back", "BRUSH,counterclockwise",
             "LEAD,pull a display", "LEAD,circle", "STRING,arch", "STRING,one per post", "STRING,diagonal path",
-            "WATER_BUCKET,9 × 9", "BUCKET,existing water",
+            "WATER_BUCKET,9 × 9", "BUCKET,existing water", "LAPIS_LAZULI,active bookshelves",
             "PISTON,push a display", "STICKY_PISTON,push a display",
             "LEAD,repeat a display", "PISTON,repeat a display", "STICKY_PISTON,repeat a display",
             "SHIELD,banner design", "GREEN_BANNER,banner design", "DECORATED_POT,pot in your main hand",

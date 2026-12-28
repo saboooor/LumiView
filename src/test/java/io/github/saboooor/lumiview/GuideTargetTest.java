@@ -71,7 +71,7 @@ class GuideTargetTest {
             "BREWING_STAND,brewing stands",
             "COMPOSTER,fill chance", "BEACON,next full layer", "CONDUIT,starter ring",
             "CHIPPED_ANVIL,damaged gear", "GRINDSTONE,non-curse enchantments", "CARTOGRAPHY_TABLE,empty map",
-            "CRAFTING_TABLE,dye slots",
+            "CRAFTING_TABLE,dye slots", "ENCHANTING_TABLE,blocked gaps",
             "REDSTONE_LAMP,redstone torch", "STONE,within six blocks",
             "LAVA_CAULDRON,comparator signals", "GREEN_CANDLE_CAKE,comparator signals",
             "OBSIDIAN,flint and steel", "NETHER_PORTAL,flint and steel", "CRYING_OBSIDIAN,within six blocks"})

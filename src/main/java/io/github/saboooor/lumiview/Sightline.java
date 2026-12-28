@@ -96,7 +96,7 @@ final class Sightline {
         return (edge - coordinate) / direction;
     }
 
-    private static boolean available(World world, Player viewer, int x, int z) {
+    static boolean available(World world, Player viewer, int x, int z) {
         return world.isChunkLoaded(x, z) && viewer.isChunkSent(Chunk.getChunkKey(x, z));
     }
 }

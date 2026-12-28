@@ -113,6 +113,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("armor-designs"));
         assertTrue(config.getBoolean("wax-inspection"));
         assertTrue(config.getBoolean("anvil-estimates"));
+        assertTrue(config.getBoolean("enchanting-rooms"));
         assertTrue(config.getBoolean("grindstone-estimates"));
         assertTrue(config.getBoolean("farm-inspection"));
         assertTrue(config.getBoolean("trader-inspection"));
@@ -162,6 +163,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(BrushInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(WaxInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RepairEstimates.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(EnchantingRoom.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RedstoneLabels.class::isInstance));
             checkSneakListeners(manager, plugin);
             var tasks = ArgumentCaptor.forClass(Runnable.class);
@@ -180,6 +182,7 @@ class PluginResourcesTest {
             config.set("bookshelf-index", true);
             config.set("beacon-planning", false);
             config.set("conduit-planning", false);
+            config.set("enchanting-rooms", false);
             plugin.onEnable();
             verify(manager).registerEvents(eq(new BookReading(false, true)), same(plugin));
             var listeners = ArgumentCaptor.forClass(SneakInspections.class);
@@ -187,6 +190,7 @@ class PluginResourcesTest {
             assertTrue(listeners.getValue().tools().stream().anyMatch(DisplayInspection.class::isInstance));
             assertTrue(listeners.getValue().tools().stream().noneMatch(BeaconPlanning.class::isInstance));
             assertTrue(listeners.getValue().tools().stream().noneMatch(ConduitPlanning.class::isInstance));
+            assertTrue(listeners.getValue().tools().stream().noneMatch(EnchantingRoom.class::isInstance));
             plugin.onDisable();
             verifyNoInteractions(logger);
         }

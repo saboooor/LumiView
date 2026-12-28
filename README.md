@@ -31,7 +31,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) |
 | Work together | [Request supplies](#show-an-item-to-another-player) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
-| Check a workstation | [Cooking](#cooking-and-brewing-timers) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
+| Check a workstation | [Cooking](#cooking-and-brewing-timers) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) |
 | Test a server | [Build and playtest checks](#verification) · [Inventory privacy](#inventory-activity-settings) · [Limits](#behavior-and-limits) |
 
 ## In-game guide
@@ -562,6 +562,14 @@ Dragging items across slots in a nearby public container plays one placement ani
 Hold a bundle on the cursor and left-click a stack in public storage to see the amount that fits move toward you. Right-click an empty slot to unpack the selected stack. The animation uses the change to the public slot. It never looks inside a bundle on the cursor or in storage.
 
 These settings leave workstation previews, dispenser effects, note blocks and other world labels unchanged.
+
+## Check an enchanting room
+
+**Hold lapis lazuli, aim at an enchanting table and press sneak.** Green dots mark bookshelves that count. Aqua dots show open spots for more shelves. Orange dots point to blocked gaps next to the table. Try putting a torch in a gap and checking again.
+
+In a standard room, 15 active bookshelves give full power for level 30. Place them two blocks out, level with the table or one block higher. One gap in the middle of a side can serve three shelves. A diagonal gap serves the corner.
+
+LumiView uses the server’s enchantment power tags. It skips positions behind blocked gaps and waits for all nearby chunks to reach your client. No books or menu contents are read. Requires `world-displays` and `enchanting-rooms`.
 
 ## Anvil repair estimates
 
