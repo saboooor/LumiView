@@ -182,8 +182,12 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("hands").contains("map wall"));
         assertTrue(page("offhand").contains("map wall"));
         assertFalse(page("hands").contains("empty map"));
-        config.set("map-planning", false);
+        when(secondary.getType()).thenReturn(Material.PAPER);
+        assertTrue(page("hands").contains("return to its edge"));
         assertFalse(page("hands").contains("map wall"));
+        config.set("map-planning", false);
+        assertFalse(page("held").contains("map wall"));
+        assertFalse(page("held").contains("return to its edge"));
     }
 
     @Test
