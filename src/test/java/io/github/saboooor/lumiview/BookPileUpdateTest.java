@@ -31,6 +31,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 
@@ -247,6 +249,45 @@ class BookPileUpdateTest {
         assertEquals(2, hitboxes.size());
         assertTrue(items.isHitbox(hitboxes.getLast()));
         verify(hitboxes.getLast()).setInteractionHeight(edited.height());
+    }
+
+    @Test
+    void anObstructedLegacyPileWaitsForNormalRecoveryWithoutSplittingDuringChunkLoad() {
+        var pile = savedPile();
+        var book = pile.top();
+        var legacy = new PlacedStack(List.of(book, book, book, book, book, book));
+        assertTrue(items.store(position, legacy));
+        var base = world.getBlockAt(position.location());
+        when(base.isEmpty()).thenReturn(false);
+        var dropped = mock(Item.class);
+        when(dropped.isValid()).thenReturn(true);
+        when(world.dropItemNaturally(any(), any())).thenReturn(dropped);
+        items.loadEntities(new EntitiesLoadEvent(world.getChunkAt(0, 0), List.of()));
+        verify(world, never()).dropItemNaturally(any(), any());
+        assertTrue(displays.isEmpty());
+        assertTrue(hitboxes.isEmpty());
+        items.validate();
+        items.validate();
+        verify(world, times(6)).dropItemNaturally(any(), same(book));
+        assertTrue(displays.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aMissingSupportOrBlockedSpaceCannotCreateAGhostPileDuringChunkLoad(boolean obstruction) {
+        savedPile();
+        var base = world.getBlockAt(position.location());
+        var data = base.getRelative(BlockFace.DOWN).getBlockData();
+        when(base.isEmpty()).thenReturn(!obstruction);
+        when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(obstruction);
+        items.loadEntities(new EntitiesLoadEvent(world.getChunkAt(0, 0), List.of()));
+        assertTrue(displays.isEmpty());
+        assertTrue(hitboxes.isEmpty());
+        when(base.isEmpty()).thenReturn(true);
+        when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
+        items.validate();
+        assertTrue(items.isHitbox(hitboxes.getFirst()));
+        verify(world, never()).dropItemNaturally(any(), any());
     }
 
     @Test

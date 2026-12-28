@@ -678,7 +678,9 @@ final class PlacedItems implements Listener {
         }
         for (Position position : positions) {
             PlacedStack stack = placements.get(position);
-            if (stack != null && !models.containsKey(position)) rebuild(position, stack);
+            if (stack == null || models.containsKey(position) || reserved.contains(position)) continue;
+            // The terrain may have changed offline. Leave invalid piles intact for the recovery pass.
+            if (supportedSpace(position.location(), stack.limited()) != null) rebuild(position, stack);
         }
     }
 
