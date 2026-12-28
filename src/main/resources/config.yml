@@ -208,6 +208,8 @@ farm-inspection: true
 # These effects also require world-displays.
 # Check open water with a fishing rod, show private bite cues and show catches with XP.
 fishing-hints: true
+# With fishing-hints on, put a clock in your offhand for a private check of the bobber's current timer.
+fishing-clock: true
 # Privately tally matching harvest and shearing drops for two seconds after the last gesture.
 harvest-hints: true
 inventory-animations: true

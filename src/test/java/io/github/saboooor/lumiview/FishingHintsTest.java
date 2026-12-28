@@ -12,6 +12,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.FishHook;
@@ -20,9 +21,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerFishEvent.State;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -52,6 +55,78 @@ class FishingHintsTest extends ItemComponentFixture {
     }
 
     @Test
+    void anOffhandClockDistinguishesWaitingApproachAndTheGapBetweenTimers() {
+        var rod = floatingRod();
+        when(hook.getTimeUntilBite()).thenReturn(0, 29, 1, 0);
+        when(hook.getWaitTime()).thenReturn(314, 0);
+        var tool = new FishingSpot(true);
+        for (int i = 0; i < 4; i++) tool.inspect(angler, rod);
+        verify(angler).sendActionBar(Component.text("Waiting for fish", NamedTextColor.AQUA)
+                .append(Component.text(" · 15.7s base", NamedTextColor.WHITE)));
+        verify(angler).sendActionBar(Component.text("Fish approaching", NamedTextColor.GREEN)
+                .append(Component.text(" · 1.5s base", NamedTextColor.WHITE)));
+        verify(angler).sendActionBar(Component.text("Fish approaching", NamedTextColor.GREEN)
+                .append(Component.text(" · 0.1s base", NamedTextColor.WHITE)));
+        verify(angler).sendActionBar(Component.text("Watch the bobber", NamedTextColor.AQUA));
+        verify(hook, times(2)).getWaitTime();
+        verify(hook, never()).isInOpenWater();
+        verify(hook, never()).retrieve(any());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    private ItemStack floatingRod() {
+        var rod = mock(ItemStack.class);
+        var clock = mock(ItemStack.class);
+        var inventory = mock(PlayerInventory.class);
+        when(angler.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(clock);
+        when(clock.getType()).thenReturn(Material.CLOCK);
+        when(rod.getType()).thenReturn(Material.FISHING_ROD);
+        when(angler.getFishHook()).thenReturn(hook);
+        when(angler.getWorld()).thenReturn(world);
+        when(hook.isValid()).thenReturn(true);
+        when(hook.getState()).thenReturn(FishHook.HookState.BOBBING);
+        when(world.isChunkLoaded(-1, 1)).thenReturn(true);
+        return rod;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,14,true", "true,15,false", "false,0,false"})
+    void coverIsMeasuredOneBlockAboveTheHookWhenEnabled(boolean sky, int light, boolean warned) {
+        var rod = floatingRod();
+        var above = mock(Block.class);
+        when(world.getMaxHeight()).thenReturn(320);
+        when(world.getBlockAt(-3, 63, 17)).thenReturn(above);
+        when(above.getLightFromSky()).thenReturn((byte) light);
+        when(hook.isSkyInfluenced()).thenReturn(sky);
+        when(hook.getWaitTime()).thenReturn(60);
+        new FishingSpot(true).inspect(angler, rod);
+        var message = Component.text("Waiting for fish", NamedTextColor.AQUA)
+                .append(Component.text(" · 3.0s base", NamedTextColor.WHITE));
+        verify(angler).sendActionBar(warned ? message.append(Component.text(" · Covered, slower", NamedTextColor.YELLOW)) : message);
+        verify(above, times(sky ? 1 : 0)).getLightFromSky();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"rod", "clock", "unloaded", "unsent", "disabled", "hidden", "uncast"})
+    void noTimerForInvalidToolsOrUnavailableHook(String reason) {
+        var rod = floatingRod();
+        var clock = angler.getInventory().getItemInOffHand();
+        switch (reason) {
+            case "rod" -> components.when(() -> ItemComponents.hidesName(rod)).thenReturn(true);
+            case "clock" -> components.when(() -> ItemComponents.hidesName(clock)).thenReturn(true);
+            case "unloaded" -> when(world.isChunkLoaded(-1, 1)).thenReturn(false);
+            case "unsent" -> when(angler.isChunkSent(chunk)).thenReturn(false);
+            case "hidden" -> when(angler.canSee(hook)).thenReturn(false);
+            case "uncast" -> when(angler.getFishHook()).thenReturn(null);
+        }
+        new FishingSpot(!reason.equals("disabled")).inspect(angler, rod);
+        verify(hook, never()).getTimeUntilBite();
+        verify(hook, never()).getWaitTime();
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
     void checkTheCurrentSpotWithoutReelingOrLookingAtLootTimers() {
         var rod = mock(ItemStack.class);
         when(rod.getType()).thenReturn(Material.FISHING_ROD);
@@ -62,7 +137,12 @@ class FishingHintsTest extends ItemComponentFixture {
         when(hook.isValid()).thenReturn(true);
         when(hook.getState()).thenReturn(FishHook.HookState.BOBBING);
         when(hook.isInOpenWater()).thenReturn(true, false);
-        var tool = new FishingSpot();
+        var bag = mock(PlayerInventory.class);
+        var empty = mock(ItemStack.class);
+        when(angler.getInventory()).thenReturn(bag);
+        when(bag.getItemInOffHand()).thenReturn(empty);
+        when(empty.getType()).thenReturn(Material.AIR);
+        var tool = new FishingSpot(true);
         tool.inspect(angler, rod);
         tool.inspect(angler, rod);
         verify(angler).sendActionBar(Component.text("Open water · Treasure possible", NamedTextColor.GREEN));
@@ -100,7 +180,7 @@ class FishingHintsTest extends ItemComponentFixture {
         point.setX(-.25);
         if (reason.equals("missing column")) when(world.isChunkLoaded(-1, 0)).thenReturn(false);
         if (reason.equals("unsent diagonal")) when(angler.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(false);
-        new FishingSpot().inspect(angler, rod);
+        new FishingSpot(false).inspect(angler, rod);
         verify(hook, never()).isInOpenWater();
         verify(angler, never()).sendActionBar(any(Component.class));
         if (reason.equals("not a rod")) verify(angler, never()).getFishHook();

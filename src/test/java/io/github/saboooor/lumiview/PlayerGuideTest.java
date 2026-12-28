@@ -233,7 +233,15 @@ class PlayerGuideTest extends ItemComponentFixture {
     void openWaterInstructionsFollowFishingHints() {
         when(held.getType()).thenReturn(Material.FISHING_ROD);
         assertTrue(page("held").contains("open water"));
+        assertTrue(page("held").contains("fish approaching"));
+        when(secondary.getType()).thenReturn(Material.CLOCK);
+        assertTrue(page("hands").contains("fish approaching"));
+        config.set("fishing-clock", false);
+        assertFalse(page("hands").contains("fish approaching"));
+        assertTrue(page("held").contains("open water"));
+        config.set("fishing-clock", true);
         config.set("fishing-hints", false);
+        assertFalse(page("held").contains("fish approaching"));
         assertFalse(page("held").contains("open water"));
         assertFalse(page("explore").contains("bite cue"));
     }

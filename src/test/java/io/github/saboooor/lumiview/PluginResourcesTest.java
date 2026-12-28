@@ -142,6 +142,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("compass-readings"));
         assertTrue(config.getBoolean("moon-calendar"));
         assertTrue(config.getBoolean("weather-clock"));
+        assertTrue(config.getBoolean("fishing-clock"));
         assertTrue(config.getBoolean("projectile-readings"));
         assertTrue(config.getBoolean("map-planning"));
         assertTrue(config.getBoolean("beacon-planning"));

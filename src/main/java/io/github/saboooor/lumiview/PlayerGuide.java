@@ -1030,6 +1030,9 @@ enum PlayerGuide {
                     tips.pair(Material.PAPER, Material.FILLED_MAP, "Hold a filled map with paper in your offhand. Aim and press sneak to check coverage or return to its edge.");
                 }
                 if (tips.targets() == null && config.getBoolean("fishing-hints", true)) {
+                    if (config.getBoolean("fishing-clock", true)) {
+                        tips.pair(Material.CLOCK, Material.FISHING_ROD, "With an offhand clock and your fishing rod in hand, press sneak while the bobber floats. Check the base wait, a fish approaching or a warning about overhead cover.");
+                    }
                     tips.add(Material.FISHING_ROD, "Press sneak while your bobber floats to check open water. Lime marks an open spot and orange means check the area. Watch your bobber for a bite cue and your catch.");
                 }
                 if (tips.includes(GuideTarget.ANCHOR) && config.getBoolean("anchor-charge-hints", true)) {
