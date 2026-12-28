@@ -294,6 +294,9 @@ enum PlayerGuide {
                     if (placed && tips.includes(GuideTarget.MENU)) {
                         tips.add(Material.PAPER, "Aim at tabletop food with paper and press sneak to compare food points and saturation per serving.");
                     }
+                    if (tips.includes(GuideTarget.CAKE)) {
+                        tips.add(Material.PAPER, "Aim at cake with paper and press sneak to count remaining slices and preview one bite.");
+                    }
                     if (tips.targets() == null) {
                         tips.add(item -> item.getType() == Material.PAPER || FoodReading.serving(item) != null,
                                 "Hold food with paper in your offhand. Aim at a surface and press sneak to preview your hunger and saturation after one serving.");

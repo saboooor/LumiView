@@ -18,7 +18,7 @@ import org.bukkit.entity.Wolf;
 enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, PALETTE, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, ANIMAL, WOLF, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
-    ANVIL, GRINDSTONE, BED, ANCHOR, PORTAL;
+    ANVIL, GRINDSTONE, BED, ANCHOR, PORTAL, CAKE;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -61,6 +61,7 @@ enum GuideTarget {
     private static void classify(Block block, EnumSet<GuideTarget> targets) {
         Material type = block.getType();
         if (ShelfUpdates.isShelf(type)) targets.add(SHELF);
+        if (FoodReading.isCake(type)) targets.add(CAKE);
         if (FarmInspection.canPlanWater(type, block.getWorld())) targets.add(SOIL);
         if (type.name().endsWith("_BANNER")) targets.add(BANNER);
         if (type.name().endsWith("_BED")) targets.add(BED);

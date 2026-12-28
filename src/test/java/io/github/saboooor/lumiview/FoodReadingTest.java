@@ -12,6 +12,8 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.Cake;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
@@ -28,6 +30,7 @@ class FoodReadingTest extends ItemComponentFixture {
     private final ActivityLabels labels = mock(ActivityLabels.class);
     private final FoodProperties food = mock(FoodProperties.class);
     private final World world = mock(World.class);
+    private final Block target = mock(Block.class);
     private final Player player = mock(Player.class);
     private final ItemStack dish = mock(ItemStack.class), paper = mock(ItemStack.class);
     private final SneakInspections tools = new SneakInspections(List.of(new FoodReading(labels)));
@@ -49,8 +52,35 @@ class FoodReadingTest extends ItemComponentFixture {
         when(player.getEyeLocation()).thenReturn(new Location(world, 1, 65, 1));
         when(player.isChunkSent(0L)).thenReturn(true);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
-        var point = new RayTraceResult(new Vector(1, 65, 4), mock(Block.class), BlockFace.NORTH);
+        var point = new RayTraceResult(new Vector(1, 65, 4), target, BlockFace.NORTH);
         when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false))).thenReturn(point);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CAKE,0,7 slices", "CAKE,3,4 slices", "CAKE,6,1 slice", "CANDLE_CAKE,0,7 slices", "RED_CANDLE_CAKE,0,7 slices"})
+    void paperCountsServingsAndPreviewsOneBiteEvenWithTabletopPlacementOff(Material type, int bites, String count) {
+        var config = new YamlConfiguration();
+        var inspection = new DisplayInspection(null, labels, config);
+        when(target.getType()).thenReturn(type);
+        if (type == Material.CAKE) {
+            var cake = mock(Cake.class);
+            when(cake.getMaximumBites()).thenReturn(6);
+            when(cake.getBites()).thenReturn(bites);
+            when(target.getBlockData()).thenReturn(cake);
+        } else when(target.getBlockData()).thenReturn(mock(org.bukkit.block.data.Lightable.class));
+        inspection.inspect(player, paper);
+        String expected = "Cake · " + count + " left\nFood · 18 → 20/20\nSaturation · 3.5 → 3.9";
+        verify(labels).showPrivateText(eq(player), eq(Sightline.label(new Location(world, 1, 65, 4), BlockFace.NORTH)),
+                argThat(text -> PlainTextComponentSerializer.plainText().serialize(text).equals(expected)), eq(100));
+        config.set("food-readings", false);
+        inspection.inspect(player, paper);
+        config.set("food-readings", true);
+        when(target.getType()).thenReturn(Material.CANDLE);
+        inspection.inspect(player, paper);
+        verifyNoMoreInteractions(labels);
+        verify(target, never()).setBlockData(any());
+        verify(player, never()).setFoodLevel(anyInt());
+        verify(player, never()).setSaturation(anyFloat());
     }
 
     @ParameterizedTest

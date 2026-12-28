@@ -4,6 +4,8 @@ import io.papermc.paper.datacomponent.item.FoodProperties;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Cake;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -29,13 +31,32 @@ record FoodReading(ActivityLabels labels) implements SneakInspections.Tool {
         return ItemComponents.food(item);
     }
 
+    static boolean isCake(Material type) {
+        return type == Material.CAKE || type.name().endsWith("CANDLE_CAKE");
+    }
+
+    static int slices(BlockData cake) {
+        // Placing a candle requires an untouched cake. Candle cakes have no bites property.
+        return cake instanceof Cake plain ? plain.getMaximumBites() + 1 - plain.getBites() : 7;
+    }
+
+    static Component cake(BlockData cake, Player player) {
+        int left = slices(cake);
+        return Component.text("Cake · " + left + (left == 1 ? " slice left" : " slices left"), NamedTextColor.GOLD)
+                .appendNewline().append(estimate(player.getFoodLevel(), player.getSaturation(), 2, .4f, false));
+    }
+
     static Component estimate(FoodProperties food, int level, float saturation) {
-        if (level >= 20 && !food.canAlwaysEat()) {
+        return estimate(level, saturation, food.nutrition(), food.saturation(), food.canAlwaysEat());
+    }
+
+    private static Component estimate(int level, float saturation, int nutrition, float bonus, boolean alwaysEat) {
+        if (level >= 20 && !alwaysEat) {
             return Component.text("Full · 20/20 food", NamedTextColor.GOLD)
                     .appendNewline().append(Component.text("Saturation · " + points(saturation), NamedTextColor.AQUA));
         }
-        int after = Math.clamp((long) level + food.nutrition(), 0, 20);
-        float stored = Math.clamp(saturation + food.saturation(), 0, after);
+        int after = Math.clamp((long) level + nutrition, 0, 20);
+        float stored = Math.clamp(saturation + bonus, 0, after);
         return Component.text("Food · " + level + " → " + after + "/20", NamedTextColor.GREEN)
                 .appendNewline().append(Component.text("Saturation · " + points(saturation) + " → " + points(stored),
                         NamedTextColor.AQUA));

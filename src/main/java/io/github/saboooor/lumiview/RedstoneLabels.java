@@ -18,7 +18,6 @@ import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.Powerable;
 import org.bukkit.block.data.type.Beehive;
-import org.bukkit.block.data.type.Cake;
 import org.bukkit.block.data.type.Comparator;
 import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.block.data.type.Crafter;
@@ -152,7 +151,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
     // Only use visible block properties. Never open a container to estimate its output.
     private static int comparatorOutput(Material type, BlockData data) {
         if (data instanceof Beehive hive) return hive.getHoneyLevel();
-        if (data instanceof Cake cake) return (cake.getMaximumBites() + 1 - cake.getBites()) * 2;
+        if (FoodReading.isCake(type)) return FoodReading.slices(data) * 2;
         if (data instanceof EndPortalFrame frame) return frame.hasEye() ? 15 : 0;
         if (data instanceof RespawnAnchor anchor && anchor.getMaximumCharges() > 0) {
             return anchor.getCharges() * 15 / anchor.getMaximumCharges();
@@ -161,8 +160,7 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
             case CAULDRON -> 0;
             case LAVA_CAULDRON -> 3;
             case COMPOSTER, WATER_CAULDRON, POWDER_SNOW_CAULDRON -> data instanceof Levelled fill ? fill.getLevel() : -1;
-            case CANDLE_CAKE -> 14;
-            default -> type.name().endsWith("_CANDLE_CAKE") ? 14 : -1;
+            default -> -1;
         };
     }
 

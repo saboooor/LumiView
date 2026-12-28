@@ -169,7 +169,9 @@ Sneak-right-click a solid block’s top face with food in either hand to set it 
 
 **Hold food in your main hand and paper in your offhand**, aim at a surface within six blocks and press sneak to preview one serving without eating it. At 18 food and 3.5 saturation, bread shows **18 → 20** and **3.5 → 9.5**. Saturation caps at the new food level. At full hunger, ordinary meals show **Full**. Foods you can still eat, such as a golden apple, keep showing the estimate. Extra effects and server adjustments can change the result.
 
-Both private readings require `world-displays` and `food-readings`. The tabletop menu also requires `placed-items`. Use `/lumiview hide activity` to hide personal readings.
+**Aim at a cake with paper and press sneak** to see how many slices remain and preview one slice. A fresh cake has seven slices, including one with a candle. Each slice gives two food points and 0.4 saturation before caps. The cake and candle stay in place.
+
+These private readings require `world-displays` and `food-readings`. The tabletop menu also requires `placed-items`. Use `/lumiview hide activity` to hide personal readings.
 
 ## Placeable bottles
 

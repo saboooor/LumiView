@@ -21,9 +21,14 @@ record DisplayInspection(PlacedItems placed, ActivityLabels labels, Configuratio
         var hit = placed == null ? Sightline.block(player, eye, 6) : Sightline.trace(player, eye, 6, Interaction.class);
         if (hit == null) return;
         if (!(hit.getHitEntity() instanceof Interaction box)) {
-            if (!config.getBoolean("bookshelf-index", false)) return;
-            var index = BookReading.shelfIndex(player, hit);
-            if (index != null) labels.showPrivateText(player, Sightline.label(eye, hit), index, 100);
+            var block = hit.getHitBlock();
+            Component text;
+            if (config.getBoolean("food-readings", true) && FoodReading.isCake(block.getType())) {
+                text = FoodReading.cake(block.getBlockData(), player);
+            } else if (config.getBoolean("bookshelf-index", false)) {
+                text = BookReading.shelfIndex(player, hit);
+            } else return;
+            if (text != null) labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
             return;
         }
         var group = placed.displayAt(box);

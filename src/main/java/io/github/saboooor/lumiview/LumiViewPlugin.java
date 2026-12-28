@@ -124,8 +124,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getScheduler().runTaskTimer(this, tileDisplayLabels::refresh, 10L, 10L);
             activityLabels = new ActivityLabels(this);
             boolean signals = config.getBoolean("redstone-labels", true);
-            if (config.getBoolean("food-readings", true)) inspections.add(new FoodReading(activityLabels));
-            if (placedItems != null || config.getBoolean("bookshelf-index", false)) {
+            boolean meals = config.getBoolean("food-readings", true);
+            if (meals) inspections.add(new FoodReading(activityLabels));
+            if (placedItems != null || meals || config.getBoolean("bookshelf-index", false)) {
                 inspections.add(new DisplayInspection(placedItems, activityLabels, config));
             }
             if (config.getBoolean("carried-storage", true)) inspections.add(new CarriedStorage(activityLabels));
