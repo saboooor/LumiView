@@ -627,6 +627,14 @@ The banner stays put and the brush takes no damage. Use `/lumiview hide activity
 
 **To recreate a decorated shield**, hold it in your main hand with a brush in your offhand. Aim at a nearby surface and press sneak. The first line names the banner to start with. Follow the numbered layers at a loom. This also works on banners in your hand. The design omits custom names and lore, and skips plain shields and hidden patterns.
 
+## Archaeology
+
+**Hold a brush, aim at suspicious sand or gravel within six blocks and press sneak before brushing.** Start brushing as usual. A private label follows the visible dusting stage for up to ten seconds. You can release sneak.
+
+The block looks the same for several strokes, so the label gives a range. It starts at **10 strokes left**, then shows **8–9**, **5–7** and **1–4**. These are successful strokes. If you pause long enough for progress to fade, the estimate goes back up.
+
+Finish the dig, look away or switch tools to clear the hint. Inspecting costs no durability and never reads the hidden item or loot table. Normal brushing still wears the tool. The hint requires `world-displays` and `archaeology-hints` and respects `/lv hide activity`.
+
 ## Decorated pots
 
 **Aim at a decorated pot within six blocks and press sneak with a brush in your main hand.** A private five-second recipe shows the top, left, right and bottom slots of the crafting grid. Use bricks for plain sides. The recipe stays the same from every angle. The brush takes no damage and the pot stays closed.

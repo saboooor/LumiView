@@ -164,10 +164,11 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean pots = config.getBoolean("pot-recipes", true);
             boolean banners = config.getBoolean("banner-patterns", true);
             boolean armor = config.getBoolean("armor-designs", true);
+            boolean archaeology = config.getBoolean("archaeology-hints", true);
             if (armor) inspections.add(new ArmorDye(activityLabels, placedItems, storage));
             if (config.getBoolean("template-copies", true)) inspections.add(new TemplateCopies(activityLabels, placedItems));
-            if (pots || banners || armor) {
-                inspections.add(new BrushInspection(activityLabels, pots, banners, armor));
+            if (pots || banners || armor || archaeology) {
+                inspections.add(new BrushInspection(activityLabels, pots, banners, armor, archaeology));
             }
             if (config.getBoolean("enchanting-rooms", true)) inspections.add(new EnchantingRoom(activityLabels));
             boolean anvils = config.getBoolean("anvil-estimates", true);

@@ -12,14 +12,22 @@ import org.bukkit.block.Block;
 import org.bukkit.block.DecoratedPot;
 import org.bukkit.block.DecoratedPot.Side;
 import org.bukkit.block.banner.Pattern;
+import org.bukkit.block.data.Brushable;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BannerMeta;
 
 /** Read visible decorations without touching block contents, loot or custom names. */
-record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boolean armor) implements SneakInspections.Tool {
+record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boolean armor,
+                       boolean archaeology) implements SneakInspections.Tool {
     private static final int LOOM_LIMIT = 6;
+    // Ten successful strokes finish a dig. The visible state changes after strokes 1, 3 and 6.
+    private static final List<Component> PROGRESS = List.of(
+            Component.text("Brushing · 10 strokes left", NamedTextColor.GRAY),
+            Component.text("Brushing · 8–9 strokes left", NamedTextColor.AQUA),
+            Component.text("Brushing · 5–7 strokes left", NamedTextColor.YELLOW),
+            Component.text("Brushing · 1–4 strokes left", NamedTextColor.GREEN));
 
     @Override
     public void inspect(Player player, ItemStack held) {
@@ -42,12 +50,29 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boo
             }
             return;
         }
+        Block block = hit.getHitBlock();
+        if (archaeology && main == Material.BRUSH && digSite(block.getType())) {
+            Component progress = progress(block);
+            if (progress != null) labels.showBrushing(player, Sightline.label(eye, hit), block, progress);
+            return;
+        }
         Component text = switch (main) {
-            case BRUSH -> reading(hit.getHitBlock(), player);
+            case BRUSH -> reading(block, player);
             case DECORATED_POT -> heldRecipe(held);
             default -> hasDesign(main) ? design(held, player) : ArmorStyle.reading(held);
         };
         if (text != null) labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
+    }
+
+    private static boolean digSite(Material type) {
+        return type == Material.SUSPICIOUS_SAND || type == Material.SUSPICIOUS_GRAVEL;
+    }
+
+    static Component progress(Block block) {
+        // Only read public block data. The block entity can contain undiscovered loot.
+        if (!(block.getBlockData() instanceof Brushable data) || data.getMaximumDusted() != 3) return null;
+        int stage = data.getDusted();
+        return stage >= 0 && stage < PROGRESS.size() ? PROGRESS.get(stage) : null;
     }
 
     private Component reading(Block block, Player player) {

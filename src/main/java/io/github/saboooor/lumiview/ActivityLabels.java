@@ -128,6 +128,32 @@ final class ActivityLabels implements Listener {
         }
     }
 
+    private static final class Brushing extends Transient {
+        final Block block;
+        final Material type;
+        Component text;
+
+        Brushing(int id, long expiresAt, Block block, Component text) {
+            super(id, expiresAt);
+            this.block = block;
+            this.type = block.getType();
+            this.text = text;
+        }
+
+        boolean follow(Player viewer, PacketHolograms.Sender sender) {
+            if (viewer.isDead() || viewer.getInventory().getItemInMainHand().getType() != Material.BRUSH) return false;
+            var hit = Sightline.block(viewer, viewer.getEyeLocation(), 6);
+            if (hit == null || !block.equals(hit.getHitBlock()) || block.getType() != type) return false;
+            var next = BrushInspection.progress(block);
+            if (next == null) return false;
+            if (!next.equals(text)) {
+                text = next;
+                sender.updateText(viewer, entityId, text);
+            }
+            return true;
+        }
+    }
+
     ActivityLabels(LumiViewPlugin plugin) { this(plugin, PacketHolograms.INSTANCE); }
 
     ActivityLabels(LumiViewPlugin plugin, PacketHolograms.Sender sender) {
@@ -628,6 +654,11 @@ final class ActivityLabels implements Listener {
         showPrivate(privateLabels, player, location, text, new Transient(sender.nextEntityId(), tick + durationTicks));
     }
 
+    void showBrushing(Player player, Location point, Block block, Component progress) {
+        if (!HologramGroup.ACTIVITY.visibleTo(player)) return;
+        showPrivate(privateLabels, player, point, progress, new Brushing(sender.nextEntityId(), tick + 200, block, progress));
+    }
+
     void measure(Player player, Location point, Location block) {
         if (measurements.get(player.getUniqueId()) instanceof Corner first
                 && first.start.getWorld() == block.getWorld()) {
@@ -826,7 +857,8 @@ final class ActivityLabels implements Listener {
                 Iterator<UUID> viewerIter = entry.viewers.iterator();
                 while (viewerIter.hasNext()) {
                     Player player = Bukkit.getPlayer(viewerIter.next());
-                    if (!group.visibleTo(player)) {
+                    if (!group.visibleTo(player)
+                            || entry instanceof Brushing brush && tick % 4 == 0 && !brush.follow(player, sender)) {
                         if (player != null) sender.destroy(player, entry.entityId);
                         viewerIter.remove();
                     }

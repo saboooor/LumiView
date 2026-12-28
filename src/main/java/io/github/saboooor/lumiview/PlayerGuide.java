@@ -475,6 +475,10 @@ enum PlayerGuide {
                 if (displays && tips.includes(GuideTarget.TRADER) && config.getBoolean("trader-inspection", true)) {
                     tips.add(Material.EMERALD, "Aim at a villager or wandering trader with an emerald and press sneak.");
                 }
+                if (displays && tips.includes(GuideTarget.ARCHAEOLOGY) && config.getBoolean("archaeology-hints", true)) {
+                    tips.add(Material.BRUSH, "Aim at suspicious sand or gravel with a brush. Press sneak before brushing "
+                            + "to follow the estimated strokes left.");
+                }
                 if (displays && tips.includes(GuideTarget.POT) && config.getBoolean("pot-recipes", true)) {
                     tips.add(Material.BRUSH, "Aim at a decorated pot with a brush and press sneak to see its crafting recipe.");
                     if (tips.targets() == null) {

@@ -509,6 +509,7 @@ class PlayerGuideTest extends ItemComponentFixture {
 
     @ParameterizedTest
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
+            "BRUSH,suspicious sand",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "STICK,offhand to reverse", "FEATHER,offhand to go back", "BRUSH,counterclockwise",
             "LEAD,pull a display", "LEAD,circle", "STRING,arch", "STRING,one per post", "STRING,diagonal path",
@@ -760,6 +761,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         config.set("pot-recipes", false);
         assertFalse(page("inspect").contains("decorated pot"));
         assertFalse(page("inspect").contains("pot in your main hand"));
+        assertTrue(page("inspect").contains("suspicious sand"));
+        config.set("archaeology-hints", false);
+        assertFalse(page("inspect").contains("suspicious sand"));
         assertTrue(page("inspect").contains("loom layers"));
         assertTrue(page("inspect").contains("banner design"));
         assertTrue(page("inspect").contains("honeycomb"));

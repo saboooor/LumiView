@@ -141,6 +141,8 @@ inventory-animations: true
 pot-fill-hints: true
 # Show the four crafting ingredients of placed or held decorated pots with a brush.
 pot-recipes: true
+# Press sneak before brushing suspicious sand or gravel to follow the visible dusting stage for ten seconds.
+archaeology-hints: true
 # Read the base color and loom order on placed banners, held banners and decorated shields with a brush.
 banner-patterns: true
 # Inspect trim patterns, trim materials and dye colors on held armor and visible armor stands with a brush.

@@ -115,6 +115,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("portal-estimates"));
         assertTrue(config.getBoolean("light-readings"));
         assertTrue(config.getBoolean("pot-recipes"));
+        assertTrue(config.getBoolean("archaeology-hints"));
         assertTrue(config.getBoolean("banner-patterns"));
         assertTrue(config.getBoolean("armor-designs"));
         assertTrue(config.getBoolean("template-copies"));
@@ -173,7 +174,8 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(BeaconPlanning.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(ConduitPlanning.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(LightReading.class::isInstance));
-            assertTrue(inspections.getValue().tools().stream().anyMatch(BrushInspection.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(tool -> tool instanceof BrushInspection brush
+                    && brush.archaeology()));
             assertTrue(inspections.getValue().tools().stream().anyMatch(TemplateCopies.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(WaxInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RepairEstimates.class::isInstance));
