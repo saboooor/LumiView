@@ -47,6 +47,12 @@ With `placed-items: true`, you can turn off new placements and additions by sett
 
 To add to an existing display, right-click it with the item in either hand. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
 
+## Rearrange a group
+
+**Sneak-right-click a bottle, food item or treasure with a brush in your main hand and an empty offhand.** It swaps places with the next piece clockwise when viewed from above. Follow the piece with the brush to move it again. With two pieces, either one swaps the pair. A single item stays put.
+
+The brush takes no damage. Names, effects, facing and the new order survive restarts. A soft brushing sound confirms the swap. Use a feather on a book pile instead.
+
 ## Placeable tools
 
 Hold a **tool in your main hand and a stick in your offhand**, then sneak-right-click the top of a solid block to lay the tool flat. The stick stays with you. Without the offhand stick you can keep using tools normally. Axes, pickaxes, shovels, hoes, swords, spears, bows, crossbows, tridents, maces, shears, fishing rods, brushes and flint and steel are supported.

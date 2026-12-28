@@ -106,6 +106,7 @@ enum PlayerGuide {
                 lines.add("In Survival, sneak-punch with an empty main hand to collect a whole group.");
                 lines.add("Empty your offhand and sneak-right-click with a stick to turn a display, except bottles.");
                 lines.add("Use a feather the same way to move the top book to the bottom.");
+                lines.add("Use a brush to swap a bottle, food or treasure with the next piece clockwise.");
                 if (config.getBoolean("read-placed-books", false)) lines.add("Sneak-right-click with empty hands to read a signed book.");
             }
             case INSPECT -> {

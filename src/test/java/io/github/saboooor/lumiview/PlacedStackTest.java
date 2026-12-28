@@ -24,6 +24,25 @@ class PlacedStackTest {
     }
 
     @Test
+    void brushingFollowsThePerimeterAndKeepsNamedItemsDistinct() {
+        List<ItemStack> items = new ArrayList<>();
+        for (int i = 0; i < 4; i++) items.add(item(Material.DIAMOND, mock(ItemMeta.class), 1));
+        for (var order : List.of(List.of(0, 1), List.of(0, 1, 2), List.of(0, 1, 3, 2))) {
+            var group = new PlacedStack(items.subList(0, order.size()), 270);
+            for (int index = 0; index < order.size(); index++) {
+                int from = order.get(index), to = order.get((index + 1) % order.size());
+                var moved = group.brush(from);
+                assertEquals(270, moved.rotation());
+                for (int slot = 0; slot < order.size(); slot++) {
+                    int source = slot == from ? to : slot == to ? from : slot;
+                    assertSame(items.get(source).getItemMeta(), moved.items().get(slot).getItemMeta());
+                    assertSame(items.get(slot).getItemMeta(), group.items().get(slot).getItemMeta());
+                }
+            }
+        }
+    }
+
+    @Test
     void preservesDistinctBookMetadataAndRetrievesTopFirstWithoutChangingHeldStack() {
         ItemMeta firstMeta = mock(ItemMeta.class), secondMeta = mock(ItemMeta.class);
         ItemStack first = item(Material.WRITTEN_BOOK, firstMeta, 8);

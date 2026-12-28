@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.bukkit.inventory.ItemStack;
 
@@ -11,6 +12,8 @@ final class PlacedStack {
     static final int MAX_FOODS = 4;
     static final int MAX_TREASURES = 4;
     private static final int LEGACY_MAX_BOOKS = 8;
+    // Groups of four are stored row by row. Walk the outside clockwise from above.
+    private static final int[] CLOCKWISE = {1, 3, 0, 2};
 
     private enum Kind { BOOKS, FOODS, BOTTLES, TREASURES, TOOL }
 
@@ -132,6 +135,15 @@ final class PlacedStack {
     PlacedStack nextBook() {
         List<ItemStack> updated = new ArrayList<>(items);
         updated.addFirst(updated.removeLast());
+        return new PlacedStack(updated, rotation);
+    }
+
+    PlacedStack brush(int index) {
+        if (books() || items.size() < 2) return this;
+        int next = items.size() == 4 ? CLOCKWISE[index] : (index + 1) % items.size();
+        if (items.get(index).isSimilar(items.get(next))) return this;
+        List<ItemStack> updated = new ArrayList<>(items);
+        Collections.swap(updated, index, next);
         return new PlacedStack(updated, rotation);
     }
 

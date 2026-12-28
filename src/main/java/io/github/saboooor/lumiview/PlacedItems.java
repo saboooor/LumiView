@@ -266,8 +266,9 @@ final class PlacedItems implements Listener {
             if (addingGesture(player, offhand)) {
                 addItem(player, position, EquipmentSlot.OFF_HAND, offhand);
             } else if (player.isSneaking() && held != null
-                    && (held.getType() == Material.STICK || held.getType() == Material.FEATHER)) {
-                rearrange(player, position, held);
+                    && (held.getType() == Material.STICK || held.getType() == Material.FEATHER
+                    || held.getType() == Material.BRUSH)) {
+                rearrange(player, hit, held);
             } else {
                 retrieve(player, position, hit.index());
             }
@@ -317,25 +318,34 @@ final class PlacedItems implements Listener {
         }
     }
 
-    private void rearrange(Player player, Position position, ItemStack tool) {
+    private void rearrange(Player player, Hit hit, ItemStack tool) {
+        Position position = hit.position();
         PlacedStack stack = placements.get(position);
         GameMode mode = player.getGameMode();
         if (stack == null || mode != GameMode.SURVIVAL && mode != GameMode.CREATIVE
                 || !player.isOnline() || player.isDead()) return;
         Material type = tool.getType();
-        boolean browse = type == Material.FEATHER;
-        if (browse && (!stack.books() || stack.items().size() < 2)) return;
-        if (!browse && !stack.rotatable()) return;
+        if (type == Material.FEATHER && (!stack.books() || stack.items().size() < 2)) return;
+        if (type == Material.BRUSH && (stack.books() || stack.items().size() < 2)) return;
+        if (type == Material.STICK && !stack.rotatable()) return;
         Block target = editTarget(player, position, stack, type);
         if (target == null) return;
         BlockPlaceEvent change = new BlockPlaceEvent(target, target.getState(), target.getRelative(BlockFace.DOWN),
                 tool.clone(), player, true, EquipmentSlot.HAND);
         if (!authorized(change, player, mode, target.getLocation()) || !change.canBuild()
                 || editTarget(player, position, stack, type) == null) return;
-        PlacedStack updated = browse ? stack.nextBook() : stack.quarterTurn();
-        if (!store(position, updated)) return;
+        PlacedStack updated = switch (type) {
+            case FEATHER -> stack.nextBook();
+            case BRUSH -> stack.brush(hit.index());
+            default -> stack.quarterTurn();
+        };
+        if (updated == stack || !store(position, updated)) return;
         rebuild(position, updated);
-        if (browse) player.playSound(target.getLocation(), "minecraft:item.book.page_turn", SoundCategory.BLOCKS, .6f, 1f);
+        if (type == Material.FEATHER) {
+            player.playSound(target.getLocation(), "minecraft:item.book.page_turn", SoundCategory.BLOCKS, .6f, 1f);
+        } else if (type == Material.BRUSH) {
+            player.playSound(target.getLocation(), "minecraft:item.brush.brushing.generic", SoundCategory.BLOCKS, .6f, 1f);
+        }
         player.swingHand(EquipmentSlot.HAND);
     }
 

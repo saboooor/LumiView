@@ -39,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatchers;
@@ -151,6 +152,69 @@ class DisplayRotationTest {
         verify(manager, times(4)).callEvent(any(BlockPlaceEvent.class));
         verify(stick, never()).setAmount(anyInt());
         verify(player, times(4)).swingHand(EquipmentSlot.HAND);
+    }
+
+    @Test
+    void aRejectedBrushEditLeavesTheTargetsAndFileUntouched() throws IOException {
+        place(Material.EMERALD);
+        place(Material.IRON_INGOT);
+        Interaction original = hitbox;
+        String saved = Files.readString(folder.resolve("potions.yml"));
+        var brush = item(Material.BRUSH);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(brush);
+        doAnswer(call -> {
+            call.<BlockPlaceEvent>getArgument(0).setCancelled(true);
+            return null;
+        }).doAnswer(call -> {
+            when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(stick);
+            return null;
+        }).doNothing().when(manager).callEvent(any(BlockPlaceEvent.class));
+        turn();
+        turn();
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(brush);
+        Files.createDirectory(folder.resolve("potions.yml.tmp"));
+        turn();
+        assertSame(original, hitbox);
+        assertEquals(saved, Files.readString(folder.resolve("potions.yml")));
+        verify(manager, times(3)).callEvent(any(BlockPlaceEvent.class));
+        verify(player, never()).playSound(any(Location.class), anyString(), any(), anyFloat(), anyFloat());
+        verify(player, never()).swingHand(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"DIAMOND,GOLD_INGOT", "BREAD,APPLE", "GLASS_BOTTLE,HONEY_BOTTLE"})
+    void brushingSwapsVisibleTargetsWithoutUsingTheBrush(Material left, Material right) {
+        place(left);
+        place(right);
+        Interaction old = hitbox;
+        var brush = item(Material.BRUSH);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(brush);
+        assertEquals(right, items.hoverTarget(hitbox).item().getType());
+        turn();
+        assertFalse(items.isHitbox(old));
+        assertEquals(left, items.hoverTarget(hitbox).item().getType());
+        turn();
+        assertEquals(right, items.hoverTarget(hitbox).item().getType());
+        verify(manager, times(2)).callEvent(argThat(e -> e instanceof BlockPlaceEvent change
+                && change.getItemInHand().getType() == Material.BRUSH));
+        verify(player, times(2)).playSound(any(Location.class), eq("minecraft:item.brush.brushing.generic"),
+                eq(SoundCategory.BLOCKS), anyFloat(), anyFloat());
+        verify(brush, never()).setAmount(anyInt());
+        verify(brush, never()).setItemMeta(any());
+        verify(inventory, never()).addItem(any(ItemStack[].class));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"BOOK", "GLASS_BOTTLE", "APPLE", "DIAMOND"})
+    void brushingSingletonsAndBookPilesNeverPicksThemUp(Material material) {
+        place(material);
+        if (material == Material.BOOK) place(material);
+        var brush = item(Material.BRUSH);
+        when(inventory.getItem(EquipmentSlot.HAND)).thenReturn(brush);
+        turn();
+        verifyNoInteractions(manager);
+        assertEquals(material, items.hoverTarget(hitbox).item().getType());
+        verify(player, never()).swingHand(any());
     }
 
     @Test
