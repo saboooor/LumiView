@@ -8,6 +8,7 @@ import static org.mockito.Mockito.*;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import java.util.List;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -23,6 +24,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.ShelfInventory;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.WritableBookMeta;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.util.RayTraceResult;
@@ -124,6 +126,51 @@ class ShelfUpdatesTest {
         var data = (org.bukkit.block.data.type.Shelf) live.getBlockData();
         when(data.getFacing()).thenReturn(BlockFace.NORTH);
         return sample;
+    }
+
+    @Test
+    void shoppingListsCanMatchMultipleSlotsWithoutTouchingStorageOrRevealingHiddenItems() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var held = searchWithCompass();
+        var list = mock(WritableBookMeta.class);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(held.hasItemMeta()).thenReturn(true);
+        when(held.getItemMeta()).thenReturn(list);
+        when(list.getPageCount()).thenReturn(2);
+        when(list.getPage(1)).thenReturn("Reminder\n?iron INGOT\n?backup pick", "?coal");
+        when(display.getType()).thenReturn(Material.IRON_INGOT);
+        var tool = mock(ItemStack.class);
+        var name = mock(ItemMeta.class);
+        when(tool.getType()).thenReturn(Material.DIAMOND_PICKAXE);
+        when(tool.hasItemMeta()).thenReturn(true);
+        when(tool.getItemMeta()).thenReturn(name);
+        when(name.customName()).thenReturn(Component.text("Backup ").append(Component.text("Pickaxe")));
+        var hidden = mock(ItemStack.class);
+        var meta = mock(ItemMeta.class);
+        when(hidden.getType()).thenReturn(Material.IRON_INGOT);
+        when(hidden.hasItemMeta()).thenReturn(true);
+        when(hidden.getItemMeta()).thenReturn(meta);
+        when(meta.isHideTooltip()).thenReturn(true);
+        when(plugin.shelfPreview(live)).thenReturn(List.of(display, tool, hidden));
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+            for (int slot = 0; slot <= 1; slot++) {
+                verify(viewer).spawnParticle(Particle.HAPPY_VILLAGER, ShelfUpdates.slotAnchor(first, BlockFace.NORTH, slot),
+                        2, .04, .04, .04, 0);
+            }
+            search.refresh();
+            verify(viewer, times(2)).spawnParticle(eq(Particle.HAPPY_VILLAGER), any(Location.class),
+                    anyInt(), anyDouble(), anyDouble(), anyDouble(), anyDouble());
+            verify(world, times(2)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+            verify(live, never()).getInventory();
+            verify(held, never()).isSimilar(any());
+            verify(meta, never()).customName();
+            verify(list, never()).getPage(2);
+            verify(list, never()).setPage(anyInt(), anyString());
+            verify(viewer, never()).sendMessage(any(Component.class));
+        }
     }
 
     @Test

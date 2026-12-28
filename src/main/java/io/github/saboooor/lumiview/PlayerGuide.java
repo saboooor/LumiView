@@ -114,6 +114,7 @@ enum PlayerGuide {
                 tips.add("Right-click the shelf to open storage. Pair shelves on a double chest for six slots.");
                 if (config.getBoolean("shelf-finder", true)) {
                     tips.add(Material.COMPASS, "Sneak with a compass in your offhand and a sample in your main hand. Matching previews sparkle.");
+                    tips.add(Material.WRITABLE_BOOK, "Write ?iron or ?oak log on separate lines on page one of a book and quill. Sneak holding the book with a compass in your offhand.");
                 }
                 if (config.getInt("shelf-page-seconds", 0) > 0) tips.add("Wait for the next page to see more items.");
             }

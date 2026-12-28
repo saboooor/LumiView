@@ -37,6 +37,20 @@ Put a **compass in your offhand**, hold the item you’re looking for in your ma
 
 The finder checks the twelve nearest matching slots within twelve blocks, on the front of linked shelves. It skips obstructions, items with hidden tooltips, and everything outside the current preview page. Use `/lumiview hide hover` to hide the sparkles or set `shelf-finder: false` to disable the feature server-wide.
 
+### Search with a shopping list
+
+Without a sample, write the following on page one of a **book and quill**. Press Enter between lines and click **Done** to keep the book editable.
+
+```text
+?iron
+?oak log
+?backup pick
+```
+
+Hold the book in your main hand, put a compass in your offhand and sneak. Every visible match can sparkle, including several on the same shelf. The first twelve distinct `?` lines match any part of an English material ID or custom name. Capitalization doesn't matter and underscores count as spaces. For example, `?iron` matches both iron ingots and iron axes.
+
+Edit the list to change your search. Ordinary notes are ignored. With no search lines or with a signed book, the finder looks for an exact copy as usual. Your list stays private. The finder reads only current shelf previews and never opens a container or reads books on a shelf.
+
 ### Rotating shelf previews
 
 Set `shelf-page-seconds: 5` in `plugins/LumiView/config.yml` and restart to rotate through the unique items every five seconds. A single shelf advances three items at a time. Two linked shelves on a double chest advance together by six. The last page leaves unused slots empty, then wraps to the first page. Hover tooltips and optional stock totals follow the current page.

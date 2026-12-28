@@ -83,7 +83,7 @@ class PlayerGuideTest {
     @CsvSource({"WRITTEN_BOOK,Stack up to four", "HONEY_BOTTLE,bottle or potion", "APPLE,food", "BRUSH,clockwise",
             "IRON_PICKAXE,offhand", "STICK,turn a display", "FEATHER,top book", "COMPASS,Matching previews",
             "STRING,measure", "BONE_MEAL,berry plants", "SPYGLASS,zoomed", "FISHING_ROD,bite cue", "GLOWSTONE,anchor",
-            "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block"})
+            "RECOVERY_COMPASS,bearing", "ARMADILLO_SCUTE,armored wolf", "REDSTONE_TORCH,note block", "WRITABLE_BOOK,?iron"})
     void heldControlsMatchTheGestureForEachItem(Material material, String expected) {
         when(held.getType()).thenReturn(material);
         assertTrue(page("held").contains(expected));
@@ -148,6 +148,7 @@ class PlayerGuideTest {
         config.set("read-placed-books", true);
         config.set("shelf-page-seconds", 2);
         config.set("place-tools", false);
+        assertTrue(page("shelves").contains("?iron"));
         config.set("shelf-finder", false);
         assertTrue(page("edit").contains("signed book"));
         assertTrue(page("shelves").contains("next page"));
@@ -157,6 +158,7 @@ class PlayerGuideTest {
         assertFalse(page("shelves").contains("open storage"));
         config.set("shelves", true);
         assertFalse(page("shelves").contains("compass"));
+        assertFalse(page("shelves").contains("?iron"));
         assertTrue(page("explore").contains("string"));
         assertTrue(page("explore").contains("/lv pin share"));
         assertTrue(page("explore").contains("/lv pin copy"));

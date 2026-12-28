@@ -1,6 +1,6 @@
 # LumiView module toggles
 shelves: true
-# Private green particles on matching preview slots while sneaking with a compass in the offhand.
+# Private sparkles for samples and book-and-quill shopping lists with an offhand compass.
 shelf-finder: true
 # Allow anyone who can see a shelf preview to check the matching stock total.
 shelf-stock-counts: false

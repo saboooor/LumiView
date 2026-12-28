@@ -128,8 +128,8 @@ final class ShelfUpdates implements Listener {
         if (!viewer.isSneaking() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return;
         var inventory = viewer.getInventory();
         if (inventory.getItemInOffHand().getType() != Material.COMPASS) return;
-        ItemStack sample = inventory.getItemInMainHand();
-        if (sample.isEmpty() || PacketHolograms.tooltipItem(sample) == null) return;
+        ShelfSearch search = ShelfSearch.from(inventory.getItemInMainHand());
+        if (search == null) return;
         Location eye = viewer.getEyeLocation();
         int minX = Location.locToBlock(eye.getX() - SEARCH_RANGE) >> 4;
         int maxX = Location.locToBlock(eye.getX() + SEARCH_RANGE) >> 4;
@@ -141,7 +141,7 @@ final class ShelfUpdates implements Listener {
             for (int z = minZ; z <= maxZ; z++) {
                 Group group = chunks.get(new Key(eye.getWorld(), x, z));
                 if (group == null || !group.viewers.contains(viewer.getUniqueId())) continue;
-                collect(group, eye, sample, matches);
+                collect(group, eye, search, matches);
             }
         }
         for (Location point : matches) {
@@ -153,14 +153,14 @@ final class ShelfUpdates implements Listener {
         }
     }
 
-    private static void collect(Group group, Location eye, ItemStack sample, PriorityQueue<Location> matches) {
+    private static void collect(Group group, Location eye, ShelfSearch search, PriorityQueue<Location> matches) {
         for (var entry : group.shelves.entrySet()) {
             Location base = entry.getKey();
             Preview preview = entry.getValue();
             if (preview == null || !(preview.state() instanceof org.bukkit.block.data.type.Shelf data)) continue;
             if (eye.distanceSquared(base) > (SEARCH_RANGE + 2) * (SEARCH_RANGE + 2)) continue;
             for (int slot = 0; slot < preview.items().size(); slot++) {
-                if (!sample.isSimilar(preview.items().get(slot))) continue;
+                if (!search.matches(preview.items().get(slot))) continue;
                 BlockFace face = data.getFacing();
                 Location point = slotAnchor(base, face, slot);
                 double front = (eye.getX() - point.getX()) * face.getModX() + (eye.getZ() - point.getZ()) * face.getModZ();
@@ -168,7 +168,7 @@ final class ShelfUpdates implements Listener {
                     matches.add(point);
                     if (matches.size() > SEARCH_LIMIT) matches.remove();
                 }
-                break; // Preview items are unique on a shelf.
+                if (search.terms().isEmpty()) break; // Only an exact sample is unique on a shelf.
             }
         }
     }
