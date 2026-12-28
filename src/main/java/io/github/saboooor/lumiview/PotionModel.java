@@ -19,7 +19,7 @@ final class PotionModel {
     private static final Map<Variant, List<Part>> MODELS = new ConcurrentHashMap<>();
 
     // Custom colors are already reduced to the vanilla glass palette before lookup.
-    private record Variant(Material bottle, Material liquid) {}
+    private record Variant(Material bottle, Material liquid, boolean compact) {}
 
     // Translations are relative to the center of the supporting block's top face.
     record Part(Material material, float x, float y, float z, float width, float height, float depth) {
@@ -85,7 +85,11 @@ final class PotionModel {
     }
 
     static List<Part> parts(Material potion, Material liquid) {
-        return MODELS.computeIfAbsent(new Variant(potion, liquid), PotionModel::buildParts);
+        return parts(potion, liquid, false);
+    }
+
+    static List<Part> parts(Material potion, Material liquid, boolean compact) {
+        return MODELS.computeIfAbsent(new Variant(potion, liquid, compact), PotionModel::buildParts);
     }
 
     private static List<Part> buildParts(Variant variant) {
@@ -102,18 +106,27 @@ final class PotionModel {
         Material glass = ominous ? Material.GRAY_STAINED_GLASS : Material.GLASS;
         Material cork = dragon || ominous ? Material.STRIPPED_DARK_OAK_WOOD : Material.STRIPPED_OAK_WOOD;
         List<Part> parts = new ArrayList<>();
-        // A single glass cuboid per layer forms the stepped bottle silhouette.
-        bodyLayer(parts, Material.GLASS, 0, 0, .21875f, .03125f);
-        bodyLayer(parts, glass, 0, .03125f, belly - .0625f, .060546875f);
-        bodyLayer(parts, glass, 0, .091796875f, belly, .142578125f);
-        bodyLayer(parts, glass, 0, .234375f, belly - .0625f, .0625f);
-        bodyLayer(parts, glass, neckOffset / 2, .296875f, .21875f, .046875f);
-        // Hollow neck and lip keep empty bottles visibly open rather than capped by a glass cube.
-        ring(parts, glass, neckOffset, .34375f, .125f, .09375f, .15625f);
-        ring(parts, glass, neckOffset, .5f, .171875f, .125f, .0625f);
+        if (variant.compact()) {
+            bodyLayer(parts, glass, 0, 0, belly, .265625f);
+            bodyLayer(parts, glass, neckOffset / 2, .265625f, belly - .09375f, .078125f);
+            if (empty) ring(parts, glass, 0, .34375f, .15625f, .09375f, .21875f);
+            else bodyLayer(parts, glass, neckOffset, .34375f, .140625f, .1875f);
+        } else {
+            // A single glass cuboid per layer forms the stepped bottle silhouette.
+            bodyLayer(parts, Material.GLASS, 0, 0, .21875f, .03125f);
+            bodyLayer(parts, glass, 0, .03125f, belly - .0625f, .060546875f);
+            bodyLayer(parts, glass, 0, .091796875f, belly, .142578125f);
+            bodyLayer(parts, glass, 0, .234375f, belly - .0625f, .0625f);
+            bodyLayer(parts, glass, neckOffset / 2, .296875f, .21875f, .046875f);
+            // Hollow neck and lip keep empty bottles visibly open.
+            ring(parts, glass, neckOffset, .34375f, .125f, .09375f, .15625f);
+            ring(parts, glass, neckOffset, .5f, .171875f, .125f, .0625f);
+        }
         if (!empty) parts.add(centered(cork, neckOffset, .53125f, .125f, .09375f));
         int liquidStart = parts.size();
-        if (liquid != Material.AIR) {
+        if (variant.compact() && liquid != Material.AIR) {
+            parts.add(centered(liquid, 0, .0234375f, belly - .0625f, .1953125f));
+        } else if (liquid != Material.AIR) {
             // Separate liquid tiers follow the glass contours without a flat, full-width slab.
             parts.add(centered(liquid, 0, .0234375f, .15625f, .0390625f));
             parts.add(centered(liquid, 0, .0625f, belly - .109375f, .03125f));

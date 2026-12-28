@@ -30,7 +30,7 @@ class PlacementCategoriesTest {
         var plugin = mock(LumiViewPlugin.class);
         when(plugin.namespace()).thenReturn("lumiview");
         when(plugin.getDataFolder()).thenReturn(folder);
-        return new PlacedItems(plugin, new PlacedItems.Categories(config));
+        return new PlacedItems(plugin, config);
     }
 
     @ParameterizedTest

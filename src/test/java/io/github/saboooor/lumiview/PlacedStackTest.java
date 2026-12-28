@@ -244,8 +244,8 @@ class PlacedStackTest {
         var cactus = item(Material.CACTUS, null, 8);
         var display = new PlacedStack(List.of(poppy), 0).add(cactus).brush(0).quarterTurn();
         assertEquals(90, display.rotation());
-        assertEquals(Material.POTTED_CACTUS, display.blockParts(0).getFirst().material());
-        assertEquals(Material.POTTED_POPPY, display.blockParts(1).getFirst().material());
+        assertEquals(Material.POTTED_CACTUS, display.blockParts(0, false).getFirst().material());
+        assertEquals(Material.POTTED_POPPY, display.blockParts(1, true).getFirst().material());
         assertEquals(32, poppy.getAmount());
         assertEquals(Material.POPPY, display.top().getType());
         assertSame(name, display.top().getItemMeta());

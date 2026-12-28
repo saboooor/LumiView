@@ -12,7 +12,8 @@ import org.bukkit.inventory.ItemStack;
 final class BookModel {
     static final float WIDTH = .8f;
     static final float THICKNESS = .1875f;
-    private static final Map<Material, List<PotionModel.Part>> MODELS = new ConcurrentHashMap<>();
+    private record Model(List<PotionModel.Part> full, List<PotionModel.Part> compact) {}
+    private static final Map<Material, Model> MODELS = new ConcurrentHashMap<>();
 
     private BookModel() {}
 
@@ -37,10 +38,15 @@ final class BookModel {
     }
 
     static List<PotionModel.Part> parts(Material type) {
-        return MODELS.computeIfAbsent(type, BookModel::buildParts);
+        return parts(type, false);
     }
 
-    private static List<PotionModel.Part> buildParts(Material type) {
+    static List<PotionModel.Part> parts(Material type, boolean compact) {
+        Model model = MODELS.computeIfAbsent(type, BookModel::buildParts);
+        return compact ? model.compact() : model.full();
+    }
+
+    private static Model buildParts(Material type) {
         Material cover = switch (type) {
             case ENCHANTED_BOOK -> Material.PURPLE_WOOL;
             case WRITABLE_BOOK -> Material.LIGHT_GRAY_WOOL;
@@ -69,7 +75,10 @@ final class BookModel {
                 new PotionModel.Part(Material.GRAY_TERRACOTTA, -.3125f, .171875f, -.21875f, .09375f, .0078125f, .4375f),
                 // A raised inset leaves a visible border around the cover.
                 new PotionModel.Part(panel, -.1875f, .171875f, -.15625f, .40625f, .0078125f, .3125f),
-                new PotionModel.Part(accent, -.0625f, .1796875f, -.015625f, .125f, .0078125f, .03125f),
+                new PotionModel.Part(accent, -.0625f, .1796875f, -.015625f, .125f, .0078125f, .03125f)));
+        // Both versions keep the same binding, colored covers, pages and raised center bar.
+        int compactSize = parts.size();
+        parts.addAll(List.of(
                 // Join the emblem arms at their edges instead of overlaying coplanar faces.
                 new PotionModel.Part(accent, -.015625f, .1796875f, -.0625f, .03125f, .0078125f, .046875f),
                 new PotionModel.Part(accent, -.015625f, .1796875f, .015625f, .03125f, .0078125f, .046875f),
@@ -102,8 +111,9 @@ final class BookModel {
                     -.2109375f, y, .1875f, .4921875f, .00390625f, .00390625f));
         }
         // Portrait proportions: the bound edge runs down the left side of the cover.
-        return parts.stream().map(part -> new PotionModel.Part(part.material(),
+        var full = parts.stream().map(part -> new PotionModel.Part(part.material(),
                 part.x() * .7f, part.y(), part.z() * (10f / 7f),
                 part.width() * .7f, part.height(), part.depth() * (10f / 7f))).toList();
+        return new Model(full, full.subList(0, compactSize));
     }
 }

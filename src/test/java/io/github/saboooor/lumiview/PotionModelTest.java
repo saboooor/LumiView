@@ -8,13 +8,16 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PotionModelTest {
-    @Test
-    void everyBottleFitsItsHitboxAndSitsOnTheSupport() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void everyBottleFitsItsHitboxAndSitsOnTheSupport(boolean compact) {
         for (Material type : new Material[]{Material.POTION, Material.SPLASH_POTION, Material.LINGERING_POTION,
                 Material.DRAGON_BREATH, Material.HONEY_BOTTLE, Material.EXPERIENCE_BOTTLE, Material.OMINOUS_BOTTLE}) {
-            var parts = PotionModel.parts(type, Material.RED_STAINED_GLASS);
+            var parts = PotionModel.parts(type, Material.RED_STAINED_GLASS, compact);
             assertEquals(0f, parts.stream().map(PotionModel.Part::y).min(Float::compare).orElseThrow());
             assertEquals(PotionModel.HEIGHT, parts.stream().map(p -> p.y() + p.height()).max(Float::compare).orElseThrow());
             for (var part : parts) {
@@ -22,23 +25,25 @@ class PotionModelTest {
                 assertTrue(part.x() >= -PotionModel.WIDTH / 2 && part.x() + part.width() <= PotionModel.WIDTH / 2);
                 assertTrue(part.z() >= -PotionModel.WIDTH / 2 && part.z() + part.depth() <= PotionModel.WIDTH / 2);
             }
-            assertTrue(parts.size() <= 18, "Bottles should use the simplified model");
+            assertEquals(compact ? 6 : 18, parts.size());
             assertTrue(parts.stream().allMatch(p -> p.material() == Material.GLASS
                     || p.material() == Material.GRAY_STAINED_GLASS
                     || p.material() == Material.RED_STAINED_GLASS
                     || p.material() == Material.RED_CONCRETE
                     || p.material() == Material.STRIPPED_OAK_WOOD
                     || p.material() == Material.STRIPPED_DARK_OAK_WOOD));
-            assertTrue(parts.stream().anyMatch(p -> p.material() == Material.GLASS));
+            Material glass = type == Material.OMINOUS_BOTTLE ? Material.GRAY_STAINED_GLASS : Material.GLASS;
+            assertTrue(parts.stream().anyMatch(p -> p.material() == glass));
             assertTrue(parts.stream().anyMatch(p -> p.material() == Material.RED_STAINED_GLASS));
         }
     }
 
-    @Test
-    void variantsHaveDistinctGeometry() {
-        var normal = PotionModel.parts(Material.POTION, Material.BLUE_STAINED_GLASS);
-        var splash = PotionModel.parts(Material.SPLASH_POTION, Material.BLUE_STAINED_GLASS);
-        var lingering = PotionModel.parts(Material.LINGERING_POTION, Material.BLUE_STAINED_GLASS);
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void variantsHaveDistinctGeometry(boolean compact) {
+        var normal = PotionModel.parts(Material.POTION, Material.BLUE_STAINED_GLASS, compact);
+        var splash = PotionModel.parts(Material.SPLASH_POTION, Material.BLUE_STAINED_GLASS, compact);
+        var lingering = PotionModel.parts(Material.LINGERING_POTION, Material.BLUE_STAINED_GLASS, compact);
         assertNotEquals(normal, splash);
         assertNotEquals(normal, lingering);
         assertNotEquals(splash, lingering);
@@ -76,6 +81,17 @@ class PotionModelTest {
     }
 
     @Test
+    void compactEmptyBottlesRetainAnOpenNeckWithoutLiquidOrCork() {
+        var parts = PotionModel.parts(Material.GLASS_BOTTLE, Material.AIR, true);
+        assertEquals(6, parts.size());
+        assertSame(parts, PotionModel.parts(Material.GLASS_BOTTLE, Material.AIR, true));
+        assertTrue(parts.stream().allMatch(p -> p.material() == Material.GLASS));
+        var neck = parts.stream().filter(p -> p.y() > .25f).toList();
+        assertEquals(4, neck.size());
+        assertTrue(neck.stream().allMatch(p -> p.x() > 0 || p.x() + p.width() < 0 || p.z() > 0 || p.z() + p.depth() < 0));
+    }
+
+    @Test
     void candleStyleGroupsFitOneBlockAndHaveSeparateHitboxes() {
         for (int count = 1; count <= 4; count++) {
             for (int index = 0; index < count; index++) {
@@ -96,12 +112,13 @@ class PotionModelTest {
         assertThrows(IllegalArgumentException.class, () -> PotionModel.offset(2, 2));
     }
 
-    @Test
-    void bottleFacesHaveNoCoplanarOverlapsOnAnyAxis() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void bottleFacesHaveNoCoplanarOverlapsOnAnyAxis(boolean compact) {
         for (Material type : new Material[]{Material.POTION, Material.SPLASH_POTION, Material.LINGERING_POTION,
                 Material.DRAGON_BREATH, Material.HONEY_BOTTLE, Material.EXPERIENCE_BOTTLE,
                 Material.OMINOUS_BOTTLE, Material.GLASS_BOTTLE}) {
-            var parts = PotionModel.parts(type, type == Material.GLASS_BOTTLE ? Material.AIR : Material.RED_STAINED_GLASS);
+            var parts = PotionModel.parts(type, type == Material.GLASS_BOTTLE ? Material.AIR : Material.RED_STAINED_GLASS, compact);
             for (int i = 0; i < parts.size(); i++) {
                 var a = parts.get(i);
                 for (int j = i + 1; j < parts.size(); j++) {
@@ -125,15 +142,16 @@ class PotionModelTest {
         }
     }
 
-    @Test
-    void liquidKeepsTranslucentEdgesAroundASmallerSolidCore() {
-        var parts = PotionModel.parts(Material.POTION, Material.BLUE_STAINED_GLASS);
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void liquidKeepsTranslucentEdgesAroundASmallerSolidCore(boolean compact) {
+        var parts = PotionModel.parts(Material.POTION, Material.BLUE_STAINED_GLASS, compact);
         var core = parts.stream().filter(p -> p.material() == Material.BLUE_CONCRETE).findFirst().orElseThrow();
         assertTrue(parts.stream().filter(p -> p.material() == Material.BLUE_STAINED_GLASS).anyMatch(glass ->
                 glass.x() < core.x() && glass.x() + glass.width() > core.x() + core.width()
                 && glass.z() < core.z() && glass.z() + glass.depth() > core.z() + core.depth()
                 && glass.y() < core.y() && glass.y() + glass.height() > core.y() + core.height()));
-        assertFalse(PotionModel.parts(Material.GLASS_BOTTLE, Material.AIR).stream()
+        assertFalse(PotionModel.parts(Material.GLASS_BOTTLE, Material.AIR, compact).stream()
                 .anyMatch(p -> p.material().name().endsWith("_CONCRETE")));
     }
 

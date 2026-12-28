@@ -94,6 +94,7 @@ final class PlacedItems implements Listener {
 
     private final LumiViewPlugin plugin;
     private final Categories categories;
+    private final boolean compactModels;
     private final File file;
     private final NamespacedKey modelKey;
     private final PlacementIndex placements = new PlacementIndex();
@@ -109,12 +110,13 @@ final class PlacedItems implements Listener {
     private final Map<UUID, Hit> hitboxes = new HashMap<>();
 
     PlacedItems(LumiViewPlugin plugin) {
-        this(plugin, new Categories(true, true, true, true, true, true, true));
+        this(plugin, new YamlConfiguration());
     }
 
-    PlacedItems(LumiViewPlugin plugin, Categories categories) {
+    PlacedItems(LumiViewPlugin plugin, ConfigurationSection config) {
         this.plugin = plugin;
-        this.categories = categories;
+        categories = new Categories(config);
+        compactModels = config.getBoolean("compact-models", false);
         file = new File(plugin.getDataFolder(), "potions.yml");
         modelKey = new NamespacedKey(plugin, "potion_model");
     }
@@ -747,7 +749,7 @@ final class PlacedItems implements Listener {
                     });
                     if (!model.add(position, display)) return;
                 } else if (layer >= model.books.size()) {
-                    List<PotionModel.Part> parts = effective.blockParts(layer);
+                    List<PotionModel.Part> parts = effective.blockParts(layer, compactModels);
                     float height = books ? layer * BookModel.THICKNESS : 0;
                     float rotation = books ? BookModel.rotation(layer, effective.rotation())
                             : effective.rotatable() ? (float) Math.toRadians(effective.rotation()) : 0;

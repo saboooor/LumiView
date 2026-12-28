@@ -81,6 +81,12 @@ With `placed-items: true`, you can turn off new placements and additions by sett
 
 For books, food, treasures and bottles, right-click an existing display with the item in either hand to add to it. Sneak for food, treasures and bottles. When both hands offer a placement, the main hand takes priority.
 
+### Compact models for busy rooms
+
+Set `compact-models: true` and restart to simplify books and bottles. A four-book pile uses **29 entities instead of 117**, including its one pickup target. Four filled potions use **28 instead of 76**, including all four targets. These counts describe the models. The effect on frame rate and server load depends on the room and the number of viewers.
+
+Books keep their colored covers, pages and spine, with less ornamentation. Bottles keep their liquid colors and use simpler glass shapes. Empty bottles retain an open neck. Pickup areas, stacking, saved items and other display types stay the same. Set it back to `false` and restart to restore full detail.
+
 ## Rearrange a group
 
 **Pull a display one block** with a lead in your main hand and an empty offhand. Face the display straight on and sneak-right-click it. The group slides one block opposite the direction you face. Its contents, order and orientation stay together. The lead stays in your hand.

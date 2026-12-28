@@ -14,6 +14,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Interaction;
 import org.bukkit.inventory.ItemStack;
@@ -30,6 +31,7 @@ class BookPileUpdateTest {
     private final Position position = new Position(UUID.randomUUID(), 1, 68, 2);
     private final List<BlockDisplay> displays = new ArrayList<>();
     private final List<Interaction> hitboxes = new ArrayList<>();
+    private final LumiViewPlugin plugin = mock(LumiViewPlugin.class);
     private PlacedItems items;
     private MockedStatic<Bukkit> bukkit;
     private int failAt = -1;
@@ -38,7 +40,6 @@ class BookPileUpdateTest {
 
     @BeforeEach
     void setUp(@TempDir File folder) {
-        var plugin = mock(LumiViewPlugin.class);
         when(plugin.namespace()).thenReturn("lumiview");
         when(plugin.getDataFolder()).thenReturn(folder);
         when(plugin.getLogger()).thenReturn(mock(Logger.class));
@@ -102,6 +103,34 @@ class BookPileUpdateTest {
         assertEquals(1, hitboxes.size());
         assertTrue(items.isHitbox(hitboxes.getFirst()));
         verify(hitboxes.getFirst()).setInteractionHeight(replacement.height());
+    }
+
+    @Test
+    void compactModeUsesFewerEntitiesAndRetainsTheSamePickupTargets() {
+        var config = new YamlConfiguration();
+        config.set("compact-models", true);
+        items = new PlacedItems(plugin, config);
+        var book = book(Material.WRITTEN_BOOK);
+        PlacedStack pile = new PlacedStack(List.of(book, book, book, book));
+        items.rebuild(position, pile);
+        assertEquals(28, displays.size());
+        assertEquals(1, hitboxes.size());
+        verify(hitboxes.getFirst()).setInteractionHeight(pile.height());
+        verify(hitboxes.getFirst()).setInteractionWidth(pile.width());
+        items.rebuild(position, pile.withoutTop());
+        assertEquals(28, displays.size());
+        displays.subList(0, 21).forEach(display -> verify(display, never()).remove());
+        displays.subList(21, 28).forEach(display -> verify(display).remove());
+        var bottle = book(Material.HONEY_BOTTLE);
+        PlacedStack cluster = new PlacedStack(List.of(bottle, bottle, bottle, bottle));
+        items.rebuild(position, cluster);
+        assertEquals(28 + 24, displays.size());
+        assertEquals(6, hitboxes.size());
+        for (var box : hitboxes.subList(2, 6)) {
+            assertTrue(items.isHitbox(box));
+            verify(box).setInteractionWidth(cluster.width());
+            verify(box).setInteractionHeight(cluster.height());
+        }
     }
 
     @Test

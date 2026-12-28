@@ -8,6 +8,8 @@ shelf-stock-counts: false
 # Zero or negative keeps only the first page visible.
 shelf-page-seconds: 0
 placed-items: true
+# Use fewer block displays per book and bottle in dense builds. Does not change saved items.
+compact-models: false
 # Control new placements and additions while existing models remain retrievable.
 place-books: true
 place-bottles: true

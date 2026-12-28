@@ -74,7 +74,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getScheduler().runTaskTimer(this, shelves::refresh, 1L, 10L);
         }
         if (config.getBoolean("placed-items", true)) {
-            placedItems = new PlacedItems(this, new PlacedItems.Categories(config));
+            placedItems = new PlacedItems(this, config);
             Bukkit.getPluginManager().registerEvents(placedItems, this);
             placedItems.enable();
         }

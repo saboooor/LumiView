@@ -22,6 +22,22 @@ import org.junit.jupiter.params.provider.EnumSource;
 class BookModelTest {
     @ParameterizedTest
     @EnumSource(value = Material.class, names = {"BOOK", "ENCHANTED_BOOK", "WRITABLE_BOOK", "WRITTEN_BOOK", "KNOWLEDGE_BOOK"})
+    void compactBooksKeepTheOriginalCoverPagesSpineAndFullLayerHeight(Material type) {
+        var parts = BookModel.parts(type, true);
+        assertEquals(7, parts.size());
+        assertEquals(29, BookModel.parts(type).size());
+        assertSame(parts, BookModel.parts(type, true));
+        assertThrows(UnsupportedOperationException.class, parts::clear);
+        assertTrue(BookModel.parts(type).containsAll(parts));
+        assertEquals(0f, parts.stream().map(PotionModel.Part::y).min(Float::compare).orElseThrow());
+        assertEquals(BookModel.THICKNESS, parts.stream().map(p -> p.y() + p.height()).max(Float::compare).orElseThrow());
+        assertTrue(parts.stream().anyMatch(p -> p.material() == Material.SMOOTH_QUARTZ));
+        assertTrue(parts.stream().anyMatch(p -> p.material() == Material.GRAY_TERRACOTTA && p.x() < 0));
+        assertEquals(BookModel.parts(type).getFirst().material(), parts.getFirst().material());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"BOOK", "ENCHANTED_BOOK", "WRITABLE_BOOK", "WRITTEN_BOOK", "KNOWLEDGE_BOOK"})
     void recognizesBookPlacementInEitherHandAndKeepsModelInsideHitbox(Material type) {
         ItemStack item = mock(ItemStack.class);
         when(item.getType()).thenReturn(type);

@@ -83,11 +83,11 @@ final class PlacedStack {
         return treasures() ? TreasureModel.targetHeight(items.get(index).getType()) : height();
     }
 
-    List<PotionModel.Part> blockParts(int index) {
+    List<PotionModel.Part> blockParts(int index, boolean compact) {
         var item = items.get(index);
         return switch (kind) {
-            case BOOKS -> BookModel.parts(item.getType());
-            case BOTTLES -> PotionModel.parts(item.getType(), PotionModel.liquid(item));
+            case BOOKS -> BookModel.parts(item.getType(), compact);
+            case BOTTLES -> PotionModel.parts(item.getType(), PotionModel.liquid(item), compact);
             case TREASURES -> TreasureModel.parts(item.getType());
             case SAMPLES -> SampleModel.parts(item.getType());
             case PLANTS -> PlantModel.parts(item.getType());

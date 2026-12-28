@@ -74,6 +74,7 @@ class PluginResourcesTest {
             config.load(new InputStreamReader(stream, StandardCharsets.UTF_8));
         }
         assertFalse(config.getBoolean("shelf-stock-counts", true));
+        assertFalse(config.getBoolean("compact-models", true));
         assertFalse(config.getBoolean("read-placed-books", true));
         assertFalse(config.getBoolean("read-chiseled-books", true));
         assertFalse(config.getBoolean("read-framed-books", true));
