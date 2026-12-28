@@ -408,6 +408,59 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @Test
+    void statusReportsOnlyTheOwnersCurrentOfferWithoutRestartingTheTimer() {
+        var wood = mock(Material.class);
+        when(wood.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(copy.getType()).thenReturn(wood);
+        when(inventory.getHeldItemSlot()).thenReturn(4);
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "64"}));
+        verify(owner).sendMessage(argThat((Component text) -> text.children().stream()
+                .anyMatch(part -> ClickEvent.runCommand("/lv present status").equals(part.clickEvent()))));
+        var offer = labels.presentations.offer(owner, viewer);
+        for (int i = 0; i < 190; i++) labels.presentations.refresh();
+        String[] args = {"present", "STATUS"};
+        assertTrue(plugin.onCommand(owner, command, "lumiview", args));
+        var plain = PlainTextComponentSerializer.plainText();
+        verify(owner).sendMessage(argThat((Component text) -> plain.serialize(text).equals(
+                "Presenting · 1s left [Refresh] [Stop]\nHotbar 5 · block.minecraft.oak_log × 3\nRequested × 64")
+                && text.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList()
+                        .equals(List.of(ClickEvent.runCommand("/lumiview present status"),
+                                ClickEvent.runCommand("/lumiview present stop")))));
+        assertSame(offer, labels.presentations.offer(owner, viewer));
+        assertTrue(plugin.onCommand(viewer, command, "lv", args));
+        verify(viewer).sendMessage(Component.text("No active item presentation.", NamedTextColor.GRAY));
+        verify(viewer, never()).getInventory();
+        for (int i = 0; i < 10; i++) labels.presentations.refresh();
+        assertTrue(plugin.onCommand(owner, command, "lv", args));
+        verify(owner).sendMessage(Component.text("No active item presentation.", NamedTextColor.GRAY));
+        assertNull(labels.presentations.offer(owner, viewer));
+        verify(held).clone();
+        verify(inventory, never()).getStorageContents();
+        verify(copy, never()).computeTooltipLines(any(), any());
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void statusRechecksTheHandBeforeTheNextRefreshAndNeverPresentsAReplacement() {
+        var type = mock(Material.class);
+        when(type.translationKey()).thenReturn("item.minecraft.diamond");
+        when(copy.getType()).thenReturn(type);
+        present();
+        var plain = PlainTextComponentSerializer.plainText();
+        String[] args = {"present", "status"};
+        plugin.onCommand(owner, command, "lv", args);
+        verify(owner).sendMessage(argThat((Component text) -> plain.serialize(text).equals(
+                "Presenting · 20s left [Refresh] [Stop]\nHotbar 1 · item.minecraft.diamond × 3")));
+        when(held.getAmount()).thenReturn(2);
+        plugin.onCommand(owner, command, "lv", args);
+        when(held.getAmount()).thenReturn(3);
+        plugin.onCommand(owner, command, "lv", args);
+        verify(owner, times(2)).sendMessage(Component.text("No active item presentation.", NamedTextColor.GRAY));
+        assertNull(labels.presentations.offer(owner, viewer));
+        verify(held).clone();
+    }
+
+    @Test
     void invalidArgumentsEmptyHandsHiddenTooltipsAndDisabledServersNeverStartSharing() {
         assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "drops"}));
         config.set("item-presentations", false);

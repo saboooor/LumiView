@@ -252,8 +252,10 @@ class VisibilityTest {
         assertEquals(List.of("hover", "drops", "blocks", "workstations", "activity", "animations"),
                 plugin.onTabComplete(player, command, "lv", new String[]{"hide", ""}));
         assertEquals(List.of("workstations"), plugin.onTabComplete(player, command, "lv", new String[]{"SHOW", "Wo"}));
-        assertEquals(List.of("stop", "shell"), plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "S"}));
-        assertEquals(List.of("stop"), plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "St"}));
+        assertEquals(List.of("status", "stop", "shell"), plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "S"}));
+        assertEquals(List.of("status", "stop"), plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "St"}));
+        assertEquals(List.of("status"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "sta"}));
+        assertEquals(List.of("stop"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "sto"}));
         assertEquals(List.of("copy", "clear"), plugin.onTabComplete(player, command, "lv", new String[]{"PIN", "C"}));
         assertEquals(List.of("missing"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "M"}));
         assertEquals(List.of("find"), plugin.onTabComplete(player, command, "lv", new String[]{"LOCATE", "F"}));

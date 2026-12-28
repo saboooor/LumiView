@@ -15,7 +15,7 @@ commands:
       /lumiview locate packed [words...]
       /lumiview privacy [on|off|status]
       /lumiview pin <status|share|copy|stop|clear>
-      /lumiview present [stop|amount|fill|shell|border]
+      /lumiview present [status|stop|amount|fill|shell|border]
       /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|held|offhand|hands|here|settings|find] [page|all]
       /lumiview help find <words...>
       /lumiview <toggle|show|hide|status> [hover|drops|blocks|workstations|activity|animations]

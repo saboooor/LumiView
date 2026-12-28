@@ -31,6 +31,10 @@ final class ItemPresentations {
     private long tick;
 
     void command(Player owner, String label, String[] args, ActivityLabels measurements) {
+        if (args.length == 2 && args[1].equalsIgnoreCase("status")) {
+            owner.sendMessage(status(owner, label));
+            return;
+        }
         if (args.length == 2 && args[1].equalsIgnoreCase("stop")) {
             stop(owner);
             owner.sendMessage(Component.text("Item presentation off.", NamedTextColor.GRAY));
@@ -44,7 +48,7 @@ final class ItemPresentations {
             required = buildingCost(owner, label, args[1], measurements);
             if (required == null) return;
         } else if (args.length != 1) {
-            owner.sendMessage(Component.text("Use /" + label + " present [stop|amount|fill|shell|border]. Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
+            owner.sendMessage(Component.text("Use /" + label + " present [status|stop|amount|fill|shell|border]. Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
             return;
         }
         stop(owner);
@@ -77,8 +81,30 @@ final class ItemPresentations {
         active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), requested, tick + 400));
         String message = requested == 0 ? "For 20 seconds, nearby players can sneak and aim at you to see this tooltip. "
                 : "Requesting " + requested + " of this type for 20 seconds. Nearby players can sneak and aim at you. ";
-        owner.sendMessage(Component.text(message, NamedTextColor.GREEN).append(Component.text("[Stop]", NamedTextColor.AQUA)
-                .clickEvent(ClickEvent.runCommand("/" + label + " present stop"))));
+        owner.sendMessage(controls(Component.text(message, NamedTextColor.GREEN), label, "Status"));
+    }
+
+    private static Component controls(Component message, String label, String action) {
+        return message.append(Component.text("[" + action + "]", NamedTextColor.GOLD)
+                        .clickEvent(ClickEvent.runCommand("/" + label + " present status")))
+                .appendSpace().append(Component.text("[Stop]", NamedTextColor.AQUA)
+                        .clickEvent(ClickEvent.runCommand("/" + label + " present stop")));
+    }
+
+    private Component status(Player owner, String label) {
+        var show = active.get(owner.getUniqueId());
+        if (show == null || !current(owner, show)) {
+            stop(owner);
+            return Component.text("No active item presentation.", NamedTextColor.GRAY);
+        }
+        // Only report the offered material. No name, lore or nested item data enters chat.
+        var heading = Component.text("Presenting · " + ActivityLabels.duration(show.until() - tick) + " left ", NamedTextColor.AQUA);
+        var text = controls(heading, label, "Refresh").appendNewline()
+                .append(Component.text("Hotbar " + (show.slot() + 1) + " · ", NamedTextColor.GRAY))
+                .append(Component.translatable(show.sample().getType(), NamedTextColor.WHITE))
+                .append(Component.text(" × " + show.sample().getAmount(), NamedTextColor.WHITE));
+        if (show.requested() == 0) return text;
+        return text.appendNewline().append(Component.text("Requested × " + show.requested(), NamedTextColor.GOLD));
     }
 
     private static BigInteger buildingCost(Player owner, String label, String shape, ActivityLabels measurements) {

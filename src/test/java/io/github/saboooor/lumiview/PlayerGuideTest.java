@@ -435,6 +435,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("held").contains("villager"));
         config.set("trader-inspection", false);
         assertTrue(page("held").contains("/lv present"));
+        assertTrue(page("held").contains("/lv present status"));
         config.set("item-presentations", false);
         assertTrue(page("held").contains("No special controls"));
         verify(held, never()).clone();
