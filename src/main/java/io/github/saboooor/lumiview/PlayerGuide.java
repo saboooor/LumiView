@@ -450,6 +450,8 @@ enum PlayerGuide {
                                 "Use /" + label + " present to show your item for 20 seconds or aim at one player for /" + label
                                         + " present private. Add a quantity to request supplies. Check /" + label
                                         + " present status for the timer. Sneak and aim at a presenter to inspect it.");
+                        tips.add("Aim at someone requesting supplies. Hold a matching stack and use /" + label
+                                + " present offer. Only they can inspect your offer. You keep the items.");
                         if (displays && config.getBoolean("carried-storage", true)) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label
                                     + " present list packed to subtract loose supplies and the contents of bundles and boxes before drafting requests.");

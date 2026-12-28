@@ -48,21 +48,26 @@ final class HoverLabels implements Listener {
     private final Map<UUID, Label> labels = new HashMap<>();
     final ItemPresentations presentations = new ItemPresentations();
 
-    record Target(Location location, ItemStack item, double distance, int books, long stored, int requested, Material wanted) {
-        Target(Location location, ItemStack item, double distance, int books, long stored, int requested) {
-            this(location, item, distance, books, stored, requested, null);
+    record Target(Location location, ItemStack item, double distance, int books, long stored,
+                  ItemPresentations.Presentation presentation) {
+        Target(Location location, ItemPresentations.Presentation presentation, double distance) {
+            this(location, presentation.sample(), distance, 0, 0, presentation);
         }
         Target(Location location, ItemStack item, double distance, int books, long stored) {
-            this(location, item, distance, books, stored, 0);
+            this(location, item, distance, books, stored, null);
         }
         Target(Location location, ItemStack item, double distance) { this(location, item, distance, 0, 0); }
         Target(Location location, ItemStack item, double distance, int books) { this(location, item, distance, books, 0); }
+        Material wanted() { return presentation == null ? null : presentation.wanted(); }
+        int requested() { return presentation == null ? 0 : presentation.requested(); }
+        int replyGoal() { return presentation == null ? 0 : presentation.replyGoal(); }
     }
-    private record Label(int entityId, Location location, ItemStack item, int books, long stored, Material wanted,
+    private record Label(int entityId, Location location, ItemStack item, int books, long stored, Material wanted, int replyGoal,
                          Component tooltip, ClockFace clock, ItemPresentations.Supplies supplies) {
         boolean matches(Target target) {
             if (wanted != null || target.wanted() != null) return wanted == target.wanted();
-            return books == target.books() && stored == target.stored() && PacketHolograms.sameStack(item, target.item());
+            return books == target.books() && stored == target.stored() && replyGoal == target.replyGoal()
+                    && PacketHolograms.sameStack(item, target.item());
         }
     }
 
@@ -118,7 +123,7 @@ final class HoverLabels implements Listener {
                     var offer = presentations.offer(owner, player);
                     Location point = owner.getLocation().add(0, owner.getHeight() + .45, 0);
                     if (offer != null && player.isChunkSent(Chunk.getChunkKey(point))) {
-                        nearest = new Target(point, offer.sample(), distance, 0, 0, offer.requested(), offer.wanted());
+                        nearest = new Target(point, offer, distance);
                     }
                 } else if (entityHit.getHitEntity() instanceof ItemFrame frame) {
                     nearest = frameTarget(frame, distance);
@@ -256,6 +261,7 @@ final class HoverLabels implements Listener {
             tooltip = tooltip.appendNewline().append(Component.translatable("item.durability",
                     TranslationArgument.numeric(wear.remaining()), TranslationArgument.numeric(wear.maximum())));
         }
+        if (target.replyGoal() > 0) return tooltip.appendNewline().append(target.presentation().offered());
         if (target.stored() > 0) {
             return tooltip.append(Component.newline()).append(Component.text(target.stored() + " stored", NamedTextColor.GRAY));
         }
@@ -298,7 +304,8 @@ final class HoverLabels implements Listener {
         }
         ItemStack item = target.item();
         if (item != null) item = changed ? item.clone() : label.item();
-        labels.put(id, new Label(entityId, point, item, target.books(), target.stored(), target.wanted(), tooltip, clock, supplies));
+        labels.put(id, new Label(entityId, point, item, target.books(), target.stored(), target.wanted(), target.replyGoal(),
+                tooltip, clock, supplies));
     }
 
     @EventHandler

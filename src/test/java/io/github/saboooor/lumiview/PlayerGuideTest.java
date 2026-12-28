@@ -778,6 +778,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("workshop").contains("redstone torch"));
         assertTrue(page("inspect").contains("/lv present"));
         assertTrue(page("inspect").contains("/lv present private"));
+        assertTrue(page("inspect").contains("/lv present offer"));
         config.set("item-presentations", false);
         assertFalse(page("inspect").contains("present"));
         assertFalse(page("place").contains("tool"));

@@ -39,6 +39,7 @@ place-lanterns: true
 hover-labels: true
 # Let a player explicitly share their held item's tooltip for 20 seconds with /lumiview present.
 # Add private to restrict a tooltip or supply request to the one player in your sights.
+# /lumiview present offer lets a helper show one matching stack privately until that request ends.
 # With an empty hand, /lumiview present 64 oak_log requests a material without a sample.
 # /lumiview present list privately drafts requests from exact quantities in a held book and quill.
 # With carried-storage, /lumiview present list packed also counts the contents of boxes and bundles.

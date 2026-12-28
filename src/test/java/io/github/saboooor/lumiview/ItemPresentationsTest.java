@@ -163,6 +163,106 @@ class ItemPresentationsTest extends ItemComponentFixture {
         assertNotNull(labels.presentations.offer(owner, bystander));
     }
 
+    private ItemStack askForLogs(String... args) {
+        faceEachOther();
+        var bag = mock(PlayerInventory.class);
+        var sample = stack(Material.OAK_LOG, 1);
+        var snapshot = stack(Material.OAK_LOG, 1);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(bag.getItemInMainHand()).thenReturn(sample);
+        when(sample.clone()).thenReturn(snapshot);
+        when(snapshot.isSimilar(sample)).thenReturn(true);
+        when(held.getType()).thenReturn(Material.OAK_LOG);
+        assertTrue(plugin.onCommand(viewer, command, "lv", args));
+        return sample;
+    }
+
+    @Test
+    void offeringAStackRepliesToJustOneRequestAndUsesItsRemainingTime() {
+        askForLogs("present", "private", "13");
+        for (int i = 0; i < 170; i++) labels.presentations.refresh();
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "OFFER"}));
+        var reply = labels.presentations.offer(owner, viewer);
+        assertNotNull(reply);
+        assertSame(copy, reply.sample());
+        assertEquals(400, reply.until());
+        var guest = mock(Player.class);
+        when(guest.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(owner.canSee(guest)).thenReturn(true);
+        assertNull(labels.presentations.offer(owner, guest));
+        assertNull(labels.presentations.request(viewer));
+        for (int i = 0; i < 29; i++) labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(55), any(), any(),
+                eq(Component.empty().append(Component.text("Gift")).appendNewline()
+                        .append(Component.text("Offered 3 · Requested 13", NamedTextColor.YELLOW))),
+                anyInt(), anyFloat(), anyFloat(), any());
+        verify(viewer).sendMessage(any(Component.class));
+        verify(inventory, never()).getStorageContents();
+        verify(viewer.getInventory(), never()).getStorageContents();
+        verify(held, never()).setAmount(anyInt());
+        labels.refresh();
+        verify(sender).destroy(viewer, 55);
+        assertNull(labels.presentations.offer(owner, viewer));
+    }
+
+    @Test
+    void offeringAnAlreadyPresentedStackReplacesTheCaptionWithoutMovingItems() {
+        askForLogs("present", "3");
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "private"});
+        labels.refresh();
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "offer"});
+        labels.refresh();
+        var tooltip = Component.empty().append(Component.text("Gift"));
+        verify(sender).updateText(viewer, 55, tooltip.appendNewline()
+                .append(Component.text("Offered 3 · Requested 3", NamedTextColor.GREEN)));
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "private"});
+        labels.refresh();
+        verify(sender).updateText(viewer, 55, tooltip);
+        verify(sender).nextEntityId();
+        verify(held, never()).setAmount(anyInt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"new-request", "stop", "request-stack", "offered-stack", "request-slot", "reply-slot"})
+    void repliesCannotOutliveOrAttachToAReplacementRequest(String reason) {
+        var sample = askForLogs("present", "5");
+        String[] reply = {"present", "offer"};
+        plugin.onCommand(owner, command, "lv", reply);
+        assertNotNull(labels.presentations.offer(owner, viewer));
+        switch (reason) {
+            case "new-request" -> plugin.onCommand(viewer, command, "lv", new String[]{"present", "5"});
+            case "stop" -> plugin.onCommand(viewer, command, "lv", new String[]{"present", "stop"});
+            case "request-stack" -> when(sample.getAmount()).thenReturn(4);
+            case "offered-stack" -> when(held.getAmount()).thenReturn(1);
+            case "request-slot" -> labels.onSlotChange(new PlayerItemHeldEvent(viewer, 0, 2));
+            case "reply-slot" -> labels.onSlotChange(new PlayerItemHeldEvent(owner, 0, 2));
+        }
+        labels.refresh();
+        assertNull(labels.presentations.offer(owner, viewer));
+        verifyNoInteractions(sender);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"no-request", "expired", "wrong", "hidden", "empty", "spectator", "not-mutual"})
+    void repliesNeedALiveVisibleRequestAndAMatchingVisibleStack(String reason) {
+        askForLogs("present", "5");
+        switch (reason) {
+            case "no-request" -> plugin.onCommand(viewer, command, "lv", new String[]{"present"});
+            case "expired" -> {
+                for (int i = 0; i < 200; i++) labels.presentations.refresh();
+            }
+            case "wrong" -> when(held.getType()).thenReturn(Material.SPRUCE_LOG);
+            case "hidden" -> components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
+            case "empty" -> when(held.isEmpty()).thenReturn(true);
+            case "spectator" -> when(owner.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            case "not-mutual" -> when(viewer.canSee(owner)).thenReturn(false);
+        }
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "offer"});
+        assertNull(labels.presentations.offer(owner, viewer));
+        verify(held, never()).clone();
+        verify(inventory, never()).getStorageContents();
+    }
+
     @Test
     void privateRequestCannotBeUsedByOtherPlayersToSearchForSupplies() {
         faceEachOther();

@@ -22,8 +22,16 @@ final class ItemPresentations {
     private static final Pattern AMOUNT = Pattern.compile("[1-9][0-9]{0,8}");
 
     // A named request has no sample. It remains active only while the selected slot stays empty.
-    record Presentation(int slot, ItemStack sample, int requested, long until, Material wanted, UUID recipient) {
+    record Presentation(int slot, ItemStack sample, int requested, long until, Material wanted, UUID recipient,
+                        Presentation replyTo) {
         Material type() { return wanted != null ? wanted : sample.getType(); }
+        int replyGoal() { return replyTo == null ? 0 : replyTo.requested(); }
+
+        Component offered() {
+            int amount = sample.getAmount();
+            return Component.text("Offered " + amount + " · Requested " + replyGoal(),
+                    amount >= replyGoal() ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
+        }
     }
     record Request(Material type, int amount) {}
 
@@ -52,6 +60,10 @@ final class ItemPresentations {
             owner.sendMessage(Component.text("Item presentation off.", NamedTextColor.GRAY));
             return;
         }
+        if (args.length == 2 && args[1].equalsIgnoreCase("offer")) {
+            reply(owner, label);
+            return;
+        }
         int start = amountIndex(args);
         boolean direct = start == 2;
         // A failed switch to private sharing must not leave an earlier public offer running.
@@ -75,7 +87,7 @@ final class ItemPresentations {
             if (required == null) return;
         } else if (args.length != start) {
             String options = direct ? "private [amount [item]|fill|shell|border]"
-                    : "[status|stop|private|amount [item]|list [packed]|fill|shell|border]";
+                    : "[status|stop|private|offer|amount [item]|list [packed]|fill|shell|border]";
             owner.sendMessage(Component.text("Use /" + label + " present " + options
                     + ". Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
             return;
@@ -102,7 +114,7 @@ final class ItemPresentations {
                 owner.sendMessage(Component.text("Empty your main hand to request an item by name.", NamedTextColor.GRAY));
                 return;
             }
-            active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), null, requested, tick + 400, wanted, recipient));
+            active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), null, requested, tick + 400, wanted, recipient, null));
             var message = Component.text((direct ? "Private · " : "") + "Requesting " + requested + " × ", NamedTextColor.GREEN)
                     .append(Component.translatable(wanted, NamedTextColor.WHITE))
                     .append(Component.text(" for 20 seconds. Keep your main hand empty. "));
@@ -129,11 +141,33 @@ final class ItemPresentations {
             owner.sendMessage(Component.text("Hold an item with a visible tooltip.", NamedTextColor.GRAY));
             return;
         }
-        active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), requested, tick + 400, null, recipient));
+        active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), requested, tick + 400, null, recipient, null));
         String audience = direct ? "Only the player you aimed at" : "Nearby players";
         String message = (requested == 0 ? "Showing this tooltip" : "Requesting " + requested + " of this type")
                 + " for 20 seconds. " + audience + " can sneak and aim at you. ";
         owner.sendMessage(controls(Component.text(message, NamedTextColor.GREEN), label, "Status"));
+    }
+
+    private void reply(Player helper, String label) {
+        stop(helper);
+        var owner = !active.isEmpty() && eligible(helper) ? Sightline.sharingPartner(helper) : null;
+        var request = requestFrom(owner, helper);
+        if (request == null) {
+            helper.sendMessage(Component.text("Aim at a nearby player requesting supplies. Both of you need visible hover labels.",
+                    NamedTextColor.GRAY));
+            return;
+        }
+        var inventory = helper.getInventory();
+        var held = inventory.getItemInMainHand();
+        if (held.isEmpty() || !MatchingStacks.visibleType(held, request.type())) {
+            helper.sendMessage(Component.text("Hold a matching stack with a visible tooltip in your main hand.", NamedTextColor.GRAY));
+            return;
+        }
+        var reply = new Presentation(inventory.getHeldItemSlot(), held.clone(), 0, request.until(), null, owner.getUniqueId(), request);
+        active.put(helper.getUniqueId(), reply);
+        var text = reply.offered().appendNewline().append(Component.text("Only the requester can inspect this stack. "
+                + ActivityLabels.duration(request.until() - tick) + " left. No items move. ", NamedTextColor.AQUA));
+        helper.sendMessage(controls(text, label, "Status"));
     }
 
     static Material material(String name) {
@@ -192,6 +226,7 @@ final class ItemPresentations {
                 .append(Component.translatable(show.type(), NamedTextColor.WHITE));
         if (show.wanted() == null) text = text.append(Component.text(" × " + show.sample().getAmount(), NamedTextColor.WHITE));
         else text = text.append(Component.text(" · Empty hand", NamedTextColor.GRAY));
+        if (show.replyTo() != null) return text.appendNewline().append(show.offered());
         if (show.requested() == 0) return text;
         return text.appendNewline().append(Component.text("Requested × " + show.requested(), NamedTextColor.GOLD));
     }
@@ -226,14 +261,21 @@ final class ItemPresentations {
         });
     }
 
-    private static boolean current(Player owner, Presentation show) {
+    private boolean current(Player owner, Presentation show) {
         if (!eligible(owner)) return false;
         if (show.recipient() != null) {
             var viewer = Bukkit.getPlayer(show.recipient());
             if (!eligible(viewer) || owner.getWorld() != viewer.getWorld()
                     || !owner.isTrackedBy(viewer) || !viewer.isTrackedBy(owner)
                     || !owner.canSee(viewer) || !viewer.canSee(owner)) return false;
+            // An identical new request still needs a new reply. Check both hands before either label renders.
+            if (show.replyTo() != null && (active.get(show.recipient()) != show.replyTo()
+                    || !stillHeld(viewer, show.replyTo()))) return false;
         }
+        return stillHeld(owner, show);
+    }
+
+    private static boolean stillHeld(Player owner, Presentation show) {
         var inventory = owner.getInventory();
         if (show.slot() != inventory.getHeldItemSlot()) return false;
         var held = inventory.getItemInMainHand();
@@ -248,7 +290,11 @@ final class ItemPresentations {
     // A helper can search only for the explicitly requested material. Never pass along the offered stack.
     Request request(Player viewer) {
         if (active.isEmpty() || viewer.isDead() || !HologramGroup.HOVER.visibleTo(viewer)) return null;
-        var owner = Sightline.entity(viewer, Player.class, 5);
+        var show = requestFrom(Sightline.entity(viewer, Player.class, 5), viewer);
+        return show == null ? null : new Request(show.type(), show.requested());
+    }
+
+    private Presentation requestFrom(Player owner, Player viewer) {
         if (owner == null) return null;
         var show = offer(owner, viewer);
         if (show == null || show.requested() == 0) return null;
@@ -256,7 +302,7 @@ final class ItemPresentations {
             stop(owner);
             return null;
         }
-        return new Request(show.type(), show.requested());
+        return show;
     }
 
     Presentation offer(Player owner, Player viewer) {

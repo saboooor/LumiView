@@ -517,6 +517,10 @@ Starting a private presentation ends your previous one, even if you miss. Both p
 
 **Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count includes renamed oak logs and skips stacks with hidden names or tooltips. It turns green when they have enough. The requester never sees anyone’s count. No items move.
 
+**Offer what you can spare.** Hold a matching stack, aim at the requester within five blocks and run **`/lv present offer`**. They can sneak and aim back to see the tooltip and a line like **Offered 12 · Requested 64**. The line turns green if you offer enough. Only the requester can see this offer. They get no message or inventory total. You keep the stack.
+
+An offer replaces your previous presentation. It ends with the original request, even if the player immediately asks for the same thing again. Either of you can change slots or use `/lv present stop` to end the exchange.
+
 **Out of an item?** Empty your main hand and run **`/lv present 64 oak_log`**. Type the first letters of an item ID after the amount and press Tab. Try `/lv present 64 oak_l` for `oak_log`. Use the exact ID with or without `minecraft:`. Spaces work too, as in `/lv present 32 light blue wool`. Helpers see **Looking for**, the material, your requested quantity and their own count. The request lasts 20 seconds. Changing slots or filling your hand ends it. You can stop it yourself with `/lv present stop`.
 
 **Draft requests from a shopping list.** Hold a book and quill with lines such as `?64x oak_log` and `?16x iron_ingot` on page one and run `/lv present list`. Only you see the results. With 12 oak logs in storage and three in your offhand, the oak row offers a request for 49.
