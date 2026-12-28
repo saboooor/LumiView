@@ -165,6 +165,7 @@ inventory-animations: true
 # After a successful deposit, show the decorated pot's fill level only to the player who added the item.
 pot-fill-hints: true
 # Show the four crafting ingredients of placed or held decorated pots with a brush.
+# With a book and quill in the offhand, also send a private grid and supply list for a placed pot.
 pot-recipes: true
 # Press sneak before brushing suspicious sand or gravel to follow the visible dusting stage for ten seconds.
 archaeology-hints: true

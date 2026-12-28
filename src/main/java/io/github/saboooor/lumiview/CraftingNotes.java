@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -29,11 +28,9 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies, boolean anvi
         var inventory = event.getInventory();
         if (!(inventory instanceof CraftingInventory || inventory instanceof StonecutterInventory
                 || inventory instanceof SmithingInventory || anvils && inventory instanceof AnvilInventory)) return;
-        if (!(event.getPlayer() instanceof Player player) || player.getGameMode() == GameMode.SPECTATOR) return;
         // Both grids implement CraftingInventory. Only the table has nine inputs plus the result.
         if (inventory instanceof CraftingInventory && inventory.getSize() != 10) return;
-        var book = player.getInventory().getItemInOffHand();
-        if (book.getType() != Material.WRITABLE_BOOK || ItemComponents.hidesName(book)) return;
+        if (!(event.getPlayer() instanceof Player player) || !NoteItems.recording(player)) return;
         var site = inventory.getLocation();
         if (site == null || !ActivityLabels.canInspect(player, site)) return;
         var type = site.getBlock().getType();

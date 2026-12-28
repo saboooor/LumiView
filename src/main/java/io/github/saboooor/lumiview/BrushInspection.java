@@ -2,6 +2,7 @@ package io.github.saboooor.lumiview;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.inventory.tooltip.TooltipContext;
+import java.util.LinkedHashMap;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -78,7 +79,7 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boo
     private Component reading(Block block, Player player) {
         Material type = block.getType();
         if (pots && type == Material.DECORATED_POT && block.getState(false) instanceof DecoratedPot pot) {
-            return recipe(pot);
+            return recipe(pot, player);
         }
         return banners && type.name().endsWith("_BANNER") && block.getState(false) instanceof Banner banner
                 ? layers(banner, player) : null;
@@ -127,9 +128,21 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners, boo
         return text;
     }
 
-    static Component recipe(DecoratedPot pot) {
+    static Component recipe(DecoratedPot pot, Player player) {
         // Crafting slots are independent of the pot's direction in the world.
-        return recipe(pot.getSherd(Side.BACK), pot.getSherd(Side.LEFT), pot.getSherd(Side.RIGHT), pot.getSherd(Side.FRONT));
+        var top = pot.getSherd(Side.BACK);
+        var left = pot.getSherd(Side.LEFT);
+        var right = pot.getSherd(Side.RIGHT);
+        var bottom = pot.getSherd(Side.FRONT);
+        var grid = recipe(top, left, right, bottom);
+        if (NoteItems.recording(player)) {
+            var supplies = new LinkedHashMap<Material, Long>();
+            for (var side : List.of(top, left, right, bottom)) supplies.merge(side, 1L, Long::sum);
+            player.sendMessage(Component.text("Private pot recipe ", NamedTextColor.GOLD)
+                    .append(Component.text("[Grid]", NamedTextColor.GREEN).hoverEvent(grid))
+                    .appendSpace().append(RequestPlan.copyList(supplies)));
+        }
+        return grid;
     }
 
     static Component heldRecipe(ItemStack held) {

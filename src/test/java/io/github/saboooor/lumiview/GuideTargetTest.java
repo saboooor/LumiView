@@ -187,6 +187,7 @@ class GuideTargetTest {
             "JUKEBOX,disc length", "CAKE,remaining slices", "CANDLE_CAKE,remaining slices", "RED_CANDLE_CAKE,remaining slices",
             "BAMBOO_WALL_HANGING_SIGN,honeycomb", "WEATHERED_LIGHTNING_ROD,honeycomb",
             "DECORATED_POT,crafting recipe", "RED_WALL_BANNER,loom layers", "RESPAWN_ANCHOR,glowstone",
+            "DECORATED_POT,sherds and bricks",
             "SUSPICIOUS_SAND,strokes left", "SUSPICIOUS_GRAVEL,strokes left",
             "SOUL_CAMPFIRE,lit campfires", "SMOKER,burning furnaces", "BLAST_FURNACE,batch time",
             "FURNACE,standard recipes",

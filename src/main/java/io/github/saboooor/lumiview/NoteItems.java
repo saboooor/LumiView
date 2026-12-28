@@ -4,6 +4,9 @@ import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /** Item details for private notes. Leave custom names, lore and interactive components out of chat. */
@@ -11,6 +14,12 @@ final class NoteItems {
     private static final Pattern ENCHANTMENT_KEY = Pattern.compile("enchantment\\.[a-z0-9._/-]{1,120}");
 
     private NoteItems() {}
+
+    static boolean recording(Player player) {
+        if (player.getGameMode() == GameMode.SPECTATOR) return false;
+        var book = player.getInventory().getItemInOffHand();
+        return book.getType() == Material.WRITABLE_BOOK && !ItemComponents.hidesName(book);
+    }
 
     static boolean visible(ItemStack item) {
         return item != null && !item.isEmpty() && !ItemComponents.hidesName(item);

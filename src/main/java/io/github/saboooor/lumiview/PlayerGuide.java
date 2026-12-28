@@ -562,6 +562,8 @@ enum PlayerGuide {
                 }
                 if (displays && tips.includes(GuideTarget.POT) && config.getBoolean("pot-recipes", true)) {
                     tips.add(Material.BRUSH, "Aim at a decorated pot with a brush and press sneak to see its crafting recipe.");
+                    tips.pair(Material.WRITABLE_BOOK, Material.BRUSH,
+                            "Aim at a decorated pot with a brush and a book and quill in your offhand. Press sneak to save the grid in chat and copy its sherds and bricks.");
                     if (tips.targets() == null) {
                         tips.pair(Material.BRUSH, Material.DECORATED_POT,
                                 "Hold a decorated pot in your main hand with a brush in your offhand. Aim at a surface and press sneak for the recipe.");

@@ -23,8 +23,7 @@ final class TradeNotes {
     boolean matches(AbstractVillager merchant) { return trader.equals(merchant.getUniqueId()); }
 
     static boolean recording(Player buyer, AbstractVillager merchant) {
-        var book = buyer.getInventory().getItemInOffHand();
-        return book.getType() == Material.WRITABLE_BOOK && !ItemComponents.hidesName(book)
+        return NoteItems.recording(buyer)
                 && merchant.getTrader() == buyer && MobLabels.visiblePoint(buyer, merchant) != null;
     }
 

@@ -6,9 +6,11 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.DyeColor;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -36,9 +38,14 @@ class BrushInspectionTest {
     private final Block block = mock(Block.class);
     private final DecoratedPot pot = mock(DecoratedPot.class);
     private final ItemStack brush = mock(ItemStack.class);
+    private final ItemStack book = mock(ItemStack.class);
 
     @BeforeEach
     void setup() {
+        var inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(book);
+        when(book.getType()).thenReturn(Material.AIR);
         when(brush.getType()).thenReturn(Material.BRUSH);
         when(player.getEyeLocation()).thenReturn(new Location(world, 1, 65, 2));
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
@@ -73,6 +80,55 @@ class BrushInspectionTest {
         verify(pot, never()).getLootTable();
         verify(pot, never()).update();
         verify(brush, never()).setItemMeta(any());
+    }
+
+    @Test
+    void offhandNotebookKeepsThePotLayoutAndCountsRepeatedSherdsOncePerSide() {
+        var heart = mock(Material.class);
+        var brick = mock(Material.class);
+        when(heart.name()).thenReturn("HEART_POTTERY_SHERD");
+        when(brick.name()).thenReturn("BRICK");
+        when(heart.translationKey()).thenReturn("heart");
+        when(brick.translationKey()).thenReturn("brick");
+        when(pot.getSherd(Side.BACK)).thenReturn(heart);
+        when(pot.getSherd(Side.RIGHT)).thenReturn(heart);
+        when(pot.getSherd(Side.LEFT)).thenReturn(brick);
+        when(pot.getSherd(Side.FRONT)).thenReturn(brick);
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
+        try (var components = mockStatic(ItemComponents.class)) {
+            tool.inspect(player, brush);
+            components.verify(() -> ItemComponents.hidesName(book));
+        }
+        var note = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(note.capture());
+        var buttons = note.getValue().children();
+        assertEquals(ClickEvent.copyToClipboard("?2x heart_pottery_sherd\n?2x brick"), buttons.getLast().clickEvent());
+        var preview = ArgumentCaptor.forClass(Component.class);
+        verify(labels).showPrivateText(same(player), any(), preview.capture(), eq(100));
+        var tooltip = buttons.stream().filter(button -> button.hoverEvent() != null).findFirst().orElseThrow();
+        assertEquals(preview.getValue(), tooltip.hoverEvent().value());
+        for (var side : Side.values()) verify(pot).getSherd(side);
+        verify(pot, never()).getInventory();
+        verify(pot, never()).getLootTable();
+        verify(book, never()).getItemMeta();
+        verify(book, never()).setItemMeta(any());
+        verify(brush, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void theOrdinaryInspectionStillWorksWithoutRecordingANote() {
+        for (var side : Side.values()) sherd(side, "brick");
+        tool.inspect(player, brush);
+        when(book.getType()).thenReturn(Material.WRITTEN_BOOK, Material.WRITABLE_BOOK);
+        tool.inspect(player, brush);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesName(book)).thenReturn(true, false);
+            tool.inspect(player, brush);
+            when(player.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            tool.inspect(player, brush);
+        }
+        verify(labels, times(4)).showPrivateText(same(player), any(), any(), eq(100));
+        verify(player, never()).sendMessage(any(Component.class));
     }
 
     @Test
