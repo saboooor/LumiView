@@ -17,6 +17,7 @@ import org.bukkit.World;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Bee;
+import org.bukkit.entity.Cat;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Donkey;
@@ -26,10 +27,12 @@ import org.bukkit.entity.Horse;
 import org.bukkit.entity.Llama;
 import org.bukkit.entity.Mule;
 import org.bukkit.entity.MushroomCow;
+import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
+import org.bukkit.entity.Wolf;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -217,6 +220,28 @@ class MobLabelsTest {
                 anyInt(), anyFloat(), anyFloat(), any());
         verify(baby, never()).getRecipes();
         verify(baby, never()).getInventory();
+    }
+
+    @Test
+    void hidesPetConditionFromNonOwnersAndNeverLooksUpAnOfflineOwner() {
+        for (var pet : java.util.List.of(mock(Wolf.class), mock(Cat.class), mock(Parrot.class))) {
+            when(pet.isTamed()).thenReturn(false, true);
+            when(pet.getOwnerUniqueId()).thenReturn(UUID.randomUUID(), (UUID) null);
+            for (int i = 0; i < 3; i++) {
+                assertEquals(Component.text("Adult", NamedTextColor.GREEN), MobLabels.statusFor(pet, viewerId));
+            }
+            verify(pet, never()).getOwner();
+            verify(pet, never()).getHealth();
+            verify(pet, never()).getAttribute(any());
+            verify(pet, never()).setSitting(anyBoolean());
+        }
+    }
+
+    @Test
+    void petHeartsUseTheEffectiveMaximumAndWarnAtOneQuarter() {
+        assertEquals(Component.text("3.5/10.0 ♥", NamedTextColor.AQUA), MobLabels.petCondition(7, 20, false));
+        assertEquals(Component.text("5.0/20.0 ♥ · Sitting", NamedTextColor.RED), MobLabels.petCondition(10, 40, true));
+        assertEquals(Component.text("0.1/3.0 ♥", NamedTextColor.RED), MobLabels.petCondition(.2, 6, false));
     }
 
     @Test

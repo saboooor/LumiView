@@ -263,6 +263,8 @@ Aim at a visible wandering trader the same way to check its departure timer. The
 
 For a hands-off check, **hold the clock, aim at a nearby animal and press sneak**. This works up to six blocks away and leaves tamed mounts’ inventories closed. Walls block the reading.
 
+Check your own **wolf, cat or parrot** the same way to see current and maximum hearts and whether it is sitting. Hearts turn red at a quarter health or below. Only the owner sees these details. Pressing sneak leaves the pet's pose unchanged.
+
 Adult chickens show the time until their next egg, except for chicken jockeys. Sheep show shearing readiness and goats show remaining horns. Bees carrying nectar, turtles carrying or laying eggs, and mooshrooms ready to give suspicious stew also show that status. The reading leaves the animal and any resources untouched.
 
 Compare adult horses by their base maximum hearts, speed and jump strength. Speed and jump are the underlying attributes, useful for comparing mounts without temporary effects or gear bonuses. Untamed horses, donkeys, mules and llamas show their temper. Pack animals show their chest capacity even before you attach a chest. The reading never opens or counts the contents of a pack.

@@ -169,7 +169,7 @@ enum PlayerGuide {
                     tips.add(Material.BONE_MEAL, "Aim at crops, soil, eggs or berry plants with bone meal and press sneak.");
                 }
                 if (config.getBoolean("animal-inspection", true)) {
-                    tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak.");
+                    tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");
                 }
                 if (config.getBoolean("harvest-hints", true)) {
                     tips.add(Material.SHEARS, "Harvest berries or shear sheep to see a private tally.");

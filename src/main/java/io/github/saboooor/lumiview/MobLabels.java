@@ -26,6 +26,8 @@ import org.bukkit.entity.Llama;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
+import org.bukkit.entity.Sittable;
+import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Turtle;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -87,7 +89,7 @@ final class MobLabels implements Listener {
         Reading previous = readings.remove(player.getUniqueId());
         if (previous != null) sender.destroy(player, previous.id());
         int id = sender.nextEntityId();
-        Component text = status(target);
+        Component text = statusFor(target, player.getUniqueId());
         sender.spawnText(player, id, UUID.randomUUID(), point, text, ActivityLabels.BACKGROUND_ARGB,
                 0f, .32f, Display.Billboard.CENTER);
         readings.put(player.getUniqueId(), new Reading(target, id, point, text, tick + 40));
@@ -101,6 +103,23 @@ final class MobLabels implements Listener {
         Location point = target.getLocation().add(0, target.getHeight() + .2, 0);
         return player.isChunkSent(Chunk.getChunkKey(point.getBlockX() >> 4, point.getBlockZ() >> 4))
                 && player.getEyeLocation().distanceSquared(point) <= 8 * 8 ? point : null;
+    }
+
+    static Component statusFor(Breedable target, UUID viewer) {
+        Component text = status(target);
+        if (!(target instanceof Tameable pet) || !(target instanceof Sittable companion)
+                || !pet.isTamed() || !viewer.equals(pet.getOwnerUniqueId())) return text;
+        var maximum = pet.getAttribute(Attribute.MAX_HEALTH);
+        if (maximum == null) return text;
+        return text.append(Component.newline()).append(petCondition(
+                pet.getHealth(), maximum.getValue(), companion.isSitting()));
+    }
+
+    static Component petCondition(double health, double maximum, boolean sitting) {
+        double hearts = Math.round(health * 5) / 10.0;
+        double total = Math.round(maximum * 5) / 10.0;
+        return Component.text(hearts + "/" + total + " ♥" + (sitting ? " · Sitting" : ""),
+                health <= maximum / 4 ? NamedTextColor.RED : NamedTextColor.AQUA);
     }
 
     static Component status(Breedable target) {
@@ -171,7 +190,7 @@ final class MobLabels implements Listener {
                 iterator.remove();
                 continue;
             }
-            Component text = status(reading.target());
+            Component text = statusFor(reading.target(), entry.getKey());
             boolean moved = reading.point().distanceSquared(point) > .0001;
             boolean changed = !reading.text().equals(text);
             if (moved) sender.teleport(player, reading.id(), point);
