@@ -401,7 +401,7 @@ enum PlayerGuide {
                     tips.add(Material.REDSTONE_TORCH, "Aim at an item frame with a redstone torch and press sneak to check its signal without turning it.");
                 }
                 if (tips.includes(GuideTarget.ANVIL) && config.getBoolean("anvil-estimates", true)) {
-                    tips.add(item -> item.hasItemMeta() && RepairEstimates.repairTarget(item) != null,
+                    tips.add(item -> ItemComponents.wear(item) != null,
                             "Aim at an anvil and press sneak with damaged gear in hand and repair material in your offhand.");
                 }
             }

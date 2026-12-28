@@ -49,9 +49,19 @@ final class ItemComponents {
 
     static Component customName(ItemStack item) { return item.getData(DataComponentTypes.CUSTOM_NAME); }
 
-    static boolean showsWear(ItemStack item) {
+    record Wear(int damage, int maximum) {
+        int remaining() { return maximum - damage; }
+    }
+
+    // Read the actual components. A custom name or a lore line can also use the item.durability translation.
+    static Wear wear(ItemStack item) {
         Integer damage = item.getData(DataComponentTypes.DAMAGE);
-        return damage != null && damage > 0 && !item.hasData(DataComponentTypes.UNBREAKABLE);
+        if (damage == null || damage <= 0 || item.hasData(DataComponentTypes.UNBREAKABLE)) return null;
+        Integer maximum = item.getData(DataComponentTypes.MAX_DAMAGE);
+        if (maximum == null || maximum < damage) return null;
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (hidesName(display) || hides(display, DataComponentTypes.DAMAGE, DataComponentTypes.MAX_DAMAGE)) return null;
+        return new Wear(damage, maximum);
     }
 
     static WrittenBookContent writtenBook(ItemStack item) { return item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT); }

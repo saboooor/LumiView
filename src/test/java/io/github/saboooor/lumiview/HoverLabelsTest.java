@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
-import io.papermc.paper.inventory.tooltip.TooltipContext;
 import io.papermc.paper.text.Filtered;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslationArgument;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -177,32 +177,29 @@ class HoverLabelsTest extends ItemComponentFixture {
     void addsOnlyTheLocalizedDurabilityReadingToDamagedGear() {
         var item = mock(ItemStack.class);
         var player = mock(Player.class);
-        components.when(() -> ItemComponents.showsWear(item)).thenReturn(true);
+        components.when(() -> ItemComponents.wear(item)).thenReturn(new ItemComponents.Wear(249, 800));
         Component name = Component.text("Ridge");
-        Component durability = Component.translatable("item.durability", Component.text("551"), Component.text("800"));
-        when(item.computeTooltipLines(any(), same(player))).thenAnswer(call ->
-                call.<TooltipContext>getArgument(0).isAdvanced()
-                        ? List.of(name, durability, Component.text("minecraft:iron_pickaxe"), Component.translatable("item.components"))
-                        : List.of(name));
+        Component durability = Component.translatable("item.durability", TranslationArgument.numeric(551),
+                TranslationArgument.numeric(800));
+        when(item.computeTooltipLines(any(), same(player))).thenReturn(List.of(name));
         var target = new HoverLabels.Target(null, item, 2, 0, 3);
         assertEquals(Component.empty().append(name).append(Component.newline()).append(durability)
                 .append(Component.newline()).append(Component.text("3 stored", net.kyori.adventure.text.format.NamedTextColor.GRAY)),
                 HoverLabels.text(target, player));
         verify(item, never()).getItemMeta();
+        verify(item).computeTooltipLines(argThat(context -> !context.isAdvanced()), same(player));
+        verify(item, never()).computeTooltipLines(argThat(context -> context.isAdvanced()), any());
     }
 
     @Test
-    void respectsSuppressedDamageAndAvoidsAdvancedTooltipsForUnwornOrUnbreakableGear() {
+    void hiddenDamageCannotBeReconstructedFromANameUsingTheDurabilityKey() {
         var item = mock(ItemStack.class);
         var player = mock(Player.class);
-        components.when(() -> ItemComponents.showsWear(item)).thenReturn(false, false, true);
-        Component name = Component.text("Ridge");
-        when(item.computeTooltipLines(any(), same(player))).thenAnswer(call ->
-                call.<TooltipContext>getArgument(0).isAdvanced() ? List.of(name, Component.text("debug")) : List.of(name));
+        Component name = Component.translatable("item.durability", Component.text("A"), Component.text("B"));
+        when(item.computeTooltipLines(any(), same(player))).thenReturn(List.of(name));
         var target = new HoverLabels.Target(null, item, 2);
-        for (int i = 0; i < 3; i++) assertEquals(Component.empty().append(name), HoverLabels.text(target, player));
-        verify(item, times(3)).computeTooltipLines(argThat(context -> !context.isAdvanced()), same(player));
-        verify(item).computeTooltipLines(argThat(TooltipContext::isAdvanced), same(player));
+        assertEquals(Component.empty().append(name), HoverLabels.text(target, player));
+        verify(item).computeTooltipLines(any(), same(player));
     }
 
     @Test

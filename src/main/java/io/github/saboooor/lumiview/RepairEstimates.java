@@ -8,7 +8,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
 
 /** Preview a material repair without opening a menu or consuming either item. */
 record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) implements SneakInspections.Tool {
@@ -49,22 +48,15 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean animals) i
         labels.showInspection(player, point, text);
     }
 
-    static Damageable repairTarget(ItemStack gear) {
-        if (!(gear.getItemMeta() instanceof Damageable meta) || !meta.hasDamage()
-                || meta.isHideTooltip() || meta.isUnbreakable() || HoverLabels.durability(gear, null) == null) return null;
-        return meta;
-    }
-
     static Component estimate(ItemStack gear, int available, boolean worn) {
-        Damageable meta = repairTarget(gear);
-        if (meta == null) return null;
-        int maximum = meta.hasMaxDamage() ? meta.getMaxDamage() : gear.getType().getMaxDurability();
-        int damage = meta.getDamage();
+        var wear = ItemComponents.wear(gear);
+        if (wear == null) return null;
+        int maximum = wear.maximum();
         // Wolves repair worn armor by an eighth (float in vanilla), anvils by a quarter.
         int perPiece = worn ? (int) (maximum * .125f) : maximum / 4;
-        if (perPiece <= 0 || damage <= 0 || damage > maximum || available <= 0) return null;
-        int needed = Math.ceilDiv(damage, perPiece);
-        int before = maximum - damage;
+        if (perPiece <= 0 || available <= 0) return null;
+        int needed = Math.ceilDiv(wear.damage(), perPiece);
+        int before = wear.remaining();
         int after = available >= needed ? maximum : before + perPiece * available;
         return Component.text("Durability · " + before + " → " + after + "/" + maximum, NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text(needed + " needed · " + available + " held",

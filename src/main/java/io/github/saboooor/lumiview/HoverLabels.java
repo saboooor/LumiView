@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.TranslatableComponent;
+import net.kyori.adventure.text.TranslationArgument;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -42,7 +42,6 @@ final class HoverLabels implements Listener {
     static final int PERIOD = 2;
     static final int BACKGROUND_ARGB = Color.fromARGB(160, 0, 0, 0).asARGB();
     private static final TooltipContext TOOLTIP = TooltipContext.create();
-    private static final TooltipContext ADVANCED = TOOLTIP.asAdvanced();
     private final LumiViewPlugin plugin;
     private final PlacedItems placedItems;
     private final PacketHolograms.Sender sender;
@@ -233,23 +232,14 @@ final class HoverLabels implements Listener {
         return result;
     }
 
-    // Let Paper honor hidden damage components. Never include the other debug lines.
-    static Component durability(ItemStack item, Player player) {
-        for (Component line : item.computeTooltipLines(ADVANCED, player).reversed()) {
-            if (line instanceof TranslatableComponent translated && translated.key().equals("item.durability")) {
-                return line;
-            }
-        }
-        return null;
-    }
-
     static Component text(Target target, Player player) {
         ItemStack item = target.item();
         Component tooltip = text(item, player);
         if (tooltip == null) return null;
-        if (ItemComponents.showsWear(item)) {
-            Component line = durability(item, player);
-            if (line != null) tooltip = tooltip.append(Component.newline()).append(line);
+        var wear = ItemComponents.wear(item);
+        if (wear != null) {
+            tooltip = tooltip.appendNewline().append(Component.translatable("item.durability",
+                    TranslationArgument.numeric(wear.remaining()), TranslationArgument.numeric(wear.maximum())));
         }
         if (target.stored() > 0) {
             return tooltip.append(Component.newline()).append(Component.text(target.stored() + " stored", NamedTextColor.GRAY));

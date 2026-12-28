@@ -20,7 +20,6 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +36,6 @@ class RepairEstimatesTest extends ItemComponentFixture {
     private final Block target = mock(Block.class);
     private final ItemStack gear = mock(ItemStack.class);
     private final ItemStack material = mock(ItemStack.class);
-    private final Damageable meta = mock(Damageable.class);
     private final PlayerToggleSneakEvent sneak = new PlayerToggleSneakEvent(player, true);
 
     @BeforeEach
@@ -47,12 +45,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
         when(inventory.getItemInMainHand()).thenReturn(gear);
         when(inventory.getItemInOffHand()).thenReturn(material);
         when(gear.isRepairableBy(material)).thenReturn(true);
-        when(gear.getItemMeta()).thenReturn(meta);
-        when(gear.computeTooltipLines(any(), any())).thenReturn(List.of(Component.translatable("item.durability")));
-        when(meta.hasDamage()).thenReturn(true);
-        when(meta.hasMaxDamage()).thenReturn(true);
-        when(meta.getMaxDamage()).thenReturn(250);
-        when(meta.getDamage()).thenReturn(249);
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(249, 250));
         when(material.getAmount()).thenReturn(4);
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.isOnline()).thenReturn(true);
@@ -75,7 +68,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
                 .append(Component.newline()).append(Component.text("5 needed · 4 held", NamedTextColor.GOLD));
         verify(labels).showPrivateText(player, new Location(world, 1.5, 65.15, 5.5), expected, 60);
         verify(gear, never()).setItemMeta(any());
-        verify(meta, never()).setDamage(anyInt());
+        verify(gear, never()).computeTooltipLines(any(), any());
         verify(material, never()).setAmount(anyInt());
         verify(target, never()).getState(anyBoolean());
         assertFalse(sneak.isCancelled());
@@ -83,32 +76,30 @@ class RepairEstimatesTest extends ItemComponentFixture {
 
     @Test
     void capsTheRepairAtFullDurabilityEvenWithLargeCustomLimits() {
-        when(meta.getMaxDamage()).thenReturn(Integer.MAX_VALUE);
-        when(meta.getDamage()).thenReturn(1);
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(1, Integer.MAX_VALUE));
         Component expected = Component.text("Durability · 2147483646 → 2147483647/2147483647", NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text("1 needed · 32 held", NamedTextColor.GREEN));
         assertEquals(expected, RepairEstimates.estimate(gear, 32, false));
-        when(meta.getMaxDamage()).thenReturn(3);
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(1, 3));
         assertNull(RepairEstimates.estimate(gear, 32, false));
     }
 
     @Test
-    void skipsUndamagedHiddenAndUnbreakableGearAndHiddenMaterials() {
-        when(meta.isUnbreakable()).thenReturn(true, false);
-        when(meta.getDamage()).thenReturn(0, 249);
-        when(meta.isHideTooltip()).thenReturn(true, false);
-        listener.onSneak(sneak);
-        listener.onSneak(sneak);
+    void requiresVisibleWearAndVisibleMaterials() {
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(null, new ItemComponents.Wear(249, 250));
         listener.onSneak(sneak);
         components.when(() -> ItemComponents.hidesName(material)).thenReturn(true);
         listener.onSneak(sneak);
+        components.verify(() -> ItemComponents.wear(gear));
         verifyNoInteractions(labels);
     }
 
     @Test
-    void skipsItemsThatSuppressOnlyTheDurabilityLine() {
-        when(gear.computeTooltipLines(any(), any())).thenReturn(List.of(Component.text("Secret tool")));
+    void skipsConcealedDamageEvenWithAMatchingTranslationOnTheItem() {
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(null);
+        when(gear.computeTooltipLines(any(), any())).thenReturn(List.of(Component.translatable("item.durability")));
         listener.onSneak(sneak);
+        verify(gear, never()).computeTooltipLines(any(), any());
         verifyNoInteractions(labels);
     }
 
@@ -124,7 +115,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
         verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
         when(target.getType()).thenReturn(Material.STONE);
         listener.onSneak(sneak);
-        verify(gear, never()).getItemMeta();
+        components.verify(() -> ItemComponents.wear(gear), never());
         verifyNoInteractions(labels);
     }
 
@@ -132,8 +123,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
         when(player.getInventory().getItemInMainHand()).thenReturn(material);
         when(material.getType()).thenReturn(Material.ARMADILLO_SCUTE);
         when(gear.getType()).thenReturn(Material.WOLF_ARMOR);
-        when(meta.getMaxDamage()).thenReturn(64);
-        when(meta.getDamage()).thenReturn(49);
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(new ItemComponents.Wear(49, 64));
         Wolf wolf = mock(Wolf.class);
         when(wolf.getWorld()).thenReturn(world);
         when(wolf.isValid()).thenReturn(true);
@@ -164,7 +154,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
                 .append(Component.text("Have your wolf sit to repair", NamedTextColor.GRAY));
         verify(labels).showInspection(player, new Location(world, 1, 65, 5), result);
         verify(wolf, never()).setSitting(anyBoolean());
-        verify(meta, never()).setDamage(anyInt());
+        verify(gear, never()).getItemMeta();
         verify(material, never()).setAmount(anyInt());
     }
 
@@ -181,8 +171,8 @@ class RepairEstimatesTest extends ItemComponentFixture {
         verify(wolf, never()).getEquipment();
         when(gear.isRepairableBy(material)).thenReturn(false, true);
         listener.onSneak(sneak);
-        verify(gear, never()).getItemMeta();
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.verify(() -> ItemComponents.wear(gear), never());
+        components.when(() -> ItemComponents.wear(gear)).thenReturn(null);
         listener.onSneak(sneak);
         verifyNoInteractions(labels);
     }
