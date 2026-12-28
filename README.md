@@ -280,6 +280,8 @@ Run **`/lumiview pin status`** to see your marker’s remaining time and whether
 
 To lead a friend to the same spot, run **`/lumiview pin share`**. Your friend can aim at you from within five blocks and run **`/lumiview pin copy`**. Both players must be visible to each other, have activity hints enabled and have the destination chunk in view distance. A successful copy replaces your friend's marker with a private distance reading that expires on the original timer.
 
+Your friend can also **hold a spyglass in the main hand and paper in the offhand**, aim at you within five blocks and press sneak **without zooming**. “Marker copied” confirms the handoff. Both items stay in hand. This uses the same permission as the command and leaves their current marker alone if you haven't shared one. Zooming still marks a fresh point.
+
 Click **Stop** or run `/lumiview pin stop` to prevent new copies. Existing copies last until cleared or expired and cannot be shared again. Each new marker starts private. Set `pin-sharing: false` to keep markers personal server-wide.
 
 ## Pocket moon calendar

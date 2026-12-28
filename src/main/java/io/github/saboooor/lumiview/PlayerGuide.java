@@ -431,6 +431,8 @@ enum PlayerGuide {
                     if (config.getBoolean("pin-sharing", true)) {
                         tips.add(Material.SPYGLASS, "Use /" + label + " pin share to offer this marker. Aim at a nearby sharer and use /"
                                 + label + " pin copy to follow theirs.");
+                        tips.add(item -> item.getType() == Material.SPYGLASS || item.getType() == Material.PAPER,
+                                "Hold a lowered spyglass with paper in your offhand. Aim at a player sharing a marker within five blocks and press sneak to copy it.");
                     }
                 }
                 if (tips.targets() == null && config.getBoolean("moon-calendar", true)) {

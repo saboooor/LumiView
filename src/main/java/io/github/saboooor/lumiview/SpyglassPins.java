@@ -21,9 +21,10 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.ItemStack;
 
 /** A single temporary marker per player, fixed to the point seen through the spyglass. */
-final class SpyglassPins implements Listener {
+final class SpyglassPins implements Listener, SneakInspections.Tool {
     static final int PERIOD = 5;
     static final List<String> OPTIONS = List.of("status", "share", "copy", "stop", "clear");
     private static final int RANGE = 64;
@@ -65,6 +66,15 @@ final class SpyglassPins implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         clear(event.getEntity());
+    }
+
+    // A lowered spyglass and paper request an existing offer. Zooming still creates a personal marker.
+    @Override
+    public void inspect(Player viewer, ItemStack held) {
+        if (!sharing || pins.isEmpty() || held.getType() != Material.SPYGLASS
+                || viewer.getInventory().getItemInOffHand().getType() != Material.PAPER
+                || !visible(viewer) || !viewer.hasPermission("lumiview.toggle")) return;
+        if (copy(viewer)) viewer.sendActionBar(Component.text("Marker copied", NamedTextColor.GREEN));
     }
 
     void clear(Player player) {
@@ -154,6 +164,8 @@ final class SpyglassPins implements Listener {
         if (pin == null || pin.access() != Access.SHARED || remaining(owner, pin.mark()) <= 2) return false;
         double distance = remaining(viewer, pin.mark());
         if (distance <= 2) return false;
+        Pin current = pins.get(viewer.getUniqueId());
+        if (current != null && current.mark() == pin.mark()) return true;
         clear(viewer);
         place(viewer, pin.mark(), distance, Access.COPY);
         return true;

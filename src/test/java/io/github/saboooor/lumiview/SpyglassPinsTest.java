@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -22,6 +23,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.AfterEach;
@@ -249,6 +251,76 @@ class SpyglassPinsTest {
 
     private void command(Player who, String option) {
         pins.command(who, "lv", new String[]{"pin", option});
+    }
+
+    private ItemStack prepareCopy() {
+        nearby();
+        var inventory = mock(PlayerInventory.class);
+        var paper = mock(ItemStack.class);
+        when(paper.getType()).thenReturn(Material.PAPER);
+        when(friend.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInMainHand()).thenReturn(glass);
+        when(inventory.getItemInOffHand()).thenReturn(paper);
+        when(friend.hasPermission("lumiview.toggle")).thenReturn(true);
+        pins.onSneak(sneak);
+        return paper;
+    }
+
+    @Test
+    void loweredSpyglassCopiesOnlyAnOfferAndRepeatedPressesKeepOneMarkerAndOneDeadline() {
+        var paper = prepareCopy();
+        var tools = new SneakInspections(List.of(pins));
+        var press = new PlayerToggleSneakEvent(friend, true);
+        tools.onSneak(press);
+        assertNull(pins.destination(friend));
+        verify(friend, never()).sendActionBar(any(Component.class));
+        command(player, "share");
+        for (int i = 0; i < 595; i += SpyglassPins.PERIOD) pins.refresh();
+        tools.onSneak(press);
+        verify(friend).sendActionBar(Component.text("Marker copied", NamedTextColor.GREEN));
+        assertEquals(pins.destination(player), pins.destination(friend));
+        tools.onSneak(press);
+        verify(sender, times(2)).nextEntityId();
+        verify(sender, never()).destroy(any(), anyInt());
+        verify(paper, never()).setAmount(anyInt());
+        verify(glass, never()).setAmount(anyInt());
+        verify(player, never()).getInventory();
+        command(friend, "share");
+        verify(friend).sendMessage(Component.text("Mark a spot yourself with a spyglass first.", NamedTextColor.GRAY));
+        pins.refresh();
+        assertNull(pins.destination(friend));
+        verify(sender).destroy(friend, 92);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"permission", "zooming", "spectator", "invisible", "activity", "no paper", "no spyglass",
+            "unsent", "sharing off", "stopped", "blocked", "dead"})
+    void rejectedHandoffsStayQuiet(String reason) {
+        var paper = prepareCopy();
+        command(player, "share");
+        SpyglassPins handler = pins;
+        switch (reason) {
+            case "permission" -> when(friend.hasPermission("lumiview.toggle")).thenReturn(false);
+            case "zooming" -> when(friend.hasActiveItem()).thenReturn(true);
+            case "spectator" -> when(friend.getGameMode()).thenReturn(GameMode.SPECTATOR);
+            case "invisible" -> when(friend.isInvisible()).thenReturn(true);
+            case "activity" -> HologramGroup.ACTIVITY.setHidden(friend, true);
+            case "no paper" -> when(paper.getType()).thenReturn(Material.AIR);
+            case "no spyglass" -> when(glass.getType()).thenReturn(Material.MAP);
+            case "unsent" -> when(friend.isChunkSent(Chunk.getChunkKey(0, 3))).thenReturn(false);
+            case "sharing off" -> {
+                handler = new SpyglassPins(sender, false);
+                handler.onSneak(sneak);
+            }
+            case "stopped" -> command(player, "stop");
+            case "blocked" -> doReturn(null).when(world).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
+            case "dead" -> when(friend.isDead()).thenReturn(true);
+        }
+        clearInvocations(sender);
+        new SneakInspections(List.of(handler)).onSneak(new PlayerToggleSneakEvent(friend, true));
+        verifyNoInteractions(sender);
+        verify(friend, never()).sendActionBar(any(Component.class));
+        assertNull(handler.destination(friend));
     }
 
     @Test

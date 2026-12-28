@@ -290,7 +290,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("explore").contains("border"));
         assertTrue(page("explore").contains("/lv pin share"));
         assertTrue(page("explore").contains("/lv pin copy"));
+        assertTrue(page("explore").contains("lowered spyglass"));
         config.set("pin-sharing", false);
+        assertFalse(page("explore").contains("lowered spyglass"));
         assertFalse(page("explore").contains("pin share"));
         assertTrue(page("explore").contains("/lv pin status"));
         assertTrue(page("explore").contains("pin clear"));

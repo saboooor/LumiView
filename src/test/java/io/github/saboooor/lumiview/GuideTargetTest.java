@@ -237,6 +237,7 @@ class GuideTargetTest {
         assertFalse(here().contains("pin copy"));
         String page = here();
         assertTrue(page.contains("pin copy"));
+        assertTrue(page.contains("lowered spyglass"));
         assertTrue(page.contains("/lv present"));
         verify(friend, never()).getInventory();
         var box = lookAt(Interaction.class);
