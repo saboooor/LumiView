@@ -44,9 +44,11 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     }
 
     static Component checklist(ShelfSearch search, PlayerInventory inventory) {
-        long[] counts = search.onHand(inventory);
+        return progress(search, search.onHand(inventory), search.hasGoals() ? "Ready · " : "On hand · ");
+    }
+
+    private static Component progress(ShelfSearch search, long[] counts, String heading) {
         int found = 0;
-        boolean goals = false;
         var lines = Component.text();
         for (int i = 0; i < counts.length; i++) {
             var entry = search.terms().get(i);
@@ -54,13 +56,11 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
             if (term.codePointCount(0, term.length()) > 24) term = term.substring(0, term.offsetByCodePoints(0, 24)) + "…";
             boolean complete = counts[i] >= Math.max(1, entry.requested());
             if (complete) found++;
-            if (entry.requested() > 0) goals = true;
             String goal = entry.requested() > 0 ? "/" + entry.requested() : "";
             lines.appendNewline().append(Component.text(term + " × " + counts[i] + goal,
                     complete ? NamedTextColor.GREEN : counts[i] > 0 ? NamedTextColor.YELLOW : NamedTextColor.RED));
         }
-        String heading = goals ? "Ready" : "On hand";
-        return Component.text(heading + " · " + found + "/" + counts.length, NamedTextColor.GOLD).append(lines.build());
+        return Component.text(heading + found + "/" + counts.length, NamedTextColor.GOLD).append(lines.build());
     }
 
     static Component preview(ItemStack held, ShelfSearch search) {
@@ -78,6 +78,9 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     }
 
     static Component summary(Component title, List<ItemStack> contents, ShelfSearch search) {
+        if (search != null && search.hasGoals()) {
+            return Component.text().append(title).append(progress(search, search.packed(contents), " · Packed ")).build();
+        }
         var counts = new LinkedHashMap<ItemStack, Long>();
         boolean empty = true;
         for (ItemStack item : contents) {

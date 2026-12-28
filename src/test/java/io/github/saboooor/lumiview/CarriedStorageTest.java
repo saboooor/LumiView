@@ -166,6 +166,37 @@ class CarriedStorageTest {
     }
 
     @Test
+    void aPackingGoalChecksEverySlotAndCountsOnlyVisibleItemsAtThisLevel() {
+        var list = ShelfSearch.list(mock(ItemStack.class), "?64x iron ingot\n?10x log\n?glass\n?shulker");
+        var ingots = item("Iron", 32);
+        var logs = item("Oak", 5);
+        var hidden = item("Hidden", 8);
+        var nested = item("Shulker Box", 1);
+        var air = mock(ItemStack.class);
+        when(air.isEmpty()).thenReturn(true);
+        when(ingots.getType()).thenReturn(Material.IRON_INGOT);
+        when(logs.getType()).thenReturn(Material.OAK_LOG);
+        when(hidden.getType()).thenReturn(Material.GLASS);
+        when(nested.getType()).thenReturn(Material.RED_SHULKER_BOX);
+        components.when(() -> ItemComponents.hidesTooltip(hidden)).thenReturn(true);
+        var contents = new ArrayList<>(java.util.Collections.nCopies(27, air));
+        contents.set(0, ingots);
+        contents.set(4, logs);
+        contents.set(8, hidden);
+        contents.set(13, nested);
+        contents.set(26, ingots);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Supplies · Packed 2/4\niron ingot × 64/64\nlog × 5/10\nglass × 0\nshulker × 1",
+                plain.serialize(CarriedStorage.summary(title, contents, list)));
+        assertEquals("Supplies · Packed 0/4\niron ingot × 0/64\nlog × 0/10\nglass × 0\nshulker × 0",
+                plain.serialize(CarriedStorage.summary(title, List.of(), list)));
+        verify(nested, never()).getItemMeta();
+        verify(nested, never()).getData(any());
+        verify(ingots, never()).setAmount(anyInt());
+        verify(hidden, never()).getAmount();
+    }
+
+    @Test
     void goalsCountOnlyReadyLinesAndDistinguishShortagesFromMissingItems() {
         var inventory = mock(PlayerInventory.class);
         var logs = item("Oak Log", 32);

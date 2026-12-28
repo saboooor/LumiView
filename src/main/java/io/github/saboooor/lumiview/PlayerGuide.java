@@ -225,7 +225,7 @@ enum PlayerGuide {
                     tips.add(item -> item.getType() == Material.PAPER || CarriedStorage.supports(item.getType()),
                             "Hold a shulker box or bundle with paper in your offhand. Aim at a surface and press sneak for a private packing list.");
                     tips.add(item -> item.getType() == Material.WRITABLE_BOOK || CarriedStorage.supports(item.getType()),
-                            "Use a book and quill with ?iron on page one in your offhand to search a held box or bundle. Aim and press sneak.");
+                            "Use a book and quill with ?iron in your offhand to search a held box or bundle. Use ?64x stone for packing goals. Aim and press sneak.");
                     tips.add(item -> item.getType() == Material.WRITABLE_BOOK || item.getType() == Material.PAPER,
                             "Write ?64x oak log for a quantity. Hold your shopping list with paper in your offhand. Aim at a surface and press sneak to check what you carry.");
                 }

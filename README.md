@@ -77,6 +77,8 @@ Matching stacks add up even when they're in different slots. Named variants stay
 
 To **search several boxes**, put your [shopping list](#search-with-a-shopping-list) in your offhand in place of paper. Switch between boxes or bundles in your hotbar and press sneak each time. The search checks every slot before choosing five matches to show. A box without a match shows **No matches**.
 
+If the list includes a quantity such as `?64x stone`, you get a **Packed** checklist for that box or bundle. It includes every requested line, even for missing items. Each check counts only that container’s visible contents. Switch boxes to compare them without mixing their totals.
+
 Locked boxes, unresolved loot tables, concealed contents and items with hidden tooltips are skipped. This requires `world-displays` and `carried-storage`. Use `/lumiview hide activity` to turn off personal readings.
 
 ## Placement settings

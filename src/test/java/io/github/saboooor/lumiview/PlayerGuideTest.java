@@ -174,11 +174,13 @@ class PlayerGuideTest {
         assertTrue(page("inspect").contains("check what you carry"));
         assertTrue(page("inspect").contains("?64x oak log"));
         assertTrue(page("inspect").contains("search a held box"));
+        assertTrue(page("inspect").contains("packing goals"));
         config.set("carried-storage", false);
         assertFalse(page("inspect").contains("packing list"));
         assertFalse(page("inspect").contains("check what you carry"));
         assertFalse(page("inspect").contains("?64x oak log"));
         assertFalse(page("inspect").contains("search a held box"));
+        assertFalse(page("inspect").contains("packing goals"));
         assertTrue(page("place").contains("building samples"));
         config.set("place-samples", false);
         assertFalse(page("place").contains("building samples"));

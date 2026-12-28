@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,14 +61,25 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
         return false;
     }
 
-    // Count each phrase independently. Skip the actual list even when searching for books.
+    boolean hasGoals() {
+        for (Term term : terms) if (term.requested() > 0) return true;
+        return false;
+    }
+
+    // Skip the actual list even when searching for books.
     long[] onHand(PlayerInventory inventory) {
+        return count(Arrays.asList(inventory.getStorageContents()), inventory.getHeldItemSlot());
+    }
+
+    long[] packed(List<ItemStack> contents) {
+        return count(contents, -1);
+    }
+
+    private long[] count(List<ItemStack> items, int skip) {
         long[] counts = new long[terms.size()];
-        ItemStack[] items = inventory.getStorageContents();
-        int hand = inventory.getHeldItemSlot();
-        for (int slot = 0; slot < items.length; slot++) {
-            ItemStack item = items[slot];
-            if (slot == hand || item == null || item.isEmpty()) continue;
+        for (int slot = 0; slot < items.size(); slot++) {
+            ItemStack item = items.get(slot);
+            if (slot == skip || item == null || item.isEmpty()) continue;
             var target = target(item);
             if (target == null) continue;
             for (int i = 0; i < counts.length; i++) {
