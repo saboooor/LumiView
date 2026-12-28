@@ -15,6 +15,7 @@ import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 
 /** A short-lived spatial index for one synchronous display refresh. */
 final class BlockViewers {
@@ -24,6 +25,9 @@ final class BlockViewers {
     private final double range;
     private final HologramGroup group;
     private final PacketHolograms.Sender sender;
+    private World lastWorld;
+    private long lastKey;
+    private List<Viewer> delivered = List.of();
 
     BlockViewers(double range, PacketHolograms.Sender sender, HologramGroup group) {
         this.group = group;
@@ -56,13 +60,26 @@ final class BlockViewers {
         return chunks;
     }
 
-    private List<Viewer> candidates(Location base) {
-        long key = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
-        return worlds.computeIfAbsent(base.getWorld(), this::index).getOrDefault(key, List.of());
+    // Block labels visit a whole chunk at a time. Each list belongs to one chunk in this refresh.
+    private List<Viewer> candidates(World world, long key) {
+        if (world == lastWorld && key == lastKey) return delivered;
+        var viewers = worlds.computeIfAbsent(world, this::index).get(key);
+        if (viewers != null) viewers.removeIf(viewer -> !viewer.player().isChunkSent(key));
+        lastWorld = world;
+        lastKey = key;
+        delivered = viewers == null ? List.of() : viewers;
+        return delivered;
     }
 
-    boolean hasCandidates(World world, int chunkX, int chunkZ) {
-        return worlds.computeIfAbsent(world, this::index).containsKey(Chunk.getChunkKey(chunkX, chunkZ));
+    // Compute a conservative box once per chunk. select() still checks exact distances and facing.
+    BoundingBox blockRange(World world, int chunkX, int chunkZ) {
+        BoundingBox box = null;
+        for (var viewer : candidates(world, Chunk.getChunkKey(chunkX, chunkZ))) {
+            if (box == null) box = BoundingBox.of(viewer.point(), 0, 0, 0);
+            else box.union(viewer.point());
+        }
+        // Every label is less than a block from its block center, including discs at y + 1.46.
+        return box == null ? null : box.expand(range + 1);
     }
 
     void indexDrops(World world, Map<Player, Location> positions) {
@@ -87,18 +104,18 @@ final class BlockViewers {
     }
 
     Map<UUID, Player> select(Location base, Location center, BlockFace facing, UUID owner) {
-        List<Viewer> candidates = candidates(base);
-        if (candidates.isEmpty()) return Map.of();
         long key = Chunk.getChunkKey(base.getBlockX() >> 4, base.getBlockZ() >> 4);
-        Map<UUID, Player> viewers = new HashMap<>();
+        List<Viewer> candidates = candidates(base.getWorld(), key);
+        if (candidates.isEmpty()) return Map.of();
+        Map<UUID, Player> viewers = HashMap.newHashMap(candidates.size());
         for (Viewer viewer : candidates) {
             Location eye = viewer.point();
-            if (eye.distanceSquared(center) > range * range) continue;
-            if (facing != null && (eye.getX() - center.getX()) * facing.getModX()
-                    + (eye.getZ() - center.getZ()) * facing.getModZ() <= -.05) continue;
+            double dx = eye.getX() - center.getX(), dy = eye.getY() - center.getY(), dz = eye.getZ() - center.getZ();
+            if (dx * dx + dy * dy + dz * dz > range * range) continue;
+            if (facing != null && dx * facing.getModX() + dz * facing.getModZ() <= -.05) continue;
             Player player = viewer.player();
             if (owner != null && !owner.equals(player.getUniqueId())) continue;
-            if (player.isChunkSent(key)) viewers.put(player.getUniqueId(), player);
+            viewers.put(player.getUniqueId(), player);
         }
         return viewers;
     }

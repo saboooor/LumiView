@@ -14,6 +14,7 @@ import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Beacon;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BrewingStand;
@@ -75,9 +76,9 @@ class BlockViewerRefreshTest {
         assertEquals(Set.of(edge.getUniqueId()), viewers.select(base, center, BlockFace.EAST).keySet());
         assertEquals(Set.of(edge.getUniqueId(), behind.getUniqueId()), viewers.select(base, center, null).keySet());
         verify(world).getPlayers();
-        verify(edge, times(2)).isChunkSent(CHUNK);
+        verify(edge).isChunkSent(CHUNK);
         World other = mock(World.class);
-        assertFalse(viewers.hasCandidates(other, -1, -1));
+        assertNull(viewers.blockRange(other, -1, -1));
     }
 
     @ParameterizedTest
@@ -253,12 +254,99 @@ class BlockViewerRefreshTest {
     }
 
     @Test
+    void keepTheEntireViewingSphereForTheHighestAndWidestLabels() {
+        var world = mock(World.class);
+        var base = new Location(world, -16, 64, -16);
+        var player = viewer(world, 0);
+        when(world.getPlayers()).thenReturn(List.of(player));
+        var sender = mock(PacketHolograms.Sender.class);
+        for (var offset : List.of(base.clone().add(.5, 1.46, .5), base.clone().add(-.04, .55, .5),
+                base.clone().add(.5, .66, 1.04))) {
+            for (var face : List.of(BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
+                when(player.getEyeLocation()).thenReturn(offset.clone().add(face.getDirection().multiply(12)));
+                var nearby = new BlockViewers(12, sender, HologramGroup.BLOCKS);
+                var reach = nearby.blockRange(world, -1, -1);
+                assertNotNull(reach);
+                assertTrue(reach.contains(base.clone().add(.5, .5, .5).toVector()));
+                assertFalse(reach.contains(base.clone().add(.5, 30.5, .5).toVector()));
+            }
+        }
+    }
+
+    @Test
+    void boundsCoverAllDeliveredFloorsButKeepIndependentRecipients() {
+        var world = mock(World.class);
+        Player below = viewer(world, -1), above = viewer(world, -1), unsent = viewer(world, -1);
+        when(world.getPlayers()).thenReturn(List.of(above, unsent, below));
+        when(below.getEyeLocation()).thenReturn(new Location(world, -1, -40, -1));
+        when(above.getEyeLocation()).thenReturn(new Location(world, -1, 160, -1));
+        when(unsent.getEyeLocation()).thenReturn(new Location(world, -1, 290, -1));
+        when(unsent.isChunkSent(CHUNK)).thenReturn(false);
+        var nearby = new BlockViewers(12, mock(PacketHolograms.Sender.class), HologramGroup.BLOCKS);
+        var bounds = nearby.blockRange(world, -1, -1);
+        assertNotNull(bounds);
+        assertFalse(bounds.contains(-1, 290, -1));
+        for (Player viewer : List.of(below, above)) {
+            var center = viewer.getEyeLocation();
+            assertTrue(bounds.contains(center.toVector()));
+            assertEquals(Set.of(viewer.getUniqueId()), nearby.select(center, center, null).keySet());
+        }
+        var between = new Location(world, -1, 64, -1);
+        assertTrue(nearby.select(between, between, null).isEmpty());
+    }
+
+    @Test
+    void skipOtherFloorsAndUnsentColumnsButKeepTheBeaconHeightMargin() {
+        World world = mock(World.class);
+        when(world.isChunkLoaded(-1, -1)).thenReturn(true);
+        var player = viewer(world, -.5);
+        when(world.getPlayers()).thenReturn(List.of(player));
+        var lower = new Location(world, -1, -48, -1);
+        var upper = new Location(world, -1, 180, -1);
+        var block = mock(Block.class);
+        var beacon = mock(Beacon.class);
+        when(beacon.getTier()).thenReturn(2);
+        when(block.getState(false)).thenReturn(beacon);
+        when(world.getBlockAt(lower)).thenReturn(block);
+        when(world.getBlockAt(upper)).thenReturn(block);
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(12, 13, 14);
+        var labels = new TileDisplayLabels(sender);
+        labels.track(lower);
+        labels.track(upper);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(player.getUniqueId())).thenReturn(player);
+            labels.refresh();
+            verify(world, never()).getBlockAt(any(Location.class));
+            when(player.getEyeLocation()).thenReturn(lower.clone().add(.5, 13.25, .5));
+            labels.refresh(); // Exactly 12 blocks above the beacon's label.
+            verify(world).getBlockAt(lower);
+            verify(world, never()).getBlockAt(upper);
+            verify(sender).spawnText(same(player), eq(12), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
+            when(player.getEyeLocation()).thenReturn(upper.clone().add(.5, 1.5, .5));
+            labels.refresh();
+            verify(sender).destroy(player, 12);
+            verify(world).getBlockAt(upper);
+            when(player.isChunkSent(CHUNK)).thenReturn(false);
+            labels.refresh();
+            verify(sender).destroy(player, 13);
+            verify(block, times(2)).getState(false);
+            when(player.isChunkSent(CHUNK)).thenReturn(true);
+            when(player.getEyeLocation()).thenReturn(lower.clone().add(.5, 1.5, .5));
+            labels.refresh();
+            verify(sender).spawnText(same(player), eq(14), any(), any(), any(), anyInt(), anyFloat(), anyFloat(), any());
+            verify(block, times(3)).getState(false);
+        }
+    }
+
+    @Test
     void chunkAndWorldUnloadsRemoveOnlyTheirOwnLocations() {
         var labels = new BrewingStandLabels(mock(PacketHolograms.Sender.class));
         World first = mock(World.class), other = mock(World.class);
         for (World world : List.of(first, other)) {
             when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
             Player player = viewer(world, 0);
+            when(player.isChunkSent(Chunk.getChunkKey(0, -1))).thenReturn(true);
             when(world.getPlayers()).thenReturn(List.of(player));
             when(world.getBlockAt(any(Location.class))).thenReturn(mock(Block.class));
             labels.track(new Location(world, -1, 64, -1));
@@ -311,6 +399,8 @@ class BlockViewerRefreshTest {
             verify(sender, times(72)).spawnItem(any(), anyInt(), any(), any(), any(), anyFloat(), any());
             verify(world).getPlayers();
             verify(first).getEyeLocation();
+            verify(first).isChunkSent(CHUNK);
+            verify(second).isChunkSent(CHUNK);
             verify(distant).getEyeLocation();
             verify(distant, never()).isChunkSent(anyLong());
 

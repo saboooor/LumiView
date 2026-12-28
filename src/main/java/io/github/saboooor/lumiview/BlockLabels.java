@@ -13,6 +13,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
+import org.bukkit.util.BoundingBox;
 
 /** Track block positions by chunk, allocating display state only while viewers are nearby. */
 abstract class BlockLabels implements Listener {
@@ -25,13 +26,20 @@ abstract class BlockLabels implements Listener {
         final Map<Location, BlockHolograms> blocks = new HashMap<>();
         boolean active;
 
-        void refresh(BlockViewers nearby) {
+        void refresh(BlockViewers nearby, BoundingBox reach) {
             active = true;
             var iterator = blocks.entrySet().iterator();
             while (iterator.hasNext()) {
                 var block = iterator.next();
                 Location base = block.getKey();
                 BlockHolograms tracked = block.getValue();
+                if (!reach.contains(base.getX() + .5, base.getY() + .5, base.getZ() + .5)) {
+                    if (tracked != null) {
+                        tracked.destroyAll();
+                        block.setValue(null);
+                    }
+                    continue;
+                }
                 if (tracked == null) {
                     tracked = new BlockHolograms(base, sender, capacity);
                     block.setValue(tracked);
@@ -96,10 +104,13 @@ abstract class BlockLabels implements Listener {
             if (key.world() == null || !key.world().isChunkLoaded(key.x(), key.z())) {
                 group.hide();
                 iterator.remove();
-            } else if (!nearby.hasCandidates(key.world(), key.x(), key.z())) {
-                group.hide();
             } else {
-                group.refresh(nearby);
+                var reach = nearby.blockRange(key.world(), key.x(), key.z());
+                if (reach == null) {
+                    group.hide();
+                    continue;
+                }
+                group.refresh(nearby, reach);
                 if (group.blocks.isEmpty()) iterator.remove();
             }
         }
