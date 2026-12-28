@@ -1136,6 +1136,10 @@ enum PlayerGuide {
                 tips.pair(Material.GOLDEN_CARROT, Material.CLOCK, "After marking a horse, hold a clock with an offhand golden carrot and press sneak at another adult horse for possible foal traits.");
                 tips.pair(Material.FEATHER, Material.CLOCK, "Hold a clock with an offhand feather and press sneak at an adult horse to preview full jump height in blocks. Orange marks the peak.");
             }
+            if (tips.includes(GuideTarget.HORSE_ARMOR)) {
+                tips.combination(item -> item.getType() == Material.CLOCK, item -> MountArmor.horse(item.getType()),
+                        "Aim a clock at your adult horse or zombie horse with horse armor in your offhand. Press sneak to compare armor points and toughness.");
+            }
             if (tips.includes(GuideTarget.PARROT)) {
                 tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::parrotPoison,
                         "Check food before feeding a parrot. Aim a clock at the bird with a cookie in your offhand and press sneak for a poison warning.");
@@ -1147,6 +1151,8 @@ enum PlayerGuide {
                         "Hold a clock with raw fish in your offhand. Aim at a wild cat and press sneak to check taming odds.");
             }
             if (tips.includes(GuideTarget.NAUTILUS)) {
+                tips.combination(item -> item.getType() == Material.CLOCK, item -> MountArmor.nautilus(item.getType()),
+                        "Aim a clock at your adult nautilus or zombie nautilus with nautilus armor in your offhand. Press sneak to compare armor points and toughness.");
                 tips.combination(item -> item.getType() == Material.CLOCK, ItemComponents::nautilusTreat,
                         "Hold a clock with pufferfish or a pufferfish bucket in your offhand. Aim at a wild adult nautilus and press sneak to check taming odds.");
                 tips.add(Material.SADDLE, "Aim a saddle at a nautilus or zombie nautilus and press sneak. Check a wild mount before taming or check your own saddle and visible rider.");

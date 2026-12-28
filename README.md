@@ -1060,6 +1060,10 @@ A width match does not guarantee boarding. Collisions, passengers and server rul
 
 **Plan a camel ride.** Aim a saddle at a camel or camel husk within six blocks and press sneak. Look for **Saddle to steer** on an adult without one, or **Saddle unavailable here** if the server excludes this mount. The check shows sitting or dashing and counts visible riders out of two. A hidden passenger can still take a seat. This leaves the saddle and inventory alone.
 
+**Compare mount armor.** Hold a clock and put horse or nautilus armor in your offhand. Aim at your own adult mount within six blocks and press sneak. Zombie horses and zombie nautiluses work too. Read the current piece on the left and your sample on the right. Green means an increase, red a decrease and gray a tie.
+
+Try diamond horse armor on a horse wearing iron. Expect **Armor 5 → 11** and **Toughness 0 → 2**. A netherite piece also shows knockback resistance. These numbers describe the two items. They exclude the mount's base stats and status effects. No equipment changes. Concealed or customized equipment rules and attributes skip the comparison.
+
 **Check an underwater mount.** Aim a saddle at a nautilus or zombie nautilus within six blocks and tap sneak. Young mounts need time to grow. A wild adult suggests pufferfish if the server accepts them for taming. On your own adult, check the saddle and the single seat. Another player's tamed mount gives no reading.
 
 **Check a pig or strider before riding.** While on foot, hold a **carrot on a stick** for a pig or **warped fungus on a stick** for a strider. Aim at the mount within six blocks and press sneak. Check for a saddle, shivering or a boost already in progress. Try the other rod to see which one you need.

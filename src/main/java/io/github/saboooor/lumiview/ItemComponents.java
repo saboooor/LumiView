@@ -31,11 +31,14 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.Tag;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionType;
@@ -340,6 +343,28 @@ final class ItemComponents {
 
     static boolean fuelSample(ItemStack item) {
         return !item.isEmpty() && defaultSample(item, Samples.FUEL);
+    }
+
+    static MountArmor mountArmor(ItemStack item, EntityType mount) {
+        if (item.isEmpty()) return null;
+        var type = item.getType();
+        var allowed = MountArmor.horse(type) ? Tag.ENTITY_TYPES_CAN_WEAR_HORSE_ARMOR
+                : MountArmor.nautilus(type) ? Tag.ENTITY_TYPES_CAN_WEAR_NAUTILUS_ARMOR : null;
+        if (allowed == null || !allowed.isTagged(mount) || !defaultSample(item, DataComponentTypes.EQUIPPABLE)
+                || !defaultSample(item, DataComponentTypes.ATTRIBUTE_MODIFIERS)) return null;
+        var stats = item.getData(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+        if (stats == null) return null;
+        int armor = 0, toughness = 0, resistance = 0;
+        for (var entry : stats.modifiers()) {
+            var modifier = entry.modifier();
+            if (modifier.getSlotGroup() != EquipmentSlotGroup.BODY
+                    || modifier.getOperation() != AttributeModifier.Operation.ADD_NUMBER) return null;
+            double value = modifier.getAmount();
+            if (entry.attribute() == Attribute.ARMOR) armor += (int) value;
+            else if (entry.attribute() == Attribute.ARMOR_TOUGHNESS) toughness += (int) value;
+            else if (entry.attribute() == Attribute.KNOCKBACK_RESISTANCE) resistance += (int) Math.round(100 * value);
+        }
+        return armor > 0 ? new MountArmor(armor, toughness, resistance) : null;
     }
 
     static boolean permitsSaddle(EntityType type) {

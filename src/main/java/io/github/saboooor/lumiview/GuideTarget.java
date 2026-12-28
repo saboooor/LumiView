@@ -39,6 +39,7 @@ import org.bukkit.entity.Tadpole;
 import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Wolf;
+import org.bukkit.entity.ZombieHorse;
 import org.bukkit.entity.ZombieVillager;
 
 /** Match the visible target to guide topics without inspecting inventories or block entities. */
@@ -49,7 +50,7 @@ enum GuideTarget {
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL,
     SCAFFOLDING, TARGET, ARROWS, SNIFFER, DIG_SOIL, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE, ARMADILLO, BEE,
     IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE, SULFUR_CUBE, GROWTH,
-    DRIED_GHAST, HAPPY_GHAST, PIG, STRIDER, BOAT_TRIP, CAMEL, NAUTILUS, PARROT;
+    DRIED_GHAST, HAPPY_GHAST, PIG, STRIDER, BOAT_TRIP, CAMEL, NAUTILUS, PARROT, HORSE_ARMOR;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -118,6 +119,7 @@ enum GuideTarget {
                 if (animal instanceof Cat) targets.add(CAT);
                 if (animal instanceof Parrot) targets.add(PARROT);
                 if (animal instanceof Horse) targets.add(HORSE);
+                if (animal instanceof Horse || animal instanceof ZombieHorse) targets.add(HORSE_ARMOR);
                 if (animal instanceof Sheep) {
                     targets.add(SHEEP);
                     targets.add(HARVEST);

@@ -367,7 +367,8 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         ItemStack offhand = target instanceof Animals ? player.getInventory().getItemInOffHand() : null;
         Material other = offhand == null ? null : offhand.getType();
         if (target instanceof Tameable pet && offhand != null && other != Material.AIR && other != Material.BOWL) {
-            var preview = PetCare.offering(pet, player.getUniqueId(), offhand);
+            var preview = MountArmor.tool(other) ? MountArmor.preview(pet, player.getUniqueId(), offhand)
+                    : PetCare.offering(pet, player.getUniqueId(), offhand);
             if (preview != null) player.sendActionBar(preview);
         }
         if (target instanceof Sheep sheep && sheep.getAge() >= 0) compareSheep(player, sheep, other);

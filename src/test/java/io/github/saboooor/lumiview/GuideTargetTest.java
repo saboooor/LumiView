@@ -53,6 +53,7 @@ import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
+import org.bukkit.entity.ZombieHorse;
 import org.bukkit.entity.ZombieNautilus;
 import org.bukkit.entity.ZombieVillager;
 import org.bukkit.inventory.ItemStack;
@@ -469,6 +470,28 @@ class GuideTargetTest extends ItemComponentFixture {
         verify(allay, never()).getEquipment();
         verify(inventory, never()).getStorageContents();
         verify(viewer, never()).getPersistentDataContainer();
+    }
+
+    @Test
+    void armorTipsUseTheRightSpeciesWithoutLookingUpAnOwnerOrEquipment() {
+        holding(Material.CLOCK, Material.DIAMOND_HORSE_ARMOR);
+        var horse = lookAt(Horse.class);
+        assertTrue(match().contains("compare armor points"));
+        verify(horse, never()).getOwnerUniqueId();
+        lookAt(ZombieHorse.class);
+        assertTrue(match().contains("compare armor points"));
+        lookAt(ZombieNautilus.class);
+        assertFalse(match().contains("compare armor points"));
+        holding(Material.CLOCK, Material.IRON_NAUTILUS_ARMOR);
+        assertTrue(match().contains("compare armor points"));
+        var sea = lookAt(Nautilus.class);
+        assertTrue(match().contains("compare armor points"));
+        verify(sea, never()).getEquipment();
+        lookAt(Horse.class);
+        assertFalse(match().contains("compare armor points"));
+        config.set("animal-inspection", false);
+        lookAt(ZombieNautilus.class);
+        assertFalse(here().contains("compare armor points"));
     }
 
     @Test

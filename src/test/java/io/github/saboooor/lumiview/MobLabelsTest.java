@@ -903,6 +903,36 @@ class MobLabelsTest {
     }
 
     @Test
+    void aClockComparesOffhandHorseArmorWithoutOpeningOrChangingTheInventory() {
+        var horse = aimedAnimal(mock(Horse.class), Material.CLOCK);
+        var gear = mock(EntityEquipment.class);
+        var worn = mock(ItemStack.class);
+        var sample = viewer.getInventory().getItemInOffHand();
+        when(horse.isTamed()).thenReturn(true);
+        when(horse.isAdult()).thenReturn(true);
+        when(horse.getType()).thenReturn(EntityType.HORSE);
+        when(horse.getOwnerUniqueId()).thenReturn(viewerId);
+        when(horse.getEquipment()).thenReturn(gear);
+        when(gear.getItem(EquipmentSlot.BODY)).thenReturn(worn);
+        when(sample.getType()).thenReturn(Material.DIAMOND_HORSE_ARMOR);
+        try (var components = mockStatic(ItemComponents.class); var scores = mockStatic(HorseTraits.class)) {
+            scores.when(() -> HorseTraits.read(horse)).thenReturn(new HorseTraits(12.5, .25, .7));
+            components.when(() -> ItemComponents.mountArmor(sample, EntityType.HORSE)).thenReturn(new MountArmor(11, 2, 0));
+            components.when(() -> ItemComponents.mountArmor(worn, EntityType.HORSE)).thenReturn(new MountArmor(5, 0, 0));
+            new MobLabels(sender, false, true).inspect(viewer, clock);
+            verify(horse, never()).getEquipment();
+            labels.inspect(viewer, clock);
+            var result = org.mockito.ArgumentCaptor.forClass(Component.class);
+            verify(viewer).sendActionBar(result.capture());
+            assertEquals("Armor 5 → 11 · Toughness 0 → 2", PlainTextComponentSerializer.plainText().serialize(result.getValue()));
+            verify(horse, never()).getInventory();
+            verify(gear).getItem(EquipmentSlot.BODY);
+            verifyNoMoreInteractions(gear);
+            verify(sample, never()).setAmount(anyInt());
+        }
+    }
+
+    @Test
     void aClockChecksWildTamingOddsButSkipsSomeoneElsesPetAndHiddenWolves() {
         var wolf = aimedAnimal(mock(Wolf.class), Material.CLOCK);
         var bones = viewer.getInventory().getItemInOffHand();
