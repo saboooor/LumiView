@@ -355,6 +355,12 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 Both lines can rise, cross a floor or span all three axes at once. Long lines show up to 64 positions nearest your second mark, with the full count in the reading. Neither tool checks for obstacles or headroom.
 
+**Plan stairs with leather boots in your offhand.** Use string to mark the floor blocks at the bottom and top. The plan leaves those blocks in place. Orange dots mark upright stairs, aqua dots mark full blocks and a larger lime dot marks a level turn. Each dot sits just above the planned surface. Face uphill when placing stairs.
+
+Try an upper floor **4 east, 3 north and 5 up** from the lower one. Add three stairs facing east, one full block for the landing and two stairs facing north. Mark the top first to move the landing to the other corner. The route always follows X first from your first mark.
+
+Long staircases show up to 64 nearby positions. Walk and refresh `/lv measure` for the next stretch. Check for headroom and obstacles yourself. The plan counts only the path between the marks and leaves terrain untouched.
+
 **Use redstone dust in your offhand to plan a wire.** Mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
 
 The plan assumes power 15 at the first dust, default repeater delays and no side inputs. A 32-block row takes **30 dust and two repeaters**, on blocks **16 and 31**. The second repeater moves back one block so the row ends with dust at power 15. The reading includes the final power and delay in redstone ticks.

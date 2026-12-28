@@ -86,6 +86,7 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
             }
             case LEAD -> guide = BlockEllipse.preview(player, minimum(first, last), x, y, z);
             case WATER_BUCKET -> guide = IrrigationGrid.preview(player, minimum(first, last), span, volume);
+            case LEATHER_BOOTS -> guide = StairPlan.preview(player, first, last);
             case STICK -> guide = PostSpacing.preview(player, minimum(first, last), x, y, z, sample.getAmount());
             case ARROW, SPECTRAL_ARROW -> guide = BlockLine.preview(player, first, last, sample.getType() == Material.SPECTRAL_ARROW);
             case REDSTONE -> guide = y == 1 && (x == 1 || z == 1)

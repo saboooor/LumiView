@@ -610,6 +610,7 @@ enum PlayerGuide {
                     tips.pair(Material.SPECTRAL_ARROW, Material.STRING, "Use string with an offhand spectral arrow for a connected border. Each orange dot shares a block face with the next.");
                     tips.pair(Material.REDSTONE, Material.STRING, "Measure a straight, level row with string and redstone dust in your offhand. Red dots mark repeater positions for a full-strength input.");
                     tips.pair(Material.WATER_BUCKET, Material.STRING, "Measure a level field with string and an offhand water bucket. Aqua dots mark water tiles every nine blocks. Walk and refresh /" + label + " measure for the next rows.");
+                    tips.pair(Material.LEATHER_BOOTS, Material.STRING, "Measure between two floors with string and offhand leather boots. Orange marks stairs, aqua marks full blocks and lime marks a landing. Reverse the marks to turn the other way.");
                     if (config.getBoolean("spyglass-pins", true)) {
                         tips.pair(Material.STRING, Material.SPYGLASS,
                                 "Zoom with a spyglass and string in your offhand. Press sneak to measure a corner up to 64 blocks away.");

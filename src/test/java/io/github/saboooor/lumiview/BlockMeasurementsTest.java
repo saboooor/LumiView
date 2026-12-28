@@ -677,6 +677,95 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void stairsKeepExistingFloorBlocksAtBothEndsAndDistributeFullBlocksBetweenSteps() {
+        when(sample.getType()).thenReturn(Material.LEATHER_BOOTS);
+        var higher = first.clone().add(-7, 3, 0);
+        var text = BlockMeasurements.measure(first, higher, player);
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text).endsWith("Add 3 stairs · 3 blocks\nFace 3 west"));
+        assertEquals(text, BlockMeasurements.measure(higher, first, player));
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(12)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        var path = points.getAllValues();
+        assertEquals(path.subList(0, 6), path.subList(6, 12));
+        for (int i = 0; i < 6; i++) {
+            assertEquals(1.5 - i, path.get(i).getX());
+            assertEquals(7.5, path.get(i).getZ());
+            assertEquals(68.12 + i / 2, path.get(i).getY(), 1e-9);
+            assertEquals(i % 2 == 0 ? Color.ORANGE : Color.AQUA, dust.getAllValues().get(i).getColor());
+        }
+        verify(inventory, never()).getStorageContents();
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void reversingAnLShapedStaircaseUsesTheOtherLandingAndReordersTheFlights() {
+        when(sample.getType()).thenReturn(Material.LEATHER_BOOTS);
+        var high = first.clone().add(4, 5, -3);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, high, player))
+                .endsWith("Add 5 stairs · 1 block\nFace 3 east · 2 north"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(high, first, player))
+                .endsWith("Add 5 stairs · 1 block\nFace 2 north · 3 east"));
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(12)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), dust.capture());
+        assertEquals(new Location(world, 6.5, 70.12, 7.5), points.getAllValues().get(3));
+        assertEquals(new Location(world, 2.5, 69.12, 4.5), points.getAllValues().get(8));
+        for (int i = 0; i < 12; i++) {
+            assertEquals(i == 3 || i == 8 ? Color.LIME : Color.ORANGE, dust.getAllValues().get(i).getColor());
+        }
+    }
+
+    @Test
+    void impossibleStairsExplainTheMissingRunBeforeDrawingAnything() {
+        when(sample.getType()).thenReturn(Material.LEATHER_BOOTS);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first.clone().add(3, 0, 0), player))
+                .contains("different heights"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first.clone().add(0, 3, 0), player))
+                .contains("4 more horizontal blocks"));
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first.clone().add(2, 3, 2), player))
+                .contains("1 more horizontal block"));
+        verify(player, never()).isChunkSent(anyLong());
+    }
+
+    @Test
+    void aSingleStairAfterATurnSkipsUnloadedAndUnsentChunks() {
+        when(sample.getType()).thenReturn(Material.LEATHER_BOOTS);
+        var low = new Location(world, 15, 64, 15);
+        var high = low.clone().add(1, 1, 2);
+        when(world.isChunkLoaded(1, 0)).thenReturn(false);
+        when(player.isChunkSent(Chunk.getChunkKey(1, 1))).thenReturn(false);
+        var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(low, high, player));
+        assertTrue(text.endsWith("Add 1 stair · 1 block\nFace 1 south"));
+        verify(player, never()).isChunkSent(Chunk.getChunkKey(1, 0));
+        verify(player).isChunkSent(Chunk.getChunkKey(1, 1));
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
+                anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
+    @Test
+    void longStairsFollowTheViewerAndKeepFullCountsAcrossWorldBorders() {
+        when(sample.getType()).thenReturn(Material.LEATHER_BOOTS);
+        var low = new Location(world, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        var high = new Location(world, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        when(player.getEyeLocation()).thenReturn(high);
+        var text = PlainTextComponentSerializer.plainText().serialize(BlockMeasurements.measure(low, high, player));
+        assertTrue(text.endsWith("Add 4294967295 stairs · 4294967294 blocks\nFace 2147483648 east · 2147483647 south"), text);
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(64)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        for (var p : points.getAllValues()) {
+            assertEquals(high.getBlockX(), p.getBlockX());
+            assertTrue(Math.abs(p.getY() - high.getY()) < 65);
+            assertTrue(high.getZ() - p.getZ() < 65);
+        }
+    }
+
+    @Test
     void waterTilesAreCenteredEveryNineBlocksRegardlessOfCornerOrder() {
         when(sample.getType()).thenReturn(Material.WATER_BUCKET);
         var far = first.clone().add(17, 0, 17);
