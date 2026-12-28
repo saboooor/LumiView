@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -46,6 +48,7 @@ class TradeNotesTest extends ItemComponentFixture {
 
     private static ItemStack item(String key, int amount) {
         var type = mock(Material.class);
+        when(type.name()).thenReturn(key.toUpperCase(Locale.ROOT));
         when(type.translationKey()).thenReturn("item.minecraft." + key);
         var item = mock(ItemStack.class);
         when(item.getType()).thenReturn(type);
@@ -96,10 +99,87 @@ class TradeNotesTest extends ItemComponentFixture {
         labels.onTradeClose(new InventoryCloseEvent(view, InventoryCloseEvent.Reason.PLAYER));
     }
 
-    private String received() {
+    private Component message() {
         var response = ArgumentCaptor.forClass(Component.class);
         verify(buyer).sendMessage(response.capture());
-        return PlainTextComponentSerializer.plainText().serialize(response.getValue());
+        return response.getValue();
+    }
+
+    private String received() {
+        return PlainTextComponentSerializer.plainText().serialize(message());
+    }
+
+    @Test
+    void copiesOneOfEachAvailableQuoteWithDiscountsAndRefreshedIngredients() {
+        choose(0);
+        choose(1);
+        when(price.getAmount()).thenReturn(5);
+        when(offer.getIngredients()).thenReturn(List.of(cost));
+        choose(0);
+        when(offer.getUses()).thenReturn(12);
+        choose(2);
+        when(price.getAmount()).thenReturn(63);
+        close();
+        var copy = message().children().stream().filter(c -> c.clickEvent() != null).toList();
+        assertEquals(1, copy.size());
+        String list = "?14x emerald\n?1x book";
+        assertEquals(ClickEvent.copyToClipboard(list), copy.getFirst().clickEvent());
+        assertNotNull(copy.getFirst().hoverEvent());
+        assertEquals(List.of(new ShelfSearch.Term("emerald", 14), new ShelfSearch.Term("book", 1)),
+                ShelfSearch.list(book, list).terms());
+        verify(book, never()).setItemMeta(any());
+        verify(price, never()).effectiveName();
+        verify(inventory, never()).getStorageContents();
+    }
+
+    @Test
+    void theListDropsEvictedAndNewlyHiddenQuotesIncludingTheirSecondIngredients() {
+        choose(0);
+        choose(1);
+        when(offer.getIngredients()).thenReturn(List.of(cost));
+        for (int slot = 2; slot < 6; slot++) choose(slot);
+        components.when(() -> ItemComponents.hidesName(result)).thenReturn(true);
+        choose(1);
+        close();
+        var clicks = message().children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(ClickEvent.copyToClipboard("?36x emerald")), clicks);
+    }
+
+    @Test
+    void soldOutQuotesDoNotOfferAnEmptyShoppingList() {
+        when(offer.getUses()).thenReturn(12);
+        choose(0);
+        close();
+        assertTrue(message().children().stream().noneMatch(c -> c.clickEvent() != null));
+    }
+
+    @Test
+    void combinesBothSlotsOfTheSameMaterialBeforeGeneratingTheList() {
+        var type = price.getType();
+        when(extra.getType()).thenReturn(type);
+        choose(0);
+        choose(1);
+        close();
+        assertTrue(message().children().stream().anyMatch(c -> ClickEvent.copyToClipboard("?20x emerald").equals(c.clickEvent())));
+    }
+
+    @Test
+    void copyOnlyOffersQuantitiesTheShoppingListCanReadInFull() {
+        assertNull(RequestPlan.copyList(Map.of()));
+        assertNull(RequestPlan.copyList(Map.of(Material.EMERALD, 0L)));
+        assertNull(RequestPlan.copyList(Map.of(Material.BOOK, 1L, Material.EMERALD, 1_000_000_000L)));
+        var entries = new java.util.LinkedHashMap<Material, Long>();
+        for (var material : Material.values()) {
+            entries.put(material, 999_999_999L);
+            if (entries.size() == ShelfSearch.MAX_TERMS + 1) break;
+        }
+        assertNull(RequestPlan.copyList(entries));
+        entries.pollLastEntry();
+        var action = RequestPlan.copyList(entries).clickEvent();
+        String clipboard = ((ClickEvent.Payload.Text) action.payload()).value();
+        var terms = ShelfSearch.list(book, clipboard).terms();
+        assertEquals(entries.size(), terms.size());
+        assertTrue(terms.stream().allMatch(term -> term.requested() == 999_999_999));
     }
 
     @Test
@@ -137,7 +217,7 @@ class TradeNotesTest extends ItemComponentFixture {
         choose(6);
         close();
         close();
-        assertEquals("Private quotes · At selection\n#4 · 9 × item.minecraft.emerald + 1 × item.minecraft.book"
+        assertEquals("Private quotes · At selection [Copy list]\n#4 · 9 × item.minecraft.emerald + 1 × item.minecraft.book"
                 + " → 1 × item.minecraft.enchanted_book · 10 left"
                 + "\n#7 · 60 × item.minecraft.emerald → 1 × item.minecraft.enchanted_book · Sold out", received());
         verify(trader).getRecipe(3);

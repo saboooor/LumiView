@@ -795,6 +795,8 @@ Aim at a visible wandering trader the same way to check its departure timer. The
 
 Each quote gives the row number, the price you saw including discounts, any second ingredient, the result and the trades left **when you selected it**. Prices and stock can change afterward. An enchanted result shows up to two visible enchantments with their levels and a count of any others. Try comparing two librarians’ books.
 
+**Click Copy list** in the private message to copy the materials for one purchase of each available trade in your notes. Two trades costing 9 and 5 emeralds give you `?14x emerald`. A second ingredient gets its own line. Sold-out rows are skipped. Paste the list onto page one of a book and quill, then use the [shopping list controls](#search-with-a-shopping-list) to check your supplies. The list uses material IDs, so check any special item requirements yourself.
+
 Quotes skip hidden items and leave the book untouched. Forced closes and custom shop windows give no notes. The same trader and activity settings apply.
 
 ## Checking animals

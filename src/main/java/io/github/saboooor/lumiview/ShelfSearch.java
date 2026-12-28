@@ -16,6 +16,8 @@ import org.bukkit.inventory.PlayerInventory;
 
 /** Match public shelf previews or the searcher's own items against a sample or shopping list. */
 record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Material requestedType) {
+    static final int MAX_TERMS = 12;
+
     ShelfSearch(ItemStack sample, List<Term> terms) {
         this(terms.isEmpty() ? List.of(sample) : List.of(), terms, null);
     }
@@ -58,7 +60,7 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Materi
     static ShelfSearch list(ItemStack held, String page) {
         var terms = new LinkedHashMap<String, Term>();
         var lines = page.lines().iterator();
-        while (terms.size() < 12 && lines.hasNext()) {
+        while (terms.size() < MAX_TERMS && lines.hasNext()) {
             String line = lines.next().stripLeading();
             if (!line.startsWith("?")) continue;
             String phrase = normalize(line.substring(1));

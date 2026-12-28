@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -15,6 +16,21 @@ import org.bukkit.inventory.PlayerInventory;
 /** Only offer a draft for a known material. Never copy book text into chat or a command. */
 final class RequestPlan {
     private RequestPlan() {}
+
+    // Only emit complete, parseable shopping lists. Never use custom names or book text.
+    static Component copyList(Map<Material, Long> amounts) {
+        if (amounts.isEmpty() || amounts.size() > ShelfSearch.MAX_TERMS) return null;
+        var lines = new StringJoiner("\n");
+        for (var entry : amounts.entrySet()) {
+            long count = entry.getValue();
+            if (count < 1 || count > 999_999_999) return null;
+            lines.add("?" + count + "x " + entry.getKey().name().toLowerCase(Locale.ROOT));
+        }
+        String list = lines.toString();
+        return Component.text("[Copy list]", NamedTextColor.AQUA)
+                .hoverEvent(Component.text("Paste into a book and quill\n" + list))
+                .clickEvent(ClickEvent.copyToClipboard(list));
+    }
 
     static Component read(Player owner, String label, boolean packed) {
         if (packed && (owner.isDead() || !HologramGroup.ACTIVITY.visibleTo(owner))) {
