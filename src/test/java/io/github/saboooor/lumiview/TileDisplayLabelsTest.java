@@ -54,20 +54,49 @@ class TileDisplayLabelsTest {
     }
 
     @Test
+    void distinguishesAnUpgradedBeaconFromTwoSeparatePowers() {
+        var tier = Component.text("Tier 4", NamedTextColor.AQUA)
+                .append(Component.text(" · Range 50", NamedTextColor.GRAY)).append(Component.newline());
+        var speed = Component.translatable("effect.minecraft.speed", NamedTextColor.WHITE);
+        var regen = Component.translatable("effect.minecraft.regeneration", NamedTextColor.WHITE);
+        var upgraded = Component.translatable("potion.withAmplifier", NamedTextColor.WHITE, speed,
+                Component.translatable("potion.potency.1", "2"));
+        assertEquals(tier.append(upgraded), TileDisplayLabels.beaconText(4, 50,
+                TileDisplayLabels.beaconEffect("effect.minecraft.speed", 1), null));
+        assertEquals(tier.append(speed).append(Component.text(" + ", NamedTextColor.GRAY)).append(regen),
+                TileDisplayLabels.beaconText(4, 50, TileDisplayLabels.beaconEffect("effect.minecraft.speed", 0),
+                        TileDisplayLabels.beaconEffect("effect.minecraft.regeneration", 0)));
+    }
+
+    @Test
+    void readsCustomBeaconRangeAndOmitsItWhenThePyramidIsInactive() {
+        var beacon = mock(Beacon.class);
+        var base = new Location(mock(World.class), 8, 64, 8);
+        assertNull(TileDisplayLabels.snapshot(beacon, base));
+        when(beacon.getTier()).thenReturn(2);
+        when(beacon.getEffectRange()).thenReturn(12.5, Double.NaN);
+        var tier = Component.text("Tier 2", NamedTextColor.AQUA);
+        assertEquals(tier.append(Component.text(" · Range 12.5", NamedTextColor.GRAY)),
+                TileDisplayLabels.snapshot(beacon, base).text());
+        assertEquals(tier, TileDisplayLabels.snapshot(beacon, base).text());
+        assertEquals(Component.text("Tier 0", NamedTextColor.AQUA),
+                TileDisplayLabels.beaconText(0, 10, null, null));
+    }
+
+    @Test
     void buildsSnapshotsForBeaconJukeboxBeehiveAndLectern() {
         World world = mock(World.class);
         Location base = new Location(world, 2, 64, 4);
 
         Beacon beacon = mock(Beacon.class);
         when(beacon.getTier()).thenReturn(4);
+        when(beacon.getEffectRange()).thenReturn(50d);
         var beaconSnap = TileDisplayLabels.snapshot(beacon, base);
         assertNotNull(beaconSnap);
         assertNull(beaconSnap.item());
         assertEquals(Display.Billboard.CENTER, beaconSnap.billboard());
         assertEquals(Component.text("Tier 4", NamedTextColor.AQUA)
-                        .append(Component.text(" · ", NamedTextColor.GRAY))
-                        .append(Component.translatable("effect.minecraft.speed", NamedTextColor.WHITE)),
-                TileDisplayLabels.beaconText(4, "effect.minecraft.speed", null));
+                .append(Component.text(" · Range 50", NamedTextColor.GRAY)), beaconSnap.text());
 
         Jukebox jukebox = mock(Jukebox.class);
         ItemStack disc = mock(ItemStack.class);

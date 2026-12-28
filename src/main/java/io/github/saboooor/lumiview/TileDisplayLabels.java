@@ -72,24 +72,34 @@ final class TileDisplayLabels extends BlockLabels {
 
     private static Snapshot beaconSnapshot(Beacon beacon, Location base) {
         int tier = beacon.getTier();
-        PotionEffect primary = beacon.getPrimaryEffect();
-        PotionEffect secondary = beacon.getSecondaryEffect();
+        Component primary = beaconEffect(beacon.getPrimaryEffect());
         if (tier <= 0 && primary == null) return null;
-        Component text = beaconText(tier,
-                primary == null ? null : primary.getType().translationKey(),
-                secondary == null ? null : secondary.getType().translationKey());
+        Component text = beaconText(tier, beacon.getEffectRange(), primary, beaconEffect(beacon.getSecondaryEffect()));
         return new Snapshot(text, base.clone().add(.5, 1.25, .5), Display.Billboard.CENTER, null, null);
     }
 
-    static Component beaconText(int tier, String primaryKey, String secondaryKey) {
+    private static Component beaconEffect(PotionEffect effect) {
+        return effect == null ? null : beaconEffect(effect.getType().translationKey(), effect.getAmplifier());
+    }
+
+    static Component beaconEffect(String key, int amplifier) {
+        Component name = Component.translatable(key, NamedTextColor.WHITE);
+        if (amplifier <= 0) return name;
+        // Choosing the same power twice upgrades the primary effect and leaves the secondary empty.
+        Component level = Component.translatable("potion.potency." + amplifier, Long.toString(1L + amplifier));
+        return Component.translatable("potion.withAmplifier", NamedTextColor.WHITE, name, level);
+    }
+
+    static Component beaconText(int tier, double range, Component primary, Component secondary) {
         Component text = Component.text("Tier " + tier, NamedTextColor.AQUA);
-        if (primaryKey != null) {
-            text = text.append(Component.text(" · ", NamedTextColor.GRAY))
-                    .append(Component.translatable(primaryKey, NamedTextColor.WHITE));
+        if (tier > 0 && range >= 0 && Double.isFinite(range)) {
+            String blocks = range == (long) range ? Long.toString((long) range) : Double.toString(range);
+            text = text.append(Component.text(" · Range " + blocks, NamedTextColor.GRAY));
         }
-        if (secondaryKey != null) {
-            text = text.append(Component.text(" + ", NamedTextColor.GRAY))
-                    .append(Component.translatable(secondaryKey, NamedTextColor.WHITE));
+        if (primary != null) text = text.append(Component.newline()).append(primary);
+        if (secondary != null) {
+            text = text.append(primary == null ? Component.newline() : Component.text(" + ", NamedTextColor.GRAY))
+                    .append(secondary);
         }
         return text;
     }
