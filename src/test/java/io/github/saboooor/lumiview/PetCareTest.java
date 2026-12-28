@@ -31,11 +31,24 @@ class PetCareTest extends ItemComponentFixture {
     }
 
     @Test
+    void fractionalHealthUsesTheSameCapAndRoundingAsEachServerHeal() {
+        assertEquals(Component.text("Already at full health", NamedTextColor.GREEN), PetCare.meal(20.3f, 20.3, 1, 1));
+        assertEquals(Component.text("One portion · 9.7 → 10.2 ♥ · 1 to full", NamedTextColor.GREEN),
+                PetCare.meal(19.3f, 20.3, 1, 1));
+        assertEquals(Component.text("One portion · 12.2 → 20.2 ♥ · 1 to full", NamedTextColor.GREEN),
+                PetCare.meal(24.4f, 40.4, 16, 1));
+        assertEquals(Component.text("One portion · 1.2 → 1.7 ♥ · 2 to full", NamedTextColor.GREEN),
+                PetCare.meal(2.3f, 4.3, 1, 2));
+    }
+
+    @Test
     void noHealingEstimateForInvalidHealthOrEmptyStacks() {
         for (double bad : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
             assertNull(PetCare.meal(bad, 20, 2, 1));
             assertNull(PetCare.meal(10, bad, 2, 1));
         }
+        assertNull(PetCare.meal(9, Double.MAX_VALUE, 1, 1));
+        assertNull(PetCare.meal(100_000_000, 200_000_000, 1, 1));
         assertNull(PetCare.meal(9, 20, 0, 1));
         assertNull(PetCare.meal(10, 20, 3, 0));
         assertEquals(Component.text("Already at full health", NamedTextColor.GREEN), PetCare.meal(20, 20, 2, 2));

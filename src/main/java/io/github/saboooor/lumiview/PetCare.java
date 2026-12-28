@@ -30,7 +30,9 @@ final class PetCare {
         if (nutrition <= 0) return null;
         var maximum = pet.getAttribute(Attribute.MAX_HEALTH);
         if (maximum == null) return null;
-        double health = pet.getHealth(), limit = maximum.getValue();
+        // Paper exposes a double attribute, but the server caps health at its float value.
+        double health = pet.getHealth();
+        float limit = (float) maximum.getValue();
         if (dye && health >= limit) return collar(collar, item);
         return meal(health, limit, (wolf ? 2L : 1L) * nutrition, item.getAmount());
     }
@@ -45,16 +47,30 @@ final class PetCare {
     }
 
     static Component meal(double health, double maximum, long gain, int stack) {
-        if (!Double.isFinite(health) || !Double.isFinite(maximum) || health <= 0 || maximum <= 0
+        float current = (float) health, limit = (float) maximum;
+        if (!Float.isFinite(current) || !Float.isFinite(limit) || current <= 0 || limit <= 0
                 || gain <= 0 || stack < 1) return null;
-        if (health >= maximum) return Component.text("Already at full health", NamedTextColor.GREEN);
-        double after = Math.min(maximum, health + gain);
-        long needed = (long) Math.ceil((maximum - health) / gain);
-        return Component.text("One portion · " + hearts(health) + " → " + hearts(after) + " ♥ · " + needed + " to full",
+        if (current >= limit) return Component.text("Already at full health", NamedTextColor.GREEN);
+        float after = Math.min(limit, current + gain);
+        if (after == current) return null;
+        long needed = portions(current, limit, gain);
+        return Component.text("One portion · " + hearts(current) + " → " + hearts(after) + " ♥ · " + needed + " to full",
                 stack >= needed ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
     }
 
+    private static long portions(float current, float limit, long gain) {
+        // Fractional health rounds after each heal. Bound the replay at Paper's default health cap.
+        int steps = 0;
+        while (current < limit && current != (long) current && steps < 1024) {
+            current += gain;
+            steps++;
+        }
+        if (current >= limit) return steps;
+        return (long) (steps + Math.ceil(((double) limit - current) / gain));
+    }
+
     static double hearts(double points) {
-        return Math.round(points * 5) / 10.0;
+        double tenths = (float) points * 5;
+        return Math.round(tenths) / 10.0;
     }
 }

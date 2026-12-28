@@ -1212,6 +1212,7 @@ class MobLabelsTest {
         assertEquals(Component.text("3.5/10.0 ♥", NamedTextColor.AQUA), MobLabels.petCondition(7, 20, false));
         assertEquals(Component.text("5.0/20.0 ♥ · Sitting", NamedTextColor.RED), MobLabels.petCondition(10, 40, true));
         assertEquals(Component.text("0.1/3.0 ♥", NamedTextColor.RED), MobLabels.petCondition(.2, 6, false));
+        assertEquals(Component.text("5.1/20.2 ♥", NamedTextColor.RED), MobLabels.petCondition(10.1f, 40.4, false));
     }
 
     @Test

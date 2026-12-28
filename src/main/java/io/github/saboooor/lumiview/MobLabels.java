@@ -388,7 +388,7 @@ final class MobLabels implements Listener, SneakInspections.Tool {
         double hearts = PetCare.hearts(health);
         double total = PetCare.hearts(maximum);
         return Component.text(hearts + "/" + total + " ♥" + (sitting ? " · Sitting" : ""),
-                health <= maximum / 4 ? NamedTextColor.RED : NamedTextColor.AQUA);
+                health <= (float) maximum / 4 ? NamedTextColor.RED : NamedTextColor.AQUA);
     }
 
     static Component status(Breedable target) {
