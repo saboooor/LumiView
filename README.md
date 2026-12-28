@@ -305,6 +305,8 @@ Only you see the reading. It respects `/lumiview hide activity` and requires `wo
 
 The banner stays put and the brush takes no damage. Use `/lumiview hide activity` or set `banner-patterns: false` to hide this reading. It requires `world-displays`.
 
+**To recreate a decorated shield**, hold it in your main hand with a brush in your offhand. Aim at a nearby surface and press sneak. The first line names the banner to start with. Follow the numbered layers at a loom. This also works on banners in your hand. The design omits custom names and lore, and skips plain shields and hidden patterns.
+
 ## Decorated pots
 
 **Aim at a decorated pot within six blocks and press sneak with a brush in your main hand.** A private five-second recipe shows the top, left, right and bottom slots of the crafting grid. Use bricks for plain sides. The recipe stays the same from every angle. The brush takes no damage and the pot stays closed.

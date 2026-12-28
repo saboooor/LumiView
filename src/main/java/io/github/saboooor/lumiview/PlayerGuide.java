@@ -224,6 +224,10 @@ enum PlayerGuide {
                 }
                 if (displays && tips.includes(GuideTarget.BANNER) && config.getBoolean("banner-patterns", true)) {
                     tips.add(Material.BRUSH, "Aim at a banner with a brush and press sneak for its loom layers.");
+                    if (tips.targets() == null) {
+                        tips.add(item -> item.getType() == Material.BRUSH || BrushInspection.hasDesign(item.getType()),
+                                "Hold a decorated shield or banner with a brush in your offhand. Aim at a surface and press sneak to see the banner design.");
+                    }
                 }
                 if (displays && tips.includes(GuideTarget.WAX) && config.getBoolean("wax-inspection", true)) {
                     tips.add(Material.HONEYCOMB, "Hold honeycomb and press sneak to check wax on copper blocks, copper golems or signs.");

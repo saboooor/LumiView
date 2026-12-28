@@ -19,6 +19,7 @@ import org.bukkit.block.DecoratedPot;
 import org.bukkit.block.DecoratedPot.Side;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,6 +106,48 @@ class BrushInspectionTest {
         verify(labels).showPrivateText(player, new Location(world, 1, 65, 4.9), name, 100);
         verify(banner, never()).setPatterns(any());
         verify(banner, never()).update();
+    }
+
+    @Test
+    void onlyHandheldBannersAndShieldsOfferLoomDesigns() {
+        for (DyeColor color : DyeColor.values()) {
+            assertTrue(BrushInspection.hasDesign(Material.valueOf(color.name() + "_BANNER")));
+            assertFalse(BrushInspection.hasDesign(Material.valueOf(color.name() + "_WALL_BANNER")));
+        }
+        assertTrue(BrushInspection.hasDesign(Material.SHIELD));
+        assertFalse(BrushInspection.hasDesign(Material.FLOWER_BANNER_PATTERN));
+        assertFalse(BrushInspection.hasDesign(Material.DECORATED_POT));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Material.class, names = {"SHIELD", "LIGHT_BLUE_BANNER"})
+    void readsOnlyTheHeldDesignWhenTheBrushIsInTheOffhand(Material type) {
+        var held = mock(ItemStack.class);
+        when(held.getType()).thenReturn(type);
+        var inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(brush);
+        new BrushInspection(labels, true, false).inspect(player, held);
+        verifyNoInteractions(inventory);
+        when(brush.getType()).thenReturn(Material.FEATHER, Material.BRUSH);
+        tool.inspect(player, held);
+        verify(player, never()).getEyeLocation();
+        when(player.isChunkSent(0L)).thenReturn(false, true);
+        var design = Component.text("Light Blue Banner");
+        try (var reader = mockStatic(BrushInspection.class)) {
+            reader.when(() -> BrushInspection.hasDesign(type)).thenCallRealMethod();
+            reader.when(() -> BrushInspection.design(held, player)).thenReturn(null, design);
+            tool.inspect(player, held);
+            reader.verify(() -> BrushInspection.design(held, player), never());
+            tool.inspect(player, held);
+            verifyNoInteractions(labels);
+            tool.inspect(player, held);
+        }
+        verify(labels).showPrivateText(player, new Location(world, 1, 65, 4.9), design, 100);
+        verify(block, never()).getState(anyBoolean());
+        verifyNoInteractions(pot);
+        verify(brush, never()).setAmount(anyInt());
+        verify(held, never()).setItemMeta(any());
     }
 
     @Test

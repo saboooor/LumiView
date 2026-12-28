@@ -73,7 +73,7 @@ inventory-animations: true
 pot-fill-hints: true
 # Show the four crafting ingredients when a player aims at a decorated pot and presses sneak with a brush.
 pot-recipes: true
-# Read a standing or hanging banner's base color and pattern order with a brush.
+# Read the base color and loom order on placed banners, held banners and decorated shields with a brush.
 banner-patterns: true
 # Hold honeycomb and press sneak to check wax on copper blocks, copper golems and signs.
 wax-inspection: true

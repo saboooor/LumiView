@@ -1,13 +1,16 @@
 package io.github.saboooor.lumiview;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.inventory.tooltip.TooltipContext;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.block.Banner;
+import org.bukkit.block.Block;
 import org.bukkit.block.DecoratedPot;
 import org.bukkit.block.DecoratedPot.Side;
+import org.bukkit.block.banner.Pattern;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BannerMeta;
@@ -18,27 +21,50 @@ record BrushInspection(ActivityLabels labels, boolean pots, boolean banners) imp
 
     @Override
     public void inspect(Player player, ItemStack held) {
-        if (held.getType() != Material.BRUSH) return;
+        Material main = held.getType();
+        if (main != Material.BRUSH && (!banners || !hasDesign(main)
+                || player.getInventory().getItemInOffHand().getType() != Material.BRUSH)) return;
         var eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
-        var block = hit.getHitBlock();
+        Component text = main == Material.BRUSH ? reading(hit.getHitBlock(), player) : design(held, player);
+        if (text != null) labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
+    }
+
+    private Component reading(Block block, Player player) {
         Material type = block.getType();
-        Component text;
         if (pots && type == Material.DECORATED_POT && block.getState(false) instanceof DecoratedPot pot) {
-            text = recipe(pot);
-        } else if (banners && type.name().endsWith("_BANNER") && block.getState(false) instanceof Banner banner) {
-            text = layers(banner, player);
-            if (text == null) return;
-        } else return;
-        var point = Sightline.label(eye, hit);
-        labels.showPrivateText(player, point, text, 100);
+            return recipe(pot);
+        }
+        return banners && type.name().endsWith("_BANNER") && block.getState(false) instanceof Banner banner
+                ? layers(banner, player) : null;
+    }
+
+    static boolean hasDesign(Material type) {
+        return type == Material.SHIELD || type.name().endsWith("_BANNER") && !type.name().endsWith("_WALL_BANNER");
+    }
+
+    static Component design(ItemStack held, Player player) {
+        var display = held.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        if (display != null && (display.hideTooltip() || display.hiddenComponents().contains(DataComponentTypes.BANNER_PATTERNS)
+                || display.hiddenComponents().contains(DataComponentTypes.BASE_COLOR))) return null;
+        Material base = held.getType();
+        if (base == Material.SHIELD) {
+            var color = held.getData(DataComponentTypes.BASE_COLOR);
+            if (color == null) return null;
+            base = Material.valueOf(color.name() + "_BANNER");
+        }
+        var patterns = held.getData(DataComponentTypes.BANNER_PATTERNS);
+        return layers(base, patterns == null ? List.of() : patterns.patterns(), player);
     }
 
     static Component layers(Banner banner, Player player) {
+        return layers(Material.valueOf(banner.getBaseColor().name() + "_BANNER"), banner.getPatterns(), player);
+    }
+
+    private static Component layers(Material base, List<Pattern> patterns, Player player) {
         // Let Paper supply localized dye and pattern descriptions, including custom patterns.
-        var item = ItemStack.of(Material.valueOf(banner.getBaseColor().name() + "_BANNER"));
-        var patterns = banner.getPatterns();
+        var item = ItemStack.of(base);
         int count = Math.min(patterns.size(), LOOM_LIMIT);
         if (count > 0 && !item.editMeta(BannerMeta.class, meta -> meta.setPatterns(patterns.subList(0, count)))) return null;
         return layerText(item.computeTooltipLines(TooltipContext.create(), player), patterns.size());
