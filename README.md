@@ -713,7 +713,9 @@ Try two rows of oak planks, sticks and oak planks. The note shows three oak fenc
 
 **Plan a stonecutter batch.** With the book and quill still in your offhand, put 12 stone into a stonecutter, select stone slabs and close the menu without taking the result. Your private cut list shows **12 stone → 24 stone slabs**. Click **Copy list** to copy the 12 stone for a repeat batch. This assumes one input per cut and uses the output count shown in the menu.
 
-The notes leave the book, inputs and crafting behavior unchanged. Empty results, hidden items, remote tables, forced closes and the personal 2×2 grid give no note. This uses `world-displays` and `crafting-notes` and respects `/lv hide activity`.
+**Scale a recipe to your build.** [Measure two corners with string](#measure-a-build) first. Within one minute, take notes on a block recipe at a crafting table or stonecutter. Click **Fill**, **Border** or **Shell** to copy ingredients for that many blocks, rounded up to whole batches. For a 5×5 floor of stone slabs, the stonecutter's **Fill 25** needs 13 stone and leaves one spare slab. **Border 16** needs eight stone. These totals assume one output item per measured position and include supplies you already own. Extremely large lists that exceed nine digits per material are omitted.
+
+The notes leave the book, inputs and crafting behavior unchanged. Empty results, hidden items, remote tables, forced closes and the personal 2×2 grid give no note. This uses `world-displays` and `crafting-notes` and respects `/lv hide activity`. Scaled lists also require `block-measurements`.
 
 ## Check an enchanting room
 

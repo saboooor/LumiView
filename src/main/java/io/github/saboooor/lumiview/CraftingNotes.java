@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
@@ -17,7 +18,7 @@ import org.bukkit.inventory.StonecutterInventory;
 import org.bukkit.inventory.view.StonecutterView;
 
 /** Snapshot the player's own table before the server returns the inputs. No recipes or grids are retained. */
-final class CraftingNotes implements Listener {
+record CraftingNotes(ActivityLabels labels) implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onClose(InventoryCloseEvent event) {
         if (event.getReason() != InventoryCloseEvent.Reason.PLAYER) return;
@@ -32,9 +33,9 @@ final class CraftingNotes implements Listener {
         if (site == null || !ActivityLabels.canInspect(player, site)) return;
         var type = site.getBlock().getType();
         var text = switch (inventory) {
-            case CraftingInventory table when type == Material.CRAFTING_TABLE -> recipe(table);
+            case CraftingInventory table when type == Material.CRAFTING_TABLE -> recipe(player, table);
             case StonecutterInventory cutter when type == Material.STONECUTTER
-                    && event.getView() instanceof StonecutterView view && view.getSelectedRecipeIndex() >= 0 -> cut(cutter);
+                    && event.getView() instanceof StonecutterView view && view.getSelectedRecipeIndex() >= 0 -> cut(player, cutter);
             default -> null;
         };
         if (text != null) player.sendMessage(text);
@@ -44,7 +45,7 @@ final class CraftingNotes implements Listener {
         return stack != null && !stack.isEmpty() && !ItemComponents.hidesName(stack);
     }
 
-    private static Component cut(StonecutterInventory cutter) {
+    private Component cut(Player player, StonecutterInventory cutter) {
         var result = cutter.getResult();
         if (!visible(result)) return null;
         var input = cutter.getInputItem();
@@ -52,13 +53,14 @@ final class CraftingNotes implements Listener {
         long count = input.getAmount();
         var copy = RequestPlan.copyList(Map.of(input.getType(), count));
         if (copy == null) return null;
-        return Component.text("Private cut · " + count + " × ", NamedTextColor.GOLD)
+        var note = Component.text("Private cut · " + count + " × ", NamedTextColor.GOLD)
                 .append(Component.translatable(input.getType()))
                 .append(Component.text(" → " + count * result.getAmount() + " × "))
                 .append(Component.translatable(result.getType())).appendSpace().append(copy);
+        return withMeasurement(player, note, result, Map.of(input.getType(), 1L));
     }
 
-    private static Component recipe(CraftingInventory table) {
+    private Component recipe(Player player, CraftingInventory table) {
         var result = table.getResult();
         if (!visible(result)) return null;
         var matrix = table.getMatrix();
@@ -85,9 +87,32 @@ final class CraftingNotes implements Listener {
         amounts.forEach((type, count) -> layout.appendNewline()
                 .append(Component.text(numbers.get(type) + " · " + count + " × ", NamedTextColor.GRAY))
                 .append(Component.translatable(type)));
-        return Component.text("Private recipe · " + result.getAmount() + " × ", NamedTextColor.GOLD)
+        var note = Component.text("Private recipe · " + result.getAmount() + " × ", NamedTextColor.GOLD)
                 .append(Component.translatable(result.getType())).appendSpace()
                 .append(Component.text("[Grid]", NamedTextColor.GREEN).hoverEvent(layout.build()))
                 .appendSpace().append(copy);
+        return withMeasurement(player, note, result, amounts);
+    }
+
+    private Component withMeasurement(Player player, Component note, ItemStack result, Map<Material, Long> ingredients) {
+        if (!result.getType().isBlock() || result.getAmount() < 1) return note;
+        var size = labels.lastSize(player);
+        if (size == null) return note;
+        var fill = size.fill();
+        int output = result.getAmount();
+        note = scaled(note, "Fill", fill, output, ingredients);
+        String outline = size.outline();
+        return outline == null ? note : scaled(note, outline, size.outside(fill), output, ingredients);
+    }
+
+    private static Component scaled(Component note, String shape, BigInteger blocks, int output, Map<Material, Long> ingredients) {
+        // The selection can exceed a long. No valid list can need more batches than its largest possible line.
+        if (blocks.compareTo(BigInteger.valueOf((long) RequestPlan.MAX_QUANTITY * output)) > 0) return note;
+        long batches = Math.ceilDiv(blocks.longValueExact(), output);
+        long spare = batches * output - blocks.longValueExact();
+        var totals = new LinkedHashMap<Material, Long>();
+        ingredients.forEach((type, count) -> totals.put(type, count * batches));
+        var copy = RequestPlan.copyList(totals, shape + " " + blocks + (spare == 0 ? "" : " · " + spare + " spare"));
+        return copy == null ? note : note.appendSpace().append(copy);
     }
 }

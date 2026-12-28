@@ -664,6 +664,11 @@ enum PlayerGuide {
                     tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
                             "Keep a book and quill in your offhand, select a stonecutter recipe and close it with a result showing for a private cut list and stack yield.");
                 }
+                if ((tips.includes(GuideTarget.CRAFTING) || tips.includes(GuideTarget.STONECUTTER))
+                        && config.getBoolean("crafting-notes", true) && config.getBoolean("block-measurements", true)) {
+                    tips.either(item -> item.getType() == Material.WRITABLE_BOOK || item.getType() == Material.STRING,
+                            "Measure with string first. Take notes on a block recipe within one minute to copy supplies for the measured fill, border or shell.");
+                }
                 List<String> timers = new ArrayList<>();
                 if (tips.includes(GuideTarget.CAMPFIRE)) timers.add("lit campfires");
                 if (tips.includes(GuideTarget.FURNACE) && config.getBoolean("furnaces", true)) {

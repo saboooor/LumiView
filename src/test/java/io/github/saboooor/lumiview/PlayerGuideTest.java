@@ -130,7 +130,12 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("held").contains("private recipe notes"));
         assertTrue(page("offhand").contains("private recipe notes"));
         assertTrue(page("offhand").contains("private cut list"));
+        assertTrue(page("offhand").contains("measured fill"));
+        config.set("block-measurements", false);
+        assertFalse(page("offhand").contains("measured fill"));
+        config.set("block-measurements", true);
         config.set("crafting-notes", false);
+        assertFalse(page("offhand").contains("measured fill"));
         assertFalse(page("offhand").contains("private cut list"));
         assertFalse(page("offhand").contains("private recipe notes"));
         config.set("crafting-notes", true);

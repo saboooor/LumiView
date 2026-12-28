@@ -30,6 +30,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class CraftingNotesTest extends ItemComponentFixture {
+    private final ActivityLabels labels = mock(ActivityLabels.class);
+    private final CraftingNotes notes = new CraftingNotes(labels);
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block table = mock(Block.class);
@@ -78,7 +80,7 @@ class CraftingNotesTest extends ItemComponentFixture {
     void clear() { HologramGroup.clear(); }
 
     private void close() {
-        new CraftingNotes().onClose(new InventoryCloseEvent(view, InventoryCloseEvent.Reason.PLAYER));
+        notes.onClose(new InventoryCloseEvent(view, InventoryCloseEvent.Reason.PLAYER));
     }
 
     @Test
@@ -105,7 +107,7 @@ class CraftingNotesTest extends ItemComponentFixture {
     @ParameterizedTest
     @EnumSource(value = InventoryCloseEvent.Reason.class, names = "PLAYER", mode = EnumSource.Mode.EXCLUDE)
     void forcedClosesAreIgnored(InventoryCloseEvent.Reason reason) {
-        new CraftingNotes().onClose(new InventoryCloseEvent(view, reason));
+        notes.onClose(new InventoryCloseEvent(view, reason));
         verify(inventory, never()).getMatrix();
         verify(player, never()).sendMessage(any(Component.class));
     }
@@ -137,6 +139,38 @@ class CraftingNotesTest extends ItemComponentFixture {
     }
 
     @Test
+    void measurementScalesTheGridToWholeBatchesAndReportsExcess() {
+        when(result.getType().isBlock()).thenReturn(true);
+        when(labels.lastSize(player)).thenReturn(new BlockMeasurements.Size(5, 1, 5));
+        close();
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(capture.capture());
+        var text = capture.getValue();
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(text).endsWith("[Copy list] [Fill 25 · 2 spare] [Border 16 · 2 spare]"));
+        var buttons = text.children().stream().filter(c -> c.clickEvent() != null).toList();
+        assertEquals(ClickEvent.copyToClipboard("?4x oak_planks\n?2x stick"), buttons.get(0).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?36x oak_planks\n?18x stick"), buttons.get(1).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?24x oak_planks\n?12x stick"), buttons.get(2).clickEvent());
+    }
+
+    @Test
+    void aBoxHasAShellAndLinesHaveOnlyFillWhileOversizeListsStayOutOfChat() {
+        when(result.getType().isBlock()).thenReturn(true);
+        when(labels.lastSize(player)).thenReturn(new BlockMeasurements.Size(3, 3, 3),
+                new BlockMeasurements.Size(1, 1, 9), new BlockMeasurements.Size(1, 1, 900_000_000),
+                new BlockMeasurements.Size(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE));
+        for (int i = 0; i < 4; i++) close();
+        var capture = ArgumentCaptor.forClass(Component.class);
+        verify(player, times(4)).sendMessage(capture.capture());
+        var texts = capture.getAllValues().stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
+        assertTrue(texts.get(0).endsWith("[Fill 27] [Shell 26 · 1 spare]"));
+        assertTrue(texts.get(1).endsWith("[Fill 9]"));
+        assertTrue(texts.get(2).endsWith("[Copy list]"));
+        assertTrue(texts.get(3).endsWith("[Copy list]"));
+    }
+
+    @Test
     void theSelectedCutScalesToTheStackAndCopiesOnlyItsSourceMaterial() {
         var menu = mock(StonecutterView.class);
         var cutter = mock(StonecutterInventory.class);
@@ -149,15 +183,22 @@ class CraftingNotesTest extends ItemComponentFixture {
         when(table.getType()).thenReturn(Material.STONECUTTER);
         when(source.getAmount()).thenReturn(12);
         when(slabs.getAmount()).thenReturn(2);
+        when(slabs.getType().isBlock()).thenReturn(true);
+        when(labels.lastSize(player)).thenReturn(null, new BlockMeasurements.Size(5, 1, 5));
         when(cutter.getInputItem()).thenReturn(source);
         when(cutter.getResult()).thenReturn(slabs);
-        new CraftingNotes().onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        notes.onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
         var capture = ArgumentCaptor.forClass(Component.class);
         verify(player).sendMessage(capture.capture());
         var text = capture.getValue();
         assertEquals("Private cut · 12 × item.minecraft.stone → 24 × item.minecraft.stone_slab [Copy list]",
                 PlainTextComponentSerializer.plainText().serialize(text));
         assertEquals(ClickEvent.copyToClipboard("?12x stone"), text.children().getLast().clickEvent());
+        notes.onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        verify(player, times(2)).sendMessage(capture.capture());
+        var buttons = capture.getValue().children().stream().filter(c -> c.clickEvent() != null).toList();
+        assertEquals(ClickEvent.copyToClipboard("?13x stone"), buttons.get(1).clickEvent());
+        assertEquals(ClickEvent.copyToClipboard("?8x stone"), buttons.get(2).clickEvent());
         verify(menu, never()).getRecipes();
         verify(cutter, never()).setInputItem(any());
         verify(source, never()).setAmount(anyInt());
@@ -183,7 +224,7 @@ class CraftingNotesTest extends ItemComponentFixture {
             case "no-input" -> when(cutter.getInputItem()).thenReturn(null);
             case "no-book" -> when(book.getType()).thenReturn(Material.BOOK);
         }
-        new CraftingNotes().onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
+        notes.onClose(new InventoryCloseEvent(menu, InventoryCloseEvent.Reason.PLAYER));
         verify(player, never()).sendMessage(any(Component.class));
     }
 

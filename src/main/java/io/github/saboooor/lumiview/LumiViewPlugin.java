@@ -139,7 +139,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean storage = config.getBoolean("carried-storage", true);
             if (storage) inspections.add(new CarriedStorage(activityLabels));
             if (config.getBoolean("crafting-notes", true)) {
-                Bukkit.getPluginManager().registerEvents(new CraftingNotes(), this);
+                Bukkit.getPluginManager().registerEvents(new CraftingNotes(activityLabels), this);
             }
             if (config.getBoolean("farm-inspection", true)) {
                 var farm = new FarmInspection(activityLabels);
