@@ -23,6 +23,36 @@ class BlockLineTest {
     }
 
     @Test
+    void aConnectedLineCrossesEveryFaceInOrderAndReversesAllTies() {
+        for (int x = 0; x <= 20; x++) {
+            for (int y = 0; y <= 20; y++) {
+                for (int z = 0; z <= 20; z++) {
+                    long[] lengths = {x, y, z};
+                    var forward = new int[x + y + z];
+                    var moved = new int[3];
+                    double last = 0;
+                    for (int i = 0; i < forward.length; i++) {
+                        int axis = BlockLine.nextAxis(lengths, moved, true);
+                        assertTrue(moved[axis] < lengths[axis]);
+                        double crossing = (moved[axis] + .5) / lengths[axis];
+                        assertTrue(crossing >= last);
+                        last = crossing;
+                        forward[i] = axis;
+                        moved[axis]++;
+                    }
+                    assertArrayEquals(new int[]{x, y, z}, moved);
+                    var reverse = new int[3];
+                    for (int i = forward.length - 1; i >= 0; i--) {
+                        int axis = BlockLine.nextAxis(lengths, reverse, false);
+                        assertEquals(forward[i], axis);
+                        reverse[axis]++;
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void bothCornersMayReferToTheSameBlock() {
         assertEquals(0, BlockLine.offset(0, 0, 0));
     }

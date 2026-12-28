@@ -514,6 +514,7 @@ enum PlayerGuide {
                     tips.pair(Material.LEAD, Material.STRING, "Measure a flat wall or floor with string and a lead in your offhand. Trace a circle or oval 3–31 blocks per side. Lime dots mark the arch on a wall.");
                     tips.pair(Material.STICK, Material.STRING, "Measure a straight row or column with string. Hold 2–64 sticks in your offhand, one per post. Yellow dots space the posts including both ends.");
                     tips.pair(Material.ARROW, Material.STRING, "Measure with string and an ordinary arrow in your offhand to trace a diagonal path or roofline. Lime dots mark up to 64 blocks from the second end.");
+                    tips.pair(Material.SPECTRAL_ARROW, Material.STRING, "Use string with an offhand spectral arrow for a connected border. Each orange dot shares a block face with the next.");
                     tips.pair(Material.REDSTONE, Material.STRING, "Measure a straight, level row with string and redstone dust in your offhand. Red dots mark repeater positions for a full-strength input.");
                     if (config.getBoolean("spyglass-pins", true)) {
                         tips.pair(Material.STRING, Material.SPYGLASS,

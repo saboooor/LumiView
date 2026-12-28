@@ -375,6 +375,43 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aSpectralArrowCreatesAFaceConnectedBorderAndReversesAcrossCornerTies() {
+        when(sample.getType()).thenReturn(Material.SPECTRAL_ARROW);
+        var end = first.clone().add(4, 0, -4);
+        var result = BlockMeasurements.measure(first, end, player);
+        assertEquals("X 5 · Y 1 · Z 5\n25 blocks\nConnected · 9 blocks · 5.66 m",
+                PlainTextComponentSerializer.plainText().serialize(result));
+        assertEquals(result, BlockMeasurements.measure(end, first, player));
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(18)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+        var row = points.getAllValues().subList(0, 9);
+        assertEquals(row, points.getAllValues().subList(9, 18).reversed());
+        assertEquals(9, row.stream().distinct().count());
+        for (int i = 1; i < row.size(); i++) assertEquals(1, row.get(i).distanceSquared(row.get(i - 1)), 1e-9);
+        assertEquals(6.5, row.getFirst().getX());
+        assertEquals(3.5, row.getFirst().getZ());
+        assertEquals(2.5, row.getLast().getX());
+        assertEquals(7.5, row.getLast().getZ());
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void connectedLineCountsBothEndsIncludingSingleBlocksAndVeryDistantMarks() {
+        when(sample.getType()).thenReturn(Material.SPECTRAL_ARROW);
+        var plain = PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(BlockMeasurements.measure(first, first, player)).endsWith("Connected · 1 block · 0.00 m"));
+        var from = new Location(world, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        var to = new Location(world, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        var text = plain.serialize(BlockMeasurements.measure(from, to, player));
+        assertTrue(text.contains("Connected · 12884901886 blocks · "));
+        assertTrue(text.endsWith("Last 64 marked"));
+        verify(player, times(65)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1), eq(0d), eq(0d),
+                eq(0d), eq(0d), any(Particle.DustOptions.class));
+    }
+
+    @Test
     void anArrowDrawsOnlyTheLast64PositionsAcrossAnEnormousVolume() {
         when(sample.getType()).thenReturn(Material.ARROW);
         var from = new Location(world, Integer.MIN_VALUE, -64, Integer.MAX_VALUE);

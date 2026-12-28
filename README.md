@@ -329,7 +329,9 @@ For a **flat wall or floor one block thick**, mark the opposite corners to price
 
 **Trace a path or roofline with an ordinary arrow in your offhand.** Mark the two ends with string. Lime dots pick one block per step along the longest axis, including the endpoints. A diagonal across a 9 × 5 wall uses **9 blocks**. The straight distance between the two block centers is **8.94 m**. The dots can touch corner to corner. Allow extra blocks for a connected walkway.
 
-The line can rise, turn across a floor or span all three axes at once. Long lines show up to 64 positions nearest your second mark, with the full count in the reading. Use `/lumiview measure` to redraw it.
+**Use a spectral arrow for a connected border.** Orange dots add the steps needed for every block to share a face with the next. Across a 5 × 5 floor, the ordinary arrow marks five blocks and the spectral arrow marks nine. Swap arrows and click **Refresh** on `/lumiview measure` to compare.
+
+Both lines can rise, cross a floor or span all three axes at once. Long lines show up to 64 positions nearest your second mark, with the full count in the reading. Neither tool checks for obstacles or headroom.
 
 **Use redstone dust in your offhand to plan a wire.** Mark the first and last support blocks of a straight, level row. Count the first support as 1. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters toward the second mark.
 
