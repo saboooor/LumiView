@@ -415,24 +415,22 @@ final class ActivityLabels implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (inventoryAnimationsDisabled || !(event.getWhoClicked() instanceof Player player)) return;
+        if (inventoryAnimationsDisabled || plugin == null || !(event.getWhoClicked() instanceof Player player)) return;
         Inventory top = event.getView().getTopInventory();
-        int size = top.getSize();
-        // Drag keys are raw view slots. Ignore the player's inventory, even in a mixed drag.
-        for (var entry : event.getNewItems().entrySet()) {
-            int slot = entry.getKey();
-            if (slot < 0 || slot >= size) continue;
-            ItemStack next = entry.getValue();
-            if (next == null || next.isEmpty()) continue;
-            Location origin = top.getLocation();
-            if (origin == null || origin.getWorld() == null || !origin.isChunkLoaded()) return;
-            Location center = origin.toBlockLocation().add(.5, 1, .5);
-            Location hand = player.getLocation().add(0, 1.1, 0);
-            if (!center.getWorld().equals(hand.getWorld()) || center.distanceSquared(hand) > RANGE * RANGE) return;
-            if (!InventoryVisibility.isPublicStorage(top)) return;
-            transfer(origin, hand, center, next);
-            return; // One animation per drag, regardless of how many slots it fills.
-        }
+        ContainerDrag drag = ContainerDrag.capture(event.getNewItems(), top.getSize());
+        if (drag == null) return;
+        Location origin = top.getLocation();
+        if (origin == null || origin.getWorld() == null || !origin.isChunkLoaded()) return;
+        Location center = origin.toBlockLocation().add(.5, 1, .5);
+        Location hand = player.getLocation().add(0, 1.1, 0);
+        if (!center.getWorld().equals(hand.getWorld()) || center.distanceSquared(hand) > RANGE * RANGE
+                || !InventoryVisibility.isPublicStorage(top)) return;
+        int moved = drag.addedTo(top);
+        if (moved <= 0) return;
+        afterClick(player, center, currentHand -> {
+            if (!top.equals(player.getOpenInventory().getTopInventory()) || !InventoryVisibility.isPublicStorage(top)) return;
+            transfer(origin, currentHand, center, drag.confirmed(top, moved));
+        });
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
