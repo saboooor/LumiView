@@ -555,6 +555,10 @@ Starting a private presentation ends your previous one, even if you miss. Both p
 
 An offer replaces your previous presentation. It ends with the original request, even if the player immediately asks for the same thing again. Either of you can change slots or use `/lv present stop` to end the exchange.
 
+**Take a supply note before leaving.** Hold a book and quill in your main hand, leave the other hand empty, aim at the requester within five blocks and press sneak. A private chat note shows the material, requested amount and your loose count. Click **Copy goal** to copy a shopping list line for the entire request. If you have 12 of the requested 64 oak logs, **Copy missing** gives `?52x oak_log`. Use the full goal when checking your own inventory again, since the smaller figure already subtracts what you carry.
+
+Only a current request addressed to you or offered publicly works. Showing an item alone gives no note. The gesture leaves the book untouched and copies no player names or item details. It requires `world-displays` and visible activity and hover labels.
+
 **Out of an item?** Empty your main hand and run **`/lv present 64 oak_log`**. Type the first letters of an item ID after the amount and press Tab. Try `/lv present 64 oak_l` for `oak_log`. Use the exact ID with or without `minecraft:`. Spaces work too, as in `/lv present 32 light blue wool`. Helpers see **Looking for**, the material, your requested quantity and their own count. The request lasts 20 seconds. Changing slots or filling your hand ends it. You can stop it yourself with `/lv present stop`.
 
 **Draft requests from a shopping list.** Hold a book and quill with lines such as `?64x oak_log` and `?16x iron_ingot` on page one and run `/lv present list`. Only you see the results. With 12 oak logs in storage and three in your offhand, the oak row offers a request for 49.

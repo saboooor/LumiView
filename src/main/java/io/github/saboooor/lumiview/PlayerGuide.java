@@ -518,6 +518,9 @@ enum PlayerGuide {
                                         + " present status for the timer. Sneak and aim at a presenter to inspect it.");
                         tips.add("Aim at someone requesting supplies. Hold a matching stack and use /" + label
                                 + " present offer. Only they can inspect your offer. You keep the items.");
+                        if (displays && (tips.partner() == null || tips.partner().isEmpty())) {
+                            tips.add(Material.WRITABLE_BOOK, "Hold a book and quill with an empty offhand. Aim at a requester within five blocks and press sneak for a private supply note. Click Copy goal for a shopping list.");
+                        }
                         if (displays && config.getBoolean("carried-storage", true)) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label
                                     + " present list packed to subtract loose supplies and the contents of bundles and boxes before drafting requests.");

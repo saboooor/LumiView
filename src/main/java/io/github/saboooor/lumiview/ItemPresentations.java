@@ -18,7 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /** A player explicitly offers one tooltip or asks for a material. */
-final class ItemPresentations {
+final class ItemPresentations implements SneakInspections.Tool {
     private static final Pattern AMOUNT = Pattern.compile("[1-9][0-9]{0,8}");
 
     // A named request has no sample. It remains active only while the selected slot stays empty.
@@ -132,7 +132,7 @@ final class ItemPresentations {
                 owner.sendMessage(Component.text("You already carry enough matching blocks.", NamedTextColor.GREEN));
                 return;
             }
-            if (shortfall.compareTo(BigInteger.valueOf(999_999_999)) > 0) {
+            if (shortfall.compareTo(BigInteger.valueOf(RequestPlan.MAX_QUANTITY)) > 0) {
                 owner.sendMessage(Component.text("That request is too large. Request up to 999999999 blocks at a time.", NamedTextColor.GRAY));
                 return;
             }
@@ -285,6 +285,29 @@ final class ItemPresentations {
     Material requestedType(Player viewer) {
         var request = request(viewer);
         return request == null ? null : request.type();
+    }
+
+    @Override
+    public void inspect(Player viewer, ItemStack held) {
+        if (held.getType() != Material.WRITABLE_BOOK || active.isEmpty() || !eligible(viewer)
+                || !viewer.getInventory().getItemInOffHand().isEmpty() || ItemComponents.hidesName(held)) return;
+        var show = requestFrom(Sightline.sharingPartner(viewer), viewer);
+        if (show == null) return;
+        var type = show.type();
+        var counts = supplies(viewer, type, show.requested(), null);
+        long missing = counts.requested() - counts.carried();
+        var goal = RequestPlan.copyList(Map.of(type, (long) counts.requested()), "Copy goal");
+        if (goal == null) return;
+        var text = Component.text("Supply note · " + counts.requested() + " × ", NamedTextColor.GOLD)
+                .append(Component.translatable(type)).appendNewline()
+                .append(Component.text("Loose " + counts.carried() + (missing <= 0 ? " · Ready" : " · Need " + missing),
+                        missing <= 0 ? NamedTextColor.GREEN : NamedTextColor.YELLOW))
+                .appendSpace().append(goal);
+        if (missing > 0 && counts.carried() > 0) {
+            var rest = RequestPlan.copyList(Map.of(type, missing), "Copy missing");
+            if (rest != null) text = text.appendSpace().append(rest);
+        }
+        viewer.sendMessage(text);
     }
 
     // A helper can search only for the explicitly requested material. Never pass along the offered stack.

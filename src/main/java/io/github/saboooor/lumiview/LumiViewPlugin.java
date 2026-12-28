@@ -119,6 +119,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean animals = config.getBoolean("animal-inspection", true);
             boolean traders = config.getBoolean("trader-inspection", true);
             var inspections = new ArrayList<SneakInspections.Tool>();
+            if (presentationsEnabled()) inspections.add(hoverLabels.presentations);
             if (spyglassPins != null) inspections.add(spyglassPins);
             if (animals || traders) {
                 mobLabels = new MobLabels(PacketHolograms.INSTANCE, animals, traders);

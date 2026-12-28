@@ -264,6 +264,75 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aHelperCanTakeAQuantityNoteWithoutReadingEitherBookOrSendingTheirCountToAnyone() {
+        faceEachOther();
+        var type = mock(Material.class);
+        when(type.name()).thenReturn("OAK_LOG");
+        when(type.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(copy.getType()).thenReturn(type);
+        var bag = mock(PlayerInventory.class);
+        var book = mock(ItemStack.class);
+        var empty = mock(ItemStack.class);
+        var logs = mock(ItemStack.class);
+        var hidden = mock(ItemStack.class);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(bag.getItemInOffHand()).thenReturn(empty);
+        when(empty.isEmpty()).thenReturn(true);
+        when(bag.getStorageContents()).thenReturn(new ItemStack[]{book, logs, hidden});
+        when(logs.getType()).thenReturn(type);
+        when(hidden.getType()).thenReturn(type);
+        when(logs.getAmount()).thenReturn(12, 64);
+        components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
+        plugin.onCommand(owner, command, "lv", new String[]{"present", "private", "64"});
+        labels.presentations.inspect(viewer, book);
+        labels.presentations.inspect(viewer, book);
+        var notes = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(viewer, times(2)).sendMessage(notes.capture());
+        var plain = PlainTextComponentSerializer.plainText();
+        var first = notes.getAllValues().getFirst();
+        assertEquals("Supply note · 64 × block.minecraft.oak_log\nLoose 12 · Need 52 [Copy goal] [Copy missing]",
+                plain.serialize(first));
+        assertEquals(List.of(ClickEvent.copyToClipboard("?64x oak_log"), ClickEvent.copyToClipboard("?52x oak_log")),
+                first.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
+        assertEquals("Supply note · 64 × block.minecraft.oak_log\nLoose 64 · Ready [Copy goal]", plain.serialize(notes.getValue()));
+        verify(owner).sendMessage(any(Component.class));
+        verify(inventory, never()).getStorageContents();
+        verify(hidden, never()).getAmount();
+        verify(book, never()).getItemMeta();
+        components.verify(() -> ItemComponents.draft(any()), never());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"plain", "expired", "slot", "wall", "private", "hidden", "offhand", "visibility", "untracked"})
+    void aNoteNeedsAFreshAuthorizedRequestAndAnEmptyOffhand(String reason) {
+        faceEachOther();
+        var bag = mock(PlayerInventory.class);
+        var book = mock(ItemStack.class);
+        var other = mock(ItemStack.class);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(book.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(bag.getItemInOffHand()).thenReturn(other);
+        when(other.isEmpty()).thenReturn(!reason.equals("offhand"));
+        if (reason.equals("plain")) present();
+        else plugin.onCommand(owner, command, "lv", new String[]{"present", "private", "64"});
+        switch (reason) {
+            case "expired" -> {
+                for (int i = 0; i < 400; i += HoverLabels.PERIOD) labels.presentations.refresh();
+            }
+            case "slot" -> when(inventory.getHeldItemSlot()).thenReturn(1);
+            case "wall" -> doReturn(null).when(world).rayTrace(any(), any(), anyDouble(), any(), anyBoolean(), anyDouble(), any());
+            case "private" -> when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+            case "hidden" -> components.when(() -> ItemComponents.hidesName(book)).thenReturn(true);
+            case "visibility" -> HologramGroup.HOVER.setHidden(viewer, true);
+            case "untracked" -> when(viewer.isTrackedBy(owner)).thenReturn(false);
+        }
+        labels.presentations.inspect(viewer, book);
+        verify(viewer, never()).sendMessage(any(Component.class));
+        verify(bag, never()).getStorageContents();
+    }
+
+    @Test
     void privateRequestCannotBeUsedByOtherPlayersToSearchForSupplies() {
         faceEachOther();
         var bystander = mock(Player.class);
