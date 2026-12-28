@@ -7,6 +7,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 
 /** Measure the box between two visible blocks. Never scan or retain the blocks inside it. */
 record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool {
@@ -24,20 +25,32 @@ record BlockMeasurements(ActivityLabels labels) implements SneakInspections.Tool
         labels.measure(player, point, hit.getHitBlock().getLocation());
     }
 
-    static Component dimensions(Location first, Location last, ItemStack sample) {
+    static Component dimensions(Location first, Location last, PlayerInventory inventory) {
         long x = Math.abs((long) last.getBlockX() - first.getBlockX()) + 1;
         long y = Math.abs((long) last.getBlockY() - first.getBlockY()) + 1;
         long z = Math.abs((long) last.getBlockZ() - first.getBlockZ()) + 1;
         // Teleports between world borders in tall custom dimensions can exceed a long.
         BigInteger volume = volume(x, y, z);
+        ItemStack sample = inventory.getItemInOffHand();
         boolean estimate = !sample.isEmpty() && sample.getType().isBlock() && PacketHolograms.tooltipItem(sample) != null;
         int size = estimate ? sample.getMaxStackSize() : 0;
         String units = volume.equals(BigInteger.ONE) ? " block" : " blocks";
         Component result = Component.text("X " + x + " · Y " + y + " · Z " + z, NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text(volume + units + stacks(volume, size), NamedTextColor.GREEN));
-        if (!estimate || x <= 2 || y <= 2 || z <= 2) return result;
-        BigInteger shell = volume.subtract(volume(x - 2, y - 2, z - 2));
-        return result.append(Component.newline()).append(Component.text("Shell " + shell + stacks(shell, size), NamedTextColor.GOLD));
+        if (!estimate) return result;
+        // Paper's storage slots include the hotbar but exclude the offhand and equipment.
+        BigInteger have = BigInteger.valueOf(MatchingStacks.in(inventory, sample).total() + sample.getAmount());
+        String supply = "Have " + have + " · Fill " + needs(volume, have);
+        if (x > 2 && y > 2 && z > 2) {
+            BigInteger shell = volume.subtract(volume(x - 2, y - 2, z - 2));
+            result = result.append(Component.newline()).append(Component.text("Shell " + shell + stacks(shell, size), NamedTextColor.GOLD));
+            if (have.compareTo(volume) < 0) supply += " · Shell " + needs(shell, have);
+        }
+        return result.append(Component.newline()).append(Component.text(supply, NamedTextColor.WHITE));
+    }
+
+    private static String needs(BigInteger required, BigInteger have) {
+        return have.compareTo(required) >= 0 ? "ready" : "needs " + required.subtract(have);
     }
 
     private static BigInteger volume(long x, long y, long z) {
