@@ -464,6 +464,10 @@ enum PlayerGuide {
                     if (tips.targets() == null) {
                         tips.add(Material.BUCKET, "Aim at existing water with an empty bucket and press sneak to check its reach.");
                     }
+                    if (tips.includes(GuideTarget.COMPOSTER)) {
+                        tips.combination(item -> item.getType() == Material.BONE_MEAL, ItemComponents::compostSample,
+                                "Hold bone meal and aim at a composter. Press sneak for layer progress. Put seeds or other compost in your offhand for the fill chance.");
+                    }
                 }
                 if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");

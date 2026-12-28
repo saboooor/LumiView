@@ -65,7 +65,8 @@ record FarmInspection(ActivityLabels labels) implements Listener, SneakInspectio
             labels.showInspection(player, Sightline.label(eye, hit), planning ? IRRIGATION : COVERAGE);
             return;
         }
-        Component text = aimedText(block);
+        Component text = block.getType() == Material.COMPOSTER
+                ? CompostReading.inspect(block, player.getInventory().getItemInOffHand()) : aimedText(block);
         if (text != null) labels.showInspection(player, Sightline.label(eye, hit), text);
     }
 

@@ -608,6 +608,10 @@ Check either half of a tall pitcher crop for the same soil reading. A torchflowe
 
 Use the same gesture on turtle or sniffer eggs to see their hatch stage. Turtle nests also show the number of eggs. Stage 3/3 means the egg has reached its last crack stage and still needs to hatch.
 
+**Check a composter with bone meal.** Aim at the composter and press sneak to see how many layers it still needs, whether it’s settling or whether bone meal is ready. Put a compostable sample in your offhand to estimate the chance of adding the next layer and the chance of filling the composter with that stack. For example, with one layer left, two wheat seeds have a 51% chance together. An empty composter always accepts the first piece under vanilla rules.
+
+The estimate uses the material’s normal chance. Custom data packs and server plugins can change the result. Concealed samples and items with custom composting rules show only progress. This gesture uses `farm-inspection` and consumes nothing.
+
 ## Checking villagers and wandering traders
 
 With an **emerald in your main hand**, aim at a villager within six blocks and press sneak without clicking. Only you see their profession, level, progress toward the next level and restocks used today. Babies show growth time. Unemployed villagers and nitwits have no trade progress. No trade menu opens and LumiView never requests offers or prices.

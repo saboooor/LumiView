@@ -98,7 +98,7 @@ grindstone-estimates: true
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.
 trader-inspection: true
-# Check crops and eggs with empty hands, include berries with bone meal, or inspect irrigation with buckets.
+# Check crops and eggs, inspect berries and composters with bone meal or plan irrigation with buckets.
 farm-inspection: true
 
 # These effects also require world-displays.

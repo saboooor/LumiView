@@ -17,6 +17,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Hatchable;
@@ -184,6 +185,40 @@ class FarmInspectionTest {
         verifyNoInteractions(sender);
         verify(viewer, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(),
                 anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+    }
+
+    @Test
+    void readsRemainingLayersOfAComposterWithoutEmptyingItOrUsingBoneMeal() {
+        var meal = mock(ItemStack.class);
+        when(meal.getType()).thenReturn(Material.BONE_MEAL);
+        when(viewer.getEyeLocation()).thenReturn(new Location(world, -.5, 65.5, 2));
+        when(world.isChunkLoaded(-1, 0)).thenReturn(true);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(-.5, 65.5, 4), plant, BlockFace.NORTH));
+        var compost = mock(Levelled.class);
+        when(plant.getType()).thenReturn(Material.COMPOSTER);
+        when(plant.getBlockData()).thenReturn(compost);
+        when(compost.getLevel()).thenReturn(6, 7, 8);
+        when(compost.getMaximumLevel()).thenReturn(8);
+        inspections.inspect(viewer, meal);
+        verify(sender).spawnText(same(viewer), eq(88), any(), eq(new Location(world, -.5, 65.5, 3.9)),
+                eq(Component.text("Compost · 1 layer left", NamedTextColor.AQUA)), anyInt(), anyFloat(), anyFloat(), any());
+        assertEquals(Component.text("Compost settling · Bone meal soon", NamedTextColor.GOLD),
+                CompostReading.inspect(plant, offhand));
+        assertEquals(ActivityLabels.composterText(8, 8), CompostReading.inspect(plant, offhand));
+        verify(plant, never()).setBlockData(any());
+        verify(meal, never()).setAmount(anyInt());
+        verify(offhand, never()).setAmount(anyInt());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,6,0.30,100%,0%", "0,7,0.30,100%,<1%", "0,7,0.50,100%,2%", "0,8,0.50,100%,6%",
+            "6,1,0.30,30%,30%", "6,2,0.30,30%,51%", "6,64,0.85,85%,>99%", "5,3,0.50,50%,50%",
+            "3,3,1.0,100%,0%", "3,4,1.0,100%,100%", "1,64,0.30,30%,>99%"})
+    void separatesNextLayerFromWholeStackOdds(int level, int count, double chance, String next, String stack) {
+        var text = Component.text("Next layer · " + next, NamedTextColor.GREEN)
+                .appendNewline().append(Component.text("Fill with " + count + " · " + stack, NamedTextColor.GOLD));
+        assertEquals(text, CompostReading.odds(level, 7, count, chance));
     }
 
     @Test

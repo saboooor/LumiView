@@ -176,6 +176,18 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void compostAdviceRecognizesAnOffhandSampleAndFollowsFarmSettings() {
+        when(held.getType()).thenReturn(Material.BONE_MEAL);
+        when(secondary.getType()).thenReturn(Material.WHEAT_SEEDS);
+        components.when(() -> ItemComponents.compostSample(secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("fill chance"));
+        assertTrue(page("offhand").contains("composter"));
+        assertTrue(page("held").contains("composter"));
+        config.set("farm-inspection", false);
+        assertFalse(page("hands").contains("fill chance"));
+    }
+
+    @Test
     void aPlainBookInTheOffhandShowsHowToPreviewGrindstoneExperience() {
         when(secondary.getType()).thenReturn(Material.BOOK);
         assertTrue(page("offhand").contains("grindstone XP"));

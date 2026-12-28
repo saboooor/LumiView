@@ -69,6 +69,7 @@ class GuideTargetTest {
             "DECORATED_POT,crafting recipe", "RED_WALL_BANNER,loom layers", "RESPAWN_ANCHOR,glowstone",
             "SOUL_CAMPFIRE,lit campfires", "SMOKER,burning furnaces", "BLAST_FURNACE,batch time",
             "BREWING_STAND,brewing stands",
+            "COMPOSTER,fill chance",
             "CHIPPED_ANVIL,damaged gear", "GRINDSTONE,non-curse enchantments", "CARTOGRAPHY_TABLE,empty map",
             "CRAFTING_TABLE,dye slots",
             "REDSTONE_LAMP,redstone torch", "STONE,within six blocks",

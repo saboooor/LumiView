@@ -117,6 +117,17 @@ final class ItemComponents {
         return !item.isEmpty() && item.getType().isBlock() && !hidesName(item);
     }
 
+    // Paper exposes chances by material. Only use them if this stack still has the default component.
+    private static final class Compost {
+        static final DataComponentType TYPE = Registry.DATA_COMPONENT_TYPE.getOrThrow(NamespacedKey.minecraft("compostable"));
+    }
+
+    static boolean compostSample(ItemStack item) {
+        if (item.isEmpty() || !item.hasData(Compost.TYPE) || item.isDataOverridden(Compost.TYPE)) return false;
+        var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
+        return !hidesName(display) && !hides(display, Compost.TYPE);
+    }
+
     static Integer visibleMapId(ItemStack item) {
         var display = item.getData(DataComponentTypes.TOOLTIP_DISPLAY);
         if (hidesName(display) || hides(display, DataComponentTypes.MAP_ID, DataComponentTypes.MAP_DECORATIONS)) return null;
