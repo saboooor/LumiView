@@ -148,9 +148,10 @@ final class ActivityLabels implements Listener {
         if (state == PlayerFishEvent.State.CAUGHT_FISH) {
             // Paper fires this event before spawning the loot. Only the bobber is tracked yet.
             if (!(event.getCaught() instanceof Item caught) || !angler.canSee(caught) || caught.isInvisible()) return;
-            ItemStack stack = PacketHolograms.tooltipItem(caught.getItemStack());
+            ItemStack stack = caught.getItemStack();
             if (stack == null || stack.isEmpty()) return;
             Component text = DroppedItemLabels.text(stack);
+            if (text == null) return;
             int xp = event.getExpToDrop();
             if (xp > 0) text = text.append(Component.text(" · +" + xp + " XP", NamedTextColor.GREEN));
             showPrivateText(angler, point, text, 30);

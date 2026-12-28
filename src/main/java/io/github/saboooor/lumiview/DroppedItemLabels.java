@@ -53,7 +53,7 @@ final class DroppedItemLabels implements Listener {
         UUID timerUuid;
         World world;
         ItemStack snapshot;
-        boolean hiddenTooltip;
+        Component label;
         Component timerText;
         // Paper tracks entity ticks separately from the age used for despawning.
         long ageOffset;
@@ -78,6 +78,7 @@ final class DroppedItemLabels implements Listener {
             timerUuid = null;
             world = null;
             snapshot = null;
+            label = null;
             timerText = null;
             viewers.clear();
         }
@@ -150,7 +151,8 @@ final class DroppedItemLabels implements Listener {
     }
 
     static Component text(ItemStack stack) {
-        Component name = stack.effectiveName();
+        if (ItemComponents.hidesName(stack)) return null;
+        Component name = BookReading.sharedCover(stack, ItemComponents.writtenBook(stack));
         return stack.getAmount() > 1 ? name.append(Component.text(" × " + stack.getAmount(), NamedTextColor.GRAY)) : name;
     }
 
@@ -232,11 +234,12 @@ final class DroppedItemLabels implements Listener {
         });
         boolean textChanged = !PacketHolograms.sameStack(tracked.snapshot, stack);
         if (textChanged) {
-            tracked.hiddenTooltip = PacketHolograms.tooltipItem(stack) == null;
-            if (tracked.hiddenTooltip && tracked.entityId != 0) tracked.removeDisplay(sender);
+            // Keep the visible label with its stack snapshot, including a concealed result.
+            tracked.label = text(stack);
+            if (tracked.label == null && tracked.entityId != 0) tracked.removeDisplay(sender);
             tracked.snapshot = stack.clone();
         }
-        if (tracked.hiddenTooltip) return;
+        if (tracked.label == null) return;
         Component currentTimer = timerText(item, tracked.ageOffset, timerWindowTicks);
         if (tracked.entityId == 0) {
             tracked.entityId = sender.nextEntityId();
@@ -259,18 +262,13 @@ final class DroppedItemLabels implements Listener {
         boolean needsMount = tracked.viewers.size() != viewers.size() || addTimer || removedTimerId != 0;
         if (!needsMount && !textChanged && !timerChanged) return;
         int itemEntityId = item.getEntityId();
-        Component label = null;
         int[] passengers = needsMount ? tracked.entityIds() : null;
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {
             Player player = entry.getValue();
             if (tracked.viewers.add(entry.getKey())) {
-                if (label == null) label = text(stack);
-                spawnForViewer(player, tracked, location, label, itemEntityId, passengers);
+                spawnForViewer(player, tracked, location, itemEntityId, passengers);
             } else {
-                if (textChanged) {
-                    if (label == null) label = text(stack);
-                    sender.updateText(player, tracked.entityId, label);
-                }
+                if (textChanged) sender.updateText(player, tracked.entityId, tracked.label);
                 if (addTimer) {
                     spawnTimer(player, tracked, location);
                     sender.mount(player, itemEntityId, passengers);
@@ -284,9 +282,8 @@ final class DroppedItemLabels implements Listener {
         }
     }
 
-    private void spawnForViewer(Player player, Tracked tracked, Location location, Component label,
-            int itemEntityId, int[] passengers) {
-        sender.spawnText(player, tracked.entityId, tracked.uuid, location, label,
+    private void spawnForViewer(Player player, Tracked tracked, Location location, int itemEntityId, int[] passengers) {
+        sender.spawnText(player, tracked.entityId, tracked.uuid, location, tracked.label,
                 BACKGROUND_ARGB, MAIN_Y_OFFSET, MAIN_SCALE, Display.Billboard.CENTER);
         if (tracked.timerEntityId != 0) spawnTimer(player, tracked, location);
         sender.mount(player, itemEntityId, passengers);

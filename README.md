@@ -344,6 +344,8 @@ While LumiView tracks a drop, a merge uses the younger stack’s remaining time 
 
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. Labels pause while a drop is invisible or carries a passenger. The actual dropped stack, riders and entity name are unchanged.
 
+Drop and fishing labels skip concealed names and use filtered book titles when available.
+
 ## Check wax and oxidation
 
 Hold **honeycomb** in your main hand, aim within six blocks and **press sneak without clicking**. Copper blocks, lightning rods, statues and live copper golems show their oxidation stage and whether they're waxed. Signs and hanging signs show just the wax status. You keep the honeycomb. Nothing is waxed, edited or opened.

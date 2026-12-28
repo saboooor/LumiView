@@ -52,11 +52,12 @@ class DropReplacementTest {
         var unload = mock(EntitiesUnloadEvent.class);
         when(load.getEntities()).thenReturn(List.of(replacement));
         when(unload.getEntities()).thenReturn(List.of(old)).thenReturn(List.of(replacement));
-        try (var bukkit = mockStatic(Bukkit.class)) {
+        try (var bukkit = mockStatic(Bukkit.class); var components = mockStatic(ItemComponents.class)) {
             bukkit.when(() -> Bukkit.getPlayer(viewerId)).thenReturn(viewer);
             labels.track(old);
             labels.refresh();
             verify(sender).mount(viewer, 12, 40);
+            components.verify(() -> ItemComponents.hidesName(any()));
             when(old.isValid()).thenReturn(false);
             labels.load(load);
             labels.refresh();

@@ -85,18 +85,20 @@ class HiddenWorldLabelsTest {
         when(drop.getLocation()).thenReturn(location);
         when(drop.getUniqueId()).thenReturn(UUID.randomUUID());
         labels.track(drop);
-        try (var bukkit = mockStatic(Bukkit.class)) {
+        try (var bukkit = mockStatic(Bukkit.class); var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.hidesName(hidden)).thenReturn(true);
             bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(viewer);
             labels.refresh();
             labels.refresh();
             verifyNoInteractions(sender);
-            verify(hidden).getItemMeta();
+            components.verify(() -> ItemComponents.hidesName(hidden));
             labels.refresh();
             verify(sender).mount(viewer, 5, 10, 11);
             labels.refresh();
             labels.refresh();
             verify(sender).destroy(viewer, 10, 11);
-            verify(hidden, times(2)).getItemMeta();
+            components.verify(() -> ItemComponents.hidesName(hidden), times(2));
+            verify(hidden, never()).getItemMeta();
             verify(hidden, never()).effectiveName();
             labels.refresh();
             verify(sender).mount(viewer, 5, 12, 13);

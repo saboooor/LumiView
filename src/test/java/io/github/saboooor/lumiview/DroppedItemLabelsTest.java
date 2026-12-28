@@ -3,6 +3,8 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.datacomponent.item.WrittenBookContent;
+import io.papermc.paper.text.Filtered;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,9 +19,45 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 class DroppedItemLabelsTest {
+    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
+
+    @AfterEach
+    void closeRegistry() { components.close(); }
+
+    @Test
+    void newViewersReuseTheFilteredLabelAndNeverSeeTheRawBookTitle() {
+        var sender = mock(PacketHolograms.Sender.class);
+        when(sender.nextEntityId()).thenReturn(53);
+        var labels = new DroppedItemLabels(sender);
+        World world = mock(World.class);
+        var point = new Location(world, 0, 64, 1);
+        var stack = mock(ItemStack.class);
+        when(stack.clone()).thenReturn(stack);
+        when(stack.isSimilar(stack)).thenReturn(true);
+        var book = mock(WrittenBookContent.class);
+        when(book.title()).thenReturn(Filtered.of("Hidden", "Public"));
+        components.when(() -> ItemComponents.writtenBook(stack)).thenReturn(book);
+        var tracked = new DroppedItemLabels.Tracked(mock(Item.class));
+        var first = mock(Player.class);
+        var second = mock(Player.class);
+        UUID one = UUID.randomUUID(), two = UUID.randomUUID();
+        labels.update(tracked, point, stack, Map.of(one, first));
+        labels.update(tracked, point, stack, Map.of(one, first, two, second));
+        for (var viewer : List.of(first, second)) {
+            verify(sender).spawnText(same(viewer), eq(53), any(), eq(point), eq(Component.text("Public")),
+                    anyInt(), anyFloat(), anyFloat(), any());
+        }
+        verify(book).title();
+        verifyNoMoreInteractions(book);
+        verify(stack, never()).effectiveName();
+        verify(stack, never()).getItemMeta();
+    }
+
     @Test
     void formatsSingleAndStackedItemNames() {
         ItemStack single = mock(ItemStack.class);

@@ -17,14 +17,20 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerFishEvent.State;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 
 class FishingHintsTest {
+    private final MockedStatic<ItemComponents> components = mockStatic(ItemComponents.class);
+
+    @AfterEach
+    void closeRegistry() { components.close(); }
+
     private final PacketHolograms.Sender sender = mock(PacketHolograms.Sender.class);
     private final ActivityLabels labels = new ActivityLabels(null, sender);
     private final Player angler = mock(Player.class);
@@ -104,21 +110,18 @@ class FishingHintsTest {
     void catchHintsRespectHiddenLootUnsentChunksAndTheServerSetting() {
         Item caught = mock(Item.class);
         ItemStack stack = mock(ItemStack.class);
-        ItemMeta meta = mock(ItemMeta.class);
         when(event.getCaught()).thenReturn(caught);
         when(event.getState()).thenReturn(State.CAUGHT_FISH);
         when(caught.getItemStack()).thenReturn(stack);
         when(angler.isChunkSent(chunk)).thenReturn(false, true);
         when(angler.canSee(caught)).thenReturn(false, true);
         when(caught.isInvisible()).thenReturn(true, false);
-        when(stack.hasItemMeta()).thenReturn(true);
-        when(stack.getItemMeta()).thenReturn(meta);
-        when(meta.isHideTooltip()).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(stack)).thenReturn(true, false);
         for (int i = 0; i < 3; i++) labels.onFish(event);
         verify(caught, never()).getItemStack();
         labels.onFish(event);
-        verify(stack).getItemMeta();
-        when(meta.isHideTooltip()).thenReturn(false);
+        components.verify(() -> ItemComponents.hidesName(stack));
+        verify(stack, never()).getItemMeta();
         var config = new YamlConfiguration();
         config.set("fishing-hints", false);
         var plugin = mock(LumiViewPlugin.class);
