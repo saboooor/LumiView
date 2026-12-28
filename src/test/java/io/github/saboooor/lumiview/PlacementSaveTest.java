@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -16,6 +17,10 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockSupport;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Item;
 import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.inventory.ItemStack;
@@ -194,11 +199,20 @@ class PlacementSaveTest {
         when(rejected.isDead()).thenReturn(true);
         when(rejected.getItemStack()).thenReturn(second);
         when(world.dropItemNaturally(any(), same(second))).thenReturn(rejected, delivered);
-        assertTrue(items.store(position, new PlacedStack(List.of(first, second), 270)));
+        var stack = new PlacedStack(List.of(first, second), 270);
+        assertTrue(items.store(position, stack));
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
             items.validate();
-            assertTrue(Files.readString(folder.resolve("potions.yml")).contains("rotation: 270.0"));
+            Path saved = folder.resolve("potions.yml");
+            assertTrue(Files.readString(saved).contains("rotation: 270.0"));
+            Path temporary = Files.createDirectory(folder.resolve("potions.yml.tmp"));
+            items.rebuild(position, stack.without(0));
+            verify(world, never()).spawn(any(), eq(BlockDisplay.class), org.mockito.ArgumentMatchers.<Consumer<BlockDisplay>>any());
+            for (int check = 1; check < 20; check++) items.validate();
+            verify(world).dropItemNaturally(any(), same(second));
+            verifyNoInteractions(logger);
+            Files.delete(temporary);
             items.validate();
             verify(world).dropItemNaturally(any(), same(first));
             verify(world, times(2)).dropItemNaturally(any(), same(second));
@@ -229,6 +243,32 @@ class PlacementSaveTest {
             items.validate();
             verify(world).dropItemNaturally(any(), any());
             assertFalse(Files.readString(folder.resolve("potions.yml")).contains("rotation"));
+        }
+    }
+
+    @Test
+    void repairingTheSupportDuringADenialImmediatelyRestoresTheDisplay() {
+        World world = obstructedWorld();
+        var pile = book(90);
+        var rejected = mock(Item.class);
+        when(rejected.getItemStack()).thenReturn(pile.top());
+        when(world.dropItemNaturally(any(), any())).thenReturn(rejected);
+        assertTrue(items.store(position, pile));
+        items = spy(items);
+        doNothing().when(items).rebuild(any(), any());
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getWorld(position.world())).thenReturn(world);
+            items.validate();
+            var base = world.getBlockAt(new Location(world, 2, 70, 4));
+            var support = mock(Block.class);
+            var data = mock(BlockData.class);
+            when(base.isEmpty()).thenReturn(true);
+            when(base.getRelative(BlockFace.DOWN)).thenReturn(support);
+            when(support.getBlockData()).thenReturn(data);
+            when(data.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)).thenReturn(true);
+            items.validate();
+            verify(items).rebuild(position, pile);
+            verify(world).dropItemNaturally(any(), any());
         }
     }
 

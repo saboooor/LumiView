@@ -48,6 +48,9 @@ import org.joml.Matrix4f;
 
 /** Saved items are authoritative; tagged display and hitbox entities are disposable models. */
 final class PlacedItems implements Listener {
+    private static final int VALIDATION_PERIOD = 10;
+    private static final int REJECTED_DROP_DELAY = 10 * 20;
+
     record Position(UUID world, int x, int y, int z) {
         static Position at(Block block) {
             return new Position(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ());
@@ -92,6 +95,8 @@ final class PlacedItems implements Listener {
     private final NamespacedKey modelKey;
     private final PlacementIndex placements = new PlacementIndex();
     private final Map<Position, Model> models = new HashMap<>();
+    private final Map<Position, Long> retryDropsAt = new HashMap<>();
+    private long validationTick;
     private record Hit(Position position, int index) {}
 
     private final Map<UUID, Hit> hitboxes = new HashMap<>();
@@ -115,7 +120,7 @@ final class PlacedItems implements Listener {
                 if (chunk.isEntitiesLoaded()) reconcile(chunk, Arrays.asList(chunk.getEntities()));
             }
         });
-        Bukkit.getScheduler().runTaskTimer(plugin, this::validate, 10, 10);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::validate, VALIDATION_PERIOD, VALIDATION_PERIOD);
     }
 
     void disable() {
@@ -412,7 +417,10 @@ final class PlacedItems implements Listener {
 
     boolean store(Position position, PlacedStack stack) {
         PlacedStack previous = placements.set(position, stack);
-        if (persist()) return true;
+        if (persist()) {
+            retryDropsAt.remove(position);
+            return true;
+        }
         placements.set(position, previous);
         return false;
     }
@@ -439,6 +447,8 @@ final class PlacedItems implements Listener {
     private record Displaced(Position position, Location location, PlacedStack stack) {}
 
     void validate() {
+        validationTick += VALIDATION_PERIOD;
+        if (!retryDropsAt.isEmpty()) retryDropsAt.values().removeIf(at -> at <= validationTick);
         var positions = placements.loadedPositions();
         if (positions.isEmpty()) return;
         List<Displaced> displaced = new ArrayList<>();
@@ -450,8 +460,10 @@ final class PlacedItems implements Listener {
             Block block = location.getBlock();
             PlacedStack limited = stack.limited();
             if (!clearSpace(block, limited.height()) || !supported(block)) {
-                displaced.add(new Displaced(position, location, stack));
+                if (!retryDropsAt.containsKey(position)) displaced.add(new Displaced(position, location, stack));
             } else {
+                // Repaired supports can show the saved items immediately.
+                if (!retryDropsAt.isEmpty() && limited == stack) retryDropsAt.remove(position);
                 Model model = models.get(position);
                 if (limited != stack || model == null || !model.valid()) repairs.add(position);
             }
@@ -483,16 +495,22 @@ final class PlacedItems implements Listener {
     private boolean dropSavedItems(Displaced entry, PlacedStack kept) {
         List<ItemStack> drops = kept == null ? entry.stack().items() : entry.stack().overflow();
         int next = 0;
+        boolean rejected = false;
         try {
             if (placements.get(entry.position()) == kept) removeModel(entry.position());
             for (; next < drops.size() && loaded(entry.location()); next++) {
-                if (!dropNearby(entry.location(), drops.get(next).clone())) break;
+                if (!dropNearby(entry.location(), drops.get(next).clone())) {
+                    rejected = true;
+                    break;
+                }
             }
         } catch (RuntimeException exception) {
             plugin.getLogger().severe("Cannot drop placed items at " + entry.position() + ": " + exception.getMessage());
         }
         // Spawn callbacks can unload the chunk or replace the pile. Never overwrite a newer placement.
         if (next == drops.size() || placements.get(entry.position()) != kept) return false;
+        // A protection rule can remain in effect for hours. Avoid saving the entire file twice per pass.
+        if (rejected) retryDropsAt.put(entry.position(), validationTick + REJECTED_DROP_DELAY);
         PlacedStack pending = entry.stack();
         if (next > 0) {
             List<ItemStack> remaining = new ArrayList<>();
@@ -586,6 +604,8 @@ final class PlacedItems implements Listener {
             removeModel(position);
             return;
         }
+        // Chunk reload can arrive before validation checks a previously obstructed space.
+        if (retryDropsAt.containsKey(position)) return;
         PlacedStack effective = normalize(position, base, stack);
         if (effective == null) return;
         base.add(.5, 0, .5);
