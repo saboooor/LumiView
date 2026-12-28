@@ -407,7 +407,7 @@ Try the staircase example above. You need **8 rails**, including 5 slopes. The t
 
 ### Plan a redstone wire
 
-With redstone dust in your offhand, mark the first and last support blocks at the same height. Count the first support as 1. Follow X first, then Z. A lime dot marks the turn. Put dust there so the signal can turn. Reverse the marks to use the other corner. Red dots mark up to eight repeater positions nearest the second mark. Point the repeaters along the path toward the second mark.
+With redstone dust in your offhand, mark the first and last support blocks at the same height. Count the first support as 1. Follow X first, then Z. A lime dot marks the turn. Put dust there so the signal can turn. Reverse the marks to use the other corner. Red dots mark up to eight repeater positions near you. Point the repeaters along the path toward the second mark. Walk along a long run and click **Refresh** on `/lv measure` to see the next stretch.
 
 Try marking a second support **15 east and 15 south** of your first mark. This 31-block path turns on block 16. Put repeaters on 15 and 30, facing east and south respectively. A straight run of the same length needs only one repeater because it can go on 16.
 

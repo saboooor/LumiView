@@ -824,6 +824,15 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void shortTracksStairsAndWiresFitWithoutProjectingTheViewersPosition() {
+        when(sample.getType()).thenReturn(Material.MINECART, Material.LEATHER_BOOTS, Material.REDSTONE);
+        BlockMeasurements.measure(first, second, player);
+        BlockMeasurements.measure(second, first, player);
+        BlockMeasurements.measure(first, first.clone().add(64, 0, 64), player);
+        verify(player, never()).getEyeLocation();
+    }
+
+    @Test
     void longTracksCapThePreviewAndIncludeTheLastStationWhenNearby() {
         when(sample.getType()).thenReturn(Material.MINECART);
         var low = new Location(world, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
@@ -1034,12 +1043,13 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
-    void onlyTestsTheLastEightRepeaterPositionsAndSkipsUnsentOrUnloadedChunks() {
+    void atTheEndOnlyTestsTheLastEightRepeaterPositionsAndSkipsUnsentOrUnloadedChunks() {
         when(sample.getType()).thenReturn(Material.REDSTONE);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(false, true);
         when(player.isChunkSent(anyLong())).thenReturn(false, true);
         var end = new Location(world, 2, 66, 29999999);
         var start = new Location(world, 2, 66, -29999999);
+        when(player.getEyeLocation()).thenReturn(end);
         BlockMeasurements.measure(start, end, player);
         verify(world, times(8)).isChunkLoaded(anyInt(), anyInt());
         verify(player, times(7)).isChunkSent(anyLong());
@@ -1047,6 +1057,39 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         verify(player, times(6)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d),
                 eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
         for (var point : points.getAllValues()) assertTrue(point.getBlockZ() > end.getBlockZ() - 128);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"160,0", "160,-4", "512,-160", "504,-160"})
+    void refreshingALongWireFollowsTheNearestLegWithoutWalkingTheWholeRoute(int x, int z) {
+        loadWorld();
+        when(sample.getType()).thenReturn(Material.REDSTONE);
+        var end = first.clone().add(512, 0, -480);
+        labels.measure(player, first, first);
+        labels.measure(player, end, end);
+        clearInvocations(player);
+        when(player.getEyeLocation()).thenReturn(first.clone().add(x, 1, z));
+        var plan = labels.recallMeasurement(player, "lv");
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(plan).contains("931 dust + 62 repeaters"));
+        var spots = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(9)).spawnParticle(eq(Particle.DUST), spots.capture(), eq(1), eq(0d),
+                eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+        var points = spots.getAllValues();
+        assertEquals(new Location(world, 514.5, 67.15, 7.5), points.getFirst());
+        assertEquals(9, points.stream().distinct().count());
+        for (var point : points.subList(1, points.size())) {
+            long alongX = point.getBlockX() - first.getBlockX();
+            long alongZ = point.getBlockZ() - first.getBlockZ();
+            if (x < 500) {
+                assertEquals(0, alongZ);
+                assertTrue(Math.abs(alongX - x) <= 64);
+            } else {
+                assertEquals(512, alongX);
+                assertTrue(Math.abs(alongZ - z) <= 64);
+            }
+            assertEquals(0, (alongX - alongZ + 1) % 16);
+        }
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
     }
 
     @Test

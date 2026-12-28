@@ -86,19 +86,13 @@ record GradedPath(long rise, long run, long landing, Kind kind) {
     }
 
     private void draw(Player viewer, Location low, long dx, long dz, boolean xFirst, RailPower power) {
-        // Project onto each leg, then follow the closer one as the viewer walks and refreshes.
-        var eye = viewer.getEyeLocation();
-        long x = ((long) eye.getBlockX() - low.getBlockX()) * Long.signum(dx);
-        long z = ((long) eye.getBlockZ() - low.getBlockZ()) * Long.signum(dz);
-        long near = x + z;
-        if (landing > 0) {
-            long along = xFirst ? x : z, beyond = xFirst ? z : x;
-            long a = Math.clamp(along, 0, landing), b = Math.clamp(beyond, 0, run - landing);
-            near = Math.hypot(along - a, beyond) <= Math.hypot(along - landing, beyond - b) ? a : landing + b;
-        }
         boolean rails = kind != Kind.STAIRS;
         long first = rails ? 0 : 1, end = rails ? run + 1 : run;
-        long start = Math.clamp(near - LIMIT / 2, first, Math.max(first, end - LIMIT));
+        long start = first;
+        if (end - first > LIMIT) {
+            long near = BlockLine.nearestStep(viewer.getEyeLocation(), low, dx, dz, xFirst);
+            start = Math.clamp(near - LIMIT / 2, first, end - LIMIT);
+        }
         var base = low.toBlockLocation().add(.5, 1.12, .5);
         var slope = new Particle.DustOptions(Color.ORANGE, 1.6f);
         var block = new Particle.DustOptions(Color.AQUA, 1.6f);

@@ -11,6 +11,8 @@ import org.bukkit.entity.Player;
 
 /** Start with power 15 and keep dust on both ends and the optional one-based turn. */
 record RedstoneLine(long length, long turn) {
+    private static final int LIMIT = 8;
+
     RedstoneLine(long length) { this(length, 0); }
 
     private boolean turnOnRepeaterSlot() { return turn > 0 && turn % 16 == 0; }
@@ -49,8 +51,9 @@ record RedstoneLine(long length, long turn) {
         }
         String parts = (length - count) + " dust";
         String signal = "15 in → " + output() + " out";
-        int dx = Integer.compare(last.getBlockX(), first.getBlockX());
-        int dz = Integer.compare(last.getBlockZ(), first.getBlockZ());
+        long deltaX = (long) last.getBlockX() - first.getBlockX();
+        long deltaZ = (long) last.getBlockZ() - first.getBlockZ();
+        int dx = Long.signum(deltaX), dz = Long.signum(deltaZ);
         Component summary = Component.text(count == 0 ? parts + " · " + signal
                 : parts + " + " + count + (count == 1 ? " repeater" : " repeaters"), NamedTextColor.GOLD);
         if (turn > 0) {
@@ -60,11 +63,15 @@ record RedstoneLine(long length, long turn) {
             summary = summary.appendNewline().append(Component.text(bend, NamedTextColor.GREEN));
         }
         if (count == 0) return summary;
-        long xRun = Math.abs((long) last.getBlockX() - first.getBlockX());
+        long end = count;
+        if (count > LIMIT) {
+            long near = BlockLine.nearestStep(player.getEyeLocation(), first, deltaX, deltaZ, true) + 1;
+            end = Math.clamp(near / 16 + LIMIT / 2, LIMIT, count);
+        }
         var dot = new Particle.DustOptions(Color.RED, 2f);
-        for (long i = Math.max(1, count - 7); i <= count; i++) {
+        for (long i = Math.max(1, end - LIMIT + 1); i <= end; i++) {
             long offset = position(i) - 1;
-            long x = Math.min(offset, xRun);
+            long x = Math.min(offset, Math.abs(deltaX));
             var point = first.toBlockLocation().add(.5 + dx * x, 1.15, .5 + dz * (offset - x));
             BlockOutline.dot(player, point, dot);
         }

@@ -14,6 +14,17 @@ final class BlockLine {
 
     private BlockLine() {}
 
+    // Project onto both legs of a horizontal route. Return the distance from its start along the closer leg.
+    static long nearestStep(Location eye, Location start, long dx, long dz, boolean xFirst) {
+        long x = ((long) eye.getBlockX() - start.getBlockX()) * Long.signum(dx);
+        long z = ((long) eye.getBlockZ() - start.getBlockZ()) * Long.signum(dz);
+        if (dx == 0 || dz == 0) return Math.clamp(x + z, 0, Math.abs(dx) + Math.abs(dz));
+        long along = xFirst ? x : z, beyond = xFirst ? z : x;
+        long turn = Math.abs(xFirst ? dx : dz);
+        long a = Math.clamp(along, 0, turn), b = Math.clamp(beyond, 0, Math.abs(xFirst ? dz : dx));
+        return Math.hypot(along - a, beyond) <= Math.hypot(along - turn, beyond - b) ? a : turn + b;
+    }
+
     static Component preview(Player player, Location first, Location last, boolean connected) {
         long dx = (long) first.getBlockX() - last.getBlockX();
         long dy = (long) first.getBlockY() - last.getBlockY();
