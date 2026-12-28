@@ -61,6 +61,11 @@ record ShelfSearch(ItemStack sample, List<ShelfSearch.Term> terms) {
         return value.replace('_', ' ').strip().toLowerCase(Locale.ROOT);
     }
 
+    static ShelfSearch phrase(String words) {
+        String phrase = normalize(words);
+        return phrase.isEmpty() ? null : new ShelfSearch(null, List.of(new Term(phrase, 0)));
+    }
+
     boolean matches(ItemStack preview) {
         if (terms.isEmpty()) return sample.isSimilar(preview);
         var target = target(preview);

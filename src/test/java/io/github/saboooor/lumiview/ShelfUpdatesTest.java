@@ -12,6 +12,7 @@ import io.papermc.paper.text.Filtered;
 import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -159,17 +160,7 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         return sample;
     }
 
-    @Test
-    void textSearchUsesTheClosestVisibleSlotAndRechecksAccessWithoutScanningStorage() {
-        var search = new ShelfUpdates(plugin, 0, true);
-        search.track(first);
-        var sample = searchWithCompass();
-        when(viewer.isSneaking()).thenReturn(false);
-        when(viewer.getLocation()).thenReturn(new Location(world, -1.5, 63, 2));
-        var material = mock(Material.class);
-        when(material.translationKey()).thenReturn("block.minecraft.stone");
-        when(display.getType()).thenReturn(material);
-        when(plugin.shelfPreview(live)).thenReturn(List.of(mock(ItemStack.class), display));
+    private Container publicStorage() {
         when(live.getLocation()).thenReturn(first);
         when(live.getBlock()).thenReturn(block);
         var slots = mock(ShelfInventory.class);
@@ -181,6 +172,21 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         when(behind.getWorld()).thenReturn(world);
         when(behind.getX()).thenReturn(-2);
         when(behind.getState(false)).thenReturn(storage);
+        return storage;
+    }
+
+    @Test
+    void textSearchUsesTheClosestVisibleSlotAndRechecksAccessWithoutScanningStorage() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        var sample = searchWithCompass();
+        when(viewer.isSneaking()).thenReturn(false);
+        when(viewer.getLocation()).thenReturn(new Location(world, -1.5, 63, 2));
+        var material = mock(Material.class);
+        when(material.translationKey()).thenReturn("block.minecraft.stone");
+        when(display.getType()).thenReturn(material);
+        when(plugin.shelfPreview(live)).thenReturn(List.of(mock(ItemStack.class), display));
+        var storage = publicStorage();
         try (var bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
             search.refresh();
@@ -191,7 +197,7 @@ class ShelfUpdatesTest extends ItemComponentFixture {
                 search.locate(viewer, false));
         when(storage.isLocked()).thenReturn(true, false);
         assertEquals(none, search.locate(viewer, false));
-        when(slots.isEmpty()).thenReturn(false, true);
+        when(live.getInventory().isEmpty()).thenReturn(false, true);
         assertEquals(none, search.locate(viewer, false));
         when(world.rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false))).thenReturn(mock(RayTraceResult.class));
         assertEquals(none, search.locate(viewer, false));
@@ -215,6 +221,57 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         verify(storage, never()).getInventory();
         verify(viewer.getInventory(), never()).getItemInOffHand();
         verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void aTypedSearchListsThreeSlotsInDistanceOrderWithoutReadingEitherInventory() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        search.track(first);
+        search.track(second);
+        when(viewer.getLocation()).thenReturn(new Location(world, -1.5, 63, 2));
+        when(viewer.getEyeLocation()).thenReturn(new Location(world, -1.5, 65, 2));
+        var data = (org.bukkit.block.data.type.Shelf) live.getBlockData();
+        when(data.getFacing()).thenReturn(BlockFace.NORTH);
+        var material = mock(Material.class);
+        when(material.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(material.name()).thenReturn(Material.OAK_LOG.name());
+        when(material.ordinal()).thenReturn(Material.OAK_LOG.ordinal());
+        when(display.getType()).thenReturn(material);
+        when(plugin.shelfPreview(live)).thenReturn(List.of(display, display, display));
+        var storage = publicStorage();
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(viewer));
+            search.refresh();
+        }
+        var lines = List.of("Middle", "Right", "Left").stream().map(slot ->
+                Component.translatable("block.minecraft.oak_log", NamedTextColor.GREEN)
+                        .append(Component.text(" · " + slot + " slot · S · 3 blocks · 1 above", NamedTextColor.WHITE))).toList();
+        assertEquals(Component.join(JoinConfiguration.newlines(), lines), search.find(viewer, "oak log"));
+        verify(world, times(3)).rayTraceBlocks(any(), any(), anyDouble(), any(), eq(false));
+        when(storage.isLocked()).thenReturn(true);
+        assertEquals(Component.text("No matching shelf previews in sight within 12 blocks.", NamedTextColor.GRAY),
+                search.find(viewer, "oak_log"));
+        verify(storage, never()).getInventory();
+        verify(viewer, never()).getInventory();
+        verify(plugin, never()).shelfStock(any(), any(), anyInt());
+    }
+
+    @Test
+    void emptyTypedSearchAndUnavailablePlayersNeverScanPreviews() {
+        var search = new ShelfUpdates(plugin, 0, true);
+        assertEquals(Component.text("Enter a material or custom name to search for.", NamedTextColor.GRAY),
+                search.find(viewer, "_"));
+        when(viewer.isDead()).thenReturn(true);
+        assertEquals(Component.text("Respawn to search nearby shelves.", NamedTextColor.GRAY), search.find(viewer, "apple"));
+        HologramGroup.HOVER.setHidden(viewer, true);
+        try {
+            assertEquals(Component.text("Show hover labels to use the shelf finder.", NamedTextColor.GRAY),
+                    search.find(viewer, "apple"));
+        } finally {
+            HologramGroup.HOVER.setHidden(viewer, false);
+        }
+        verify(viewer, never()).getEyeLocation();
+        verify(viewer, never()).getInventory();
     }
 
     @Test

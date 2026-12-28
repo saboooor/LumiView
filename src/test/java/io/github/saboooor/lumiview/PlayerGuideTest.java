@@ -347,6 +347,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("shelves").contains("?iron"));
         assertTrue(page("shelves").contains("recovery compass"));
         assertTrue(page("shelves").contains("/lv locate missing"));
+        assertTrue(page("shelves").contains("/lv locate find oak log"));
         when(held.getType()).thenReturn(Material.RECOVERY_COMPASS);
         assertTrue(page("held").contains("missing supplies"));
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);

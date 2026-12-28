@@ -66,6 +66,8 @@ Put a **compass in your offhand**, hold the item you’re looking for in your ma
 
 For **directions in private chat**, hold a sample or shopping list and run `/lumiview locate`. You’ll get the material, left/middle/right slot, direction, distance and height of the closest visible match. Use `/lumiview locate missing` to skip shopping list entries you already have. Both commands work without a compass or sneaking.
 
+**Search empty-handed** with `/lumiview locate find oak log`. This shows up to three visible slots, closest first. Use part of an English material ID or a custom name. Spaces and underscores match, and capitalization doesn’t matter. Try `/lumiview locate find backup pick` to find a named tool. Only you receive the directions.
+
 The finder checks the twelve nearest matching slots within twelve blocks, on the front of linked shelves. It skips obstructions, items with hidden tooltips, and everything outside the current preview page. Use `/lumiview hide hover` to hide the sparkles and disable directions for yourself or set `shelf-finder: false` to disable the feature server-wide.
 
 ### Search with a shopping list

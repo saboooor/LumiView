@@ -286,12 +286,17 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             return true;
         }
         if (action.equals("locate")) {
-            if (args.length > 2 || args.length == 2 && !args[1].equalsIgnoreCase("missing")) {
-                player.sendMessage(Component.text("/" + label + " locate [missing]", NamedTextColor.GRAY));
+            boolean find = args.length > 2 && args[1].equalsIgnoreCase("find");
+            boolean missing = args.length == 2 && args[1].equalsIgnoreCase("missing");
+            if (args.length != 1 && !missing && !find) {
+                player.sendMessage(Component.text("/" + label + " locate [missing]", NamedTextColor.GRAY)
+                        .appendNewline().append(Component.text("/" + label + " locate find <words...>")));
             } else if (shelves == null || !shelves.finderEnabled()) {
                 player.sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
+            } else if (find) {
+                player.sendMessage(shelves.find(player, String.join(" ", List.of(args).subList(2, args.length))));
             } else {
-                player.sendMessage(shelves.locate(player, args.length == 2));
+                player.sendMessage(shelves.locate(player, missing));
             }
             return true;
         }
@@ -344,7 +349,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "help" -> PlayerGuide.TOPICS;
                 case "present" -> List.of("stop", "16", "64");
                 case "pin" -> SpyglassPins.OPTIONS;
-                case "locate" -> List.of("missing");
+                case "locate" -> List.of("missing", "find");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };

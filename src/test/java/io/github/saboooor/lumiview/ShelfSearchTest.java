@@ -24,6 +24,21 @@ class ShelfSearchTest extends ItemComponentFixture {
     private final ItemStack target = mock(ItemStack.class);
     private final Player reader = mock(Player.class);
 
+    @Test
+    void aTypedPhraseMatchesVisibleNamesOrMaterialsWithoutInterpretingListSyntax() {
+        assertNull(ShelfSearch.phrase("  ____   "));
+        when(target.getType()).thenReturn(Material.STRIPPED_DARK_OAK_LOG);
+        assertTrue(ShelfSearch.phrase("  OaK_LOG  ").matches(target));
+        var name = Component.text("64x Backup ").append(Component.text("Pick"));
+        components.when(() -> ItemComponents.customName(target)).thenReturn(name);
+        assertTrue(ShelfSearch.phrase("backup PICK").matches(target));
+        assertFalse(ShelfSearch.phrase("5x backup pick").matches(target));
+        assertFalse(ShelfSearch.phrase("?backup pick").matches(target));
+        components.when(() -> ItemComponents.hidesName(target)).thenReturn(true);
+        assertFalse(ShelfSearch.phrase("backup pick").matches(target));
+        assertFalse(ShelfSearch.phrase("oak log").matches(target));
+    }
+
     @BeforeEach
     void setup() {
         when(book.getType()).thenReturn(Material.WRITABLE_BOOK);

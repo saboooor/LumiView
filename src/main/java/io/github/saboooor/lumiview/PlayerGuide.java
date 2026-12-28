@@ -246,6 +246,7 @@ enum PlayerGuide {
                             "Sneak with a shopping list and a recovery compass in your offhand. Only missing supplies sparkle. Try ?64x stone.");
                     tips.add("Hold a sample or list and use /" + label + " locate for the closest visible slot in chat. Use /"
                             + label + " locate missing for unfinished list entries.");
+                    tips.add("No sample handy? Try /" + label + " locate find oak log to see up to three nearby shelf slots by material or custom name.");
                 }
                 if (config.getInt("shelf-page-seconds", 0) > 0) tips.add("Wait for the next page to see more items.");
             }
