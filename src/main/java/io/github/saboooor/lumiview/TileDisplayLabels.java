@@ -92,11 +92,9 @@ final class TileDisplayLabels extends BlockLabels {
         int honey = data.getHoneyLevel(), maximum = data.getMaximumHoneyLevel();
         Component text = Component.text(beehive.getEntityCount() + "/" + beehive.getMaxEntities() + " bees", NamedTextColor.YELLOW)
                 .append(Component.text(" · ", NamedTextColor.GRAY))
-                .append(Component.text("Honey " + honey + "/" + maximum, NamedTextColor.GOLD));
+                .append(HiveReading.honey(honey, maximum));
         if (maximum > 0 && honey == maximum) {
-            text = text.append(Component.newline()).append(beehive.isSedated()
-                    ? Component.text("Smoke detected", NamedTextColor.GREEN)
-                    : Component.text("No smoke", NamedTextColor.RED));
+            text = text.append(Component.newline()).append(HiveReading.smoke(beehive));
         }
         Location loc = new Location(base.getWorld(),
                 base.getX() + .5 + facing.getModX() * FRONT_OFFSET,

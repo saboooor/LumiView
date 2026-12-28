@@ -72,6 +72,7 @@ class GuideTargetTest {
             "SOUL_CAMPFIRE,lit campfires", "SMOKER,burning furnaces", "BLAST_FURNACE,batch time",
             "BREWING_STAND,brewing stands",
             "COMPOSTER,fill chance", "BEACON,next full layer", "CONDUIT,starter ring",
+            "BEEHIVE,clear exit", "BEE_NEST,glass bottle",
             "CHIPPED_ANVIL,damaged gear", "GRINDSTONE,non-curse enchantments", "CARTOGRAPHY_TABLE,empty map",
             "CRAFTING_TABLE,dye slots", "CRAFTING_TABLE,smithing template", "ENCHANTING_TABLE,blocked gaps",
             "REDSTONE_LAMP,redstone torch", "STONE,within six blocks",

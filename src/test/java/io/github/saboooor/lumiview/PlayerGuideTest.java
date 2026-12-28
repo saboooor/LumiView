@@ -668,7 +668,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("farm").contains("bone meal"));
         assertTrue(page("farm").contains("water bucket"));
         assertTrue(page("farm").contains("empty bucket"));
+        assertTrue(page("farm").contains("clear exit"));
         config.set("farm-inspection", false);
+        assertFalse(page("farm").contains("clear exit"));
         assertFalse(page("farm").contains("empty bucket"));
         assertFalse(page("farm").contains("water bucket"));
         assertFalse(page("farm").contains("bone meal"));

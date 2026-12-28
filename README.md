@@ -686,6 +686,12 @@ Use the same gesture on turtle or sniffer eggs to see their hatch stage. Turtle 
 
 The estimate uses the material’s normal chance. Custom data packs and server plugins can change the result. Concealed samples and items with custom composting rules show only progress. This gesture uses `farm-inspection` and consumes nothing.
 
+## Checking a hive
+
+**Hold shears or a glass bottle, aim at a beehive or bee nest and press sneak.** Your action bar shows the honey level and whether campfire smoke reaches the hive, even before it fills. A small arrow above the hive points to the exit. Lime means clear and orange means blocked. Try placing a slab in front of the opening. Even a partial block with a collision shape blocks a normal departure.
+
+Bees may still stay inside because of time, weather or their own timers. The exit check skips space in unloaded or unsent chunks. Only you see the check, which collects nothing and uses the `farm-inspection` setting.
+
 ## Checking villagers and wandering traders
 
 With an **emerald in your main hand**, aim at a villager within six blocks and press sneak without clicking. Only you see their profession, level, progress toward the next level and restocks used today. Babies show growth time. Unemployed villagers and nitwits have no trade progress. No trade menu opens and LumiView never requests offers or prices.

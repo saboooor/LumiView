@@ -511,6 +511,10 @@ enum PlayerGuide {
                         tips.combination(item -> item.getType() == Material.BONE_MEAL, ItemComponents::compostSample,
                                 "Hold bone meal and aim at a composter. Press sneak for layer progress. Put seeds or other compost in your offhand for the fill chance.");
                     }
+                    if (tips.includes(GuideTarget.HIVE)) {
+                        tips.add(item -> item.getType() == Material.SHEARS || item.getType() == Material.GLASS_BOTTLE,
+                                "Aim at a hive or bee nest with shears or a glass bottle and press sneak. Check smoke and honey. A lime arrow marks a clear exit, orange a blocked one.");
+                    }
                 }
                 if (tips.includes(GuideTarget.ANIMAL) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.CLOCK, "Aim at an animal with a clock and press sneak. Check your pet’s hearts and sitting pose.");

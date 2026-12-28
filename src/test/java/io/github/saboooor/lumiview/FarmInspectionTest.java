@@ -4,16 +4,20 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
+import org.bukkit.block.Beehive;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
@@ -83,6 +87,73 @@ class FarmInspectionTest {
         when(click.getAction()).thenReturn(Action.RIGHT_CLICK_BLOCK);
         when(click.getClickedBlock()).thenReturn(plant);
         when(sender.nextEntityId()).thenReturn(88, 89);
+    }
+
+    private Beehive hive(Material material, BlockFace facing) {
+        var hive = mock(Beehive.class);
+        var data = mock(org.bukkit.block.data.type.Beehive.class);
+        when(plant.getType()).thenReturn(material);
+        when(plant.getState(false)).thenReturn(hive);
+        when(hive.getBlockData()).thenReturn(data);
+        when(data.getFacing()).thenReturn(facing);
+        when(data.getHoneyLevel()).thenReturn(2);
+        when(data.getMaximumHoneyLevel()).thenReturn(5);
+        when(world.getMaxHeight()).thenReturn(320);
+        when(world.isChunkLoaded(-1, 0)).thenReturn(true);
+        return hive;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"BEE_NEST,SHEARS,NORTH,true,false", "BEEHIVE,GLASS_BOTTLE,EAST,false,true",
+            "BEE_NEST,GLASS_BOTTLE,SOUTH,false,false", "BEEHIVE,SHEARS,WEST,true,true"})
+    void checksSmokeBeforeHarvestAndMarksTheHivesFront(Material type, Material tool, BlockFace face,
+                                                       boolean smoke, boolean clear) {
+        var hive = hive(type, face);
+        when(hive.isSedated()).thenReturn(smoke);
+        var exit = mock(Block.class);
+        when(plant.getRelative(face)).thenReturn(exit);
+        when(exit.isPassable()).thenReturn(clear);
+        var held = mock(ItemStack.class);
+        when(held.getType()).thenReturn(tool);
+        when(viewer.getInventory().getItemInMainHand()).thenReturn(held);
+        when(viewer.getEyeLocation()).thenReturn(new Location(world, -.5, 67, 2));
+        when(viewer.isChunkSent(0L)).thenReturn(true);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(-.5, 66, 4.5), plant, BlockFace.UP));
+        new SneakInspections(List.of(inspections)).onSneak(new PlayerToggleSneakEvent(viewer, true));
+        var text = ArgumentCaptor.forClass(Component.class);
+        verify(viewer).sendActionBar(text.capture());
+        assertEquals("Honey 2/5 · " + (smoke ? "Smoke detected" : "No smoke") + " · Exit "
+                + face.name().toLowerCase(Locale.ROOT) + (clear ? " clear" : " blocked"),
+                PlainTextComponentSerializer.plainText().serialize(text.getValue()));
+        var points = ArgumentCaptor.forClass(Location.class);
+        var colors = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(viewer, times(3)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1), eq(0d), eq(0d), eq(0d), eq(0d),
+                colors.capture());
+        var tip = points.getAllValues().getFirst().toVector().subtract(new Vector(-.5, 66.08, 4.5));
+        assertEquals(.45, tip.dot(face.getDirection()), 1e-6);
+        assertTrue(colors.getAllValues().stream().allMatch(p -> p.getColor().equals(clear ? Color.LIME : Color.ORANGE)));
+        verify(exit).isPassable();
+        verify(hive, never()).getFlower();
+        verify(hive, never()).releaseEntities();
+        verify(held, never()).setAmount(anyInt());
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void skipsOnlyTheExitWhenTheNextColumnIsUnloadedOrUnsent() {
+        hive(Material.BEEHIVE, BlockFace.EAST);
+        when(world.isChunkLoaded(0, 0)).thenReturn(false, true);
+        HiveReading.inspect(viewer, plant);
+        HiveReading.inspect(viewer, plant);
+        var text = ArgumentCaptor.forClass(Component.class);
+        verify(viewer, times(2)).sendActionBar(text.capture());
+        text.getAllValues().forEach(line -> assertEquals("Honey 2/5 · No smoke",
+                PlainTextComponentSerializer.plainText().serialize(line)));
+        verify(plant, never()).getRelative(BlockFace.EAST);
+        verify(viewer, never()).spawnParticle(any(), any(Location.class), anyInt(), anyDouble(), anyDouble(), anyDouble(),
+                anyDouble(), any(Particle.DustOptions.class));
     }
 
     private ItemStack waterBucket(Material center) {

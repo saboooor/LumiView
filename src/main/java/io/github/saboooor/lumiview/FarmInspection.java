@@ -27,7 +27,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
-/** Private readings for crops, soil and eggs, plus irrigation planning. */
+/** Private readings for crops, hives, soil and eggs, plus irrigation planning. */
 record FarmInspection(ActivityLabels labels) implements Listener, SneakInspections.Tool {
     private static final Component GROWN = Component.text("Fully grown", NamedTextColor.GREEN);
     private static final Component IRRIGATION = Component.text("Water here · 9 × 9", NamedTextColor.AQUA)
@@ -51,12 +51,18 @@ record FarmInspection(ActivityLabels labels) implements Listener, SneakInspectio
     @Override
     public void inspect(Player player, ItemStack held) {
         Material type = held.getType();
-        if (type != Material.BONE_MEAL && type != Material.WATER_BUCKET && type != Material.BUCKET) return;
+        boolean hive = type == Material.GLASS_BOTTLE || type == Material.SHEARS;
+        boolean water = type == Material.WATER_BUCKET || type == Material.BUCKET;
+        if (!hive && !water && type != Material.BONE_MEAL) return;
         Location eye = player.getEyeLocation();
-        var hit = type == Material.BONE_MEAL ? Sightline.block(player, eye, 6) : Sightline.blockOrFluid(player, eye, 6);
+        var hit = water ? Sightline.blockOrFluid(player, eye, 6) : Sightline.block(player, eye, 6);
         if (hit == null) return;
         Block block = hit.getHitBlock();
-        if (type != Material.BONE_MEAL) {
+        if (hive) {
+            HiveReading.inspect(player, block);
+            return;
+        }
+        if (water) {
             boolean planning = type == Material.WATER_BUCKET;
             boolean eligible = planning ? canPlanWater(block.getType(), block.getWorld()) : hasWater(block);
             if (!eligible) return;
