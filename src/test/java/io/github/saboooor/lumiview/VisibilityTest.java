@@ -181,7 +181,7 @@ class VisibilityTest {
         }
         verify(player, never()).getPersistentDataContainer();
         assertTrue(HologramGroup.GLOBAL.visibleTo(player));
-        assertEquals(List.of("toggle", "show", "hide", "status"),
+        assertEquals(List.of("toggle", "show", "hide", "status", "help"),
                 plugin.onTabComplete(player, command, "lv", new String[]{""}));
         assertEquals(List.of("show", "status"), plugin.onTabComplete(player, command, "lv", new String[]{"S"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"z"}).isEmpty());

@@ -40,7 +40,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
-    private static final List<String> VISIBILITY_ACTIONS = List.of("toggle", "show", "hide", "status");
+    private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help");
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -215,14 +215,17 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             return true;
         }
         String action = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        if (args.length == 0 || action.equals("help")) {
+            player.sendMessage(args.length == 2 ? PlayerGuide.page(label, args[1], getConfig()) : PlayerGuide.menu(label));
+            return true;
+        }
         HologramGroup group = switch (args.length) {
             case 1 -> HologramGroup.GLOBAL;
             case 2 -> HologramGroup.parse(args[1]);
             default -> null;
         };
-        if (group == null || !VISIBILITY_ACTIONS.contains(action)) {
-            player.sendMessage(Component.text("Use /" + label + " <" + String.join("|", VISIBILITY_ACTIONS)
-                    + "> [" + String.join("|", HologramGroup.OPTIONS) + "]", NamedTextColor.GRAY));
+        if (group == null || !ACTIONS.contains(action)) {
+            player.sendMessage(Component.text("Use /" + label + " help for controls and settings.", NamedTextColor.GRAY));
         } else {
             group.apply(player, action, label);
         }
@@ -233,9 +236,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (!command.getName().equalsIgnoreCase("lumiview")) return List.of();
         List<String> options;
-        if (args.length == 1) options = VISIBILITY_ACTIONS;
-        else if (args.length == 2 && VISIBILITY_ACTIONS.contains(args[0].toLowerCase(Locale.ROOT))) {
-            options = HologramGroup.OPTIONS;
+        if (args.length == 1) options = ACTIONS;
+        else if (args.length == 2 && ACTIONS.contains(args[0].toLowerCase(Locale.ROOT))) {
+            options = args[0].equalsIgnoreCase("help") ? PlayerGuide.TOPICS : HologramGroup.OPTIONS;
         } else return List.of();
         String prefix = args[args.length - 1];
         return options.stream()

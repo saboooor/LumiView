@@ -13,6 +13,10 @@ LumiView requires **PacketEvents** on the server. The build uses PacketEvents **
 
 If Paper reports a missing `packetevents` dependency, check that the PacketEvents server plugin is installed and loaded successfully. The LumiView JAR does not bundle it.
 
+## In-game guide
+
+Type **`/lumiview`** to open the clickable guide. Choose a topic in chat or type `/lumiview help` followed by a space and press Tab. The guide uses the server’s feature settings. Try `/lumiview help place` for decorating or `/lumiview help inspect` for clocks and compasses. Guide navigation leaves your preferences unchanged.
+
 ## Shelves
 
 1. Place a container and put items inside.

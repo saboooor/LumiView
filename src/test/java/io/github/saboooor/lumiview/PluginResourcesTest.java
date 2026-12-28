@@ -41,8 +41,10 @@ class PluginResourcesTest {
         var groups = plugin.onTabComplete(player, command, "lumiview", new String[]{"status", ""});
         var declaration = info.getCommands().get("lumiview");
         assertNotNull(declaration);
-        assertEquals("/lumiview <" + String.join("|", actions) + "> [" + String.join("|", groups) + "]",
-                declaration.get("usage"));
+        var topics = plugin.onTabComplete(player, command, "lumiview", new String[]{"help", ""});
+        var controls = actions.stream().filter(action -> !action.equals("help")).toList();
+        assertEquals("/lumiview help [" + String.join("|", topics) + "]\n/lumiview <" + String.join("|", controls)
+                + "> [" + String.join("|", groups) + "]", declaration.get("usage"));
         assertEquals("lumiview.toggle", declaration.get("permission"));
         try (var bukkit = mockStatic(Bukkit.class)) {
             var server = mock(Server.class);
