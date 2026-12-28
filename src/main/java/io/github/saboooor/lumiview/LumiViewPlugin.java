@@ -132,7 +132,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 inspections.add(new BlockMeasurements(activityLabels));
             }
             if (config.getBoolean("compass-readings", true)) {
-                inspections.add(new CompassReading(activityLabels));
+                inspections.add(new CompassReading(activityLabels, spyglassPins));
             }
             if (config.getBoolean("portal-estimates", true)) {
                 inspections.add(new PortalEstimates(activityLabels));

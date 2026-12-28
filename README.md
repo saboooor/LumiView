@@ -192,7 +192,9 @@ Click **Stop** or run `/lumiview pin stop` to prevent new copies. Existing copie
 
 **Aim at a surface within six blocks and press sneak** with a recovery compass or a compass bound to a lodestone in your main hand. Only you see the reading. A recovery compass uses your last death. A lodestone compass uses its bound point. The bearing is measured from your feet, even when you aim at a wall.
 
-For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. Ordinary compasses, untracked custom targets and hidden tooltips give no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
+With an **ordinary compass**, the same gesture points to the block you marked with your spyglass or copied from another player. This works only while your marker is active and leaves the compass needle alone.
+
+For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. Untracked custom targets and hidden tooltips give no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
 
 ## Plan a Nether portal
 

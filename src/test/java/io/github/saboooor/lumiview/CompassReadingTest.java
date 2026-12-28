@@ -33,7 +33,8 @@ class CompassReadingTest {
     private final Player player = mock(Player.class);
     private final ItemStack held = mock(ItemStack.class);
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final SneakInspections compass = new SneakInspections(List.of(new CompassReading(labels)));
+    private final SpyglassPins pins = mock(SpyglassPins.class);
+    private final SneakInspections compass = new SneakInspections(List.of(new CompassReading(labels, pins)));
     private final PlayerToggleSneakEvent sneak = new PlayerToggleSneakEvent(player, true);
     private final Location point = new Location(world, 2, 65, 4.9);
     private MockedStatic<Bukkit> bukkit;
@@ -109,12 +110,37 @@ class CompassReadingTest {
     }
 
     @Test
-    void requiresAVisibleTrackedLodestoneAndIgnoresOrdinaryCompasses() {
+    void ordinaryCompassesProjectOnlyAnActiveMarkerWithoutChangingTheNeedle() {
         when(held.getType()).thenReturn(Material.COMPASS);
+        new CompassReading(labels, null).inspect(player, held);
+        compass.onSneak(sneak);
+        verify(player, never()).getEyeLocation();
+        verifyNoInteractions(labels);
+        when(pins.destination(player)).thenReturn(new Location(world, -1, 60, -3));
         compass.onSneak(sneak);
         var meta = mock(CompassMeta.class);
         when(held.hasItemMeta()).thenReturn(true);
         when(held.getItemMeta()).thenReturn(meta);
+        when(meta.isHideTooltip()).thenReturn(false, true);
+        compass.onSneak(sneak);
+        compass.onSneak(sneak);
+        verify(labels, times(2)).showInspection(player, point, Component.text("Spyglass marker", NamedTextColor.AQUA)
+                .append(Component.newline()).append(Component.text("NW · 5 blocks · 4 below", NamedTextColor.GREEN)));
+        verify(player, never()).setCompassTarget(any());
+        verify(player, never()).getLastDeathLocation();
+        verify(meta, never()).setLodestone(any());
+    }
+
+    @Test
+    void aLostOrCustomLodestoneAndARecoveryCompassNeverFallBackToAMarker() {
+        compass.onSneak(sneak);
+        verify(labels).showInspection(player, point, Component.text("Last death", NamedTextColor.AQUA)
+                .append(Component.newline()).append(Component.text("No signal here", NamedTextColor.GRAY)));
+        when(held.getType()).thenReturn(Material.COMPASS);
+        var meta = mock(CompassMeta.class);
+        when(held.hasItemMeta()).thenReturn(true);
+        when(held.getItemMeta()).thenReturn(meta);
+        when(meta.isLodestoneCompass()).thenReturn(true);
         compass.onSneak(sneak);
         when(meta.hasLodestone()).thenReturn(true);
         compass.onSneak(sneak);
@@ -122,12 +148,13 @@ class CompassReadingTest {
         when(meta.isHideTooltip()).thenReturn(true, false);
         compass.onSneak(sneak);
         verify(meta, never()).getLodestone();
-        verifyNoInteractions(labels);
+        verifyNoMoreInteractions(labels);
         when(meta.getLodestone()).thenReturn(new Location(world, 2, 80, 1));
         compass.onSneak(sneak);
         verify(labels).showInspection(player, point, Component.text("Lodestone", NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text("16 above", NamedTextColor.GREEN)));
-        verify(player, never()).getLastDeathLocation();
+        verify(player).getLastDeathLocation();
+        verifyNoInteractions(pins);
     }
 
     @Test

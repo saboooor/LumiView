@@ -191,7 +191,9 @@ class PlayerGuideTest {
         config.set("pin-sharing", false);
         assertFalse(page("explore").contains("pin share"));
         assertTrue(page("explore").contains("pin clear"));
+        assertTrue(page("explore").contains("ordinary compass"));
         config.set("spyglass-pins", false);
+        assertFalse(page("explore").contains("ordinary compass"));
         assertFalse(page("explore").contains("pin clear"));
         assertTrue(page("explore").contains("bearing"));
         config.set("compass-readings", false);

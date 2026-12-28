@@ -57,6 +57,7 @@ class SpyglassPinsTest {
         when(player.isChunkSent(anyLong())).thenReturn(true);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(target.getZ()).thenReturn(48);
+        when(target.getLocation()).thenReturn(new Location(world, 4, 65, 48));
         when(world.rayTraceBlocks(any(), any(), eq(64.0), eq(FluidCollisionMode.NEVER), eq(false)))
                 .thenReturn(new RayTraceResult(new Vector(4, 65, 48), target, BlockFace.NORTH));
         when(sender.nextEntityId()).thenReturn(91, 92, 93);
@@ -69,6 +70,21 @@ class SpyglassPinsTest {
     void tearDown() {
         bukkit.close();
         HologramGroup.clear();
+    }
+
+    @Test
+    void theCompassUsesTheHitBlockEvenOnAPositiveFaceAndCannotMoveThePin() {
+        assertNull(pins.destination(player));
+        eye.setY(70);
+        when(target.getLocation()).thenReturn(new Location(world, 4, 64, 48));
+        when(world.rayTraceBlocks(any(), any(), eq(64.0), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(new Vector(4, 65, 48), target, BlockFace.UP));
+        pins.onSneak(sneak);
+        pins.destination(player).add(0, 20, 0);
+        assertEquals(new Location(world, 4, 64, 48), pins.destination(player));
+        eye.setY(65);
+        eye.setZ(47);
+        assertNull(pins.destination(player));
     }
 
     @Test
@@ -194,6 +210,7 @@ class SpyglassPinsTest {
             case "disable" -> pins.disable();
             case "world" -> when(player.getWorld()).thenReturn(mock(World.class));
         }
+        assertNull(pins.destination(player));
         pins.refresh();
         verify(sender).destroy(player, 91);
         pins.disable();
@@ -260,6 +277,7 @@ class SpyglassPinsTest {
                 .anyMatch(part -> ClickEvent.runCommand("/lv pin stop").equals(part.clickEvent()))));
         verify(sender).nextEntityId();
         command(friend, "COPY");
+        assertEquals(new Location(world, 4, 65, 48), pins.destination(friend));
         verify(sender).spawnText(same(friend), eq(92), any(), eq(new Location(world, 4, 65, 47.9)),
                 eq(Component.text("◆ 48 blocks", NamedTextColor.AQUA)), anyInt(), anyFloat(), anyFloat(), any());
         command(player, "stop");
@@ -272,6 +290,7 @@ class SpyglassPinsTest {
         pins.refresh();
         verify(sender).destroy(player, 91);
         verify(sender).destroy(friend, 92);
+        assertNull(pins.destination(friend));
     }
 
     @ParameterizedTest

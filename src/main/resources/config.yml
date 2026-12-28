@@ -40,7 +40,7 @@ spyglass-pins: true
 pin-sharing: true
 # With string in hand, press sneak at two corners to measure their inclusive dimensions and volume.
 block-measurements: true
-# Aim at a nearby surface and press sneak with a recovery or lodestone compass.
+# Press sneak at a surface for a bearing to your last death, lodestone or active spyglass marker.
 compass-readings: true
 # Hold flint and steel and press sneak at obsidian for private vanilla portal coordinates.
 portal-estimates: true

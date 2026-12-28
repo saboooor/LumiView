@@ -9,7 +9,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.CompassMeta;
 
 /** Project a private bearing onto a nearby surface without inspecting the destination. */
-record CompassReading(ActivityLabels labels) implements SneakInspections.Tool {
+record CompassReading(ActivityLabels labels, SpyglassPins pins) implements SneakInspections.Tool {
     private static final String[] HEADINGS = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
     @Override
@@ -20,13 +20,20 @@ record CompassReading(ActivityLabels labels) implements SneakInspections.Tool {
         var meta = held.hasItemMeta() ? held.getItemMeta() : null;
         if (meta != null && meta.isHideTooltip()) return;
         CompassMeta compass = meta instanceof CompassMeta bound ? bound : null;
-        if (!recovery && (compass == null || !compass.hasLodestone() || !compass.isLodestoneTracked())) return;
+        boolean lodestone = compass != null && compass.isLodestoneCompass();
+        if (lodestone && (!compass.hasLodestone() || !compass.isLodestoneTracked())) return;
+        Location marker = null;
+        if (!recovery && !lodestone) {
+            marker = pins == null ? null : pins.destination(player);
+            if (marker == null) return;
+        }
 
         Location eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, 6);
         if (hit == null) return;
-        Location target = recovery ? player.getLastDeathLocation() : compass.getLodestone();
-        Component title = Component.text(recovery ? "Last death" : "Lodestone", NamedTextColor.AQUA);
+        Location target = recovery ? player.getLastDeathLocation() : lodestone ? compass.getLodestone() : marker;
+        String name = recovery ? "Last death" : lodestone ? "Lodestone" : "Spyglass marker";
+        Component title = Component.text(name, NamedTextColor.AQUA);
         Component reading = target != null && target.isWorldLoaded() && target.getWorld() == eye.getWorld()
                 ? Component.text(bearing(player.getLocation(), target), NamedTextColor.GREEN)
                 : Component.text("No signal here", NamedTextColor.GRAY);

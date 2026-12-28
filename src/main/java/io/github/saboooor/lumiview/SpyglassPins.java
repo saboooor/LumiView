@@ -29,7 +29,7 @@ final class SpyglassPins implements Listener {
     private static final int RANGE = 64;
     private static final int LIFETIME = 30 * 20;
     private enum Access { PRIVATE, SHARED, COPY }
-    private record Mark(Location point, BlockFace face, long chunk, long expiresAt) {}
+    private record Mark(Location point, BlockFace face, Location block, long expiresAt) {}
     private record Pin(int id, Mark mark, int distance, Access access) {
         Pin withAccess(Access value) { return new Pin(id, mark, distance, value); }
     }
@@ -53,13 +53,13 @@ final class SpyglassPins implements Listener {
         Location eye = player.getEyeLocation();
         var hit = Sightline.block(player, eye, RANGE);
         if (hit == null) return;
-        var block = hit.getHitBlock();
-        long chunk = Chunk.getChunkKey(block.getX() >> 4, block.getZ() >> 4);
         Location point = hit.getHitPosition().toLocation(eye.getWorld());
         double distance = point.distance(eye);
         if (distance <= 2) return;
 
-        place(player, new Mark(point, hit.getHitBlockFace(), chunk, tick + LIFETIME), distance, Access.PRIVATE);
+        // The hit point on an upper, south or east face can round into the adjacent block.
+        var mark = new Mark(point, hit.getHitBlockFace(), hit.getHitBlock().getLocation(), tick + LIFETIME);
+        place(player, mark, distance, Access.PRIVATE);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -87,8 +87,13 @@ final class SpyglassPins implements Listener {
     private double remaining(Player player, Mark mark) {
         if (tick >= mark.expiresAt() || !HologramGroup.ACTIVITY.visibleTo(player) || player.isDead()
                 || !mark.point().isWorldLoaded() || player.getWorld() != mark.point().getWorld()
-                || !player.isChunkSent(mark.chunk())) return 0;
+                || !player.isChunkSent(Chunk.getChunkKey(mark.block()))) return 0;
         return player.getEyeLocation().distance(mark.point());
+    }
+
+    Location destination(Player player) {
+        Pin pin = pins.get(player.getUniqueId());
+        return pin != null && remaining(player, pin.mark()) > 2 ? pin.mark().block().clone() : null;
     }
 
     void command(Player player, String label, String[] args) {
