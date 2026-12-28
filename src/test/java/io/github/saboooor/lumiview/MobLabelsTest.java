@@ -21,6 +21,7 @@ import org.bukkit.World;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
+import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Bee;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Chicken;
@@ -35,8 +36,10 @@ import org.bukkit.entity.Mule;
 import org.bukkit.entity.MushroomCow;
 import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Tadpole;
+import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Turtle;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
@@ -250,6 +253,53 @@ class MobLabelsTest {
         when(viewer.getInventory().getItemInOffHand().getType()).thenReturn(Material.CLOCK);
         when(clock.getType()).thenReturn(held);
         return target;
+    }
+
+    @Test
+    void nameTagsIdentifyVisibleAquariumAnimalsWithoutNamingOrCatchingThem() {
+        var salmon = aimedAnimal(mock(Salmon.class), Material.NAME_TAG);
+        when(salmon.getVariant()).thenReturn(Salmon.Variant.LARGE);
+        tools.onSneak(new PlayerToggleSneakEvent(viewer, true));
+        verify(viewer).sendActionBar(Component.text("Salmon · large", NamedTextColor.AQUA));
+        var axolotl = aimedAnimal(mock(Axolotl.class), Material.NAME_TAG);
+        when(axolotl.getVariant()).thenReturn(Axolotl.Variant.WILD);
+        labels.inspect(viewer, clock);
+        verify(viewer).sendActionBar(Component.text("Axolotl · wild", NamedTextColor.AQUA));
+        verify(salmon, never()).customName();
+        verify(axolotl, never()).customName();
+        verify(clock, never()).setAmount(anyInt());
+        verifyNoInteractions(sender);
+    }
+
+    @Test
+    void theBucketNameAndSwatchesDescribeTheFishInBodyThenMarkingOrder() {
+        var fish = aimedAnimal(mock(TropicalFish.class), Material.NAME_TAG);
+        when(fish.getPattern()).thenReturn(TropicalFish.Pattern.KOB);
+        when(fish.getBodyColor()).thenReturn(DyeColor.LIGHT_BLUE);
+        when(fish.getPatternColor()).thenReturn(DyeColor.YELLOW);
+        try (var components = mockStatic(ItemComponents.class)) {
+            components.when(() -> ItemComponents.fishName(TropicalFish.Pattern.KOB, DyeColor.LIGHT_BLUE, DyeColor.YELLOW))
+                    .thenReturn(Component.text("Fish type"));
+            labels.inspect(viewer, clock);
+        }
+        var text = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(viewer).sendActionBar(text.capture());
+        assertEquals("Fish type · Body ■ color.minecraft.light_blue · Markings ■ color.minecraft.yellow",
+                PlainTextComponentSerializer.plainText().serialize(text.getValue()));
+        verify(fish, never()).customName();
+        verify(fish, never()).setPattern(any());
+    }
+
+    @Test
+    void aquariumChecksRequireAnimalHintsAndAVisibleTrackedTarget() {
+        var fish = aimedAnimal(mock(TropicalFish.class), Material.NAME_TAG);
+        new MobLabels(sender, false, true).inspect(viewer, clock);
+        when(fish.isInvisible()).thenReturn(true, false);
+        labels.inspect(viewer, clock);
+        when(fish.isTrackedBy(viewer)).thenReturn(false);
+        labels.inspect(viewer, clock);
+        verify(fish, never()).getPattern();
+        verify(viewer, never()).sendActionBar(any(Component.class));
     }
 
     @ParameterizedTest

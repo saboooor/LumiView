@@ -690,6 +690,10 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.LEASH) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.LEAD, "Aim at a mob or boat leashed to you with a spare lead and press sneak. Keep holding it to watch lead distance for ten seconds.");
                 }
+                if ((tips.includes(GuideTarget.TROPICAL_FISH) || tips.includes(GuideTarget.SALMON)
+                        || tips.includes(GuideTarget.AXOLOTL)) && config.getBoolean("animal-inspection", true)) {
+                    tips.add(Material.NAME_TAG, "Aim at a tropical fish, salmon or axolotl with a name tag and press sneak to identify its colors, size or variant.");
+                }
                 if (tips.includes(GuideTarget.TADPOLE) && config.getBoolean("animal-inspection", true)) {
                     tips.add(Material.SLIME_BALL, "Aim at a tadpole with slimeballs and press sneak. Preview time to a frog after one feed and the useful part of your stack.");
                 }

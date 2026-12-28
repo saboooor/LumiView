@@ -8,6 +8,7 @@ import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.CopperGolem;
 import org.bukkit.entity.Entity;
@@ -15,8 +16,10 @@ import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Tadpole;
+import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.ZombieVillager;
 
@@ -25,7 +28,7 @@ enum GuideTarget {
     SHELF, BOOKSHELF, DISPLAY, TURN, MOVE, CYCLE, SWAP, SIGNED_BOOK, SUPPLIES, DISCS, MENU, FRAME, STAND, PLAYER, TRADER, POT, BANNER, WAX,
     PLANT, SOIL, BERRIES, COMPOSTER, HIVE, ANIMAL, WOLF, CAT, HORSE, SHEEP, HARVEST, CAMPFIRE, FURNACE, BREWING, CIRCUIT, JUKEBOX, LECTERN,
     ANVIL, GRINDSTONE, ENCHANTING, CARTOGRAPHY, CRAFTING, BED, ANCHOR, BEACON, CONDUIT, PORTAL, CAKE, POTIONS, ARTIFACTS, DYES,
-    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, SMITHING, TADPOLE;
+    ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -61,9 +64,12 @@ enum GuideTarget {
             case ZombieVillager zombie -> targets.add(ZOMBIE_VILLAGER);
             case Allay allay -> targets.add(ALLAY);
             case Tadpole tadpole -> targets.add(TADPOLE);
+            case TropicalFish fish -> targets.add(TROPICAL_FISH);
+            case Salmon salmon -> targets.add(SALMON);
             case CopperGolem golem -> targets.add(WAX);
             case Animals animal -> {
                 targets.add(ANIMAL);
+                if (animal instanceof Axolotl) targets.add(AXOLOTL);
                 if (animal instanceof Wolf) targets.add(WOLF);
                 if (animal instanceof Cat) targets.add(CAT);
                 if (animal instanceof Horse) targets.add(HORSE);

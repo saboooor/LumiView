@@ -143,6 +143,7 @@ mending-estimates: true
 # Use a clock with suitable food in your offhand to preview healing for your own wolf or cat.
 # With dye in your offhand, compare your pet's collar to the new color.
 # Aim at a tadpole with slimeballs to preview growth without feeding it.
+# Use a name tag to identify tropical fish, axolotls and salmon.
 animal-inspection: true
 # Press sneak with an emerald to check a villager's progress or a wandering trader's departure timer.
 # Press sneak with a regular golden apple or emerald to check Weakness or a zombie villager's cure timer.

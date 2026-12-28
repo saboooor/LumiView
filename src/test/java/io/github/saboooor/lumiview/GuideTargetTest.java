@@ -19,6 +19,7 @@ import org.bukkit.block.data.type.CopperBulb;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
@@ -26,8 +27,10 @@ import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Salmon;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Tadpole;
+import org.bukkit.entity.TropicalFish;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.ZombieVillager;
@@ -90,6 +93,25 @@ class GuideTargetTest {
         when(inventory.getItemInOffHand()).thenReturn(offhand);
         when(viewer.getInventory()).thenReturn(inventory);
         return inventory;
+    }
+
+    @Test
+    void aquariumTipsFollowTheTargetWithoutInspectingTheVariant() {
+        var tag = holding(Material.NAME_TAG, Material.AIR);
+        var salmon = lookAt(Salmon.class);
+        assertTrue(match().contains("salmon"));
+        var fish = lookAt(TropicalFish.class);
+        assertTrue(match().contains("tropical fish"));
+        var axolotl = lookAt(Axolotl.class);
+        assertTrue(match().contains("axolotl"));
+        assertTrue(here().contains("clock"));
+        when(tag.getItemInMainHand().getType()).thenReturn(Material.BOOK);
+        assertFalse(match().contains("name tag"));
+        config.set("animal-inspection", false);
+        assertFalse(here().contains("name tag"));
+        verify(salmon, never()).getVariant();
+        verify(axolotl, never()).getVariant();
+        verify(fish, never()).getPattern();
     }
 
     @Test

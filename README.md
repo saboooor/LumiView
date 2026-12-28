@@ -888,6 +888,8 @@ For a hands-off check, **hold the clock, aim at a nearby animal and press sneak*
 
 **Watch a lead while walking.** Hold a spare lead, aim at a mob or boat leashed directly to you within 16 blocks and press sneak without clicking. Keep the lead in your main hand. For ten seconds the action bar updates twice a second, even after you turn to walk away. It measures between hitbox centers, including height. Yellow means within three blocks of the standard breaking distance and red means within one block or closer. The default limit is 12 blocks, or 16 for ghasts including Happy Ghasts. Server settings can change it. Switch items or press sneak while aiming away to stop.
 
+**Identify an aquarium animal.** Hold a name tag in your main hand, aim at a tropical fish, axolotl or salmon within six blocks and press sneak without clicking. Tropical fish show the localized name or pattern you’d see on a bucket, followed by separate swatches for the body and markings. Axolotls show their variant and salmon show their size. The tag can be blank. The check leaves names and animals untouched.
+
 **Check a tadpole before feeding it.** Hold slimeballs in your main hand, aim at a tadpole within six blocks and press sneak without clicking. Read the time until it becomes a frog, followed by estimates for one slimeball and the useful portion of your stack. A newly hatched tadpole starts at 20 minutes. One feed cuts that to 18 minutes. Eight would bring it to 8 minutes 39 seconds.
 
 Each feed saves 10% of the remaining time, rounded down to whole seconds. **Save your slime** means another feeding would save no time. Age-locked tadpoles show **Age locked**. These estimates assume normal ticking and immediate feeding. The preview spends nothing.

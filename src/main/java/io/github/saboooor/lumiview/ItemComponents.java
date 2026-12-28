@@ -10,6 +10,7 @@ import io.papermc.paper.datacomponent.item.LodestoneTracker;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.datacomponent.item.WrittenBookContent;
+import io.papermc.paper.inventory.tooltip.TooltipContext;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.keys.tags.BannerPatternTagKeys;
@@ -28,6 +29,7 @@ import org.bukkit.Registry;
 import org.bukkit.Tag;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.TropicalFish;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
@@ -195,6 +197,16 @@ final class ItemComponents {
 
     static boolean frogFood(ItemStack item) {
         return visibleMaterial(item, Tag.ITEMS_FROG_FOOD);
+    }
+
+    // Let the server choose a localized species for common combinations and a pattern for others.
+    static Component fishName(TropicalFish.Pattern pattern, DyeColor body, DyeColor markings) {
+        var sample = ItemStack.of(Material.TROPICAL_FISH_BUCKET);
+        sample.setData(DataComponentTypes.TROPICAL_FISH_PATTERN, pattern);
+        sample.setData(DataComponentTypes.TROPICAL_FISH_BASE_COLOR, body);
+        sample.setData(DataComponentTypes.TROPICAL_FISH_PATTERN_COLOR, markings);
+        var lines = sample.computeTooltipLines(TooltipContext.create(), null);
+        return lines.size() > 1 ? lines.get(1) : null;
     }
 
     private static boolean visibleMaterial(ItemStack item, Tag<Material> tag) {

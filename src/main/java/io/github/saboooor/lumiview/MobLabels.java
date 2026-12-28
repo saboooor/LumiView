@@ -124,6 +124,10 @@ final class MobLabels implements Listener, SneakInspections.Tool {
             else leads.put(player.getUniqueId(), gauge);
             return;
         }
+        if (animals && held == Material.NAME_TAG) {
+            Aquarium.identify(player);
+            return;
+        }
         if (animals && held == Material.SLIME_BALL) {
             var tadpole = Sightline.entity(player, Tadpole.class, 6);
             if (tadpole != null && visiblePoint(player, tadpole) != null) {
