@@ -426,6 +426,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "SPYGLASS,STRING,64 blocks", "FIREWORK_ROCKET,PAPER,explosive rockets", "DIAMOND,BRUSH,one replacement",
             "LEAD,SLIME_BALL,trade places", "STICKY_PISTON,SLIME_BALL,trade places", "CLOCK,GOLDEN_CARROT,foal traits",
             "RECOVERY_COMPASS,FEATHER,live turns", "WRITABLE_BOOK,FEATHER,matching page",
+            "WRITABLE_BOOK,LEAD,walking tour",
             "WRITABLE_BOOK,INK_SAC,Copy waypoint", "WRITABLE_BOOK,SPYGLASS,own marker",
             "CLOCK,FEATHER,jump height", "CLOCK,LIGHT_BLUE_WOOL,lamb color",
             "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots",

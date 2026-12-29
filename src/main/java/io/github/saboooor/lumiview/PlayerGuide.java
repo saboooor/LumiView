@@ -1090,6 +1090,8 @@ enum PlayerGuide {
                         tips.pair(Material.SPYGLASS, Material.WRITABLE_BOOK,
                                 "Hold a book and quill with a spyglass in your offhand. Tap sneak to copy your own marker as a waypoint.");
                     }
+                    tips.pair(Material.LEAD, Material.WRITABLE_BOOK,
+                            "Hold a book and quill with offhand leads for a walking tour. Tap sneak to follow consecutive @x y z pages. Lead count selects the start.");
                     tips.pair(Material.FEATHER, Material.WRITABLE_BOOK,
                             "Start a book and quill page with @120 65 -90 Camp. Hold it and tap sneak with 1–64 offhand feathers to follow the matching page in this world.");
                     tips.pair(Material.FEATHER, item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,

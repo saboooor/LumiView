@@ -713,11 +713,13 @@ For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northea
 2. Hold the book with **one feather in your offhand** and tap sneak. Follow the turns above your hotbar for up to 30 seconds. Tap again to stop.
 3. Add a second destination on page two. Switch to **two feathers** and tap again. You can use up to 64 pages this way.
 
+**Walk a route.** Use **leads** in place of feathers and tap sneak. The number of leads picks your starting page. Walk within one block horizontally on each axis and two vertically to move to the next waypoint. Keep the same tools in hand. The tour ends at the first missing or unusable waypoint or after page 64. Tap again to stop. Teleporting cancels the tour. Each leg allows two minutes. To resume on page three, hold three leads and tap again.
+
 **Copy a waypoint.** With a book and quill in your main hand, put an ink sac in your offhand and tap sneak. Hover over **Copy waypoint** to check the block at your feet, then click and paste on the first line of a page. You can add a name after the coordinates.
 
 **Save a distant landmark.** Mark a spot with a spyglass, optionally using a renamed name tag. Then hold your book and quill with the spyglass in your offhand. Tap sneak and click **Copy waypoint** before your marker expires. The note uses the marked block and its label. You can save your own markers only.
 
-Waypoints always refer to the world you’re in. The guide uses only the selected page’s first line with your text filtering applied. It won’t lead outside build height, the world border or your personal border. The notes stay in the book. Anyone you give it to can read them. The guide requires `compass-readings`, visible activity hints and reduced debug information switched off.
+Waypoints always refer to the world you’re in. The guide uses only the current page’s first line with your text filtering applied. It won’t lead outside build height, the world border or your personal border. The notes stay in the book. Anyone you give it to can read them. The guide requires `compass-readings`, visible activity hints and reduced debug information switched off.
 
 ## Plan a map wall
 

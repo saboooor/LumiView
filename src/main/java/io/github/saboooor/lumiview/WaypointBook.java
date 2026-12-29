@@ -19,7 +19,8 @@ record WaypointBook(ActivityLabels labels, SpyglassPins pins) implements SneakIn
         if (held.getType() != Material.WRITABLE_BOOK) return;
         var other = player.getInventory().getItemInOffHand();
         var type = other.getType();
-        if (type != Material.FEATHER && type != Material.INK_SAC && !(type == Material.SPYGLASS && pins != null)) return;
+        if (type != Material.FEATHER && type != Material.LEAD && type != Material.INK_SAC
+                && !(type == Material.SPYGLASS && pins != null)) return;
         if (!NoteItems.visible(other) || !NoteItems.visible(held) || !CompassGuide.coordinatesVisible(player.getWorld())) return;
         if (type == Material.INK_SAC) {
             player.sendMessage(note(player, player.getLocation(), null, "Your position"));
@@ -35,6 +36,8 @@ record WaypointBook(ActivityLabels labels, SpyglassPins pins) implements SneakIn
         var signal = read(player, held, page);
         if (signal == null) {
             player.sendActionBar(Component.text("Page " + page + " · Start with @x y z inside this world", NamedTextColor.GRAY));
+        } else if (type == Material.LEAD) {
+            labels.toggleTour(player, held, page, signal);
         } else {
             labels.toggleGuide(player, signal, null);
         }

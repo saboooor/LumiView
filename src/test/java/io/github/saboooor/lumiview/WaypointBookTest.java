@@ -8,6 +8,7 @@ import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.text.Filtered;
 import java.util.AbstractList;
 import java.util.List;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Location;
@@ -133,6 +134,55 @@ class WaypointBookTest extends ItemComponentFixture {
             assertNull(reply.hoverEvent());
         }
         verifyNoInteractions(other);
+    }
+
+    @Test
+    void fastRidesAdvanceInOrderEvenWhenTheNextWaypointIsBehindYou() {
+        when(draft.pages()).thenReturn(List.of(Filtered.of("@5 64 1 Ford", null),
+                Filtered.of("@12 64 1 Inn", null), Filtered.of("@9 64 1 Hill", null),
+                Filtered.of("@18 64 1 Home", "notes")));
+        when(player.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        var tour = new WaypointTour(1, WaypointBook.read(player, book, 1), 10);
+        when(player.getLocation()).thenReturn(new Location(world, -1, 64, 1),
+                new Location(world, 21, 64, 1), new Location(world, 0, 64, 1));
+        assertTrue(tour.step(player, book, 10));
+        assertTrue(tour.step(player, book, 2300));
+        assertTrue(tour.startedAt(1, 4699));
+        assertFalse(tour.startedAt(1, 4700));
+        assertFalse(tour.startedAt(3, 2400));
+        assertFalse(tour.step(player, book, 2400));
+        var bars = org.mockito.ArgumentCaptor.forClass(Component.class);
+        verify(player, times(3)).sendActionBar(bars.capture());
+        var lines = bars.getAllValues().stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
+        assertTrue(lines.getFirst().startsWith("#1 Ford"));
+        assertTrue(lines.get(1).startsWith("#3 Hill"));
+        assertEquals("Tour complete · Reached page 3", lines.getLast());
+    }
+
+    @Test
+    void identicalStopsOnArrivalEndAtPage64WithoutReadingBeyondIt() {
+        when(draft.pages()).thenReturn(new AbstractList<>() {
+            @Override public int size() { return 100; }
+            @Override public Filtered<String> get(int index) {
+                assertTrue(index >= 18 && index < 64);
+                return Filtered.of("@1 63 1 Ford", null);
+            }
+        });
+        when(player.getLocation()).thenReturn(new Location(world, 0, 61, 2.99));
+        var tour = new WaypointTour(19, WaypointBook.read(player, book, 19), 0);
+        assertFalse(tour.step(player, book, 0));
+        verify(player).sendActionBar(Component.text("Tour complete · Reached page 64",
+                net.kyori.adventure.text.format.NamedTextColor.GREEN));
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {60.999, 66})
+    void travellingOverOrUnderAStopDoesNotAdvanceIt(double y) {
+        var tour = new WaypointTour(1, read("@0 63 0 Mine"), 0);
+        when(player.getLocation()).thenReturn(new Location(world, -5, y, 0), new Location(world, 5, y, 0));
+        assertTrue(tour.step(player, book, 0));
+        assertTrue(tour.step(player, book, 10));
+        verify(draft).pages();
     }
 
     @Test

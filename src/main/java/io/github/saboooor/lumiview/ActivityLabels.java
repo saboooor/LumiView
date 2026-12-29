@@ -83,7 +83,7 @@ final class ActivityLabels implements Listener {
     private final Map<UUID, Transient> measurements = new HashMap<>();
     private final LinkedHashMap<UUID, Survey> surveys = new LinkedHashMap<>();
     private final Map<UUID, TimeTrial> trials = new HashMap<>();
-    private final Map<UUID, CompassGuide> guides = new HashMap<>();
+    private final Map<UUID, Guide> guides = new HashMap<>();
     private static final int TRANSFER_COOLDOWN_TICKS = 10;
     private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
     private long tick;
@@ -838,11 +838,26 @@ final class ActivityLabels implements Listener {
                 .appendNewline().append(PlanOrientation.controls(label));
     }
 
+    interface Guide {
+        boolean advance(Player player, long tick);
+    }
+
+    void toggleTour(Player player, ItemStack book, int page, CompassGuide.Signal signal) {
+        var id = player.getUniqueId();
+        if (trials.containsKey(id)) return;
+        if (guides.remove(id) instanceof WaypointTour tour && tour.startedAt(page, tick)) {
+            player.sendActionBar(Component.text("Tour off", NamedTextColor.GRAY));
+            return;
+        }
+        var tour = new WaypointTour(page, signal, tick);
+        if (tour.step(player, book, tick)) guides.put(id, tour);
+    }
+
     void toggleGuide(Player player, CompassGuide.Signal signal, SpyglassPins pins) {
         var id = player.getUniqueId();
         if (trials.containsKey(id)) return;
         var previous = guides.remove(id);
-        if (previous != null && previous.expiresAt() > tick && previous.signal().equals(signal)) {
+        if (previous instanceof CompassGuide active && active.expiresAt() > tick && active.signal().equals(signal)) {
             String tool = switch (signal.tool()) {
                 case FILLED_MAP -> "Map";
                 case WRITABLE_BOOK -> "Waypoint";
@@ -915,6 +930,9 @@ final class ActivityLabels implements Listener {
     public void onTrialTeleport(PlayerTeleportEvent event) {
         if (!trials.isEmpty() && trials.remove(event.getPlayer().getUniqueId()) != null) {
             event.getPlayer().sendActionBar(Component.text("Time trial cancelled · Teleport", NamedTextColor.GRAY));
+        } else if (!guides.isEmpty() && guides.get(event.getPlayer().getUniqueId()) instanceof WaypointTour) {
+            guides.remove(event.getPlayer().getUniqueId());
+            event.getPlayer().sendActionBar(Component.text("Tour cancelled · Teleport", NamedTextColor.GRAY));
         }
     }
 

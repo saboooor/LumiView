@@ -10,7 +10,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 /** A live reading belongs to one destination. Never switch to a different signal mid-walk. */
-record CompassGuide(Signal signal, SpyglassPins pins, long expiresAt) {
+record CompassGuide(Signal signal, SpyglassPins pins, long expiresAt) implements ActivityLabels.Guide {
     record Signal(Material tool, boolean bound, String name, Location target) {
         boolean local(Player player) {
             return target != null && target.isWorldLoaded() && target.getWorld() == player.getWorld();
@@ -34,7 +34,8 @@ record CompassGuide(Signal signal, SpyglassPins pins, long expiresAt) {
         return new Signal(type, false, marker.caption() == null ? "Spyglass marker" : marker.caption(), marker.block());
     }
 
-    boolean advance(Player player, long tick) {
+    @Override
+    public boolean advance(Player player, long tick) {
         if (player == null || tick >= expiresAt || !player.isOnline() || player.isDead()
                 || !HologramGroup.ACTIVITY.visibleTo(player)) return false;
         var inventory = player.getInventory();
@@ -55,7 +56,10 @@ record CompassGuide(Signal signal, SpyglassPins pins, long expiresAt) {
     }
 
     boolean show(Player player) {
-        var feet = player.getLocation();
+        return show(player, signal, player.getLocation());
+    }
+
+    static boolean show(Player player, Signal signal, Location feet) {
         var target = signal.target;
         String turn = turn(feet, target);
         var text = Component.text(signal.name + " · ", NamedTextColor.AQUA);
