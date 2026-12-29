@@ -934,6 +934,36 @@ class ShelfUpdatesTest extends ItemComponentFixture {
     }
 
     @Test
+    void reusedListsKeepChunkAudiencesSeparateWhenViewersSwapOrLeave() {
+        var other = new Location(world, 2, 68, 5);
+        updates.track(other);
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(waiting.isChunkSent(anyLong())).thenReturn(true);
+        when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
+        when(world.getPlayersSeeingChunk(-1, 0)).thenReturn(List.of(viewer)).thenReturn(List.of(waiting))
+                .thenReturn(List.of()).thenReturn(List.of(waiting));
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(waiting)).thenReturn(List.of(viewer));
+        when(live.getLocation()).thenReturn(first);
+        updates.refresh();
+        assertSame(display, updates.shown(viewer, live, 0));
+        assertNull(updates.shown(waiting, live, 0));
+        verify(viewer, never()).sendBlockUpdate(eq(other), any());
+        verify(waiting, never()).sendBlockUpdate(eq(first), any());
+        updates.refresh();
+        assertNull(updates.shown(viewer, live, 0));
+        assertSame(display, updates.shown(waiting, live, 0));
+        clearInvocations(viewer, waiting);
+        updates.refresh();
+        assertNull(updates.shown(waiting, live, 0));
+        verify(waiting, never()).sendBlockUpdate(any(), any());
+        updates.refresh();
+        verify(waiting).sendBlockUpdate(first, outgoing);
+        verify(viewer, never()).sendBlockUpdate(eq(first), any());
+        verify(waiting, never()).sendBlockUpdate(eq(other), any());
+        assertSame(display, updates.shown(waiting, live, 0));
+    }
+
+    @Test
     void skipsUnwatchedReadsAndRestoresRealContentsOnDisable() {
         updates.track(second);
         when(world.getPlayersSeeingChunk(-1, 0)).thenReturn(List.of(waiting)).thenReturn(List.of(viewer));

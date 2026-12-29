@@ -1,10 +1,10 @@
 package io.github.saboooor.lumiview;
 
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,10 +78,32 @@ final class ShelfUpdates implements Listener {
 
     private static final class Group {
         final Map<Location, Preview> shelves = new HashMap<>();
-        Set<UUID> viewers = new HashSet<>();
+        final Set<UUID> viewers = new ObjectOpenHashSet<>(2);
 
         void forget(UUID id) {
             if (viewers.remove(id) && viewers.isEmpty()) shelves.replaceAll((location, previous) -> null);
+        }
+    }
+
+    // Reuse the lists across chunks in one pass. Only UUIDs survive the refresh.
+    private static final class Audience {
+        final List<Player> all = new ArrayList<>();
+        final List<Player> arrivals = new ArrayList<>();
+
+        void collect(Key key, Group group) {
+            all.clear();
+            arrivals.clear();
+            long chunk = Chunk.getChunkKey(key.x(), key.z());
+            for (Player player : key.world().getPlayersSeeingChunk(key.x(), key.z())) {
+                if (!player.isChunkSent(chunk)) continue;
+                all.add(player);
+                if (!group.viewers.contains(player.getUniqueId())) arrivals.add(player);
+            }
+            // A replacement can leave the head count unchanged.
+            if (arrivals.isEmpty() && all.size() == group.viewers.size()) return;
+            group.viewers.clear();
+            if (all.isEmpty()) group.shelves.replaceAll((location, previous) -> null);
+            else for (Player player : all) group.viewers.add(player.getUniqueId());
         }
     }
 
@@ -141,10 +163,12 @@ final class ShelfUpdates implements Listener {
 
     void refresh() {
         pass++;
+        if (chunks.isEmpty()) return;
+        var audience = new Audience();
         chunks.entrySet().removeIf(entry -> {
             Key key = entry.getKey();
             if (!key.world().isChunkLoaded(key.x(), key.z())) return true;
-            send(key, entry.getValue(), true);
+            send(key, entry.getValue(), true, audience);
             return entry.getValue().shelves.isEmpty();
         });
         if (finder && !chunks.isEmpty()) {
@@ -385,31 +409,16 @@ final class ShelfUpdates implements Listener {
     }
 
     void disable() {
+        var audience = new Audience();
         chunks.forEach((key, group) -> {
-            if (key.world().isChunkLoaded(key.x(), key.z())) send(key, group, false);
+            if (key.world().isChunkLoaded(key.x(), key.z())) send(key, group, false, audience);
         });
         chunks.clear();
     }
 
-    private void send(Key key, Group group, boolean previews) {
-        long chunk = Chunk.getChunkKey(key.x(), key.z());
-        List<Player> all = new ArrayList<>(), arrivals = new ArrayList<>();
-        Set<UUID> current = new HashSet<>();
-        for (Player player : key.world().getPlayersSeeingChunk(key.x(), key.z())) {
-            if (!player.isChunkSent(chunk)) continue;
-            all.add(player);
-            UUID id = player.getUniqueId();
-            current.add(id);
-            if (!group.viewers.contains(id)) arrivals.add(player);
-        }
-        if (all.isEmpty()) {
-            if (!group.viewers.isEmpty()) {
-                group.viewers.clear();
-                group.shelves.replaceAll((location, previous) -> null);
-            }
-            return;
-        }
-        group.viewers = current;
+    private void send(Key key, Group group, boolean previews, Audience audience) {
+        audience.collect(key, group);
+        if (audience.all.isEmpty()) return;
         var iterator = group.shelves.entrySet().iterator();
         while (iterator.hasNext()) {
             var entry = iterator.next();
@@ -430,7 +439,7 @@ final class ShelfUpdates implements Listener {
                 }
             }
             boolean repair = next != REAL && Math.floorMod(location.hashCode(), RESEND_PASSES) == pass % RESEND_PASSES;
-            List<Player> recipients = !previews || repair || next != previous ? all : arrivals;
+            List<Player> recipients = !previews || repair || next != previous ? audience.all : audience.arrivals;
             if (recipients.isEmpty()) continue;
             // Only ever edit the detached state used for the outgoing block update.
             if (!(block.getState() instanceof Shelf outgoing)) {
