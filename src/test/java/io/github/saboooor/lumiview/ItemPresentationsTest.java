@@ -180,9 +180,9 @@ class ItemPresentationsTest extends ItemComponentFixture {
         var name = Component.translatable("enchantment.minecraft.efficiency")
                 .append(Component.text("SECRET")).clickEvent(ClickEvent.runCommand("/SECRET"));
         assertEquals(Component.translatable("enchantment.minecraft.efficiency", NamedTextColor.LIGHT_PURPLE),
-                NoteItems.effectName(name));
+                NoteItems.effectName(name, false));
         assertEquals(Component.text("Digging", NamedTextColor.LIGHT_PURPLE),
-                NoteItems.effectName(Component.text("Digging").clickEvent(ClickEvent.runCommand("/SECRET"))));
+                NoteItems.effectName(Component.text("Digging").clickEvent(ClickEvent.runCommand("/SECRET")), false));
     }
 
     private void compare(Player player) {

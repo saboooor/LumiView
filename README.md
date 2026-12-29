@@ -719,7 +719,7 @@ Starting a private presentation ends your previous one, even if you miss. Both p
 
 **Compare gear with a friend.** Each hold a single tool, weapon, piece of armor or enchanted book in your main hand. Aim at each other within five blocks and both run `/lv present compare` within 20 seconds. Keep holding the item. Only the two of you see a one-time chat comparison. The top line is yours. A line like **Efficiency · 3 → 5** means yours has level III and theirs has level V. A dash means that enchantment is absent.
 
-The comparison shows visible durability and up to five enchantment differences, including curses in red. For armor in the same slot it also compares the base stats of the two pieces. It omits custom names and lore. Starting a comparison ends your previous presentation. While waiting, your partner gets no tooltip or notification. Use `/lv present status` to check the time or `/lv present stop` to cancel. A regular presentation never accepts a comparison.
+The comparison shows visible durability and up to five enchantment differences, with changed curses first in red. For armor in the same slot it also compares the base stats of the two pieces. It omits custom names and lore. Starting a comparison ends your previous presentation. While waiting, your partner gets no tooltip or notification. Use `/lv present status` to check the time or `/lv present stop` to cancel. A regular presentation never accepts a comparison.
 
 **Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count includes renamed oak logs and skips stacks with hidden names or tooltips. It turns green when they have enough. The requester never sees anyone’s count. No items move.
 
@@ -963,7 +963,7 @@ The estimates use vanilla durability rules, including each item's custom maximum
 
 With `workstations` enabled, an **open anvil** shows nearby viewers the menu’s level cost and how many repair materials it will use. The label says **Too expensive** when the operation reaches the server’s repair limit for the player using the anvil.
 
-**Compare two anvil quotes.** Keep a book and quill in your offhand. Try combining two enchanted books, then close the anvil yourself while the result is still showing. Reverse the books and repeat. Compare the private notes for price, missing levels and up to two visible enchantments. Hover over **Inputs** to see which book was on the left. **Prior work +7** means the result would contribute seven levels of prior work to its next anvil operation.
+**Compare two anvil quotes.** Keep a book and quill in your offhand. Try combining two enchanted books, then close the anvil yourself while the result is still showing. Reverse the books and repeat. Compare the private notes for price, missing levels and up to two visible enchantments, with curses first in red. Hover over **Inputs** to see which book was on the left. **Prior work +7** means the result would contribute seven levels of prior work to its next anvil operation.
 
 **Copy list** copies the base materials the operation would use. A repair using two ingots from a stack of 16 lists just two. Check enchantments separately. The note excludes typed names, hidden prices and empty results. It requires `world-displays`, `crafting-notes` and `anvil-estimates` and respects `/lv hide activity`.
 
@@ -1078,7 +1078,7 @@ Aim at a visible wandering trader the same way to check its departure timer. The
 
 **Take price notes.** Keep a book and quill in your offhand. Open a villager or wandering trader’s trading window, select some rows in the sidebar and close the window yourself. Only you see the last five distinct selections in chat. Select the same row again to refresh it. You can check prices without buying anything.
 
-Each quote gives the row number, the price you saw including discounts, any second ingredient, the result and the trades left **when you selected it**. Prices and stock can change afterward. An enchanted result shows up to two visible enchantments with their levels and a count of any others. Try comparing two librarians’ books.
+Each quote gives the row number, the price you saw including discounts, any second ingredient, the result and the trades left **when you selected it**. Prices and stock can change afterward. An enchanted result shows up to two visible enchantments with their levels and a count of any others. Visible curses come first in red. Try comparing two librarians’ books.
 
 **Click Copy list** in the private message to copy the materials for one purchase of each available trade in your notes. Two trades costing 9 and 5 emeralds give you `?14x =emerald`. A second ingredient gets its own line. Sold-out rows are skipped. Paste the list onto page one of a book and quill, then use the [shopping list controls](#search-with-a-shopping-list) to check your supplies. The list uses material IDs, so check any special item requirements yourself.
 

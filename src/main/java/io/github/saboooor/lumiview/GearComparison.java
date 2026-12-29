@@ -52,14 +52,15 @@ record GearComparison(Material type, ItemComponents.Wear wear, Map<Enchantment, 
         var effects = new LinkedHashSet<>(levels.keySet());
         effects.addAll(other.levels.keySet());
         int changes = 0;
-        for (var effect : effects) {
+        for (var effect : NoteItems.cursesFirst(effects)) {
             int mine = levels.getOrDefault(effect, 0), theirs = other.levels.getOrDefault(effect, 0);
             if (mine == theirs) continue;
             if (++changes > LIMIT) continue;
-            var name = NoteItems.effectName(effect.description());
+            boolean curse = effect.isCursed();
+            var name = NoteItems.effectName(effect.description(), curse);
             if (name == null) name = Component.text("Enchantment", NamedTextColor.LIGHT_PURPLE);
             text.appendNewline().append(name).append(Component.text(" · " + level(mine) + " → " + level(theirs),
-                    effect.isCursed() ? NamedTextColor.RED : NamedTextColor.WHITE));
+                    curse ? NamedTextColor.RED : NamedTextColor.WHITE));
         }
         if (changes > LIMIT) {
             int more = changes - LIMIT;
