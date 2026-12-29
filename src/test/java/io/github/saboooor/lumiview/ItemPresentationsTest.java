@@ -862,13 +862,80 @@ class ItemPresentationsTest extends ItemComponentFixture {
         when(wood.name()).thenReturn("OAK_LOG");
         try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
-            labels.presentations.command(owner, "lv", new String[]{"present", "private", "list"}, null, !scenario.equals("disabled"));
+            labels.presentations.command(owner, "lv", new String[]{"present", "private", "list"}, null, !scenario.equals("disabled"), true);
         }
         if (scenario.equals("expired")) {
             assertNotNull(labels.presentations.offer(owner, viewer));
             for (int i = 0; i < 400; i += HoverLabels.PERIOD) labels.presentations.refresh();
         }
         assertNull(labels.presentations.offer(owner, viewer));
+        verify(viewer, never()).sendMessage(any(Component.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void onlyExplicitShortfallsLeaveTheOwnersFirstPageAndStayFixedUntilReshared(boolean packed) {
+        faceEachOther();
+        var wood = mock(Material.class);
+        when(wood.name()).thenReturn("OAK_LOG");
+        when(wood.isItem()).thenReturn(true);
+        var iron = mock(Material.class);
+        when(iron.name()).thenReturn("IRON_INGOT");
+        when(iron.isItem()).thenReturn(true);
+        var book = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(held)).thenReturn(book);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(owner.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        when(book.pages()).thenReturn(List.of(
+                Filtered.of("?42x iron_ingot", "?64x oak_log\n?1x iron_ingot\nnotes\n+page"),
+                Filtered.of("?50x diamond", null)));
+        var loose = stack(wood, 15);
+        var ironInHand = stack(iron, 2);
+        var box = stack(Material.SHULKER_BOX, 1);
+        var inside = stack(wood, 10);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held, loose, box});
+        when(inventory.getItemInOffHand()).thenReturn(ironInHand);
+        components.when(() -> ItemComponents.packedContents(box)).thenReturn(List.of(inside));
+        var args = packed ? new String[]{"present", "private", "missing", "PACKED"}
+                : new String[]{"present", "PRIVATE", "Missing"};
+        try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
+            types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
+            types.when(() -> Material.getMaterial("IRON_INGOT")).thenReturn(iron);
+            plugin.onCommand(owner, command, "lv", args);
+            int remaining = packed ? 39 : 49;
+            when(loose.getAmount()).thenReturn(64);
+            var offer = labels.presentations.offer(owner, viewer);
+            assertEquals(Map.of(wood, (long) remaining), offer.shared().goals());
+            assertEquals(ClickEvent.copyToClipboard("?" + remaining + "x =oak_log"), offer.list().children().getLast().clickEvent());
+            assertEquals(remaining, offer.goalFor(wood));
+            assertEquals(0, offer.goalFor(iron));
+            assertFalse(offer.list().toString().contains("notes"));
+            plugin.onCommand(owner, command, "lv", args);
+            assertNull(labels.presentations.offer(owner, viewer));
+            verify(owner).sendMessage(argThat((Component c) -> PlainTextComponentSerializer.plainText().serialize(c)
+                    .startsWith("No shortages")));
+        }
+        verify(viewer, never()).sendMessage(any(Component.class));
+        verify(viewer, never()).getInventory();
+        components.verify(() -> ItemComponents.packedContents(box), times(packed ? 1 : 0));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"off", "hidden", "invalid", "no-target"})
+    void aBlockedShortageRequestEndsThePreviousOfferWithoutReadingStock(String reason) {
+        faceEachOther();
+        present();
+        var args = new String[]{"present", "private", "missing", "packed"};
+        switch (reason) {
+            case "off" -> config.set("carried-storage", false);
+            case "hidden" -> HologramGroup.ACTIVITY.setHidden(owner, true);
+            case "invalid" -> args[3] = "all";
+            case "no-target" -> when(owner.isTrackedBy(viewer)).thenReturn(false);
+            default -> fail();
+        }
+        plugin.onCommand(owner, command, "lv", args);
+        assertNull(labels.presentations.offer(owner, viewer));
+        verify(inventory, never()).getStorageContents();
         verify(viewer, never()).sendMessage(any(Component.class));
     }
 
@@ -1045,7 +1112,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
                     .filter(java.util.Objects::nonNull).toList();
             assertEquals(ClickEvent.copyToClipboard("?999999999x =stone\n?13x =apple"), targets.getLast());
             assertEquals(ClickEvent.copyToClipboard("?999999999x =stone\n?1x =dirt\n?25x =apple"),
-                    RequestPlan.share(owner, held).text().children().getLast().clickEvent());
+                    RequestPlan.share(owner, held, null).text().children().getLast().clickEvent());
         }
         verify(inventory).getStorageContents();
     }
@@ -1094,7 +1161,7 @@ class ItemPresentationsTest extends ItemComponentFixture {
         when(draft.pages()).thenReturn(List.of(Filtered.of("?1x =minecraft:minecraft:oak_log\n?2x =oaK_log\n?9x oaK_log\n?3x =oak_log", null)));
         try (var types = mockStatic(Material.class, CALLS_REAL_METHODS)) {
             types.when(() -> Material.getMaterial("OAK_LOG")).thenReturn(wood);
-            var shared = RequestPlan.share(owner, held);
+            var shared = RequestPlan.share(owner, held, null);
             assertEquals(ClickEvent.copyToClipboard("?3x =oak_log"), shared.text().children().getLast().clickEvent());
         }
     }

@@ -55,7 +55,7 @@ final class ItemPresentations implements SneakInspections.Tool {
         return args.length > 1 && args[1].equalsIgnoreCase("private") ? 2 : 1;
     }
 
-    void command(Player owner, String label, String[] args, ActivityLabels measurements, boolean notes) {
+    void command(Player owner, String label, String[] args, ActivityLabels measurements, boolean notes, boolean storage) {
         if (args.length == 2 && args[1].equalsIgnoreCase("status")) {
             owner.sendMessage(status(owner, label));
             return;
@@ -77,9 +77,15 @@ final class ItemPresentations implements SneakInspections.Tool {
         boolean direct = start == 2;
         // A failed switch to private sharing must not leave an earlier public offer running.
         if (direct) stop(owner);
-        boolean shareList = direct && args.length == 3 && args[2].equalsIgnoreCase("list");
+        boolean missing = direct && args.length >= 3 && args[2].equalsIgnoreCase("missing");
+        boolean packed = missing && args.length == 4 && args[3].equalsIgnoreCase("packed");
+        boolean shareList = packed || direct && args.length == 3 && (missing || args[2].equalsIgnoreCase("list"));
         if (shareList && !notes) {
             owner.sendMessage(Component.text("Supply notes are disabled on this server.", NamedTextColor.GRAY));
+            return;
+        }
+        if (packed && !storage) {
+            owner.sendMessage(Component.text("Carried storage checks are disabled on this server.", NamedTextColor.GRAY));
             return;
         }
         int requested = 0;
@@ -100,7 +106,7 @@ final class ItemPresentations implements SneakInspections.Tool {
             required = buildingCost(owner, label, args[start], measurements);
             if (required == null) return;
         } else if (!shareList && args.length != start) {
-            String options = direct ? "private [amount [item]|list|fill|shell|border|frame]"
+            String options = direct ? "private [amount [item]|list|missing [packed]|fill|shell|border|frame]"
                     : "[status|stop|private|offer|compare|amount [item]|list [packed]|check [packed]|fill|shell|border|frame]";
             owner.sendMessage(Component.text("Use /" + label + " present " + options
                     + ". Use 1 to 9 digits for a positive amount.", NamedTextColor.GRAY));
@@ -124,15 +130,21 @@ final class ItemPresentations implements SneakInspections.Tool {
         var inventory = owner.getInventory();
         var held = inventory.getItemInMainHand();
         if (shareList) {
-            var list = RequestPlan.share(owner, held);
+            if (missing && !HologramGroup.ACTIVITY.visibleTo(owner)) {
+                owner.sendMessage(Component.text("Show activity labels to share shortages.", NamedTextColor.GRAY));
+                return;
+            }
+            var list = RequestPlan.share(owner, held, missing ? new RequestPlan(packed, false) : null);
             if (list == null) {
-                owner.sendMessage(Component.text("Hold a book and quill with exact goals like ?64x oak_log on page one.",
-                        NamedTextColor.GRAY));
+                String hint = missing ? "No shortages to share. Check exact quantities on page one."
+                        : "Hold a book and quill with exact goals like ?64x oak_log on page one.";
+                owner.sendMessage(Component.text(hint, NamedTextColor.GRAY));
                 return;
             }
             active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), 0,
                     tick + 400, null, recipient, null, list, null));
-            var text = Component.text("Private list for 20 seconds. Keep holding the book. ", NamedTextColor.GREEN);
+            String title = missing ? "Private shortages" : "Private list";
+            var text = Component.text(title + " for 20 seconds. Keep holding the book. ", NamedTextColor.GREEN);
             owner.sendMessage(controls(text, label, "Status").appendNewline().append(list.text()));
             return;
         }

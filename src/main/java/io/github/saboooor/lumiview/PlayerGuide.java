@@ -646,6 +646,9 @@ enum PlayerGuide {
                                     + (config.getBoolean("carried-storage", true) ? " Add packed to include boxes and bundles." : ""));
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list, aim at one helper and use /" + label
                                     + " present private list to share exact material goals from page one only. They can take a supply note or offer one of the requested materials while you hold the book.");
+                            tips.add(Material.WRITABLE_BOOK, "Aim at one helper with your book and use /" + label
+                                    + " present private missing to share only page one shortages for 20 seconds."
+                                    + (config.getBoolean("carried-storage", true) ? " Add packed to count boxes and bundles." : ""));
                         }
                         if (displays && config.getBoolean("carried-storage", true)) {
                             tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label

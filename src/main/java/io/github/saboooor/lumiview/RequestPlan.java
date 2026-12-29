@@ -87,11 +87,16 @@ record RequestPlan(boolean packed, boolean drafts) {
 
     record Shared(Component text, Map<Material, Long> goals) {}
 
-    // Only explicit quantities survive. Neither player's inventory counts belong in a shared list.
-    static Shared share(Player owner, ItemStack book) {
+    // The ordinary list shares full goals. Only an explicit shortage request reads owner's stock.
+    static Shared share(Player owner, ItemStack book, RequestPlan subtract) {
         if (book.getType() != Material.WRITABLE_BOOK) return null;
         // Continuation pages are private even when the owner shares their first page.
         var selected = goals(ShelfSearch.from(owner, book, 1));
+        if (subtract != null && !selected.isEmpty()) {
+            var inventory = owner.getInventory();
+            subtract.count(inventory, selected, inventory.getHeldItemSlot());
+            selected.values().removeIf(amount -> amount == 0);
+        }
         var copy = copyList(selected);
         if (copy == null) return null;
         String title = selected.size() == 1 ? "1 material" : selected.size() + " materials";
