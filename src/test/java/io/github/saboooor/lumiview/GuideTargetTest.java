@@ -773,6 +773,18 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void aCrafterExplainsItsSpecialComparatorRuleOnlyWhenEnabled() {
+        when(block.getType()).thenReturn(Material.CRAFTER);
+        when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Crafter.class));
+        holding(Material.AIR, Material.COMPARATOR);
+        assertTrue(match().contains("occupied or disabled"));
+        assertFalse(here().contains("fill signal"));
+        config.set("redstone-labels", false);
+        assertFalse(here().contains("occupied or disabled"));
+        verify(block, never()).getState(anyBoolean());
+    }
+
+    @Test
     void aComparatorInTheOffhandShowsTheContainerGestureWithoutProbingItsContents() {
         when(block.getType()).thenReturn(Material.HOPPER);
         when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Hopper.class));

@@ -29,9 +29,32 @@ final class ContainerSignal implements Listener {
                 || !NoteItems.visible(comparator)) return;
         var inventory = event.getInventory();
         var type = InventoryVisibility.nearbyType(player, inventory);
-        if (type == null || !supports(type) || !InventoryVisibility.isPublicStorage(inventory)) return;
-        var reading = fullness(inventory);
+        Component reading;
+        if (type == Material.CRAFTER) {
+            reading = crafter(inventory);
+        } else {
+            if (type == null || !supports(type) || !InventoryVisibility.isPublicStorage(inventory)) return;
+            reading = fullness(inventory);
+        }
         if (reading != null) player.sendActionBar(reading);
+    }
+
+    static Component crafter(Inventory inventory) {
+        var crafter = WorkstationLabels.publicCrafter(inventory);
+        if (crafter == null) return null;
+        // Paper can expose a tenth menu slot for the result. Only the input grid contributes.
+        int filled = 0, disabled = 0;
+        for (int i = 0; i < 9; i++) {
+            var item = inventory.getItem(i);
+            if (item != null && !item.isEmpty()) {
+                if (ItemComponents.hidesName(item)) return null;
+                filled++;
+            } else if (crafter.isSlotDisabled(i)) {
+                disabled++;
+            }
+        }
+        return Component.text("Comparator · " + (filled + disabled) + "/15 · " + filled + " occupied · "
+                + disabled + " disabled", NamedTextColor.RED);
     }
 
     static Component fullness(Inventory inventory) {

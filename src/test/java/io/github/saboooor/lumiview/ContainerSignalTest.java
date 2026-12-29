@@ -12,6 +12,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
+import org.bukkit.block.Crafter;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.Hopper;
 import org.bukkit.entity.Player;
@@ -130,6 +131,33 @@ class ContainerSignalTest extends ItemComponentFixture {
         verify(top, never()).getContents();
         verify(top, never()).getItem(anyInt());
         verify(player, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void aCrafterCountsOccupiedAndDisabledCellsOnceAndIgnoresTheRecipeResult() {
+        when(block.getType()).thenReturn(Material.CRAFTER);
+        var crafter = mock(Crafter.class);
+        when(top.getHolder(false)).thenReturn(crafter);
+        when(crafter.getInventory()).thenReturn(top);
+        when(crafter.isPlaced()).thenReturn(true);
+        when(crafter.isSlotDisabled(0)).thenReturn(true);
+        when(crafter.isSlotDisabled(1)).thenReturn(true);
+        when(top.getSize()).thenReturn(10);
+        var full = stack(64, 64);
+        var single = stack(1, 64);
+        when(top.getItem(1)).thenReturn(full);
+        when(top.getItem(8)).thenReturn(single);
+        close();
+        verify(player).sendActionBar(Component.text("Comparator · 3/15 · 2 occupied · 1 disabled", NamedTextColor.RED));
+        components.when(() -> ItemComponents.hidesName(single)).thenReturn(true);
+        close();
+        verify(top, never()).getItem(9);
+        verify(top, never()).getContents();
+        verify(player).sendActionBar(any(Component.class));
+        verify(crafter, never()).setSlotDisabled(anyInt(), anyBoolean());
+        when(crafter.isLocked()).thenReturn(true);
+        close();
+        verify(top, times(2)).getItem(0);
     }
 
     @Test

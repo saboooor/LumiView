@@ -348,6 +348,8 @@ These hints require `world-displays` and respect `/lumiview hide activity`. Set 
 
 This reads the inventory you just opened, including both halves of a double chest. Only you see the reading. It skips locked storage, unresolved loot, concealed stacks and spectator views. For a trapped chest, the number measures fullness independently of the open signal.
 
+**Test a crafter.** Keep the comparator in your offhand, disable four slots and put one item in a fifth. Close the menu to see **5/15 · 1 occupied · 4 disabled**. Each disabled or occupied input contributes one, up to nine. A full stack still counts as one and the preview result adds nothing.
+
 **Time a circuit.** Hold a redstone torch with a clock in your offhand. Aim at dust, a repeater, a switch or another component that shows power and tap sneak. Keep the clock in place and watch the action bar for ten seconds. Tap sneak at the same component to finish early. Choose another to restart, or put away the clock to cancel. Stay within eight blocks.
 
 **Pulses 3 · High 4t · Cycle 10t** means three starts, four game ticks for the last completed pulse, and ten game ticks between the last two starts. A redstone tick is two game ticks. The meter samples the component's own powered state once per game tick. Changes between positive strengths stay in the same pulse. A signal already on when you start and pulses entirely between samples do not count.
