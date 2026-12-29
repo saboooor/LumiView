@@ -109,7 +109,7 @@ final class ActivityLabels implements Listener {
     }
 
     record Survey(UUID owner, Location first, Location last, long expiresAt, boolean shared,
-                  List<Location> checkpoints, Map<TimeTrial.BestKey, Long> bests) {
+                  List<Location> checkpoints, Map<TimeTrial.BestKey, TrialTime> bests) {
         Survey(UUID owner, Location first, Location last, long expiresAt) {
             this(owner, first, last, expiresAt, false, List.of(), new HashMap<>());
         }

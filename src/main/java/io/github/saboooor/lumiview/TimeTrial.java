@@ -1,5 +1,8 @@
 package io.github.saboooor.lumiview;
 
+import static io.github.saboooor.lumiview.TrialTime.time;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -41,7 +44,8 @@ final class TimeTrial {
     private Vector previous;
     private long split;
     private int passed;
-    private long lastCheckpoint;
+    private final List<Long> arrivals;
+    private TrialTime best;
 
     TimeTrial(ActivityLabels.Survey course, Countdown countdown, String label, Predicate<Player> sharedAccess) {
         this.course = course;
@@ -50,6 +54,7 @@ final class TimeTrial {
         this.launch = zone(start);
         this.goal = zone(finish);
         this.checkpoints = course.checkpoints().stream().map(TimeTrial::zone).toList();
+        this.arrivals = checkpoints.isEmpty() ? List.of() : new ArrayList<>(checkpoints.size() * (countdown.lap ? 2 : 1));
         this.countdown = countdown;
         this.label = label;
         this.sharedAccess = sharedAccess;
@@ -156,8 +161,8 @@ final class TimeTrial {
                     : "Joined the group countdown. ";
             prompt = prompt.append(Component.text(hint, NamedTextColor.GRAY));
         }
-        var best = course.bests().get(new BestKey(player.getUniqueId(), countdown.lap));
-        if (best != null) prompt = prompt.append(Component.text("Your best · " + time(best) + " ", NamedTextColor.GREEN));
+        best = course.bests().get(new BestKey(player.getUniqueId(), countdown.lap));
+        if (best != null) prompt = prompt.append(Component.text("Your best · " + time(best.total()) + " ", NamedTextColor.GREEN));
         return prompt.append(Component.text("[Cancel]", NamedTextColor.GOLD)
                 .clickEvent(ClickEvent.runCommand("/" + label + " measure time stop")));
     }
@@ -211,20 +216,24 @@ final class TimeTrial {
                 }
                 var result = Component.text("Finish · " + time(elapsed), NamedTextColor.GREEN);
                 player.sendActionBar(result);
-                if (split > 0) {
-                    result = result.append(Component.text(" · Out " + time(split) + " · Back " + time(elapsed - split), NamedTextColor.AQUA));
+                var score = new TrialTime(elapsed, split, arrivals);
+                if (best == null || score.total() < best.total()) {
+                    course.bests().put(new BestKey(player.getUniqueId(), countdown.lap), score);
                 }
-                player.sendMessage(recordFinish(player, result, elapsed).appendSpace().append(button("Again")));
+                player.sendMessage(score.report(result, best).appendSpace().append(button("Again")));
                 return false;
             }
             previous = feet;
             if (after >= 0) {
-                player.sendActionBar(Component.text("Checkpoint " + passed + "/" + checkpoints.size() + " · " + time(elapsed),
-                        NamedTextColor.GOLD));
+                var progress = Component.text("Checkpoint " + passed + "/" + checkpoints.size() + " · " + time(elapsed),
+                        NamedTextColor.GOLD);
+                if (best != null) progress = progress.append(best.pace(arrivals.size() - 1, elapsed));
+                player.sendActionBar(progress);
                 outlineNext(player);
                 return true;
             }
-            if ((elapsed - Math.max(split, lastCheckpoint)) % 10 == 0) {
+            long lastMark = passed == 0 ? split : arrivals.getLast();
+            if ((elapsed - lastMark) % 10 == 0) {
                 if (passed < checkpoints.size()) {
                     String bearing = CompassReading.bearing(feet.toLocation(start.getWorld()).subtract(0, 1, 0),
                             course.checkpoints().get(nextIndex()));
@@ -248,7 +257,7 @@ final class TimeTrial {
             if (entry <= after) break;
             after = entry;
             passed++;
-            lastCheckpoint = elapsed;
+            arrivals.add(elapsed);
         }
         return after;
     }
@@ -261,16 +270,6 @@ final class TimeTrial {
         if (passed < checkpoints.size()) outline(player, course.checkpoints().get(nextIndex()), BlockOutline.Style.ORANGE);
         else if (split > 0) outline(player, start, BlockOutline.Style.AQUA);
         else outline(player, finish, BlockOutline.Style.LIME);
-    }
-
-    private Component recordFinish(Player runner, Component result, long elapsed) {
-        var id = new BestKey(runner.getUniqueId(), countdown.lap);
-        var best = course.bests().get(id);
-        if (best == null || elapsed < best) course.bests().put(id, elapsed);
-        if (best == null) return result;
-        if (elapsed == best) return result.append(Component.text(" · Matched your best", NamedTextColor.AQUA));
-        if (elapsed < best) return result.append(Component.text(" · New best by " + time(best - elapsed), NamedTextColor.GOLD));
-        return result.append(Component.text(" · " + time(elapsed - best) + " behind your best", NamedTextColor.GRAY));
     }
 
     // A fast horse or boat can pass the entire finish between two samples.
@@ -303,9 +302,5 @@ final class TimeTrial {
             exit = Math.min(exit, Math.max(a, b));
             return enter < exit;
         }
-    }
-
-    private static String time(long ticks) {
-        return ticks / 20 + "." + ticks % 20 / 2 + "s";
     }
 }

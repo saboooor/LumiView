@@ -155,7 +155,7 @@ class TimeTrialTest extends ItemComponentFixture {
         assertFalse(press.isCancelled());
         verify(string, never()).setAmount(anyInt());
         verify(clock, never()).setAmount(anyInt());
-        assertEquals("Finish · 0.2s [Again]", run(player, false, 4));
+        assertEquals("Finish · 0.2s [Copy splits] [Again]", run(player, false, 4));
     }
 
     @Test
@@ -244,10 +244,53 @@ class TimeTrialTest extends ItemComponentFixture {
     }
 
     @Test
+    void lapReportsKeepCumulativeTimesForEveryCrossingEvenAtTheSameTick() {
+        var best = new TrialTime(240, 120, List.of(60L, 80L, 180L, 200L));
+        var lap = new TrialTime(238, 140, List.of(58L, 58L, 180L, 230L));
+        var report = lap.report(Component.empty(), best);
+        assertTrue(plain.serialize(report).contains("New best by 0.1s"));
+        String card = "#1 2.9s -0.1s\n#2 2.9s -1.1s\nTurn 7.0s +1.0s\nR2 9.0s =\nR1 11.5s +1.5s\nEnd 11.9s -0.1s";
+        assertEquals(ClickEvent.copyToClipboard(card), report.children().getLast().clickEvent());
+        assertEquals(" · On pace", plain.serialize(best.pace(2, 180)));
+        assertEquals(" · 1.5s behind", plain.serialize(best.pace(3, 230)));
+        assertEquals(" · 1.1s ahead", plain.serialize(best.pace(1, 58)));
+    }
+
+    @Test
+    void aFasterCheckpointOnlyBecomesTheReferenceIfTheWholeRunIsFaster() {
+        mark();
+        add(player, 5, 4);
+        for (int attempt = 0; attempt < 3; attempt++) {
+            feet.setX(-4.5);
+            start();
+            clearInvocations(player);
+            int firstLeg = attempt == 0 ? 20 : 10;
+            advance(60 + firstLeg - 2);
+            feet.setX(5.5);
+            advance(2);
+            if (attempt > 0) {
+                verify(player).sendActionBar(argThat((Component c) -> plain.serialize(c).contains("0.5s ahead")));
+            }
+            advance(attempt == 1 ? 48 : 18);
+            feet.setX(20.5);
+            advance(2);
+            var result = ArgumentCaptor.forClass(Component.class);
+            verify(player).sendMessage(result.capture());
+            String expected = switch (attempt) {
+                case 0 -> "#1 1.0s\nEnd 2.0s";
+                case 1 -> "#1 0.5s -0.5s\nEnd 3.0s +1.0s";
+                default -> "#1 0.5s -0.5s\nEnd 1.5s -0.5s";
+            };
+            assertTrue(result.getValue().children().stream().anyMatch(c ->
+                    ClickEvent.copyToClipboard(expected).equals(c.clickEvent())));
+        }
+    }
+
+    @Test
     void oneSampleCanCrossAllFourMarksAndTheFinishButOnlyInOrder() {
         mark();
         for (int x : List.of(0, 5, 10, 15)) add(player, x, 4);
-        assertEquals("Finish · 0.1s [Again]", run(player, false, 2));
+        assertEquals("Finish · 0.1s [Copy splits] [Again]", run(player, false, 2));
         feet.setX(-4.5);
         assertTrue(start().contains("Your best"));
         labels.stopTrial(player);
@@ -265,7 +308,7 @@ class TimeTrialTest extends ItemComponentFixture {
         verify(player, never()).sendMessage(any(Component.class));
         feet.setX(24);
         advance(2);
-        verify(player).sendMessage(argThat((Component c) -> plain.serialize(c).equals("Finish · 0.3s [Again]")));
+        verify(player).sendMessage(argThat((Component c) -> plain.serialize(c).equals("Finish · 0.3s [Copy splits] [Again]")));
     }
 
     @Test
