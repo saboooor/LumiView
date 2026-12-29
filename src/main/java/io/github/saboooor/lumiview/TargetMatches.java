@@ -1,5 +1,7 @@
 package io.github.saboooor.lumiview;
 
+import static io.github.saboooor.lumiview.PartnerChoices.eligible;
+
 import java.util.LinkedHashMap;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -9,8 +11,6 @@ import org.bukkit.entity.Player;
 
 /** Two players independently choose each other. Only completed matches disclose scores. */
 final class TargetMatches {
-    private record Choice(UUID partner, long expiresAt) {}
-
     private static final class Side {
         final UUID partner;
         final long expiresAt;
@@ -23,7 +23,7 @@ final class TargetMatches {
         }
     }
 
-    private final LinkedHashMap<UUID, Choice> choices = new LinkedHashMap<>();
+    private final PartnerChoices<Void> choices = new PartnerChoices<>();
     private final LinkedHashMap<UUID, Side> playing = new LinkedHashMap<>();
     private long tick;
 
@@ -36,32 +36,23 @@ final class TargetMatches {
         if (!eligible(player)) return;
         Player partner = Sightline.sharingPartner(player);
         if (!eligible(partner) || player.getWorld() != partner.getWorld() || playing.containsKey(partner.getUniqueId())) {
-            if (choices.remove(id) != null) {
+            if (choices.cancel(id)) {
                 player.sendActionBar(Component.text("Target match request cleared", NamedTextColor.GRAY));
             }
             return;
         }
         UUID other = partner.getUniqueId();
-        Choice theirChoice = choices.get(other);
-        if (theirChoice == null || !theirChoice.partner.equals(id)) {
-            choices.putLast(id, new Choice(other, tick + 300));
+        if (choices.choose(id, other, null, tick) == null) {
             player.sendActionBar(Component.text("Ask them to aim back and sneak with a target · 15s",
                     NamedTextColor.AQUA));
             return;
         }
-        // Clear any other requests before either player can join a second match.
-        withdraw(id);
-        withdraw(other);
         playing.put(id, new Side(other, tick + 1200));
         playing.put(other, new Side(id, tick + 1200));
         var start = Component.text("Target match started · Five hits each in 60s. Sneak with a target block to cancel.",
                 NamedTextColor.AQUA);
         player.sendMessage(start);
         partner.sendMessage(start);
-    }
-
-    private static boolean eligible(Player player) {
-        return player != null && player.isOnline() && HologramGroup.ACTIVITY.visibleTo(player) && Sightline.visiblePlayer(player);
     }
 
     Component score(Player player, int points, Component line) {
@@ -101,9 +92,9 @@ final class TargetMatches {
             return Component.text(progress(own, true) + " · " + ActivityLabels.duration(own.expiresAt - tick)
                     + " left", NamedTextColor.GOLD);
         }
-        var choice = choices.get(id);
+        var choice = choices.pending(id);
         if (choice == null) return Component.text("No active target match", NamedTextColor.GRAY);
-        return Component.text("Target match · Awaiting reply · " + ActivityLabels.duration(choice.expiresAt - tick)
+        return Component.text("Target match · Awaiting reply · " + ActivityLabels.duration(choice.expiresAt() - tick)
                 + " left", NamedTextColor.GOLD);
     }
 
@@ -111,12 +102,6 @@ final class TargetMatches {
         String outcome = own == other ? "Tie" : own > other ? "You won" : "You lost";
         player.sendMessage(Component.text("Target match · " + outcome + " · " + own + "–" + other,
                 own > other ? NamedTextColor.GREEN : NamedTextColor.GOLD));
-    }
-
-    private void withdraw(UUID id) {
-        if (choices.isEmpty()) return;
-        choices.remove(id);
-        choices.values().removeIf(choice -> choice.partner.equals(id));
     }
 
     private void cancel(UUID id, String reason) {
@@ -131,13 +116,13 @@ final class TargetMatches {
     }
 
     void forget(UUID id) {
-        withdraw(id);
+        choices.forget(id);
         cancel(id, "Target match ended");
     }
 
     void refresh(long now) {
         tick = now;
-        while (!choices.isEmpty() && choices.firstEntry().getValue().expiresAt <= now) choices.pollFirstEntry();
+        choices.refresh(now);
         // Both sides enter together. Hits never extend the time limit or change expiry order.
         while (!playing.isEmpty() && playing.firstEntry().getValue().expiresAt <= now) {
             cancel(playing.firstEntry().getKey(), "Target match timed out");

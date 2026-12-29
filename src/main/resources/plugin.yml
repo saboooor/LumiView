@@ -14,6 +14,7 @@ commands:
       /lumiview measure view [list|packed|time|group|lap]
       /lumiview measure group [lap]
       /lumiview measure time [stop]
+      /lumiview play [rock|paper|shears|stop]
       /lumiview locate [missing|request|room]
       /lumiview locate find <words...>
       /lumiview locate packed [words...]

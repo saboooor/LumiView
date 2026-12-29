@@ -78,14 +78,16 @@ class PluginResourcesTest {
         var pin = plugin.onTabComplete(player, command, "lumiview", new String[]{"pin", ""});
         var privacy = plugin.onTabComplete(player, command, "lumiview", new String[]{"privacy", ""});
         var measure = plugin.onTabComplete(player, command, "lumiview", new String[]{"measure", ""});
-        var controls = actions.stream().filter(action -> !List.of("help", "present", "pin", "locate", "privacy", "measure")
+        var play = plugin.onTabComplete(player, command, "lumiview", new String[]{"play", ""});
+        var controls = actions.stream().filter(action -> !List.of("help", "present", "pin", "locate", "privacy", "measure", "play")
                 .contains(action)).toList();
         assertEquals(List.of("status", "stop", "private", "offer", "compare", "16", "64", "list", "check", "fill", "shell", "border", "frame"), presentation);
         assertEquals(List.of("frame"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "fr"}));
         assertEquals(List.of("list"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "li"}));
         assertEquals(List.of("packed"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "check", "p"}));
         assertEquals("/lumiview measure [" + String.join("|", measure)
-                + "]\n/lumiview measure view [list|packed|time|group|lap]\n/lumiview measure group [lap]\n/lumiview measure time [stop]\n/lumiview locate [missing|request|room]"
+                + "]\n/lumiview measure view [list|packed|time|group|lap]\n/lumiview measure group [lap]\n/lumiview measure time [stop]"
+                + "\n/lumiview play [" + String.join("|", play) + "]\n/lumiview locate [missing|request|room]"
                 + "\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
                 + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)
@@ -131,6 +133,7 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("place-dyes"));
         assertTrue(config.getBoolean("place-arrows"));
         assertTrue(config.getBoolean("carried-storage"));
+        assertTrue(config.getBoolean("hand-games"));
         assertTrue(config.getBoolean("food-readings"));
         assertTrue(config.getBoolean("potion-readings"));
         assertTrue(config.getBoolean("shelf-finder"));

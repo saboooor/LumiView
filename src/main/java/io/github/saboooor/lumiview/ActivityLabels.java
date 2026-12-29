@@ -71,6 +71,7 @@ final class ActivityLabels implements Listener {
     private final LumiViewPlugin plugin;
     private final PacketHolograms.Sender sender;
     final TargetScores targetScores = new TargetScores();
+    final HandGame handGame = new HandGame();
     private final Map<UUID, Transient> privateLabels = new HashMap<>();
     private final Map<Location, Transient> active = new HashMap<>();
     private final Map<UUID, Transient> bites = new HashMap<>();
@@ -974,6 +975,7 @@ final class ActivityLabels implements Listener {
     void refresh() {
         tick += 2;
         targetScores.refresh(tick);
+        handGame.refresh(tick);
         if (!trials.isEmpty()) {
             trials.entrySet().removeIf(entry -> !entry.getValue().advance(Bukkit.getPlayer(entry.getKey()), tick));
         }
@@ -1082,6 +1084,7 @@ final class ActivityLabels implements Listener {
     // Quitting or changing worlds already cleared the client. Hiding and instant respawns need explicit removal.
     private void removeViewer(UUID id, Player viewer) {
         targetScores.forget(id);
+        handGame.forget(id);
         surveys.remove(id);
         trials.remove(id);
         for (var personal : List.of(privateLabels, inspections, measurements)) {
@@ -1116,6 +1119,7 @@ final class ActivityLabels implements Listener {
         measurements.values().forEach(entry -> entry.destroy(sender));
         measurements.clear();
         targetScores.clear();
+        handGame.clear();
         surveys.clear();
         trials.clear();
         transferCooldowns.clear();

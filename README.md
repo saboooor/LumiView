@@ -30,7 +30,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Lay out a route | [Stairs](#plan-stairs) · [Tracks](#plan-a-minecart-track) · [Wiring](#plan-a-redstone-wire) · [Recall a plan](#recall-a-measurement) |
 | Explore | [Fireworks](#check-a-rocket-before-flight) · [Bows and crossbows](#check-a-crossbow) · [Arrow supplies](#plan-arrow-supplies) · [Tipped arrows](#preview-tipped-arrows) · [Targets](#target-practice) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) · [Weather](#weather-clock) |
-| Work together | [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
+| Work together | [Rock, paper, shears](#rock-paper-shears) · [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
 | Check a workstation | [Recipes](#take-crafting-notes) · [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) · [Mending](#plan-a-mending-repair) |
 | Test a server | [Build and playtest checks](#verification) · [Inventory privacy](#inventory-activity-settings) · [Limits](#behavior-and-limits) |
@@ -384,7 +384,7 @@ Use **`/lumiview hide animations`** to stop moving items while keeping inspectio
 | `drops` | Floating item names, counts and despawn timers |
 | `blocks` | Furnace, brewing stand, beacon, hive, jukebox, lectern and campfire displays |
 | `workstations` | Item previews and status text above open menus |
-| `activity` | Temporary hints, inspections, inventory animations and transfer effects |
+| `activity` | Temporary hints, inspections, player games, inventory animations and transfer effects |
 | `animations` | Moving items between players and containers, armor stands or lecterns |
 
 Your choices survive reconnects and server restarts. The global `/lumiview hide` switch remembers your group choices, and `/lumiview show` restores only the groups you enabled. Server settings still apply. All four commands use the `lumiview.toggle` permission, granted by default. Shelf previews and placed models remain visible.
@@ -584,6 +584,14 @@ The check leaves both items in hand, skips hidden firework details and never lau
 Hold a **lingering potion with ordinary arrows in your offhand**, aim at a crafting table and press sneak. Check the listed effects and durations on the arrows before you commit the potion. Try one arrow, then bring seven more. Only arrows matching your offhand stack count toward the eight around the potion.
 
 LumiView checks the recipe in your world and respects limited crafting. It skips hidden ingredients and unsupported recipes. It never opens the table or consumes supplies. This uses `projectile-readings` and `world-displays`.
+
+## Rock, paper, shears
+
+**Decide who goes first.** Stand within five blocks of each other. Each player runs `/lv play`, aims at the other and clicks **Rock**, **Paper** or **Shears** in chat. You can also use `/lv play rock`, `/lv play paper` or `/lv play shears` directly. You need no items.
+
+The first pick stays open for 15 seconds. LumiView sends no invitation and only shows the choices to the two players once both have picked each other. Rock beats shears, shears beat paper and paper beats rock. A tie ends the round too. Start another round with a fresh pair of choices.
+
+Run `/lv play` to check your own pick and time left. Pick again to replace it or use `/lv play stop` to cancel. Like other commands, picks may be logged by the server. Both players must be visible and have activity labels on. Leaving the world, dying or hiding activity cancels pending choices. Set `hand-games: false` to disable this game. It also needs `world-displays`.
 
 ## Target practice
 

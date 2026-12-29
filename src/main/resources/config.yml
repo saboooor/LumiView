@@ -128,6 +128,8 @@ firework-readings: true
 # Two players can aim at each other and press sneak with target blocks for a five-hit match.
 # Press sneak with a clock and an offhand book and quill or target block to check score and time left.
 projectile-readings: true
+# Let nearby players privately decide who goes first with /lumiview play rock, paper or shears.
+hand-games: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.
 # With a filled map, face the next panel and hold an empty offhand map for directions.
 # With your offhand empty, aim a filled map at a framed map to locate its place on the wall.

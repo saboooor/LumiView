@@ -44,7 +44,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
-            "locate", "privacy", "measure");
+            "locate", "privacy", "measure", "play");
     private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed", "time", "group", "lap");
     private static final List<String> MEASURE_VIEW_OPTIONS = List.of("list", "packed", "time", "group", "lap");
     private ShelfUpdates shelves;
@@ -348,6 +348,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             HologramGroup.privacy(player, label, args);
             return true;
         }
+        if (action.equals("play")) {
+            if (activityLabels == null || !getConfig().getBoolean("hand-games", true)) {
+                player.sendMessage(Component.text("Rock, paper, shears is disabled on this server.", NamedTextColor.GRAY));
+            } else {
+                activityLabels.handGame.command(player, label, args);
+            }
+            return true;
+        }
         if (action.equals("measure")) {
             String option = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
             boolean guest = option.equals("view");
@@ -494,6 +502,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "locate" -> List.of("missing", "find", "request", "packed", "room");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
                 case "measure" -> MEASURE_OPTIONS;
+                case "play" -> HandGame.OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
         } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("view")) {

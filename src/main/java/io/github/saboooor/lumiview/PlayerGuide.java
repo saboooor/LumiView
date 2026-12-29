@@ -968,6 +968,10 @@ enum PlayerGuide {
                                 "Hold a lowered spyglass with paper in your offhand. Aim at a player sharing a marker within five blocks and press sneak to copy it.");
                     }
                 }
+                if (tips.includes(GuideTarget.PLAYER) && config.getBoolean("hand-games", true)) {
+                    tips.add("Decide who goes first. Aim at each other within five blocks and use /" + label
+                            + " play to pick rock, paper or shears within 15 seconds. Only you two see the result.");
+                }
                 boolean projectiles = config.getBoolean("projectile-readings", true);
                 if (projectiles && tips.includes(GuideTarget.CRAFTING)) {
                     tips.pair(Material.FEATHER, Material.FLINT,
