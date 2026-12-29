@@ -551,6 +551,8 @@ enum PlayerGuide {
                 if (displays && tips.includes(GuideTarget.DROP) && config.getBoolean("dropped-items", true)) {
                     tips.add(Material.HOPPER, "Hold a hopper, aim at a dropped stack and press sneak to check how much fits in your inventory and any pickup delay.");
                     if (config.getBoolean("carried-storage", true)) {
+                        tips.pair(Material.CHEST, Material.HOPPER,
+                                "Hold a hopper with a chest in your offhand. Press sneak at a drop to find carried boxes and bundles with room for it.");
                         tips.pair(Material.WRITABLE_BOOK, Material.HOPPER,
                                 "Hold a hopper with a book and quill in your offhand. Press sneak at a drop to preview progress toward a page-one quantity like ?80x =stone.");
                         tips.combination(item -> item.getType() == Material.HOPPER, item -> CarriedStorage.supports(item.getType()),

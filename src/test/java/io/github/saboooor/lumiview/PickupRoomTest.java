@@ -153,6 +153,49 @@ class PickupRoomTest extends ItemComponentFixture {
     }
 
     @Test
+    void offhandChestRanksCarriedBoxesForTheDropInPrivateChat() {
+        when(other.isEmpty()).thenReturn(false);
+        when(other.getType()).thenReturn(Material.CHEST);
+        when(player.hasPermission("lumiview.toggle")).thenReturn(true);
+        var bundle = mock(ItemStack.class);
+        when(bundle.getType()).thenReturn(Material.BUNDLE);
+        when(bundle.getAmount()).thenReturn(1);
+        when(partial.getType()).thenReturn(Material.STONE);
+        when(partial.getMaxStackSize()).thenReturn(64);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held, partial, bundle});
+        components.when(() -> ItemComponents.packedContents(bundle)).thenReturn(List.of(partial));
+        components.when(() -> ItemComponents.customName(bundle)).thenReturn(Component.text("Travel"));
+        tool.onSneak(sneak);
+        var message = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(message.capture());
+        assertEquals("Room for 7 · Drop 32 · Left over 25\nHotbar 3 · Travel · Room 7",
+                PlainTextComponentSerializer.plainText().serialize(message.getValue()));
+        verify(player).sendActionBar(any(Component.class));
+        verify(inventory).getStorageContents();
+        verify(inventory).getItemInOffHand();
+        verify(inventory, never()).setItem(anyInt(), any());
+    }
+
+    @Test
+    void hiddenChestRestrictedSearchAndContainerDropsOnlyShowTheOrdinaryReading() {
+        when(other.isEmpty()).thenReturn(false);
+        when(other.getType()).thenReturn(Material.CHEST);
+        tool.onSneak(sneak);
+        when(player.hasPermission("lumiview.toggle")).thenReturn(true);
+        components.when(() -> ItemComponents.hidesName(other)).thenReturn(true);
+        tool.onSneak(sneak);
+        components.when(() -> ItemComponents.hidesName(other)).thenReturn(false);
+        when(stack.getType()).thenReturn(Material.BLUE_SHULKER_BOX);
+        tool.onSneak(sneak);
+        when(stack.getType()).thenReturn(Material.STONE);
+        var disabled = new DroppedItemLabels(mock(PacketHolograms.Sender.class), -1, false);
+        disabled.track(drop);
+        disabled.inspect(player, held);
+        verify(player, times(4)).sendActionBar(any(Component.class));
+        verify(player, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
     void pageOneGoalsUseOnlyTheReadableQuantityAndOnlyCountWhatCanFit() {
         when(other.isEmpty()).thenReturn(false);
         when(other.getType()).thenReturn(Material.WRITABLE_BOOK);

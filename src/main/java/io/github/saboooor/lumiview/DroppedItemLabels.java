@@ -190,7 +190,11 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
         if (room < count) reading = reading.append(Component.text(" · " + (count - room) + " won't fit", NamedTextColor.RED));
         int delay = item.getPickupDelay();
         if (delay > 0) reading = reading.append(Component.text(" · Wait " + ActivityLabels.duration(delay), NamedTextColor.GRAY));
-        if (storage) {
+        if (storage && other.getType() == Material.CHEST) {
+            if (NoteItems.visible(other) && !CarriedStorage.supports(stack.getType()) && player.hasPermission("lumiview.toggle")) {
+                player.sendMessage(PackedLocator.room(stack, slots, other, "Drop"));
+            }
+        } else if (storage) {
             var hint = other.getType() == Material.WRITABLE_BOOK
                     ? goalHint(player, stack, slots, other, room) : packingHint(stack, other);
             if (hint != null) reading = reading.append(hint);

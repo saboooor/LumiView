@@ -44,8 +44,12 @@ final class PackedLocator {
         if (!NoteItems.visible(sample) || CarriedStorage.supports(sample.getType())) {
             return Component.text("Hold a visible stack other than a shulker box or bundle.", NamedTextColor.GRAY);
         }
+        return room(sample, inventory.getStorageContents(), inventory.getItemInOffHand(), "Holding");
+    }
+
+    static Component room(ItemStack sample, ItemStack[] storage, ItemStack offhand, String source) {
         var reader = new CarriedStorage.PackedReader<Long>((box, items) -> (long) PackingSpace.remaining(sample, box, items));
-        var result = scan(inventory, reader, null);
+        var result = scan(storage, offhand, reader, null);
         var matches = result.slots();
         long total = result.total();
         if (matches.isEmpty()) return Component.text("No known room in carried boxes or bundles.", NamedTextColor.GRAY);
@@ -53,7 +57,7 @@ final class PackedLocator {
         // Fill the tightest whole-stack fit first, then show larger partial fits before smaller ones.
         matches.sort(Comparator.comparing((Match match) -> match.amount < needed)
                 .thenComparingLong(match -> match.amount >= needed ? match.amount : -match.amount));
-        var text = Component.text().append(Component.text("Room for " + total + " · Holding " + needed, NamedTextColor.GOLD));
+        var text = Component.text().append(Component.text("Room for " + total + " · " + source + " " + needed, NamedTextColor.GOLD));
         if (total < needed) text.append(Component.text(" · Left over " + (needed - total), NamedTextColor.YELLOW));
         return list(text, matches, needed);
     }
@@ -72,13 +76,12 @@ final class PackedLocator {
 
     private record Scan(List<Match> slots, long total, long loose) {}
 
-    private static Scan scan(PlayerInventory inventory, CarriedStorage.PackedReader<Long> reader, ShelfSearch looseItems) {
+    private static Scan scan(ItemStack[] storage, ItemStack other, CarriedStorage.PackedReader<Long> reader, ShelfSearch looseItems) {
         var matches = new ArrayList<Match>();
-        var storage = inventory.getStorageContents();
         long total = 0, loose = 0;
         for (int i = 0; i <= storage.length; i++) {
             boolean offhand = i == storage.length;
-            var box = offhand ? inventory.getItemInOffHand() : storage[i];
+            var box = offhand ? other : storage[i];
             if (looseItems != null && box != null && looseItems.matches(box)) loose += box.getAmount();
             Long perBox = reader.read(box);
             if (perBox == null || perBox == 0) continue;
@@ -91,7 +94,7 @@ final class PackedLocator {
 
     static Component results(PlayerInventory inventory, ShelfSearch search, int requested) {
         var reader = new CarriedStorage.PackedReader<>(items -> count(items, search));
-        var result = scan(inventory, reader, requested > 0 ? search : null);
+        var result = scan(inventory.getStorageContents(), inventory.getItemInOffHand(), reader, requested > 0 ? search : null);
         var matches = result.slots();
         long total = result.total(), loose = result.loose();
         var text = Component.text();

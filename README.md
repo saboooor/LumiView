@@ -817,6 +817,8 @@ Set `dropped-items: false` and restart to turn off dropped-item labels server-wi
 
 **Check a shopping goal before pickup.** Put a book and quill in your offhand with `?80x =stone` on page one. Aim the hopper at the same stack. **Goal 57 → 64/80** means seven fit and you would still need 16. This counts visible loose stone, including renamed stone. It skips the list itself and items packed inside containers. Use an exact item ID with a quantity. This hint requires `carried-storage`.
 
+**Find a place to pack a drop.** Hold the hopper with a regular chest in your offhand and press sneak at the item. Private chat lists up to five carried bundles or shulker boxes with room, starting with the closest fit for the whole drop. The action bar still shows what you can pick up directly. This uses the same limits as [`/lv locate room`](#check-a-packed-box-or-bundle) and requires `carried-storage` and `lumiview.toggle`.
+
 **Check a container too.** Keep a single bundle or shulker box in your offhand when you check a drop. A bundle with 56 ordinary stone has room for eight more. Aim at 32 stone and look for **Bundle fits 8/32**. Pickup still goes to your inventory. Move items into the container yourself. This extra hint needs `carried-storage` and only appears for known positive space. It skips nested containers, locks, hidden contents and special bundle weights.
 
 This checks your current inventory and the drop's pickup rules. Other plugins may still prevent pickup. It leaves the item on the ground and requires `world-displays`, visible activity hints and visible drop labels.
