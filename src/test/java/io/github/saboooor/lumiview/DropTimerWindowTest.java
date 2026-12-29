@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
@@ -10,7 +11,10 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.ItemDespawnEvent;
@@ -46,6 +50,115 @@ class DropTimerWindowTest extends ItemComponentFixture {
         when(viewer.isChunkSent(Chunk.getChunkKey(0, 0))).thenReturn(true);
         when(world.getPlayers()).thenReturn(List.of(viewer));
         when(item.getTrackedBy()).thenReturn(Set.of(viewer));
+    }
+
+    @Test
+    void lifetimeRulesInheritItemOverridesAndIgnoreMalformedValues() throws Exception {
+        var config = new YamlConfiguration();
+        config.loadFromString("""
+                default: 4000
+                items:
+                  apple: 1200
+                  stone: 2400
+                  unknown_tool: 800
+                worlds:
+                  "minecraft:the_nether":
+                    default: 2000
+                    items:
+                      apple: 0
+                      stone: -20
+                      dirt: 1.25
+                  "bad world":
+                    default: 20
+                  "my:sky": 80
+                """);
+        DropLifetimes rules;
+        try (var ids = mockStatic(ItemIds.class)) {
+            ids.when(() -> ItemIds.parse("apple")).thenReturn(Material.APPLE);
+            ids.when(() -> ItemIds.parse("stone")).thenReturn(Material.STONE);
+            ids.when(() -> ItemIds.parse("dirt")).thenReturn(Material.DIRT);
+            rules = DropLifetimes.read(config);
+        }
+        var sample = item.getItemStack();
+        when(world.getKey()).thenReturn(NamespacedKey.minecraft("overworld"));
+        when(sample.getType()).thenReturn(Material.APPLE, Material.STONE, Material.DIRT);
+        assertEquals(1200, rules.ticks(world, sample));
+        assertEquals(2400, rules.ticks(world, sample));
+        assertEquals(4000, rules.ticks(world, sample));
+        when(world.getKey()).thenReturn(NamespacedKey.minecraft("the_nether"));
+        when(sample.getType()).thenReturn(Material.APPLE, Material.STONE, Material.DIRT);
+        assertEquals(0, rules.ticks(world, sample));
+        assertEquals(2400, rules.ticks(world, sample));
+        assertEquals(2000, rules.ticks(world, sample));
+        assertEquals(1, rules.worlds().size());
+        assertSame(DropLifetimes.STANDARD, DropLifetimes.read(null));
+        for (Object value : List.of("600", -1, false, 0.25, Long.MAX_VALUE)) {
+            var invalid = new YamlConfiguration();
+            invalid.set("default", value);
+            assertEquals(6000, DropLifetimes.read(invalid).ticks(world, sample));
+        }
+    }
+
+    @Test
+    void aCustomLifetimeRespectsWindowMergeAndCancelledDespawn() {
+        var config = new YamlConfiguration();
+        config.set("default", 1201);
+        var labels = new DroppedItemLabels(sender, 30, true, DropLifetimes.read(config));
+        track(labels);
+        when(item.getTicksLived()).thenReturn(600);
+        labels.refresh();
+        verify(sender).mount(viewer, 7, 41);
+        when(item.getTicksLived()).thenReturn(601);
+        labels.refresh();
+        verify(sender).mount(viewer, 7, 41, 42);
+        var incoming = mock(Item.class);
+        when(incoming.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(incoming.getTicksLived()).thenReturn(200);
+        labels.merge(new ItemMergeEvent(incoming, item));
+        labels.refresh();
+        verify(sender).destroy(viewer, 42);
+        when(item.getTicksLived()).thenReturn(1202);
+        labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(42), any(), eq(location),
+                eq(Component.text("0:20", NamedTextColor.GRAY)), anyInt(), anyFloat(), anyFloat(), any());
+        var retry = new ItemDespawnEvent(item, location);
+        retry.setCancelled(true);
+        labels.despawn(retry);
+        labels.refresh();
+        verify(sender, times(2)).destroy(viewer, 42);
+        verify(item, never()).setTicksLived(anyInt());
+    }
+
+    @Test
+    void changingStackTypeReplacesTheTimerWhileUnchangedLabelsReuseTheRate() {
+        var config = new YamlConfiguration();
+        config.set("worlds.minecraft:overworld.items.apple", 0);
+        config.set("worlds.minecraft:overworld.default", 12000);
+        when(world.getKey()).thenReturn(NamespacedKey.minecraft("overworld"));
+        DroppedItemLabels labels;
+        try (var ids = mockStatic(ItemIds.class)) {
+            ids.when(() -> ItemIds.parse("apple")).thenReturn(Material.APPLE);
+            labels = new DroppedItemLabels(sender, -1, true, DropLifetimes.read(config));
+        }
+        track(labels);
+        var sample = item.getItemStack();
+        when(sample.getType()).thenReturn(Material.APPLE);
+        labels.refresh();
+        labels.refresh();
+        verify(sender).mount(viewer, 7, 41);
+        verify(item, never()).getTicksLived();
+        verify(world).getKey();
+        var next = mock(ItemStack.class);
+        when(next.getType()).thenReturn(Material.PEARLESCENT_FROGLIGHT);
+        when(next.effectiveName()).thenReturn(Component.text("Froglight"));
+        when(next.getAmount()).thenReturn(1);
+        when(next.clone()).thenReturn(next);
+        when(item.getItemStack()).thenReturn(next);
+        labels.refresh();
+        verify(sender).spawnText(same(viewer), eq(42), any(), eq(location),
+                eq(Component.text("10:00", NamedTextColor.GRAY)), anyInt(), anyFloat(), anyFloat(), any());
+        verify(sender).mount(viewer, 7, 41, 42);
+        verify(world, times(2)).getKey();
     }
 
     @Test

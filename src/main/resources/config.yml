@@ -70,6 +70,11 @@ read-framed-books: false
 dropped-items: true
 # Negative shows the full countdown, 0 hides it, positive shows the final N seconds.
 dropped-item-timer-window-seconds: -1
+# Estimated lifetime in ticks. Zero hides only the timer. See README for per-item and per-world examples.
+dropped-item-lifetimes:
+  default: 6000
+  items: {}
+  worlds: {}
 # With world-displays, a clock and offhand paper estimate batch time and current burn coverage.
 # A clock and offhand fuel preview burn time and standard recipes when pressing sneak.
 furnaces: true

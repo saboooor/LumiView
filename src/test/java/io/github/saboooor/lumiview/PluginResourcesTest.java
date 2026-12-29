@@ -134,6 +134,9 @@ class PluginResourcesTest {
         assertTrue(config.getBoolean("place-arrows"));
         assertTrue(config.getBoolean("carried-storage"));
         assertTrue(config.getBoolean("hand-games"));
+        assertEquals(6000, config.getInt("dropped-item-lifetimes.default"));
+        assertTrue(config.getConfigurationSection("dropped-item-lifetimes.items").getKeys(false).isEmpty());
+        assertTrue(config.getConfigurationSection("dropped-item-lifetimes.worlds").getKeys(false).isEmpty());
         assertTrue(config.getBoolean("food-readings"));
         assertTrue(config.getBoolean("potion-readings"));
         assertTrue(config.getBoolean("shelf-finder"));

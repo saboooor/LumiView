@@ -46,6 +46,7 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
     private final PacketHolograms.Sender sender;
     private final long timerWindowTicks;
     private final boolean storage;
+    private final DropLifetimes lifetimes;
     private final Map<UUID, Tracked> items = new HashMap<>();
 
     static final class Tracked {
@@ -61,6 +62,7 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
         Component timerText;
         // Paper tracks entity ticks separately from the age used for despawning.
         long ageOffset;
+        int lifetime;
 
         Tracked(Item item) { this.item = item; }
 
@@ -88,16 +90,17 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
         }
     }
 
-    DroppedItemLabels(int timerWindowSeconds, boolean storage) {
-        this(PacketHolograms.INSTANCE, timerWindowSeconds, storage);
-    }
-
     DroppedItemLabels(PacketHolograms.Sender sender) { this(sender, -1); }
 
     DroppedItemLabels(PacketHolograms.Sender sender, int timerWindowSeconds) { this(sender, timerWindowSeconds, true); }
 
     DroppedItemLabels(PacketHolograms.Sender sender, int timerWindowSeconds, boolean storage) {
+        this(sender, timerWindowSeconds, storage, DropLifetimes.STANDARD);
+    }
+
+    DroppedItemLabels(PacketHolograms.Sender sender, int timerWindowSeconds, boolean storage, DropLifetimes lifetimes) {
         this.sender = sender;
+        this.lifetimes = lifetimes;
         this.storage = storage;
         this.timerWindowTicks = 20L * timerWindowSeconds;
     }
@@ -204,12 +207,12 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
     }
 
     static Component timerText(Item item) {
-        return timerText(item, 0, -1);
+        return timerText(item, 0, -1, DESPAWN_TICKS);
     }
 
-    private static Component timerText(Item item, long ageOffset, long windowTicks) {
-        if (windowTicks == 0 || item.isUnlimitedLifetime() || !item.willAge()) return null;
-        long ticks = DESPAWN_TICKS + ageOffset - item.getTicksLived();
+    private static Component timerText(Item item, long ageOffset, long windowTicks, int lifetime) {
+        if (windowTicks == 0 || lifetime == 0 || item.isUnlimitedLifetime() || !item.willAge()) return null;
+        long ticks = lifetime + ageOffset - item.getTicksLived();
         if (windowTicks > 0 && ticks > windowTicks) return null;
         int seconds = (int) Math.max(0, (ticks + 19) / 20);
         // A custom negative age can extend the lifetime beyond the standard five minutes.
@@ -304,9 +307,10 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
             tracked.label = text(stack);
             if (tracked.label == null && tracked.entityId != 0) tracked.removeDisplay(sender);
             tracked.snapshot = stack.clone();
+            if (timerWindowTicks != 0) tracked.lifetime = lifetimes.ticks(location.getWorld(), stack);
         }
         if (tracked.label == null) return;
-        Component currentTimer = timerText(item, tracked.ageOffset, timerWindowTicks);
+        Component currentTimer = timerText(item, tracked.ageOffset, timerWindowTicks, tracked.lifetime);
         if (tracked.entityId == 0) {
             tracked.entityId = sender.nextEntityId();
             tracked.uuid = UUID.randomUUID();

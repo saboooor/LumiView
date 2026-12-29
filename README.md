@@ -823,7 +823,23 @@ Dropped items show a small floating item name and stack count to viewers within 
 
 The countdown estimates time left using the standard 6,000-tick lifetime. Set `dropped-item-timer-window-seconds` in `plugins/LumiView/config.yml` and restart to change when it appears. A negative value (default `-1`) shows the full countdown. Use `30` for just the final 30 seconds or `0` to keep only names and counts. This setting leaves actual item lifetimes unchanged. Unlimited and non-aging drops never show a countdown.
 
-While LumiView tracks a drop, a merge uses the younger stack’s remaining time and a cancelled despawn restarts the estimate. Reloading a chunk or restarting the server clears these adjustments. Custom server lifetimes can also differ from the estimate.
+While LumiView tracks a drop, a merge uses the younger stack’s remaining time and a cancelled despawn restarts the estimate. Reloading a chunk or restarting the server clears these adjustments.
+
+**Match a custom server lifetime.** Paper does not expose an individual drop’s despawn rate through the item API. If you have changed the rate, set `dropped-item-lifetimes` in LumiView’s config to match and restart. Use ticks here, with 20 ticks per game second. Zero hides the timer for that item while keeping its name. This example uses five minutes for most items, one minute for cobblestone and three minutes in the Nether. Nether cobblestone still uses one minute, and netherrack in the Nether has no timer.
+
+```yaml
+dropped-item-lifetimes:
+  default: 6000
+  items:
+    cobblestone: 1200
+  worlds:
+    "minecraft:the_nether":
+      default: 3600
+      items:
+        netherrack: 0
+```
+
+World item settings take priority, followed by global item settings, the world default and the global default. Use world keys and exact item IDs. Unknown items, invalid keys and non-integer or negative rates are ignored. These estimates leave actual despawn behavior unchanged.
 
 Labels appear only to players who can see the dropped item, are occluded by blocks, and disappear on pickup, despawn, chunk unload, or plugin disable. Labels pause while a drop is invisible or carries a passenger. The actual dropped stack, riders and entity name are unchanged.
 
