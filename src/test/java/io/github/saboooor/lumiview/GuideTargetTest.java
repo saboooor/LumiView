@@ -120,6 +120,24 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void dropHintsNeedAHopperAndBothSettingsWithoutReadingTheItemsData() {
+        var drop = lookAt(org.bukkit.entity.Item.class);
+        when(drop.isEmpty()).thenReturn(true);
+        holding(Material.HOPPER, Material.AIR);
+        assertTrue(match().contains("pickup delay"));
+        holding(Material.DROPPER, Material.AIR);
+        assertFalse(match().contains("pickup delay"));
+        assertTrue(here().contains("pickup delay"));
+        config.set("dropped-items", false);
+        assertFalse(here().contains("pickup delay"));
+        config.set("dropped-items", true);
+        config.set("world-displays", false);
+        assertFalse(here().contains("pickup delay"));
+        verify(drop, never()).getItemStack();
+        verify(drop, never()).getOwner();
+    }
+
+    @Test
     void ironRepairsAndCopperSortingHaveDifferentControls() {
         var iron = lookAt(IronGolem.class);
         holding(Material.IRON_INGOT, Material.AIR);

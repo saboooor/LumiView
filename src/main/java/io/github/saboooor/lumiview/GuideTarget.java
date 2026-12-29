@@ -24,6 +24,7 @@ import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.MagmaCube;
 import org.bukkit.entity.MushroomCow;
@@ -51,7 +52,7 @@ enum GuideTarget {
     ARCHAEOLOGY, ALLAY, RAIL, STONECUTTER, LEASH, ZOMBIE_VILLAGER, PIGLIN, SMITHING, TADPOLE, TROPICAL_FISH, SALMON, AXOLOTL, SCHOOL, RESCUE,
     SCAFFOLDING, TARGET, LIGHTNING_ROD, ARROWS, SNIFFER, DIG_SOIL, GOAT, RAM_BLOCK, MOOSHROOM, TURTLE, ARMADILLO, BEE,
     IRON_GOLEM, COPPER_GOLEM, PICKUP_CHEST, DROP_CHEST, FROG, MAGMA_CUBE, GOLEM_FRAME, SHEARABLE, SULFUR_CUBE, GROWTH,
-    DRIED_GHAST, HAPPY_GHAST, PIG, STRIDER, BOAT_TRIP, CAMEL, NAUTILUS, PARROT, HORSE_ARMOR;
+    DRIED_GHAST, HAPPY_GHAST, PIG, STRIDER, BOAT_TRIP, CAMEL, NAUTILUS, PARROT, HORSE_ARMOR, DROP;
 
     static EnumSet<GuideTarget> at(Player viewer, PlacedItems placed) {
         var targets = EnumSet.noneOf(GuideTarget.class);
@@ -87,6 +88,7 @@ enum GuideTarget {
                 if (display.books() && display.top().getType() == Material.WRITTEN_BOOK) targets.add(SIGNED_BOOK);
             }
             case ItemFrame frame when frame.isVisible() -> targets.add(FRAME);
+            case Item item when item.isEmpty() -> targets.add(DROP);
             case ArmorStand stand when stand.isVisible() && !stand.isMarker() -> targets.add(STAND);
             case Player other when other.canSee(viewer) -> targets.add(PLAYER);
             case AbstractVillager trader -> targets.add(TRADER);

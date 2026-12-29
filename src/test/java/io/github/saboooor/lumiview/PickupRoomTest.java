@@ -1,0 +1,157 @@
+package io.github.saboooor.lumiview;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Predicate;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+
+class PickupRoomTest extends ItemComponentFixture {
+    private final DroppedItemLabels labels = new DroppedItemLabels(mock(PacketHolograms.Sender.class));
+    private final SneakInspections tool = new SneakInspections(List.of(labels));
+    private final Player player = mock(Player.class);
+    private final World world = mock(World.class);
+    private final Item drop = mock(Item.class);
+    private final ItemStack stack = mock(ItemStack.class);
+    private final ItemStack held = mock(ItemStack.class);
+    private final ItemStack other = mock(ItemStack.class);
+    private final ItemStack partial = mock(ItemStack.class);
+    private final PlayerInventory inventory = mock(PlayerInventory.class);
+    private final PlayerToggleSneakEvent sneak = new PlayerToggleSneakEvent(player, true);
+
+    @BeforeEach
+    void setup() {
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(player.getInventory()).thenReturn(inventory);
+        when(player.getCanPickupItems()).thenReturn(true);
+        when(inventory.getItemInMainHand()).thenReturn(held);
+        when(held.getType()).thenReturn(Material.HOPPER);
+        when(inventory.getItemInOffHand()).thenReturn(other);
+        when(other.isEmpty()).thenReturn(true);
+        when(partial.getAmount()).thenReturn(57);
+        when(held.getAmount()).thenReturn(1);
+        when(inventory.getMaxStackSize()).thenReturn(99);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held, partial});
+        when(stack.getAmount()).thenReturn(32);
+        when(stack.isSimilar(partial)).thenReturn(true);
+        when(stack.getMaxStackSize()).thenReturn(64);
+        when(drop.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(drop.isEmpty()).thenReturn(true);
+        when(drop.isValid()).thenReturn(true);
+        when(drop.canPlayerPickup()).thenReturn(true);
+        when(drop.isTrackedBy(player)).thenReturn(true);
+        when(drop.getItemStack()).thenReturn(stack);
+        when(player.canSee(drop)).thenReturn(true);
+        when(player.isChunkSent(0L)).thenReturn(true);
+        when(player.getEyeLocation()).thenReturn(new Location(world, 2, 64, 3));
+        when(world.isChunkLoaded(0, 0)).thenReturn(true);
+        when(world.rayTrace(any(), any(), eq(6d), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
+                .thenAnswer(call -> {
+                    Predicate<Entity> filter = call.getArgument(6);
+                    return filter.test(drop) ? new RayTraceResult(new Vector(2, 64, 5), drop) : null;
+                });
+        labels.track(drop);
+    }
+
+    @AfterEach
+    void reset() { HologramGroup.clear(); }
+
+    @Test
+    void exactPartialPickupsIncludeOnlyAnExistingOffhandStackAndRespectPickupDelays() {
+        when(drop.getPickupDelay()).thenReturn(21, 0, -1, 0);
+        UUID owner = player.getUniqueId();
+        when(drop.getOwner()).thenReturn(owner);
+        tool.onSneak(sneak);
+        when(other.isEmpty()).thenReturn(false);
+        when(other.getAmount()).thenReturn(52);
+        when(stack.isSimilar(other)).thenReturn(true);
+        tool.onSneak(sneak);
+        when(stack.isSimilar(partial)).thenReturn(false);
+        when(stack.isSimilar(other)).thenReturn(false);
+        tool.onSneak(sneak);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held, partial, null});
+        tool.onSneak(sneak);
+        var lines = ArgumentCaptor.forClass(Component.class);
+        verify(player, times(4)).sendActionBar(lines.capture());
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals(List.of("Space for 7/32 · 25 won't fit · Wait 2s", "Space for 19/32 · 13 won't fit",
+                "Space for 0/32 · 32 won't fit", "Space for 32/32"), lines.getAllValues().stream().map(plain::serialize).toList());
+        verify(stack, never()).setAmount(anyInt());
+        verify(drop, never()).remove();
+        verify(inventory, never()).getArmorContents();
+        assertFalse(sneak.isCancelled());
+    }
+
+    @Test
+    void customLimitsAndAnOversizeStackDoNotInventSpace() {
+        when(stack.getMaxStackSize()).thenReturn(16);
+        when(partial.getAmount()).thenReturn(13);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{partial, null, other});
+        assertEquals(32, PackingSpace.pickup(inventory, stack));
+        when(inventory.getMaxStackSize()).thenReturn(12);
+        assertEquals(24, PackingSpace.pickup(inventory, stack));
+        when(stack.getMaxStackSize()).thenReturn(1);
+        assertEquals(2, PackingSpace.pickup(inventory, stack));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"owner", "noPlayer", "drop"})
+    void blockedPickupsRevealNeitherOwnershipNorStorage(String reason) {
+        switch (reason) {
+            case "owner" -> when(drop.getOwner()).thenReturn(UUID.randomUUID());
+            case "noPlayer" -> when(player.getCanPickupItems()).thenReturn(false);
+            case "drop" -> when(drop.canPlayerPickup()).thenReturn(false);
+        }
+        tool.onSneak(sneak);
+        verify(player).sendActionBar(Component.text("Pickup unavailable", NamedTextColor.GRAY));
+        verify(inventory, never()).getStorageContents();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"other", "unseen", "invalid", "concealed", "invisible", "unsent", "rider", "stale",
+            "untargeted", "tool", "drops", "activity", "spectator"})
+    void onlyLiveVisibleDropsAndViewersCanBeChecked(String reason) {
+        switch (reason) {
+            case "other" -> when(held.getType()).thenReturn(Material.DROPPER);
+            case "unseen" -> when(player.canSee(drop)).thenReturn(false);
+            case "invalid" -> when(drop.isValid()).thenReturn(false);
+            case "concealed" -> components.when(() -> ItemComponents.hidesName(stack)).thenReturn(true);
+            case "invisible" -> when(drop.isInvisible()).thenReturn(true);
+            case "unsent" -> when(player.isChunkSent(0L)).thenReturn(false);
+            case "rider" -> when(drop.isEmpty()).thenReturn(false);
+            case "stale" -> when(drop.getUniqueId()).thenReturn(UUID.randomUUID());
+            case "untargeted" -> when(drop.isTrackedBy(player)).thenReturn(false);
+            case "tool" -> components.when(() -> ItemComponents.hidesName(held)).thenReturn(true);
+            case "drops" -> HologramGroup.DROPS.setHidden(player, true);
+            case "activity" -> HologramGroup.ACTIVITY.setHidden(player, true);
+            case "spectator" -> when(player.getGameMode()).thenReturn(GameMode.SPECTATOR);
+        }
+        tool.onSneak(sneak);
+        verify(player, never()).sendActionBar(any(Component.class));
+        verify(inventory, never()).getStorageContents();
+        verify(drop, never()).getOwner();
+    }
+}

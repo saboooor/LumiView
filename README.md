@@ -797,6 +797,10 @@ Each hologram is visible only to the player looking at it. Looking away, targeti
 
 Set `dropped-items: false` and restart to turn off dropped-item labels server-wide. Use `/lumiview hide drops` for just your own view.
 
+**Check room before picking up a stack.** Hold a hopper, aim at the dropped item itself within six blocks and press sneak. Your action bar shows how many fit and any pickup delay. With a full inventory and 57 stone in one slot, a drop of 32 matching stone shows **Space for 7/32**. An existing matching offhand stack counts too. An empty offhand stays empty.
+
+This checks your current inventory and the drop's pickup rules. Other plugins may still prevent pickup. It leaves the item on the ground and requires `world-displays`, visible activity hints and visible drop labels.
+
 Dropped items show a small floating item name and stack count to viewers within 16 blocks. Labels follow moving items and refresh as stacks merge or are partly collected. Custom item names and translated vanilla names are preserved. Existing drops are found on startup and when their chunks load.
 
 The countdown estimates time left using the standard 6,000-tick lifetime. Set `dropped-item-timer-window-seconds` in `plugins/LumiView/config.yml` and restart to change when it appears. A negative value (default `-1`) shows the full countdown. Use `30` for just the final 30 seconds or `0` to keep only names and counts. This setting leaves actual item lifetimes unchanged. Unlimited and non-aging drops never show a countdown.

@@ -15,7 +15,9 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Item;
@@ -31,7 +33,7 @@ import org.bukkit.event.world.EntitiesUnloadEvent;
 import org.bukkit.inventory.ItemStack;
 
 /** Floating client-side stack names and despawn timers anchored to dropped item entities. */
-final class DroppedItemLabels implements Listener {
+final class DroppedItemLabels implements Listener, SneakInspections.Tool {
     static final double RANGE = 16;
     static final int BACKGROUND_ARGB = Color.fromARGB(75, 0, 0, 0).asARGB();
     static final float MAIN_Y_OFFSET = .50f;
@@ -155,6 +157,27 @@ final class DroppedItemLabels implements Listener {
         if (ItemComponents.hidesName(stack)) return null;
         Component name = BookReading.sharedCover(stack);
         return stack.getAmount() > 1 ? name.append(Component.text(" × " + stack.getAmount(), NamedTextColor.GRAY)) : name;
+    }
+
+    @Override
+    public void inspect(Player player, ItemStack held) {
+        if (held.getType() != Material.HOPPER || player.getGameMode() == GameMode.SPECTATOR
+                || !HologramGroup.DROPS.visibleTo(player) || ItemComponents.hidesName(held)) return;
+        var item = Sightline.entity(player, Item.class, 6);
+        if (item == null || !item.isValid() || !item.isEmpty() || tracked(item) == null) return;
+        var stack = item.getItemStack();
+        if (!NoteItems.visible(stack)) return;
+        var owner = item.getOwner();
+        if (!player.getCanPickupItems() || !item.canPlayerPickup() || owner != null && !owner.equals(player.getUniqueId())) {
+            player.sendActionBar(Component.text("Pickup unavailable", NamedTextColor.GRAY));
+            return;
+        }
+        int count = stack.getAmount(), room = PackingSpace.pickup(player.getInventory(), stack);
+        var reading = Component.text("Space for " + room + "/" + count, room == count ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
+        if (room < count) reading = reading.append(Component.text(" · " + (count - room) + " won't fit", NamedTextColor.RED));
+        int delay = item.getPickupDelay();
+        if (delay > 0) reading = reading.append(Component.text(" · Wait " + ActivityLabels.duration(delay), NamedTextColor.GRAY));
+        player.sendActionBar(reading);
     }
 
     static Component timerText(Item item) {

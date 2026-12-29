@@ -65,6 +65,7 @@ bookshelf-index: false
 read-chiseled-books: false
 # Let players read signed books in visible item frames with a feather. Only enable for public books.
 read-framed-books: false
+# With world-displays, aim a hopper at a dropped stack and press sneak to check inventory room.
 dropped-items: true
 # Negative shows the full countdown, 0 hides it, positive shows the final N seconds.
 dropped-item-timer-window-seconds: -1
