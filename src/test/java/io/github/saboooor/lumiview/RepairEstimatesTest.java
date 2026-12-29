@@ -105,6 +105,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
                 argThat(text -> plain.serialize(text).equals("Main · item.minecraft.iron_pickaxe · 1/250 durability\n"
                         + "Offhand · item.minecraft.iron_pickaxe · 250/250 durability\nNo enchantments")), eq(100));
         verify(world).rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false));
+        verify(player.getInventory(), never()).getItem(any(EquipmentSlot.class));
         clearInvocations(labels);
         components.when(() -> ItemComponents.visibleEnchantments(material)).thenReturn(null);
         listener.onSneak(sneak);
@@ -112,6 +113,43 @@ class RepairEstimatesTest extends ItemComponentFixture {
         verify(gear, never()).setAmount(anyInt());
         verify(material, never()).setAmount(anyInt());
         verify(target, never()).getState(anyBoolean());
+        assertFalse(sneak.isCancelled());
+    }
+
+    @Test
+    void emptyOffhandReadsOnlyTheMatchingWornSlotAtAVisibleTable() {
+        var inventory = player.getInventory();
+        when(material.isEmpty()).thenReturn(true);
+        when(target.getType()).thenReturn(Material.SMITHING_TABLE);
+        components.when(() -> ItemComponents.wornSlot(gear)).thenReturn(EquipmentSlot.CHEST);
+        var worn = mock(ItemStack.class);
+        var type = mock(Material.class);
+        when(type.translationKey()).thenReturn("item.minecraft.iron_chestplate");
+        var empty = mock(ItemEnchantments.class);
+        when(empty.enchantments()).thenReturn(Map.of());
+        for (var item : List.of(gear, worn)) {
+            when(item.getType()).thenReturn(type);
+            when(item.getAmount()).thenReturn(1);
+            components.when(() -> ItemComponents.visibleEnchantments(item)).thenReturn(empty);
+            components.when(() -> ItemComponents.toolWear(item)).thenReturn(new ItemComponents.Wear(5, 100));
+        }
+        when(inventory.getItem(EquipmentSlot.CHEST)).thenReturn(null, worn);
+        when(player.isChunkSent(0L)).thenReturn(false);
+        listener.onSneak(sneak);
+        verify(inventory, never()).getItem(any(EquipmentSlot.class));
+        when(player.isChunkSent(0L)).thenReturn(true);
+        listener.onSneak(sneak);
+        verifyNoInteractions(labels);
+        listener.onSneak(sneak);
+        verify(inventory, times(2)).getItem(EquipmentSlot.CHEST);
+        verify(inventory, times(2)).getItem(any(EquipmentSlot.class));
+        var plain = PlainTextComponentSerializer.plainText();
+        verify(labels).showPrivateText(same(player), any(), argThat(text ->
+                plain.serialize(text).contains("Worn · item.minecraft.iron_chestplate · 95/100")), eq(100));
+        components.when(() -> ItemComponents.visibleEnchantments(worn)).thenReturn(null);
+        listener.onSneak(sneak);
+        verifyNoMoreInteractions(labels);
+        verify(gear, never()).isRepairableBy(any());
         assertFalse(sneak.isCancelled());
     }
 

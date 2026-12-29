@@ -447,6 +447,16 @@ final class ItemComponents {
         return item.getAmount() == 1 && (item.getType() == Material.ENCHANTED_BOOK || item.hasData(DataComponentTypes.MAX_DAMAGE));
     }
 
+    static EquipmentSlot wornSlot(ItemStack item) {
+        if (!comparisonGear(item) || !defaultSample(item, DataComponentTypes.EQUIPPABLE)) return null;
+        var gear = item.getData(DataComponentTypes.EQUIPPABLE);
+        if (gear == null) return null;
+        return switch (gear.slot()) {
+            case HEAD, CHEST, LEGS, FEET -> gear.slot();
+            default -> null;
+        };
+    }
+
     static Wear toolWear(ItemStack item) {
         return item.getAmount() == 1 ? wear(item, WearUse.TOOL) : null;
     }

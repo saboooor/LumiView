@@ -20,15 +20,18 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
         }
         if (!anvils && !grindstones && !smithing) return;
         ItemStack material = player.getInventory().getItemInOffHand();
-        if (material.isEmpty()) return;
-        boolean repair = anvils && gear.isRepairableBy(material);
-        boolean pair = (anvils || grindstones) && matchingPair(gear, material);
+        boolean filled = !material.isEmpty();
+        var worn = smithing && !filled ? ItemComponents.wornSlot(gear) : null;
+        if (!filled && worn == null) return;
+        boolean repair = filled && anvils && gear.isRepairableBy(material);
+        boolean pair = filled && (anvils || grindstones) && matchingPair(gear, material);
         var first = pair ? ItemComponents.wear(gear) : null;
         var single = grindstones && first == null && material.getType() == Material.BOOK ? GrindstoneReading.single(gear) : null;
         boolean canGrind = grindstones && (first != null || single != null);
         boolean canAnvil = repair ? ItemComponents.materialRepair(gear)
                 : anvils && first != null && ItemComponents.anvilPair(gear, material);
-        boolean compare = smithing && ItemComponents.comparisonGear(gear) && ItemComponents.comparisonGear(material);
+        boolean compare = worn != null || filled && smithing
+                && ItemComponents.comparisonGear(gear) && ItemComponents.comparisonGear(material);
         if (!canAnvil && !canGrind && !compare) return;
 
         var hit = Sightline.block(player, player.getEyeLocation(), 6);
@@ -45,7 +48,8 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
         Location base = block.getLocation();
         if (!ActivityLabels.canInspect(player, base)) return;
         if (type == Material.SMITHING_TABLE) {
-            var text = GearComparison.hands(gear, material);
+            var other = worn == null ? material : player.getInventory().getItem(worn);
+            var text = GearComparison.hands(gear, other, worn != null);
             if (text != null) labels.showPrivateText(player, base.add(.5, 1.15, .5), text, 100);
             return;
         }

@@ -33,11 +33,11 @@ record GearComparison(Material type, ItemComponents.Wear wear, Map<Enchantment, 
         return compare(other, "Yours", "Theirs");
     }
 
-    static Component hands(ItemStack held, ItemStack offhand) {
+    static Component hands(ItemStack held, ItemStack second, boolean worn) {
         var main = read(held);
         if (main == null) return null;
-        var other = read(offhand);
-        return other == null ? null : main.compare(other, "Main", "Offhand");
+        var other = read(second);
+        return other == null ? null : main.compare(other, "Main", worn ? "Worn" : "Offhand");
     }
 
     private Component compare(GearComparison other, String left, String right) {

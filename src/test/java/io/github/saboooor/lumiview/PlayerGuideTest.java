@@ -14,6 +14,7 @@ import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.AfterEach;
@@ -149,6 +150,17 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("hands").contains("compare durability"));
         config.set("crafting-notes", false);
         assertFalse(page("hands").contains("compare durability"));
+    }
+
+    @Test
+    void wornGearLookupExplainsTheEmptyOffhandAndFollowsWorkshopNotes() {
+        components.when(() -> ItemComponents.wornSlot(held)).thenReturn(EquipmentSlot.HEAD);
+        assertTrue(page("held").contains("what you wear"));
+        assertFalse(page("hands").contains("what you wear"));
+        when(secondary.isEmpty()).thenReturn(true);
+        assertTrue(page("hands").contains("what you wear"));
+        config.set("crafting-notes", false);
+        assertFalse(page("held").contains("what you wear"));
     }
 
     @Test
