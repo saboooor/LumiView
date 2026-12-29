@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -211,6 +212,42 @@ final class ShelfUpdates implements Listener {
             if (search == null) return Component.text("All shopping list items are on hand.", NamedTextColor.GREEN);
         }
         return directions(viewer, search, 1);
+    }
+
+    Component locateList(Player viewer, String label, int row) {
+        if (!HologramGroup.HOVER.visibleTo(viewer)) return HIDDEN;
+        if (viewer.isDead()) return Component.text("Respawn to search nearby shelves.", NamedTextColor.GRAY);
+        var inventory = viewer.getInventory();
+        var search = ShelfSearch.from(viewer, inventory.getItemInMainHand());
+        if (search == null || search.terms().isEmpty()) {
+            return Component.text("Hold a book and quill with a shopping list on page one.", NamedTextColor.GRAY);
+        }
+        String command = "/" + label + " locate list";
+        var refresh = Component.text(row == 0 ? "[Refresh]" : "[List]", NamedTextColor.AQUA)
+                .clickEvent(ClickEvent.runCommand(command));
+        if (row < 0 || row > search.terms().size()) {
+            return Component.text("That entry is missing from the current list. ", NamedTextColor.GRAY).append(refresh);
+        }
+        if (row > 0) {
+            var entry = search.terms().get(row - 1);
+            var single = new ShelfSearch(null, List.of(entry));
+            return CarriedStorage.progressEntry(entry, single.onHand(inventory)[0]).appendSpace().append(refresh)
+                    .appendNewline().append(directions(viewer, single, 3));
+        }
+        long[] counts = search.onHand(inventory);
+        var lines = Component.text();
+        int ready = 0;
+        for (int i = 0; i < counts.length; i++) {
+            var entry = search.terms().get(i);
+            if (entry.complete(counts[i])) ready++;
+            // A row click resolves the current filtered book. Never put book text in a command.
+            lines.appendNewline().append(Component.text((i + 1) + ". ", NamedTextColor.GRAY))
+                    .append(CarriedStorage.progressEntry(entry, counts[i])).appendSpace()
+                    .append(Component.text("[Shelf]", NamedTextColor.AQUA)
+                            .clickEvent(ClickEvent.runCommand(command + " " + (i + 1))));
+        }
+        return Component.text("On hand · " + ready + "/" + counts.length + " ", NamedTextColor.GOLD)
+                .append(refresh).append(lines.build());
     }
 
     private Component locateDisplay(Player viewer) {

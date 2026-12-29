@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.logging.Level;
+import java.util.stream.IntStream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -46,6 +47,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
             "locate", "privacy", "measure", "play");
+    private static final List<String> LIST_ROWS = IntStream.rangeClosed(1, ShelfSearch.MAX_TERMS)
+            .mapToObj(Integer::toString).toList();
     private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed",
             "time", "group", "lap", "checkpoint", "move", "rotate", "mirror", "reverse");
     private static final Map<String, List<String>> MEASURE_MODES = Map.of(
@@ -438,12 +441,17 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean find = args.length > 2 && args[1].equalsIgnoreCase("find");
             boolean missing = args.length == 2 && args[1].equalsIgnoreCase("missing");
             boolean request = args.length == 2 && args[1].equalsIgnoreCase("request");
-            if (args.length != 1 && !missing && !find && !request) {
+            int row = args.length == 3 ? LIST_ROWS.indexOf(args[2]) + 1 : 0;
+            boolean list = (args.length == 2 || row > 0) && args[1].equalsIgnoreCase("list");
+            if (args.length != 1 && !missing && !find && !request && !list) {
                 player.sendMessage(Component.text("/" + label + " locate [missing|request|room]", NamedTextColor.GRAY)
+                        .appendNewline().append(Component.text("/" + label + " locate list [1-12]"))
                         .appendNewline().append(Component.text("/" + label + " locate find <words...>"))
                         .appendNewline().append(Component.text("/" + label + " locate packed [words...]")));
             } else if (shelves == null || !shelves.finderEnabled()) {
                 player.sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
+            } else if (list) {
+                player.sendMessage(shelves.locateList(player, label, row));
             } else if (find) {
                 player.sendMessage(shelves.find(player, String.join(" ", List.of(args).subList(2, args.length))));
             } else if (request && !presentationsEnabled()) {
@@ -517,12 +525,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "help" -> PlayerGuide.TOPICS;
                 case "present" -> List.of("status", "stop", "private", "offer", "compare", "16", "64", "list", "check", "fill", "shell", "border", "frame");
                 case "pin" -> SpyglassPins.OPTIONS;
-                case "locate" -> List.of("missing", "find", "request", "packed", "room");
+                case "locate" -> List.of("missing", "find", "request", "packed", "room", "list");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
                 case "measure" -> MEASURE_OPTIONS;
                 case "play" -> HandGame.OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("locate") && args[1].equalsIgnoreCase("list")) {
+            options = LIST_ROWS;
         } else if (args.length == 3 && args[0].equalsIgnoreCase("measure")) {
             options = MEASURE_MODES.getOrDefault(args[1].toLowerCase(Locale.ROOT), List.of());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present")

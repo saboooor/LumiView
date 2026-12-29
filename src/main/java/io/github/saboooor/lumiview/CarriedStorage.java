@@ -115,14 +115,16 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
         var lines = Component.text();
         for (int i = 0; i < counts.length; i++) {
             var entry = search.terms().get(i);
-            String term = ActivityLabels.abbreviate(entry.phrase());
-            boolean complete = entry.complete(counts[i]);
-            if (complete) found++;
-            String goal = entry.requested() > 0 ? "/" + entry.requested() : "";
-            lines.appendNewline().append(Component.text(term + " × " + counts[i] + goal,
-                    complete ? NamedTextColor.GREEN : counts[i] > 0 ? NamedTextColor.YELLOW : NamedTextColor.RED));
+            if (entry.complete(counts[i])) found++;
+            lines.appendNewline().append(progressEntry(entry, counts[i]));
         }
         return Component.text(heading + found + "/" + counts.length, NamedTextColor.GOLD).append(lines.build());
+    }
+
+    static Component progressEntry(ShelfSearch.Term entry, long count) {
+        String goal = entry.requested() > 0 ? "/" + entry.requested() : "";
+        return Component.text(ActivityLabels.abbreviate(entry.phrase()) + " × " + count + goal,
+                entry.complete(count) ? NamedTextColor.GREEN : count > 0 ? NamedTextColor.YELLOW : NamedTextColor.RED);
     }
 
     static Component preview(ItemStack held, ShelfSearch search) {

@@ -318,12 +318,21 @@ class VisibilityTest {
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "FIND", "oak", "log"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "REQUEST"}));
-        verify(player, times(3)).sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
+        assertEquals(List.of("list"), plugin.onTabComplete(player, command, "lv", new String[]{"locate", "l"}));
+        assertEquals(List.of("1", "10", "11", "12"), plugin.onTabComplete(player, command, "lv", new String[]{"locate", "List", "1"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "list"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "LIST", "12"}));
+        verify(player, times(5)).sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "find"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "missing", "oak"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "request", "extra"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "room", "extra"}));
-        verify(player, times(4)).sendMessage(Component.text("/lv locate [missing|request|room]", NamedTextColor.GRAY)
+        for (String bad : List.of("-1", "0", "13", "01", "99999999999")) {
+            assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "list", bad}));
+        }
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "list", "1", "extra"}));
+        verify(player, times(10)).sendMessage(Component.text("/lv locate [missing|request|room]", NamedTextColor.GRAY)
+                .appendNewline().append(Component.text("/lv locate list [1-12]"))
                 .appendNewline().append(Component.text("/lv locate find <words...>"))
                 .appendNewline().append(Component.text("/lv locate packed [words...]")));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "packed", "oak log"}));

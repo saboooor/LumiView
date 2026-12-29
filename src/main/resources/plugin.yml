@@ -19,6 +19,7 @@ commands:
       /lumiview measure mirror [x|z]
       /lumiview play [rock|paper|shears|stop]
       /lumiview locate [missing|request|room]
+      /lumiview locate list [1-12]
       /lumiview locate find <words...>
       /lumiview locate packed [words...]
       /lumiview privacy [on|off|status]

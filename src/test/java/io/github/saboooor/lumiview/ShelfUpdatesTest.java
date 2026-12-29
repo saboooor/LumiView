@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 import io.papermc.paper.datacomponent.DataComponentType;
@@ -438,6 +439,82 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         assertEquals(Component.text("All shopping list items are on hand.", NamedTextColor.GREEN), search.locate(viewer, true));
         assertEquals(Component.text("No matching shelf previews in sight within 12 blocks.", NamedTextColor.GRAY),
                 search.locate(viewer, true));
+    }
+
+    @Test
+    void menuUsesFilteredRowsAcrossPagesAndNeverPutsBookTextInCommands() {
+        var hand = searchWithCompass();
+        var inventory = viewer.getInventory();
+        when(hand.getType()).thenReturn(Material.WRITABLE_BOOK);
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(hand)).thenReturn(draft);
+        when(viewer.getClientOption(com.destroystokyo.paper.ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?private", "?writable_book\n?=stone\n+page"),
+                Filtered.of("?private 2", "?=stone\n?8x backup axe")));
+        var axe = mock(ItemStack.class);
+        when(axe.getType()).thenReturn(Material.IRON_AXE);
+        when(axe.getAmount()).thenReturn(3);
+        components.when(() -> ItemComponents.customName(axe)).thenReturn(Component.text("backup AXE"));
+        when(display.getType()).thenReturn(Material.STONE);
+        when(display.getAmount()).thenReturn(4);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{hand, display, axe});
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        var result = updates.locateList(viewer, "alias", 0);
+        assertEquals("On hand · 1/3 [Refresh]\n1. writable book × 0 [Shelf]\n2. =stone × 4 [Shelf]\n3. backup axe × 3/8 [Shelf]",
+                plain.serialize(result));
+        assertEquals(net.kyori.adventure.text.event.ClickEvent.runCommand("/alias locate list"), result.children().getFirst().clickEvent());
+        var buttons = result.children().getLast().children().stream().map(Component::clickEvent)
+                .filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(1, 2, 3).stream().map(i ->
+                net.kyori.adventure.text.event.ClickEvent.runCommand("/alias locate list " + i)).toList(), buttons);
+        verify(viewer, never()).getEyeLocation();
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?apple", null)));
+        assertTrue(plain.serialize(updates.locateList(viewer, "alias", 2)).contains("missing from the current list"));
+        when(hand.getType()).thenReturn(Material.STICK);
+        assertTrue(plain.serialize(updates.locateList(viewer, "alias", 1)).contains("book and quill"));
+    }
+
+    @Test
+    void listSelectionRechecksExactMaterialCurrentStockAndShelfVisibility() {
+        var hand = searchWithCompass();
+        when(hand.getType()).thenReturn(Material.WRITABLE_BOOK);
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(hand)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?=log\n?16x =oak_log", null)));
+        when(viewer.getLocation()).thenReturn(new Location(world, -1.5, 63, 2));
+        var material = mock(Material.class);
+        when(material.translationKey()).thenReturn("block.minecraft.oak_log");
+        when(material.name()).thenReturn(Material.OAK_LOG.name());
+        when(material.ordinal()).thenReturn(Material.OAK_LOG.ordinal());
+        when(display.getType()).thenReturn(material);
+        when(display.getAmount()).thenReturn(7, 16);
+        when(viewer.getInventory().getStorageContents()).thenReturn(new ItemStack[]{hand, display});
+        var storage = publicStorage();
+        updates.refresh();
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(updates.locateList(viewer, "lv", 1)).contains("No matching"));
+        var detail = updates.locateList(viewer, "lv", 2);
+        assertEquals("=oak log × 7/16 [List]\nblock.minecraft.oak_log · Left slot · S · 3 blocks · 1 above",
+                plain.serialize(detail));
+        assertEquals(net.kyori.adventure.text.event.ClickEvent.runCommand("/lv locate list"), detail.children().get(1).clickEvent());
+        when(storage.isLocked()).thenReturn(true);
+        assertTrue(plain.serialize(updates.locateList(viewer, "lv", 2)).startsWith("=oak log × 16/16 [List]\nNo matching"));
+        verify(storage, never()).getInventory();
+        verify(viewer, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
+    void hiddenAndDeadReadersNeverOpenTheListOrScanTheirInventory() {
+        HologramGroup.HOVER.setHidden(viewer, true);
+        try {
+            assertEquals(Component.text("Show hover labels to use the shelf finder.", NamedTextColor.GRAY),
+                    updates.locateList(viewer, "lv", 0));
+        } finally {
+            HologramGroup.HOVER.setHidden(viewer, false);
+        }
+        when(viewer.isDead()).thenReturn(true);
+        assertEquals(Component.text("Respawn to search nearby shelves.", NamedTextColor.GRAY), updates.locateList(viewer, "lv", 1));
+        verify(viewer, never()).getInventory();
     }
 
     @Test

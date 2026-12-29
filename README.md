@@ -115,6 +115,10 @@ Hold the book in your main hand, put a compass in your offhand and sneak. Every 
 
 Edit the list to change your search. Ordinary notes are ignored. With no search lines or with a signed book, the finder looks for an exact copy as usual. Your list stays private. The finder reads only current shelf previews and never opens a container or reads books on a shelf.
 
+**Shop one row at a time.** Hold your book and quill and run `/lv locate list`. Check the loose items you have, then click **Shelf** on any row for up to three nearby matching slots. Click **List** to recheck progress after collecting supplies. You can also use `/lv locate list 2` to inspect the second entry directly.
+
+Buttons send only the row number. Each click reads the list you hold at that moment, including your text filtering settings. Reopen the menu after editing or swapping books. A row number refers to the order of distinct searches across all included pages.
+
 **Swap the offhand compass for paper** to check your progress. Aim at a surface within six blocks and press sneak with the book and quill still in your main hand. A private checklist shows each phrase in page order for five seconds. Green counts show what you carry. Red zeros mark missing items. **On hand · 2/3** means two of the three phrases matched.
 
 **Add a quantity** with `?64x oak log` or `?16× iron ingot`. Leave a space after the x. With 32 logs, the checklist shows **32/64** in yellow. Missing items are red. Green means you have enough. **Ready** counts completed lines. A line without a quantity needs just one match. The first occurrence of a phrase sets its goal. Shelf and box searches still show matching items in any quantity.
