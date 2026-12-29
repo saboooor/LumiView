@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -13,6 +14,7 @@ import org.bukkit.util.Vector;
 
 /** One private run on a measured course, sampled every two server ticks. */
 final class TimeTrial {
+    static final int MAX_CHECKPOINTS = 4;
     private static final int COUNTDOWN = 60;
     private static final int GROUP_COUNTDOWN = 300;
 
@@ -31,12 +33,15 @@ final class TimeTrial {
     private final Location finish;
     private final BoundingBox launch;
     private final BoundingBox goal;
+    private final List<BoundingBox> checkpoints;
     private final Countdown countdown;
     private final ActivityLabels.Survey course;
     private final String label;
     private final Predicate<Player> sharedAccess;
     private Vector previous;
     private long split;
+    private int passed;
+    private long lastCheckpoint;
 
     TimeTrial(ActivityLabels.Survey course, Countdown countdown, String label, Predicate<Player> sharedAccess) {
         this.course = course;
@@ -44,6 +49,7 @@ final class TimeTrial {
         this.finish = course.last();
         this.launch = zone(start);
         this.goal = zone(finish);
+        this.checkpoints = course.checkpoints().stream().map(TimeTrial::zone).toList();
         this.countdown = countdown;
         this.label = label;
         this.sharedAccess = sharedAccess;
@@ -59,12 +65,37 @@ final class TimeTrial {
         BlockOutline.draw(player, corner.clone().add(-1, 1.05, -1), 3, 0, 3, style);
     }
 
-    static Component preview(Player player, Location start, Location finish, String refresh) {
+    static Component checkpointProblem(ActivityLabels.Survey survey, Location point) {
+        if (tooClose(survey.first(), survey.last())) return separationHint();
+        if (tooClose(point, survey.first()) || tooClose(point, survey.last())
+                || survey.checkpoints().stream().anyMatch(mark -> tooClose(mark, point))) {
+            return Component.text("Leave at least 5 blocks horizontally between marks.", NamedTextColor.GRAY);
+        }
+        return null;
+    }
+
+    static Component checkpoints(Player player, String label, List<Location> marks) {
+        if (marks.isEmpty()) return Component.text("Checkpoints cleared. Start and finish kept.", NamedTextColor.AQUA);
+        for (var mark : marks) outline(player, mark, BlockOutline.Style.ORANGE);
+        return Component.text("Checkpoints · " + marks.size() + "/" + MAX_CHECKPOINTS + " · Best times reset ", NamedTextColor.GOLD)
+                .append(Component.text("[Undo]", NamedTextColor.AQUA)
+                        .clickEvent(ClickEvent.runCommand("/" + label + " measure checkpoint undo")));
+    }
+
+    static Component preview(Player player, Location start, Location finish, String refresh, List<Location> checkpoints) {
         if (tooClose(start, finish)) return separationHint();
         outline(player, start, BlockOutline.Style.AQUA);
         outline(player, finish, BlockOutline.Style.LIME);
-        var course = Component.text("Start ", NamedTextColor.AQUA)
-                .append(Component.text("→ Finish · " + CompassReading.bearing(start, finish), NamedTextColor.GREEN));
+        Component course = Component.text("Start ", NamedTextColor.AQUA);
+        var from = start;
+        for (int i = 0; i < checkpoints.size(); i++) {
+            var mark = checkpoints.get(i);
+            outline(player, mark, BlockOutline.Style.ORANGE);
+            course = course.append(Component.text("→ " + (i + 1) + " · " + CompassReading.bearing(from, mark), NamedTextColor.GOLD))
+                    .appendNewline();
+            from = mark;
+        }
+        course = course.append(Component.text("→ Finish · " + CompassReading.bearing(from, finish), NamedTextColor.GREEN));
         if (refresh == null) return course;
         return course.appendSpace().append(Component.text("[Time run]", NamedTextColor.GOLD)
                 .clickEvent(ClickEvent.runCommand(refresh + " time")))
@@ -108,8 +139,17 @@ final class TimeTrial {
         outline(player, start, BlockOutline.Style.AQUA);
         outline(player, finish, BlockOutline.Style.LIME);
         player.sendActionBar(Component.text("Ready · " + Math.ceilDiv(countdown.go - now, 20), NamedTextColor.GOLD));
-        var prompt = Component.text(countdown.lap ? "Stay in aqua until Go, then run to lime and back to aqua. "
-                : "Stay in aqua until Go, then cross the lime finish. ", NamedTextColor.AQUA);
+        String directions;
+        if (checkpoints.isEmpty()) {
+            directions = countdown.lap ? "Stay in aqua until Go, then run to lime and back to aqua. "
+                    : "Stay in aqua until Go, then cross the lime finish. ";
+        } else {
+            outlineNext(player);
+            directions = "Stay in aqua until Go. Cross " + checkpoints.size()
+                    + (checkpoints.size() == 1 ? " orange checkpoint" : " orange checkpoints in order")
+                    + ", then lime. " + (countdown.lap ? "Retrace the route to aqua. " : "");
+        }
+        var prompt = Component.text(directions, NamedTextColor.AQUA);
         if (countdown.group) {
             String hint = sharedAccess == null ? "Friends can aim at you and use /" + label + " measure view group for "
                     + ActivityLabels.duration(GROUP_COUNTDOWN - COUNTDOWN) + ". "
@@ -158,12 +198,15 @@ final class TimeTrial {
                 player.sendActionBar(Component.text("Ready · " + (-elapsed / 20), NamedTextColor.GOLD));
             }
         } else {
-            if (crossed(split == 0 ? goal : launch, feet)) {
+            double after = passCheckpoints(feet, elapsed);
+            if (passed == checkpoints.size() && crossing(split == 0 ? goal : launch, feet) > after) {
                 if (countdown.lap && split == 0) {
                     split = elapsed;
+                    passed = 0;
                     previous = feet;
-                    player.sendActionBar(Component.text("Turn · " + time(split) + " · Back to aqua", NamedTextColor.GOLD));
-                    outline(player, start, BlockOutline.Style.AQUA);
+                    String next = checkpoints.isEmpty() ? "Back to aqua" : "Back through orange";
+                    player.sendActionBar(Component.text("Turn · " + time(split) + " · " + next, NamedTextColor.GOLD));
+                    outlineNext(player);
                     return true;
                 }
                 var result = Component.text("Finish · " + time(elapsed), NamedTextColor.GREEN);
@@ -175,16 +218,49 @@ final class TimeTrial {
                 return false;
             }
             previous = feet;
-            if ((elapsed - split) % 10 == 0) {
-                String direction = split > 0 ? "Back to aqua" : "Time";
-                player.sendActionBar(Component.text(direction + " · " + time(elapsed), NamedTextColor.AQUA));
+            if (after >= 0) {
+                player.sendActionBar(Component.text("Checkpoint " + passed + "/" + checkpoints.size() + " · " + time(elapsed),
+                        NamedTextColor.GOLD));
+                outlineNext(player);
+                return true;
+            }
+            if ((elapsed - Math.max(split, lastCheckpoint)) % 10 == 0) {
+                if (passed < checkpoints.size()) {
+                    String bearing = CompassReading.bearing(feet.toLocation(start.getWorld()).subtract(0, 1, 0),
+                            course.checkpoints().get(nextIndex()));
+                    player.sendActionBar(Component.text("Orange " + (nextIndex() + 1) + " · " + bearing + " · " + time(elapsed),
+                            NamedTextColor.GOLD));
+                } else {
+                    String direction = split > 0 ? "Back to aqua" : "Time";
+                    player.sendActionBar(Component.text(direction + " · " + time(elapsed), NamedTextColor.AQUA));
+                }
             }
         }
-        if (elapsed % 20 == 0) {
-            if (split > 0) outline(player, start, BlockOutline.Style.AQUA);
-            else outline(player, finish, BlockOutline.Style.LIME);
-        }
+        if (elapsed % 20 == 0) outlineNext(player);
         return true;
+    }
+
+    // A fast rider can cross several zones per sample. Only accept them in travel order.
+    private double passCheckpoints(Vector feet, long elapsed) {
+        double after = -1;
+        while (passed < checkpoints.size()) {
+            double entry = crossing(checkpoints.get(nextIndex()), feet);
+            if (entry <= after) break;
+            after = entry;
+            passed++;
+            lastCheckpoint = elapsed;
+        }
+        return after;
+    }
+
+    private int nextIndex() {
+        return split == 0 ? passed : checkpoints.size() - passed - 1;
+    }
+
+    private void outlineNext(Player player) {
+        if (passed < checkpoints.size()) outline(player, course.checkpoints().get(nextIndex()), BlockOutline.Style.ORANGE);
+        else if (split > 0) outline(player, start, BlockOutline.Style.AQUA);
+        else outline(player, finish, BlockOutline.Style.LIME);
     }
 
     private Component recordFinish(Player runner, Component result, long elapsed) {
@@ -198,19 +274,21 @@ final class TimeTrial {
     }
 
     // A fast horse or boat can pass the entire finish between two samples.
-    private boolean crossed(BoundingBox zone, Vector feet) {
-        if (zone.contains(feet)) return true;
-        if (previous == null) return false;
-        return crosses(zone, previous, feet);
+    private double crossing(BoundingBox zone, Vector feet) {
+        if (previous != null) {
+            double fraction = entry(zone, previous, feet);
+            if (fraction >= 0) return fraction;
+        }
+        return zone.contains(feet) ? 1 : -1;
     }
 
-    // Intersect the fractions of the move spent inside each axis. A move along a
+    // First fraction inside the zone, or -1 on a miss. A move along a
     // boundary must test that coordinate directly, without dividing by zero.
-    static boolean crosses(BoundingBox box, Vector from, Vector to) {
+    static double entry(BoundingBox box, Vector from, Vector to) {
         var path = new Interval();
         return path.clip(from.getX(), to.getX(), box.getMinX(), box.getMaxX())
                 && path.clip(from.getY(), to.getY(), box.getMinY(), box.getMaxY())
-                && path.clip(from.getZ(), to.getZ(), box.getMinZ(), box.getMaxZ());
+                && path.clip(from.getZ(), to.getZ(), box.getMinZ(), box.getMaxZ()) ? path.enter : -1;
     }
 
     private static final class Interval {

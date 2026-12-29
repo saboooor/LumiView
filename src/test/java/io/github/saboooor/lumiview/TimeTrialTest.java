@@ -109,6 +109,141 @@ class TimeTrialTest extends ItemComponentFixture {
         return friend;
     }
 
+    private Component add(Player builder, int x, int z) {
+        var mark = new Location(world, x, 64, z);
+        var block = mock(org.bukkit.block.Block.class);
+        when(block.getLocation()).thenAnswer(call -> mark.clone());
+        when(block.getX()).thenReturn(x);
+        when(block.getZ()).thenReturn(z);
+        when(builder.getEyeLocation()).thenReturn(new Location(world, x + .5, 66, z - 3));
+        when(world.rayTraceBlocks(any(), any(), eq(12d), eq(FluidCollisionMode.NEVER), eq(false)))
+                .thenReturn(new RayTraceResult(mark.toVector(), block, org.bukkit.block.BlockFace.NORTH));
+        return labels.checkpoint(builder, "lv", "checkpoint");
+    }
+
+    @Test
+    void editingOnlyTouchesTheOwnersCourseAndKeepsItsOriginalDeadline() {
+        assertTrue(plain.serialize(add(player, 0, 4)).contains("Mark a start"));
+        mark();
+        assertTrue(plain.serialize(add(player, -1, 4)).contains("5 blocks"));
+        assertTrue(plain.serialize(add(player, 17, 4)).contains("5 blocks"));
+        when(player.isChunkSent(anyLong())).thenReturn(false);
+        assertTrue(plain.serialize(add(player, 0, 4)).contains("Aim at"));
+        when(player.isChunkSent(anyLong())).thenReturn(true);
+        var receipt = add(player, 0, 4);
+        assertEquals(ClickEvent.runCommand("/lv measure checkpoint undo"), receipt.children().getLast().clickEvent());
+        assertTrue(plain.serialize(add(player, 3, 4)).contains("5 blocks"));
+        for (int x : List.of(5, 10, 15)) assertTrue(plain.serialize(add(player, x, 4)).contains("Checkpoints ·"));
+        assertTrue(plain.serialize(add(player, 25, 4)).contains("Four checkpoints"));
+        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "undo")).contains("3/4"));
+        labels.shareMeasurement(player, "lv", true);
+        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "clear")).contains("measure stop"));
+        labels.shareMeasurement(player, "lv", false);
+        assertTrue(start().contains("3 orange checkpoints"));
+        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "clear")).contains("Finish or cancel"));
+        labels.stopTrial(player);
+        advance(1100);
+        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "clear")).contains("cleared"));
+        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "undo")).contains("No checkpoints"));
+        assertTrue(plain.serialize(add(player, 10, 4)).contains("1/4"));
+        advance(100);
+        assertTrue(start().contains("Mark a start"));
+    }
+
+    @Test
+    void returningToAquaRequiresOrangeAgainAndShowsOnlyTheNextDestination() {
+        mark();
+        add(player, 0, 14);
+        add(player, 10, 14);
+        clock(player);
+        String route = plain.serialize(labels.recallMeasurement(player, "lv"));
+        assertTrue(route.contains("→ 1 · SE · 11 blocks"));
+        assertTrue(route.contains("→ 2 · E · 10 blocks"));
+        assertTrue(route.contains("→ Finish · NE · 14 blocks"));
+        assertTrue(plain.serialize(labels.timeMeasurement(player, "lv", Mode.SOLO, true)).contains("Retrace"));
+        advance(60);
+        feet.setX(20);
+        advance(10);
+        verify(player).sendActionBar(argThat((Component c) -> plain.serialize(c).startsWith("Orange 1 · ")));
+        feet.set(10, 65, 14);
+        advance(2);
+        feet.setX(0);
+        advance(2);
+        feet.set(20, 65, 4);
+        advance(2);
+        verify(player, never()).sendMessage(any(Component.class));
+        feet.set(10, 65, 14);
+        advance(2);
+        feet.set(20, 65, 4);
+        advance(2);
+        verify(player).sendActionBar(argThat((Component c) -> plain.serialize(c).startsWith("Turn · 1.0s")));
+        feet.setX(-5);
+        advance(10);
+        verify(player).sendActionBar(argThat((Component c) -> plain.serialize(c).startsWith("Orange 2 · ")));
+        verify(player, never()).sendMessage(any(Component.class));
+        feet.set(10, 65, 14);
+        advance(2);
+        feet.setX(0);
+        advance(2);
+        feet.set(-5, 65, 4);
+        advance(2);
+        verify(player).sendMessage(argThat((Component c) -> plain.serialize(c).contains("Finish · 1.8s · Out 1.0s · Back 0.8s")));
+    }
+
+    @Test
+    void oneSampleCanCrossAllFourMarksAndTheFinishButOnlyInOrder() {
+        mark();
+        for (int x : List.of(0, 5, 10, 15)) add(player, x, 4);
+        assertEquals("Finish · 0.1s [Again]", run(player, false, 2));
+        feet.setX(-4.5);
+        assertTrue(start().contains("Your best"));
+        labels.stopTrial(player);
+        labels.checkpoint(player, "lv", "clear");
+        add(player, 10, 4);
+        add(player, 0, 4);
+        assertFalse(start().contains("Your best"));
+        clearInvocations(player);
+        advance(60);
+        feet.setX(24);
+        advance(2);
+        verify(player, never()).sendMessage(any(Component.class));
+        feet.setX(-4);
+        advance(2);
+        verify(player, never()).sendMessage(any(Component.class));
+        feet.setX(24);
+        advance(2);
+        verify(player).sendMessage(argThat((Component c) -> plain.serialize(c).equals("Finish · 0.3s [Again]")));
+    }
+
+    @Test
+    void sharedRunnersUseTheSameCheckpointsAndTheirOwnProgress() {
+        mark();
+        add(player, 10, 14);
+        labels.shareMeasurement(player, "lv", true);
+        var friend = guest();
+        clock(friend);
+        assertTrue(plain.serialize(labels.viewMeasurement(friend, "lv")).contains("→ 1 · SE"));
+        assertTrue(plain.serialize(labels.timeMeasurement(player, "lv", Mode.HOST)).contains("1 orange checkpoint"));
+        assertTrue(plain.serialize(labels.timeMeasurement(friend, "lv", Mode.JOIN)).contains("1 orange checkpoint"));
+        var otherFeet = feet.clone();
+        when(friend.getLocation()).thenAnswer(call -> otherFeet.clone());
+        advance(300);
+        feet.set(10, 65, 14);
+        otherFeet.setX(20);
+        advance(2);
+        feet.set(20, 65, 4);
+        advance(2);
+        verify(player).sendMessage(argThat((Component c) -> plain.serialize(c).startsWith("Finish · 0.2s")));
+        verify(friend, never()).sendMessage(any(Component.class));
+        labels.shareMeasurement(player, "lv", false);
+        advance(2);
+        verify(friend).sendActionBar(Component.text("Time trial cancelled · Sharing ended", NamedTextColor.GRAY));
+    }
+
+    private static boolean crosses(BoundingBox box, Vector from, Vector to) {
+        return TimeTrial.entry(box, from, to) >= 0;
+    }
+
     @Test
     void onlyAnOptedInCourseCanBeRunAndStartInstructionsOmitTheBuildersCoordinates() {
         mark();
@@ -563,15 +698,15 @@ class TimeTrialTest extends ItemComponentFixture {
     @Test
     void fastCrossingsRespectBothSidesOfEachAxisAndIgnoreCornerTouches() {
         var box = new BoundingBox(0, 0, 0, 3, 3, 3);
-        assertTrue(TimeTrial.crosses(box, new Vector(1, 1, -3), new Vector(1, 1, 6)));
-        assertTrue(TimeTrial.crosses(box, new Vector(6, 1, 1), new Vector(-3, 1, 1)));
-        assertTrue(TimeTrial.crosses(box, new Vector(1, 6, 1), new Vector(1, -3, 1)));
-        assertTrue(TimeTrial.crosses(box, new Vector(-2, -2, -2), new Vector(5, 5, 5)));
-        assertTrue(TimeTrial.crosses(box, new Vector(0, -2, 0), new Vector(0, 5, 0)));
-        assertFalse(TimeTrial.crosses(box, new Vector(3, -2, 0), new Vector(3, 5, 0)));
-        assertFalse(TimeTrial.crosses(box, new Vector(-1, 1, 1), new Vector(1, 1, -1)));
-        assertFalse(TimeTrial.crosses(box, new Vector(-4, 1, 1), new Vector(1, 6, 1)));
-        assertFalse(TimeTrial.crosses(box, new Vector(-1, 1, 1), new Vector(-1, 1, 1)));
+        assertTrue(crosses(box, new Vector(1, 1, -3), new Vector(1, 1, 6)));
+        assertTrue(crosses(box, new Vector(6, 1, 1), new Vector(-3, 1, 1)));
+        assertTrue(crosses(box, new Vector(1, 6, 1), new Vector(1, -3, 1)));
+        assertTrue(crosses(box, new Vector(-2, -2, -2), new Vector(5, 5, 5)));
+        assertTrue(crosses(box, new Vector(0, -2, 0), new Vector(0, 5, 0)));
+        assertFalse(crosses(box, new Vector(3, -2, 0), new Vector(3, 5, 0)));
+        assertFalse(crosses(box, new Vector(-1, 1, 1), new Vector(1, 1, -1)));
+        assertFalse(crosses(box, new Vector(-4, 1, 1), new Vector(1, 6, 1)));
+        assertFalse(crosses(box, new Vector(-1, 1, 1), new Vector(-1, 1, 1)));
     }
 
     @Test

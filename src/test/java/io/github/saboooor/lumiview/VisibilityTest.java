@@ -275,7 +275,7 @@ class VisibilityTest {
         assertEquals(List.of("room"), plugin.onTabComplete(player, command, "lv", new String[]{"locate", "RO"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"locate", "find", ""}).isEmpty());
         assertEquals(List.of("on", "off"), plugin.onTabComplete(player, command, "lv", new String[]{"PRIVACY", "o"}));
-        assertEquals(List.of("clear"), plugin.onTabComplete(player, command, "lv", new String[]{"MEASURE", "C"}));
+        assertEquals(List.of("clear", "checkpoint"), plugin.onTabComplete(player, command, "lv", new String[]{"MEASURE", "C"}));
         assertEquals(List.of("share", "stop"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "s"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure"}));
         verify(player).sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
@@ -288,15 +288,20 @@ class VisibilityTest {
         assertEquals(List.of("stop"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "time", "s"}));
         assertEquals(List.of("lap"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "GROUP", "L"}));
         assertEquals(List.of("lap"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "LA"}));
+        assertEquals(List.of("checkpoint"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "ch"}));
+        assertEquals(List.of("undo", "clear"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "checkpoint", ""}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"measure", "list", ""}).isEmpty());
         for (String[] args : List.of(new String[]{"measure", "view", "clear"}, new String[]{"measure", "list", "packed"},
                 new String[]{"measure", "view", "list", "extra"})) assertTrue(plugin.onCommand(player, command, "lv", args));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "time", "view"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "group", "time"}));
-        verify(player, times(6)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap]", NamedTextColor.GRAY)
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "checkpoint", "lap"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "checkpoint"}));
+        verify(player, times(8)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap|checkpoint]", NamedTextColor.GRAY)
                 .appendNewline().append(Component.text("/lv measure view [list|packed|time|group|lap]"))
                 .appendNewline().append(Component.text("/lv measure group [lap]"))
-                .appendNewline().append(Component.text("/lv measure time [stop]")));
+                .appendNewline().append(Component.text("/lv measure time [stop]"))
+                .appendNewline().append(Component.text("/lv measure checkpoint [undo|clear]")));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "FIND", "oak", "log"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "REQUEST"}));

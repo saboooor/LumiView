@@ -503,6 +503,12 @@ For example, start a 7 × 11 oak stair roof with 64 oak stairs in hand and 11 oa
 
 **Run out and back.** Start with `/lv measure lap` or click **Lap** on the clock preview. Cross lime to get a split time, then return through aqua. Chat shows your total and both legs. A lap has its own personal best. Use `/lv measure time stop` to cancel either route.
 
+**Add a slalom.** After marking both ends, aim at a floor block within 12 blocks and use `/lv measure checkpoint`. Add up to four orange squares in the order you want to visit them. Leave at least five blocks horizontally between every pair of marks. Use `/lv measure checkpoint undo` for the last one or `/lv measure checkpoint clear` for all of them.
+
+Visit each orange square in order before crossing lime. On a lap, go back through the checkpoints in reverse order before finishing in aqua. Try marking two points on opposite sides of the direct path, then run straight to lime. The timer should keep pointing you to the first orange square. A clock preview shows the route before you start.
+
+Edit checkpoints before sharing or starting a run. To edit a shared course, stop sharing first. Editing resets the course’s personal bests and keeps the original one-minute deadline. Guests follow the same checkpoints, including on group starts.
+
 **Beat your time.** After your first finish, the countdown message shows your personal best for this measurement. Each new finish shows how much faster or slower you were, or that you tied. Times stay private and disappear when the course expires, is cleared or is marked again.
 
 **Preview the route.** Put a clock in your offhand when marking the finish. Look for the aqua start, lime finish and a bearing with horizontal distance and elevation change. You can also put the clock in your offhand later and use `/lv measure` or `/lv measure view`. Click **Time run** at the start.

@@ -107,13 +107,14 @@ final class ActivityLabels implements Listener {
         }
     }
 
-    record Survey(UUID owner, Location first, Location last, long expiresAt, boolean shared, Map<TimeTrial.BestKey, Long> bests) {
+    record Survey(UUID owner, Location first, Location last, long expiresAt, boolean shared,
+                  List<Location> checkpoints, Map<TimeTrial.BestKey, Long> bests) {
         Survey(UUID owner, Location first, Location last, long expiresAt) {
-            this(owner, first, last, expiresAt, false, new HashMap<>());
+            this(owner, first, last, expiresAt, false, List.of(), new HashMap<>());
         }
 
         Survey sharing(boolean value) {
-            return shared == value ? this : new Survey(owner, first, last, expiresAt, value, bests);
+            return shared == value ? this : new Survey(owner, first, last, expiresAt, value, checkpoints, bests);
         }
     }
 
@@ -743,6 +744,40 @@ final class ActivityLabels implements Listener {
         return measurementText(player, label, survey, false, null);
     }
 
+    Component checkpoint(Player player, String label, String action) {
+        if (!HologramGroup.ACTIVITY.visibleTo(player)) {
+            return Component.text("Show holograms and activity to use measurements.", NamedTextColor.GRAY);
+        }
+        var survey = currentSurvey(player);
+        if (survey == null) return Component.text("Mark a start and finish with string first.", NamedTextColor.GRAY);
+        if (trials.containsKey(survey.owner)) {
+            return Component.text("Finish or cancel your run before editing checkpoints.", NamedTextColor.GRAY);
+        }
+        if (survey.shared) {
+            return Component.text("Stop sharing first with /" + label + " measure stop.", NamedTextColor.GRAY);
+        }
+        var marks = new ArrayList<>(survey.checkpoints);
+        if (action.equals("clear") || action.equals("undo")) {
+            if (marks.isEmpty()) return Component.text("No checkpoints to remove.", NamedTextColor.GRAY);
+            if (action.equals("clear")) marks.clear();
+            else marks.removeLast();
+        } else {
+            if (marks.size() >= TimeTrial.MAX_CHECKPOINTS) {
+                return Component.text("Four checkpoints set. Undo the last one first.", NamedTextColor.GRAY);
+            }
+            var hit = Sightline.block(player, player.getEyeLocation(), 12);
+            if (hit == null) return Component.text("Aim at a floor block within 12 blocks.", NamedTextColor.GRAY);
+            var point = hit.getHitBlock().getLocation();
+            var problem = TimeTrial.checkpointProblem(survey, point);
+            if (problem != null) return problem;
+            marks.add(point);
+        }
+        // A changed route has new bests. Replace in place to keep the original expiry order.
+        surveys.put(survey.owner, new Survey(survey.owner, survey.first, survey.last, survey.expiresAt,
+                false, List.copyOf(marks), new HashMap<>()));
+        return TimeTrial.checkpoints(player, label, marks);
+    }
+
     Component stopTrial(Player player) {
         if (trials.remove(player.getUniqueId()) == null) return Component.text("No active time trial.", NamedTextColor.GRAY);
         var cancelled = Component.text("Time trial cancelled.", NamedTextColor.GRAY);
@@ -868,7 +903,8 @@ final class ActivityLabels implements Listener {
                     .clickEvent(ClickEvent.runCommand(refresh + " group")));
         }
         var parts = new LinkedHashMap<Material, Long>();
-        var report = BlockMeasurements.measure(survey.first, survey.last, viewer, parts, plan == null ? refresh : null);
+        var report = BlockMeasurements.measure(survey.first, survey.last, viewer, parts, plan == null ? refresh : null,
+                survey.checkpoints);
         var copy = RequestPlan.copyList(parts);
         if (copy != null) {
             text = text.appendSpace().append(copy);

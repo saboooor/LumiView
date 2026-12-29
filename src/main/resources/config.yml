@@ -108,6 +108,7 @@ pin-sharing: true
 # /lumiview measure list checks your supplies. With carried-storage, measure packed includes boxes and bundles.
 block-measurements: true
 # /lumiview measure lap times a round trip. Add lap after group to start one together.
+# Before sharing or running, aim at up to four floor blocks and use /lumiview measure checkpoint on each.
 # /lumiview measure group lets runners on a shared course start on the same server tick.
 # Let players offer one measurement to nearby builders. New measurements remain private until shared.
 measurement-sharing: true

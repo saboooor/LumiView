@@ -1,6 +1,7 @@
 package io.github.saboooor.lumiview;
 
 import java.math.BigInteger;
+import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
@@ -123,10 +124,11 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
 
     // Chat refresh follows the viewer and can offer a list. The initial floating preview has no chat controls.
     static Component measure(Location first, Location last, Player player, Map<Material, Long> chatParts) {
-        return measure(first, last, player, chatParts, null);
+        return measure(first, last, player, chatParts, null, List.of());
     }
 
-    static Component measure(Location first, Location last, Player player, Map<Material, Long> chatParts, String refresh) {
+    static Component measure(Location first, Location last, Player player, Map<Material, Long> chatParts,
+                             String refresh, List<Location> checkpoints) {
         var span = Size.between(first, last);
         long x = span.x(), y = span.y(), z = span.z();
         BigInteger volume = span.fill();
@@ -139,7 +141,7 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
                 var roof = inventory.getItemInMainHand();
                 if (GableRoof.tool(roof)) guide = GableRoof.preview(player, minimum(first, last), span, roof.getType(), chatParts);
             }
-            case CLOCK -> guide = TimeTrial.preview(player, first, last, refresh);
+            case CLOCK -> guide = TimeTrial.preview(player, first, last, refresh, checkpoints);
             case ITEM_FRAME, GLOW_ITEM_FRAME -> {
                 if (!ItemComponents.hidesName(sample)) {
                     guide = MapPlanning.wallPlan(player, first, last, span, sample.getType(), chatParts);
