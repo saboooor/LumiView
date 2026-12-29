@@ -1084,6 +1084,8 @@ enum PlayerGuide {
                 if (compass && tips.targets() == null) {
                     tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,
                             "Aim at a surface and press sneak with a recovery or lodestone compass for a bearing.");
+                    tips.pair(Material.FEATHER, Material.WRITABLE_BOOK,
+                            "Start a book and quill page with @120 65 -90 Camp. Hold it and tap sneak with 1–64 offhand feathers to follow the matching page in this world.");
                     tips.pair(Material.FEATHER, item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,
                             "Hold a recovery or lodestone compass with an offhand feather. Tap sneak for live turns above your hotbar for 30 seconds. Tap again to stop."
                                     + (config.getBoolean("spyglass-pins", true) ? " An ordinary compass follows your marker." : ""));

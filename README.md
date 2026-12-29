@@ -29,7 +29,7 @@ Start in Survival with spare items. Run **`/lumiview`** for the clickable guide.
 | Decorate a room | [Placement](#placement-settings) · [Rearranging](#rearrange-a-group) · [Books](#placeable-books) · [Bottles](#placeable-bottles) · [Plants](#tabletop-plants) · [Artifacts](#tabletop-artifacts) · [Arrows](#tabletop-arrows) · [Dyes](#tabletop-dye-palettes) · [Lanterns](#tabletop-lanterns) |
 | Plan a build | [Measuring](#measure-a-build) · [Materials](#miniature-building-samples) · [Beacons](#plan-a-beacon) · [Conduits](#build-a-conduit-frame) · [Lighting](#check-the-lighting) · [Redstone](#redstone-controls) |
 | Lay out a route | [Stairs](#plan-stairs) · [Tracks](#plan-a-minecart-track) · [Wiring](#plan-a-redstone-wire) · [Recall a plan](#recall-a-measurement) |
-| Explore | [Fireworks](#check-a-rocket-before-flight) · [Bows and crossbows](#check-a-crossbow) · [Arrow supplies](#plan-arrow-supplies) · [Tipped arrows](#preview-tipped-arrows) · [Targets](#target-practice) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) · [Weather](#weather-clock) |
+| Explore | [Fireworks](#check-a-rocket-before-flight) · [Bows and crossbows](#check-a-crossbow) · [Arrow supplies](#plan-arrow-supplies) · [Tipped arrows](#preview-tipped-arrows) · [Targets](#target-practice) · [Tridents](#check-a-trident) · [Map walls](#plan-a-map-wall) · [Waypoints](#keep-a-waypoint-book) · [Portals](#plan-a-nether-portal) · [Moon calendar](#pocket-moon-calendar) · [Weather](#weather-clock) |
 | Work together | [Rock, paper, shears](#rock-paper-shears) · [Request supplies](#show-an-item-to-another-player) · [Share a measurement](#share-a-measurement) · [Share a marker](#spyglass-markers) · [Compass readings](#compass-readings) |
 | Tend a farm | [Irrigation](#plan-irrigation) · [Crops](#checking-crops-and-eggs) · [Animals](#checking-animals) · [Harvests](#harvest-totals) |
 | Check a workstation | [Recipes](#take-crafting-notes) · [Cooking](#cooking-and-brewing-timers) · [Templates](#copy-a-smithing-template) · [Enchanting](#check-an-enchanting-room) · [Anvils](#anvil-repair-estimates) · [Grindstones](#grindstone-repair-estimates) · [Mending](#plan-a-mending-repair) |
@@ -706,6 +706,14 @@ Turn until you see **Ahead**. The guide updates twice a second while you hold bo
 **Aim at either half of a bed or at a respawn anchor** with the same compass and paper. Press sneak to check whether the saved position matches it. Look for **This bed**, **This anchor** or **Elsewhere** above the bearing. Checking does not set your spawn, use the bed or spend a charge.
 
 For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northeast and descend six blocks. A destination in another loaded world or a missing death point gives **No signal here**. This never loads the destination or checks for surviving drops. A concealed compass, a hidden or untracked target, or a lodestone without a loaded world gives no reading. Use `/lumiview hide activity` or set `compass-readings: false` to turn it off. This feature requires `world-displays`.
+
+### Keep a waypoint book
+
+1. Start the first line of a **book and quill** page with `@120 65 -90 Camp`. Use your own X, Y and Z block coordinates. The name is optional. Leave the book unsigned.
+2. Hold the book with **one feather in your offhand** and tap sneak. Follow the turns above your hotbar for up to 30 seconds. Tap again to stop.
+3. Add a second destination on page two. Switch to **two feathers** and tap again. You can use up to 64 pages this way.
+
+Waypoints always refer to the world you’re in. The guide uses only the selected page’s first line with your text filtering applied. It won’t lead outside build height, the world border or your personal border. The notes stay in the book. Anyone you give it to can read them. The guide requires `compass-readings`, visible activity hints and reduced debug information switched off.
 
 ## Plan a map wall
 

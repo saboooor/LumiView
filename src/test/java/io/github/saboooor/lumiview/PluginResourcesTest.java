@@ -223,6 +223,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(DisplayInspection.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(FoodReading.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(CompassReading.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(WaypointBook.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(SpyglassPins.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(MoonCalendar.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(WeatherClock.class::isInstance));

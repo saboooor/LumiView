@@ -172,6 +172,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (measurements != null) inspections.add(measurements);
             if (config.getBoolean("compass-readings", true)) {
                 inspections.add(new CompassReading(activityLabels, spyglassPins));
+                inspections.add(new WaypointBook(activityLabels));
             }
             if (config.getBoolean("moon-calendar", true)) inspections.add(new MoonCalendar(activityLabels));
             if (config.getBoolean("weather-clock", true)) inspections.add(new WeatherClock(activityLabels));

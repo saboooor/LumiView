@@ -7,7 +7,6 @@ import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
-import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -38,7 +37,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         } else if (!other.isEmpty() && (!filled || other.getType() != Material.FILLED_MAP)) return;
         var eye = player.getEyeLocation();
         var hit = Sightline.trace(player, eye, 6, framed ? ItemFrame.class : null);
-        if (hit == null || !Boolean.FALSE.equals(eye.getWorld().getGameRuleValue(GameRules.REDUCED_DEBUG_INFO))) return;
+        if (hit == null || !CompassGuide.coordinatesVisible(eye.getWorld())) return;
         if (framed) {
             if (!(hit.getHitEntity() instanceof ItemFrame frame) || !frame.isVisible() || !frame.isValid()
                     || frame.getFacing().getModY() != 0) return;
@@ -62,7 +61,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
 
     static CompassGuide.Signal center(Player player, ItemStack held) {
         var id = ItemComponents.visibleMapId(held);
-        if (id == null || !Boolean.FALSE.equals(player.getWorld().getGameRuleValue(GameRules.REDUCED_DEBUG_INFO))) return null;
+        if (id == null || !CompassGuide.coordinatesVisible(player.getWorld())) return null;
         return center(player, player.getServer().getMap(id));
     }
 
@@ -70,12 +69,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         if (map == null || map.isVirtual() || map.getWorld() != player.getWorld()) return null;
         // A map describes an X/Z column. Its center has no elevation.
         var target = new Location(player.getWorld(), map.getCenterX(), 0, map.getCenterZ());
-        return withinBorders(player, target) ? new CompassGuide.Signal(Material.FILLED_MAP, false, "Map center", target) : null;
-    }
-
-    private static boolean withinBorders(Player player, Location point) {
-        var border = player.getWorldBorder();
-        return point.getWorld().getWorldBorder().isInside(point) && (border == null || border.isInside(point));
+        return CompassGuide.withinBorders(player, target) ? new CompassGuide.Signal(Material.FILLED_MAP, false, "Map center", target) : null;
     }
 
     private static Component filled(Player player, Location eye, ItemStack reference, ItemStack other, ItemFrame frame) {
@@ -208,7 +202,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         long x = Math.clamp((long) feet.getBlockX(), west, west + size - 1);
         long z = Math.clamp((long) feet.getBlockZ(), north, north + size - 1);
         var target = new Location(feet.getWorld(), x, feet.getY(), z);
-        if (!withinBorders(player, target)) {
+        if (!CompassGuide.withinBorders(player, target)) {
             return Component.text("Next panel is beyond the border", NamedTextColor.GOLD);
         }
         long dx = x - feet.getBlockX(), dz = z - feet.getBlockZ();

@@ -1,0 +1,51 @@
+package io.github.saboooor.lumiview;
+
+import java.util.regex.Pattern;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+/** One optional first-line waypoint per visible page, interpreted in the reader's world. */
+record WaypointBook(ActivityLabels labels) implements SneakInspections.Tool {
+    private static final Pattern MARK = Pattern.compile(
+            "@\\h*([+-]?[0-9]{1,8})\\h+([+-]?[0-9]{1,8})\\h+([+-]?[0-9]{1,8})(?:\\h+(.+))?");
+
+    @Override
+    public void inspect(Player player, ItemStack held) {
+        if (held.getType() != Material.WRITABLE_BOOK) return;
+        var other = player.getInventory().getItemInOffHand();
+        if (other.getType() != Material.FEATHER || !NoteItems.visible(other) || !NoteItems.visible(held)
+                || !CompassGuide.coordinatesVisible(player.getWorld())) return;
+        int page = other.getAmount();
+        var signal = read(player, held, page);
+        if (signal == null) {
+            player.sendActionBar(Component.text("Page " + page + " · Start with @x y z inside this world", NamedTextColor.GRAY));
+        } else {
+            labels.toggleGuide(player, signal, null);
+        }
+    }
+
+    static CompassGuide.Signal read(Player player, ItemStack book, int page) {
+        if (page < 1 || page > 64) return null;
+        var draft = ItemComponents.draft(book);
+        if (draft == null) return null;
+        var pages = draft.pages();
+        if (page > pages.size()) return null;
+        // Never join a filtered line to text from the raw page, or search the rest of the book.
+        String line = BookReading.textFor(player, pages.get(page - 1)).lines().findFirst().orElse("").strip();
+        if (line.length() > 160) return null;
+        var match = MARK.matcher(line);
+        if (!match.matches()) return null;
+        int x = Integer.parseInt(match.group(1)), y = Integer.parseInt(match.group(2)), z = Integer.parseInt(match.group(3));
+        var world = player.getWorld();
+        if (y < world.getMinHeight() || y >= world.getMaxHeight()) return null;
+        var point = new Location(world, x, y, z);
+        if (!CompassGuide.withinBorders(player, point)) return null;
+        String name = match.group(4) == null ? null : ActivityLabels.caption(Component.text(match.group(4)));
+        return new CompassGuide.Signal(Material.WRITABLE_BOOK, false,
+                name == null ? "Waypoint " + page : "#" + page + " " + name, point);
+    }
+}

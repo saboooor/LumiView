@@ -3,8 +3,10 @@ package io.github.saboooor.lumiview;
 import io.papermc.paper.datacomponent.item.LodestoneTracker;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 /** A live reading belongs to one destination. Never switch to a different signal mid-walk. */
@@ -13,6 +15,15 @@ record CompassGuide(Signal signal, SpyglassPins pins, long expiresAt) {
         boolean local(Player player) {
             return target != null && target.isWorldLoaded() && target.getWorld() == player.getWorld();
         }
+    }
+
+    static boolean coordinatesVisible(World world) {
+        return Boolean.FALSE.equals(world.getGameRuleValue(GameRules.REDUCED_DEBUG_INFO));
+    }
+
+    static boolean withinBorders(Player player, Location point) {
+        var border = player.getWorldBorder();
+        return point.getWorld().getWorldBorder().isInside(point) && (border == null || border.isInside(point));
     }
 
     static Signal read(Player player, Material type, LodestoneTracker tracker, SpyglassPins pins) {
@@ -33,6 +44,10 @@ record CompassGuide(Signal signal, SpyglassPins pins, long expiresAt) {
         if (feather.getType() != Material.FEATHER || !NoteItems.visible(feather)) return false;
         if (!signal.local(player)) return false;
         if (signal.tool == Material.FILLED_MAP) return signal.equals(MapPlanning.center(player, held)) && show(player);
+        if (signal.tool == Material.WRITABLE_BOOK) {
+            return NoteItems.visible(held) && coordinatesVisible(player.getWorld())
+                    && signal.equals(WaypointBook.read(player, held, feather.getAmount())) && show(player);
+        }
         if (ItemComponents.hidesCompass(held)) return false;
         var tracker = signal.tool == Material.COMPASS ? ItemComponents.lodestone(held) : null;
         if (signal.bound != (tracker != null) || tracker != null && !tracker.tracked()) return false;

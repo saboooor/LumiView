@@ -425,7 +425,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "BOOK,CLOCK,full moon", "WRITABLE_BOOK,CHEST,loose supplies", "RED_DYE,LEATHER_HELMET,dye slots",
             "SPYGLASS,STRING,64 blocks", "FIREWORK_ROCKET,PAPER,explosive rockets", "DIAMOND,BRUSH,one replacement",
             "LEAD,SLIME_BALL,trade places", "STICKY_PISTON,SLIME_BALL,trade places", "CLOCK,GOLDEN_CARROT,foal traits",
-            "RECOVERY_COMPASS,FEATHER,live turns",
+            "RECOVERY_COMPASS,FEATHER,live turns", "WRITABLE_BOOK,FEATHER,matching page",
             "CLOCK,FEATHER,jump height", "CLOCK,LIGHT_BLUE_WOOL,lamb color",
             "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots",
             "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs", "STRING,MINECART,rails",
