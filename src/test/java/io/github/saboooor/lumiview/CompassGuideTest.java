@@ -110,6 +110,33 @@ class CompassGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void mapsGuideHorizontallyAtAnyHeightAndStopAtTheCenterColumn() {
+        var center = new Location(world, 20, 0, -3);
+        var signal = new CompassGuide.Signal(Material.FILLED_MAP, false, "Map center", center);
+        var guide = new CompassGuide(signal, null, 600);
+        assertTrue(guide.show(player));
+        feet.setY(-52);
+        feet.setX(20.99);
+        assertFalse(guide.show(player));
+        assertEquals(List.of("Map center · Left 90° · E · 19 blocks", "Map center · Here"), updates(2));
+        assertEquals(-52, feet.getY());
+        assertEquals(0, center.getY());
+    }
+
+    @Test
+    void switchingToolsBeforeAPollStartsTheNewGuideAndTappingItAgainStops() {
+        tap();
+        var signal = new CompassGuide.Signal(Material.FILLED_MAP, false, "Map center", target);
+        labels.toggleGuide(player, signal, null);
+        labels.toggleGuide(player, signal, null);
+        advance(20);
+        var lines = updates(3);
+        assertTrue(lines.getFirst().startsWith("Last death"));
+        assertTrue(lines.get(1).startsWith("Map center"));
+        assertEquals("Map guide off", lines.getLast());
+    }
+
+    @Test
     void aNamedMarkerIsReadOnlyForTheCurrentSignal() {
         when(held.getType()).thenReturn(Material.COMPASS);
         when(pins.destination(player)).thenReturn(new SpyglassPins.Destination(target, "Dock"));

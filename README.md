@@ -721,6 +721,8 @@ For example, from X 0, Z 0, walk 64 blocks east or 65 west for an adjacent base 
 
 **Hold a filled map in each hand** and press sneak at a surface to arrange them. Keep north at the top. Treat the main-hand map as your starting panel. **Offhand map · 2 right · 1 up** means hang the other map two frames to the right and one frame higher. Swap hands to reverse the directions. The reading also flags duplicate coverage, mismatched scales and edges that won’t line up. Both maps must belong to your current world. Virtual maps, concealed maps and items with destination markers such as explorer maps are skipped.
 
+**Return to the map center.** Hold a filled map with a feather in your offhand and tap sneak. Follow **Left**, **Right** or **Ahead** above the hotbar. You’ll see horizontal distance only. The guide stops at the center, after 30 seconds or when you tap again. It only uses ordinary maps in your current world with an accessible center inside both borders. It skips explorer and treasure maps.
+
 **Hold a filled map with paper in your offhand** to check your position against its edges. Inside the map you’ll see how many blocks it takes to leave in each direction. Outside, follow the offsets to the nearest block covered by the map. For example, **38 west · 31 south** takes you to its northeast corner. The preview shows the map’s saved scale and marks locked maps. The paper count has no effect on a filled map.
 
 The gesture creates no maps and consumes no paper. It requires `world-displays`, `map-planning`, visible activity hints and reduced debug information switched off.

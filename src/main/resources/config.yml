@@ -149,6 +149,7 @@ hand-games: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.
 # With a filled map, face the next panel and hold an empty offhand map for directions.
 # With your offhand empty, aim a filled map at a framed map to locate its place on the wall.
+# An offhand feather with a filled map gives turn directions to its center for 30 seconds.
 map-planning: true
 # Outline a beacon base from carried mineral blocks. Offhand paper selects a tier.
 # Aim at a placed beacon with a base block to plan its next complete layer.

@@ -26,6 +26,12 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         boolean filled = held.getType() == Material.FILLED_MAP;
         if (!filled && (held.getType() != Material.MAP || ItemComponents.hidesName(held))) return;
         ItemStack other = player.getInventory().getItemInOffHand();
+        if (filled && other.getType() == Material.FEATHER) {
+            if (!NoteItems.visible(other)) return;
+            var signal = center(player, held);
+            if (signal != null) labels.toggleGuide(player, signal, null);
+            return;
+        }
         boolean framed = filled && other.isEmpty();
         if (other.getType() == Material.PAPER || filled && other.getType() == Material.MAP) {
             if (ItemComponents.hidesName(other)) return;
@@ -52,6 +58,24 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
             text = reading(feet.getBlockX(), feet.getBlockZ(), scale);
         }
         labels.showPrivateText(player, Sightline.label(eye, hit), text, 100);
+    }
+
+    static CompassGuide.Signal center(Player player, ItemStack held) {
+        var id = ItemComponents.visibleMapId(held);
+        if (id == null || !Boolean.FALSE.equals(player.getWorld().getGameRuleValue(GameRules.REDUCED_DEBUG_INFO))) return null;
+        return center(player, player.getServer().getMap(id));
+    }
+
+    static CompassGuide.Signal center(Player player, MapView map) {
+        if (map == null || map.isVirtual() || map.getWorld() != player.getWorld()) return null;
+        // A map describes an X/Z column. Its center has no elevation.
+        var target = new Location(player.getWorld(), map.getCenterX(), 0, map.getCenterZ());
+        return withinBorders(player, target) ? new CompassGuide.Signal(Material.FILLED_MAP, false, "Map center", target) : null;
+    }
+
+    private static boolean withinBorders(Player player, Location point) {
+        var border = player.getWorldBorder();
+        return point.getWorld().getWorldBorder().isInside(point) && (border == null || border.isInside(point));
     }
 
     private static Component filled(Player player, Location eye, ItemStack reference, ItemStack other, ItemFrame frame) {
@@ -184,8 +208,7 @@ record MapPlanning(ActivityLabels labels) implements SneakInspections.Tool {
         long x = Math.clamp((long) feet.getBlockX(), west, west + size - 1);
         long z = Math.clamp((long) feet.getBlockZ(), north, north + size - 1);
         var target = new Location(feet.getWorld(), x, feet.getY(), z);
-        var border = player.getWorldBorder();
-        if (!feet.getWorld().getWorldBorder().isInside(target) || border != null && !border.isInside(target)) {
+        if (!withinBorders(player, target)) {
             return Component.text("Next panel is beyond the border", NamedTextColor.GOLD);
         }
         long dx = x - feet.getBlockX(), dz = z - feet.getBlockZ();

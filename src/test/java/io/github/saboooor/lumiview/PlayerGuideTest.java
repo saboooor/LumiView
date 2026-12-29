@@ -624,6 +624,8 @@ class PlayerGuideTest extends ItemComponentFixture {
         when(secondary.getType()).thenReturn(Material.PAPER);
         assertTrue(page("hands").contains("return to its edge"));
         assertFalse(page("hands").contains("map wall"));
+        when(secondary.getType()).thenReturn(Material.FEATHER);
+        assertTrue(page("hands").contains("map center"));
         when(secondary.getType()).thenReturn(Material.MAP);
         assertTrue(page("hands").contains("missing panel"));
         assertFalse(page("hands").contains("return to its edge"));
@@ -631,6 +633,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("held").contains("map wall"));
         assertFalse(page("held").contains("return to its edge"));
         assertFalse(page("hands").contains("missing panel"));
+        assertFalse(page("held").contains("map center"));
     }
 
     @Test

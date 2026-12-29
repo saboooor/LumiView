@@ -1116,6 +1116,7 @@ enum PlayerGuide {
                     tips.pair(Material.PAPER, Material.MAP, "Hold an empty map and press sneak at a surface to see where the next map starts. Leave your offhand empty or add 1–4 paper to preview zoom levels.");
                     tips.pair(Material.MAP, Material.FILLED_MAP, "Hold a filled map and an offhand empty map. Face the missing panel and press sneak at a surface for directions and zoom steps.");
                     tips.pair(Material.FILLED_MAP, Material.FILLED_MAP, "Hold a filled map in each hand. Aim at a surface and press sneak to position the offhand map on a north-up map wall.");
+                    tips.pair(Material.FEATHER, Material.FILLED_MAP, "Hold a filled map with an offhand feather. Tap sneak to follow live turns to the map center for 30 seconds. Tap again to stop.");
                     tips.pair(Material.PAPER, Material.FILLED_MAP, "Hold a filled map with paper in your offhand. Aim and press sneak to check coverage or return to its edge.");
                 }
                 if (tips.targets() == null && config.getBoolean("fishing-hints", true)) {

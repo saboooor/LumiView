@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 
 /** A live reading belongs to one destination. Never switch to a different signal mid-walk. */
 record CompassGuide(Signal signal, SpyglassPins pins, long expiresAt) {
-    record Signal(Material compass, boolean bound, String name, Location target) {
+    record Signal(Material tool, boolean bound, String name, Location target) {
         boolean local(Player player) {
             return target != null && target.isWorldLoaded() && target.getWorld() == player.getWorld();
         }
@@ -28,12 +28,15 @@ record CompassGuide(Signal signal, SpyglassPins pins, long expiresAt) {
                 || !HologramGroup.ACTIVITY.visibleTo(player)) return false;
         var inventory = player.getInventory();
         var held = inventory.getItemInMainHand();
-        if (held.isEmpty() || held.getType() != signal.compass || ItemComponents.hidesCompass(held)) return false;
+        if (held.isEmpty() || held.getType() != signal.tool) return false;
         var feather = inventory.getItemInOffHand();
         if (feather.getType() != Material.FEATHER || !NoteItems.visible(feather)) return false;
-        var tracker = signal.compass == Material.COMPASS ? ItemComponents.lodestone(held) : null;
+        if (!signal.local(player)) return false;
+        if (signal.tool == Material.FILLED_MAP) return signal.equals(MapPlanning.center(player, held)) && show(player);
+        if (ItemComponents.hidesCompass(held)) return false;
+        var tracker = signal.tool == Material.COMPASS ? ItemComponents.lodestone(held) : null;
         if (signal.bound != (tracker != null) || tracker != null && !tracker.tracked()) return false;
-        return signal.local(player) && signal.equals(read(player, signal.compass, tracker, pins)) && show(player);
+        return signal.equals(read(player, signal.tool, tracker, pins)) && show(player);
     }
 
     boolean show(Player player) {
@@ -42,8 +45,9 @@ record CompassGuide(Signal signal, SpyglassPins pins, long expiresAt) {
         String turn = turn(feet, target);
         var text = Component.text(signal.name + " · ", NamedTextColor.AQUA);
         if (!turn.isEmpty()) text = text.append(Component.text(turn + " · ", NamedTextColor.GOLD));
-        player.sendActionBar(text.append(Component.text(CompassReading.bearing(feet, target), NamedTextColor.GREEN)));
-        return !turn.isEmpty() || feet.getBlockY() != target.getBlockY();
+        boolean elevation = signal.tool != Material.FILLED_MAP;
+        player.sendActionBar(text.append(Component.text(CompassReading.bearing(feet, target, elevation), NamedTextColor.GREEN)));
+        return !turn.isEmpty() || elevation && feet.getBlockY() != target.getBlockY();
     }
 
     static String turn(Location feet, Location target) {

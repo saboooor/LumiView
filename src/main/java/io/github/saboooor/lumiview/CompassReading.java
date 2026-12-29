@@ -79,8 +79,12 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
     }
 
     static String bearing(Location origin, Location target) {
+        return bearing(origin, target, true);
+    }
+
+    static String bearing(Location origin, Location target, boolean elevation) {
         long x = (long) target.getBlockX() - origin.getBlockX();
-        long y = (long) target.getBlockY() - origin.getBlockY();
+        long y = elevation ? (long) target.getBlockY() - origin.getBlockY() : 0;
         long z = (long) target.getBlockZ() - origin.getBlockZ();
         String height = Math.abs(y) + (y > 0 ? " above" : " below");
         if (x == 0 && z == 0) return y == 0 ? "Here" : height;

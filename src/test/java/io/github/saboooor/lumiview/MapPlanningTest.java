@@ -205,6 +205,56 @@ class MapPlanningTest extends ItemComponentFixture {
     }
 
     @Test
+    void mapCenterHonorsTheSavedPositionAndBothBordersWithoutInspectingTerrain() {
+        var world = mock(World.class);
+        var player = mock(Player.class);
+        var map = mock(MapView.class);
+        var border = mock(WorldBorder.class);
+        var personal = mock(WorldBorder.class);
+        when(world.getWorldBorder()).thenReturn(border);
+        when(player.getWorld()).thenReturn(world);
+        when(player.getWorldBorder()).thenReturn(personal);
+        when(map.getWorld()).thenReturn(world);
+        when(map.getCenterX()).thenReturn(315);
+        when(map.getCenterZ()).thenReturn(-642);
+        var point = new Location(world, 315, 0, -642);
+        when(border.isInside(point)).thenReturn(false, true);
+        when(personal.isInside(point)).thenReturn(false, true);
+        assertNull(MapPlanning.center(player, map));
+        assertNull(MapPlanning.center(player, map));
+        assertEquals(point, MapPlanning.center(player, map).target());
+        when(map.isVirtual()).thenReturn(true, false);
+        assertNull(MapPlanning.center(player, map));
+        when(map.getWorld()).thenReturn(mock(World.class));
+        assertNull(MapPlanning.center(player, map));
+        verify(world, never()).getBlockAt(any(Location.class));
+        verify(world, never()).getChunkAt(anyInt(), anyInt());
+    }
+
+    @Test
+    void mapsWithHiddenOrUnavailableIdsCannotStartGuidance() {
+        var viewer = mock(Player.class);
+        var map = mock(ItemStack.class);
+        var feather = mock(ItemStack.class);
+        var inventory = mock(PlayerInventory.class);
+        var labels = mock(ActivityLabels.class);
+        when(viewer.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(feather);
+        when(map.getType()).thenReturn(Material.FILLED_MAP);
+        when(feather.getType()).thenReturn(Material.FEATHER);
+        components.when(() -> ItemComponents.visibleMapId(map)).thenReturn(null);
+        var planning = new MapPlanning(labels);
+        planning.inspect(viewer, map);
+        components.verify(() -> ItemComponents.visibleMapId(map));
+        components.when(() -> ItemComponents.hidesName(feather)).thenReturn(true);
+        planning.inspect(viewer, map);
+        components.verify(() -> ItemComponents.visibleMapId(map));
+        verify(viewer, never()).getServer();
+        verify(viewer, never()).getEyeLocation();
+        verifyNoInteractions(labels);
+    }
+
+    @Test
     void hiddenPaperAndEmptyMapsNeverStartAnAdjacentMapOrZoomCheck() {
         var player = mock(Player.class);
         var inventory = mock(PlayerInventory.class);

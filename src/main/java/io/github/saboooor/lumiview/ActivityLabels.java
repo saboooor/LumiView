@@ -842,8 +842,9 @@ final class ActivityLabels implements Listener {
         var id = player.getUniqueId();
         if (trials.containsKey(id)) return;
         var previous = guides.remove(id);
-        if (previous != null && previous.expiresAt() > tick) {
-            player.sendActionBar(Component.text("Compass guide off", NamedTextColor.GRAY));
+        if (previous != null && previous.expiresAt() > tick && previous.signal().equals(signal)) {
+            String tool = signal.tool() == Material.FILLED_MAP ? "Map" : "Compass";
+            player.sendActionBar(Component.text(tool + " guide off", NamedTextColor.GRAY));
         } else if (signal == null || !signal.local(player)) {
             player.sendActionBar(Component.text("No signal here", NamedTextColor.GRAY));
         } else {
