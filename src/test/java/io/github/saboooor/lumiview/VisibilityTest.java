@@ -297,7 +297,10 @@ class VisibilityTest {
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "group", "time"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "checkpoint", "lap"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "checkpoint"}));
-        verify(player, times(8)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap|checkpoint]", NamedTextColor.GRAY)
+        assertEquals(List.of("move"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "mo"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "move"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "move", "clear"}));
+        verify(player, times(10)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap|checkpoint|move]", NamedTextColor.GRAY)
                 .appendNewline().append(Component.text("/lv measure view [list|packed|time|group|lap]"))
                 .appendNewline().append(Component.text("/lv measure group [lap]"))
                 .appendNewline().append(Component.text("/lv measure time [stop]"))

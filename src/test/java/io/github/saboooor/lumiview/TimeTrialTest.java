@@ -112,7 +112,7 @@ class TimeTrialTest extends ItemComponentFixture {
 
     private Component add(Player builder, int x, int z) {
         aimAt(builder, x, z);
-        return labels.checkpoint(builder, "lv", "checkpoint");
+        return labels.editMeasurement(builder, "lv", "checkpoint");
     }
 
     private void aimAt(Player builder, int x, int z) {
@@ -124,6 +124,89 @@ class TimeTrialTest extends ItemComponentFixture {
         when(builder.getEyeLocation()).thenReturn(new Location(world, x + .5, 66, z - 3));
         when(world.rayTrace(any(), any(), eq(12d), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
                 .thenReturn(new RayTraceResult(mark.toVector(), block, org.bukkit.block.BlockFace.NORTH));
+    }
+
+    private void openSite() {
+        var border = mock(org.bukkit.WorldBorder.class);
+        when(world.getWorldBorder()).thenReturn(border);
+        when(border.isInside(any())).thenReturn(true);
+        when(world.getMinHeight()).thenReturn(-64);
+        when(world.getMaxHeight()).thenReturn(320);
+    }
+
+    private String move() {
+        return plain.serialize(labels.editMeasurement(player, "lv", "move"));
+    }
+
+    @Test
+    void movingTheCourseTranslatesEverySplitAndResetsBestsWithoutExtendingIt() {
+        openSite();
+        mark();
+        for (int x : List.of(0, 5, 10, 15)) add(player, x, 4);
+        assertTrue(run(player, false, 2).startsWith("Finish"));
+        aimAt(player, -5, 4);
+        assertTrue(move().contains("already"));
+        feet.setX(-4.5);
+        assertTrue(start().contains("Your best"));
+        assertTrue(move().contains("Finish or cancel"));
+        labels.stopTrial(player);
+        aimAt(player, 10, -13);
+        String reply = move();
+        assertTrue(reply.contains("Measurement moved.") && reply.contains("X 26 · Y 1 · Z 1"), reply);
+        assertTrue(start().contains("10, 64, -13"));
+        feet.set(10.5, 65, -12.5);
+        String countdown = start();
+        assertTrue(countdown.contains("4 orange checkpoints"));
+        assertFalse(countdown.contains("Your best"));
+        clearInvocations(player);
+        advance(60);
+        feet.setX(35.5);
+        advance(2);
+        verify(player).sendMessage(argThat((Component c) -> plain.serialize(c).startsWith("Finish · 0.1s")));
+        advance(1200 - 124);
+        assertNull(labels.lastSize(player));
+        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    void aMoveRespectsSharingAimAndBothBordersEvenForAnOutlyingCheckpoint() {
+        openSite();
+        assertTrue(move().contains("Mark a start"));
+        mark();
+        add(player, 3, 20);
+        labels.shareMeasurement(player, "lv", true);
+        assertTrue(move().contains("measure stop"));
+        labels.shareMeasurement(player, "lv", false);
+        aimAt(player, 3, 0);
+        when(player.isChunkSent(anyLong())).thenReturn(false);
+        assertTrue(move().contains("Aim at"));
+        when(player.isChunkSent(anyLong())).thenReturn(true);
+        var personal = mock(org.bukkit.WorldBorder.class);
+        when(player.getWorldBorder()).thenReturn(personal);
+        when(personal.isInside(any())).thenAnswer(c -> c.<Location>getArgument(0).getZ() < 16);
+        assertTrue(move().contains("unchanged"));
+        when(player.getWorldBorder()).thenReturn(null);
+        when(world.getWorldBorder().isInside(any())).thenAnswer(c -> c.<Location>getArgument(0).getX() < 28);
+        assertTrue(move().contains("unchanged"));
+        assertTrue(start().contains("1 orange checkpoint"));
+        verify(player).sendActionBar(Component.text("Ready · 3", NamedTextColor.GOLD));
+    }
+
+    @Test
+    void movesCheckHeightOnBothEndsAndPreserveTheNextSelection() {
+        openSite();
+        var top = last.clone().add(0, 16, 0);
+        labels.measure(player, first, first);
+        labels.measure(player, top, top);
+        labels.measure(player, last, last);
+        aimAt(player, -9, 7);
+        when(world.getMaxHeight()).thenReturn(80);
+        assertTrue(move().contains("unchanged"));
+        when(world.getMaxHeight()).thenReturn(81);
+        assertTrue(move().contains("moved"));
+        assertEquals(new BlockMeasurements.Size(26, 17, 1), labels.lastSize(player));
+        labels.measure(player, top, top);
+        assertEquals(new BlockMeasurements.Size(1, 17, 1), labels.lastSize(player));
     }
 
     @Test
@@ -170,8 +253,8 @@ class TimeTrialTest extends ItemComponentFixture {
             assertTrue(filter.test(horse));
             return new RayTraceResult(new Vector(5, 66, 3), horse);
         });
-        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "checkpoint")).contains("Aim at a floor"));
-        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "undo")).contains("No checkpoints"));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "checkpoint")).contains("Aim at a floor"));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "undo")).contains("No checkpoints"));
     }
 
     @Test
@@ -188,16 +271,16 @@ class TimeTrialTest extends ItemComponentFixture {
         assertTrue(plain.serialize(add(player, 3, 4)).contains("5 blocks"));
         for (int x : List.of(5, 10, 15)) assertTrue(plain.serialize(add(player, x, 4)).contains("Checkpoints ·"));
         assertTrue(plain.serialize(add(player, 25, 4)).contains("Four checkpoints"));
-        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "undo")).contains("3/4"));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "undo")).contains("3/4"));
         labels.shareMeasurement(player, "lv", true);
-        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "clear")).contains("measure stop"));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "clear")).contains("measure stop"));
         labels.shareMeasurement(player, "lv", false);
         assertTrue(start().contains("3 orange checkpoints"));
-        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "clear")).contains("Finish or cancel"));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "clear")).contains("Finish or cancel"));
         labels.stopTrial(player);
         advance(1100);
-        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "clear")).contains("cleared"));
-        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "undo")).contains("No checkpoints"));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "clear")).contains("cleared"));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "undo")).contains("No checkpoints"));
         assertTrue(plain.serialize(add(player, 10, 4)).contains("1/4"));
         advance(100);
         assertTrue(start().contains("Mark a start"));
@@ -294,7 +377,7 @@ class TimeTrialTest extends ItemComponentFixture {
         feet.setX(-4.5);
         assertTrue(start().contains("Your best"));
         labels.stopTrial(player);
-        labels.checkpoint(player, "lv", "clear");
+        labels.editMeasurement(player, "lv", "clear");
         add(player, 10, 4);
         add(player, 0, 4);
         assertFalse(start().contains("Your best"));

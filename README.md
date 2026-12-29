@@ -507,6 +507,10 @@ The plan assumes power 15 at the first dust, default repeater delays and no side
 
 Press sneak while aiming at open sky with the string or run `/lumiview measure clear` to reset both the first corner and the saved result. They also clear on death, changing worlds, disconnecting or hiding activity. The tool uses no items, leaves right-click available for tripwire and never reads the blocks between corners. It requires `world-displays`, respects `/lumiview hide activity` and can be disabled with `block-measurements: false`.
 
+**Move a plan.** Aim at a new first corner within 12 blocks and use `/lv measure move`. Both corners and any checkpoints shift together. Put a glow ink sac in your offhand to see the outline at the new site. Only the preview moves. No blocks are read at the other end or placed anywhere.
+
+Move your own private measurement before sharing or starting a run. Moving it resets course records and keeps the original expiry time. A move past the world border or build height leaves the plan in place.
+
 **Copy a route’s shopping list.** Run `/lv measure` or `/lv measure view` with a minecart, furnace minecart, scaffolding or redstone dust in your offhand. Hover over **Copy list** to preview the materials, then click to copy them for a book and quill. The list covers the entire run. It includes one redstone block per direct input for powered track and assumes a wire already has a power source. Bring your own support blocks.
 
 **Check what you still need.** On any plan with **Copy list**, click **Supplies** or run `/lv measure list`. The private checklist counts visible items of each material in your inventory, including both hands. Use `/lv measure packed` to include accessible shulker boxes and bundles one level deep. **Copy missing** gives you just the shortfall.

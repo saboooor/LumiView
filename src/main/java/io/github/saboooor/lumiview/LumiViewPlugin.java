@@ -45,7 +45,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
             "locate", "privacy", "measure", "play");
-    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed", "time", "group", "lap", "checkpoint");
+    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed", "time", "group", "lap", "checkpoint", "move");
     private static final List<String> CHECKPOINT_OPTIONS = List.of("undo", "clear");
     private static final List<String> MEASURE_VIEW_OPTIONS = List.of("list", "packed", "time", "group", "lap");
     private ShelfUpdates shelves;
@@ -389,8 +389,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             } else if (option.equals("clear")) {
                 activityLabels.clearMeasurement(player);
                 player.sendMessage(Component.text("Measurement cleared.", NamedTextColor.GRAY));
-            } else if (checkpoint) {
-                player.sendMessage(activityLabels.checkpoint(player, label, mode));
+            } else if (checkpoint || option.equals("move")) {
+                player.sendMessage(activityLabels.editMeasurement(player, label, mode));
             } else if (time && mode.equals("stop")) {
                 player.sendMessage(activityLabels.stopTrial(player));
             } else if (shared && !getConfig().getBoolean("measurement-sharing", true)) {

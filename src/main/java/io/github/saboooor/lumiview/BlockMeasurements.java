@@ -35,7 +35,7 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
             var string = player.getInventory().getItemInOffHand();
             if (string.getType() == Material.STRING && player.getGameMode() != GameMode.SPECTATOR
                     && player.hasPermission("lumiview.toggle") && NoteItems.visible(held) && NoteItems.visible(string)) {
-                player.sendMessage(labels.checkpoint(player, "lumiview", "checkpoint"));
+                player.sendMessage(labels.editMeasurement(player, "lumiview", "checkpoint"));
             }
             return;
         }

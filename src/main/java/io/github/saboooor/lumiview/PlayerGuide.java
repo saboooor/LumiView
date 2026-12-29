@@ -931,6 +931,8 @@ enum PlayerGuide {
                             "After marking both ends, hold a clock with string in your offhand. Aim at a floor block and press sneak to add a checkpoint.");
                     tips.add(Material.STRING, "Aim at up to four floor blocks after marking the finish. Use /" + label
                             + " measure checkpoint at each. Cross orange in order and reverse on the way back. Add undo to remove the last.");
+                    tips.add(Material.STRING, "Aim at a new first corner within 12 blocks and use /" + label
+                            + " measure move to shift your private plan and checkpoints. The original timer keeps running.");
                     tips.add(Material.STRING, "Click Supplies or use /" + label + " measure list to check what you still need."
                             + (config.getBoolean("carried-storage", true) ? " Use /" + label + " measure packed to count boxes and bundles too." : ""));
                     tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::sampleBlock,

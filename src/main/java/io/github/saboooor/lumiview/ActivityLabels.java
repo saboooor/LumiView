@@ -16,6 +16,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -117,6 +118,20 @@ final class ActivityLabels implements Listener {
 
         Survey sharing(boolean value) {
             return shared == value ? this : new Survey(owner, first, last, expiresAt, value, checkpoints, bests);
+        }
+
+        Survey transform(UnaryOperator<Location> place) {
+            return new Survey(owner, place.apply(first), place.apply(last), expiresAt, false,
+                    checkpoints.stream().map(place).toList(), new HashMap<>());
+        }
+
+        boolean fits(Player builder) {
+            var world = builder.getWorld();
+            var border = world.getWorldBorder();
+            var personal = builder.getWorldBorder();
+            Predicate<Location> inside = p -> p.getY() >= world.getMinHeight() && p.getY() < world.getMaxHeight()
+                    && border.isInside(p) && (personal == null || personal.isInside(p));
+            return inside.test(first) && inside.test(last) && checkpoints.stream().allMatch(inside);
         }
     }
 
@@ -746,17 +761,41 @@ final class ActivityLabels implements Listener {
         return measurementText(player, label, survey, false, null);
     }
 
-    Component checkpoint(Player player, String label, String action) {
+    private static Location aimedMark(Player player) {
+        var hit = Sightline.trace(player, player.getEyeLocation(), 12, LivingEntity.class);
+        return hit == null || hit.getHitBlock() == null ? null : hit.getHitBlock().getLocation();
+    }
+
+    Component editMeasurement(Player player, String label, String action) {
         if (!HologramGroup.ACTIVITY.visibleTo(player)) {
             return Component.text("Show holograms and activity to use measurements.", NamedTextColor.GRAY);
         }
         var survey = currentSurvey(player);
         if (survey == null) return Component.text("Mark a start and finish with string first.", NamedTextColor.GRAY);
         if (trials.containsKey(survey.owner)) {
-            return Component.text("Finish or cancel your run before editing checkpoints.", NamedTextColor.GRAY);
+            return Component.text("Finish or cancel your run before editing the measurement.", NamedTextColor.GRAY);
         }
         if (survey.shared) {
             return Component.text("Stop sharing first with /" + label + " measure stop.", NamedTextColor.GRAY);
+        }
+        if (action.equals("move")) {
+            var anchor = aimedMark(player);
+            if (anchor == null) return Component.text("Aim at a new first corner within 12 blocks.", NamedTextColor.GRAY);
+            var offset = anchor.subtract(survey.first);
+            if (offset.lengthSquared() == 0) return Component.text("That is already the first corner.", NamedTextColor.GRAY);
+            var moved = survey.transform(point -> point.clone().add(offset));
+            if (!moved.fits(player)) {
+                return Component.text("Outside build height or border. Measurement unchanged.", NamedTextColor.GRAY);
+            }
+            surveys.put(survey.owner, moved);
+            // Discard the old floating result, but keep a pending first corner for the next measurement.
+            var previous = measurements.get(survey.owner);
+            if (previous != null && !(previous instanceof Corner)) {
+                measurements.remove(survey.owner);
+                previous.destroy(sender);
+            }
+            return Component.text("Measurement moved. ", NamedTextColor.GREEN)
+                    .append(measurementText(player, label, moved, false, null));
         }
         var marks = new ArrayList<>(survey.checkpoints);
         if (action.equals("clear") || action.equals("undo")) {
@@ -768,11 +807,8 @@ final class ActivityLabels implements Listener {
                 return Component.text("Four checkpoints set. Undo the last one first.", NamedTextColor.GRAY);
             }
             // The same clock can inspect animals. Never mark the block behind one.
-            var hit = Sightline.trace(player, player.getEyeLocation(), 12, LivingEntity.class);
-            if (hit == null || hit.getHitBlock() == null) {
-                return Component.text("Aim at a floor block within 12 blocks.", NamedTextColor.GRAY);
-            }
-            var point = hit.getHitBlock().getLocation();
+            var point = aimedMark(player);
+            if (point == null) return Component.text("Aim at a floor block within 12 blocks.", NamedTextColor.GRAY);
             var problem = TimeTrial.checkpointProblem(survey, point);
             if (problem != null) return problem;
             marks.add(point);

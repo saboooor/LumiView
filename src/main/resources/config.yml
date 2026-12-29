@@ -114,6 +114,7 @@ pin-sharing: true
 # A furnace minecart marks direct redstone inputs on a track made with powered rails.
 # With spyglass-pins enabled, zoom with string in your offhand for corners up to 64 blocks away.
 # To redraw, press sneak with a glow ink sac and offhand string. Offhand paper checks a sharing player.
+# Aim at a new first corner and use /lumiview measure move to shift your private plan.
 # /lumiview measure list checks your supplies. With carried-storage, measure packed includes boxes and bundles.
 block-measurements: true
 # /lumiview measure lap times a round trip. Add lap after group to start one together.
