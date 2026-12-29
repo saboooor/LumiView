@@ -5,7 +5,6 @@ import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -56,14 +55,14 @@ final class TimeTrial {
         return new BoundingBox(x - 1, y + .5, z - 1, x + 2, y + 4, z + 2);
     }
 
-    private static void outline(Player player, Location corner, Color color) {
-        BlockOutline.draw(player, corner.clone().add(-1, 1.05, -1), 3, 0, 3, color);
+    private static void outline(Player player, Location corner, BlockOutline.Style style) {
+        BlockOutline.draw(player, corner.clone().add(-1, 1.05, -1), 3, 0, 3, style);
     }
 
     static Component preview(Player player, Location start, Location finish, String refresh) {
         if (tooClose(start, finish)) return separationHint();
-        outline(player, start, Color.AQUA);
-        outline(player, finish, Color.LIME);
+        outline(player, start, BlockOutline.Style.AQUA);
+        outline(player, finish, BlockOutline.Style.LIME);
         var course = Component.text("Start ", NamedTextColor.AQUA)
                 .append(Component.text("→ Finish · " + CompassReading.bearing(start, finish), NamedTextColor.GREEN));
         if (refresh == null) return course;
@@ -94,7 +93,7 @@ final class TimeTrial {
         if (course.expiresAt() <= countdown.go + 2) return Component.text("Re-mark the course for more time.", NamedTextColor.GRAY);
         if (tooClose(start, finish)) return separationHint();
         if (!launch.contains(player.getLocation().toVector())) {
-            outline(player, start, Color.AQUA);
+            outline(player, start, BlockOutline.Style.AQUA);
             if (sharedAccess != null) {
                 return Component.text("Stand in the aqua start and aim at the builder. ", NamedTextColor.GRAY)
                         .append(button("Start"));
@@ -106,8 +105,8 @@ final class TimeTrial {
     }
 
     Component begin(Player player, long now) {
-        outline(player, start, Color.AQUA);
-        outline(player, finish, Color.LIME);
+        outline(player, start, BlockOutline.Style.AQUA);
+        outline(player, finish, BlockOutline.Style.LIME);
         player.sendActionBar(Component.text("Ready · " + Math.ceilDiv(countdown.go - now, 20), NamedTextColor.GOLD));
         var prompt = Component.text(countdown.lap ? "Stay in aqua until Go, then run to lime and back to aqua. "
                 : "Stay in aqua until Go, then cross the lime finish. ", NamedTextColor.AQUA);
@@ -155,7 +154,7 @@ final class TimeTrial {
                 previous = feet;
                 player.sendActionBar(Component.text("Go!", NamedTextColor.GREEN));
             } else if (elapsed % 20 == 0) {
-                outline(player, start, Color.AQUA);
+                outline(player, start, BlockOutline.Style.AQUA);
                 player.sendActionBar(Component.text("Ready · " + (-elapsed / 20), NamedTextColor.GOLD));
             }
         } else {
@@ -164,7 +163,7 @@ final class TimeTrial {
                     split = elapsed;
                     previous = feet;
                     player.sendActionBar(Component.text("Turn · " + time(split) + " · Back to aqua", NamedTextColor.GOLD));
-                    outline(player, start, Color.AQUA);
+                    outline(player, start, BlockOutline.Style.AQUA);
                     return true;
                 }
                 var result = Component.text("Finish · " + time(elapsed), NamedTextColor.GREEN);
@@ -182,8 +181,8 @@ final class TimeTrial {
             }
         }
         if (elapsed % 20 == 0) {
-            if (split > 0) outline(player, start, Color.AQUA);
-            else outline(player, finish, Color.LIME);
+            if (split > 0) outline(player, start, BlockOutline.Style.AQUA);
+            else outline(player, finish, BlockOutline.Style.LIME);
         }
         return true;
     }

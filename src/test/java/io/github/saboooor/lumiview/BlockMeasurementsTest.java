@@ -454,6 +454,38 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void outlinesReuseChunkVisibilityOnlyForOneDrawAndOneViewer() {
+        var base = new Location(world, -14, 64, 2);
+        long key = Chunk.getChunkKey(-1, 0);
+        when(player.isChunkSent(key)).thenReturn(true, false);
+        BlockOutline.draw(player, base, 9, 12, 9);
+        verify(world).isChunkLoaded(-1, 0);
+        verify(player).isChunkSent(key);
+        BlockOutline.draw(player, base, 3, 0, 3);
+        verify(player, times(2)).isChunkSent(key);
+        verify(player, times(68)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1),
+                eq(0d), eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+        var guest = mock(Player.class);
+        when(guest.isChunkSent(key)).thenReturn(true);
+        BlockOutline.draw(guest, base, 3, 0, 3);
+        verify(guest).isChunkSent(key);
+        verify(guest, times(12)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1),
+                eq(0d), eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+    }
+
+    @Test
+    void aFlatOutlineCrossingZeroKeepsUnloadedAndUnsentChunksDark() {
+        when(world.isChunkLoaded(-1, -1)).thenReturn(false);
+        when(player.isChunkSent(Chunk.getChunkKey(0, -1))).thenReturn(false);
+        BlockOutline.draw(player, new Location(world, -1, 65, -1), 3, 0, 3);
+        var points = ArgumentCaptor.forClass(Location.class);
+        verify(player, times(8)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1),
+                eq(0d), eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+        assertTrue(points.getAllValues().stream().allMatch(p -> p.getZ() >= 0));
+        verify(player, never()).isChunkSent(Chunk.getChunkKey(-1, -1));
+    }
+
+    @Test
     void glowInkOnTheSecondMarkOutlinesTheInclusiveEdgesOnceForThisBuilder() {
         tool.onSneak(sneak);
         verifyNoInteractions(sample);

@@ -10,30 +10,50 @@ import org.bukkit.entity.Player;
 final class BlockOutline {
     private BlockOutline() {}
 
+    enum Style {
+        AQUA(Color.AQUA), ORANGE(Color.ORANGE), LIME(Color.LIME);
+
+        private final Particle.DustOptions corner;
+        private final Particle.DustOptions edge;
+
+        Style(Color color) {
+            corner = new Particle.DustOptions(color, 1.6f);
+            edge = new Particle.DustOptions(color, 1f);
+        }
+    }
+
     static void draw(Player player, Location min, long x, long y, long z) {
-        draw(player, min, x, y, z, Color.AQUA);
+        draw(player, min, x, y, z, Style.AQUA);
     }
 
     static void center(Player player, Location min, long x, long y, long z) {
         // Trim equal margins on both sides. Even spans keep both middle blocks.
         long dx = (x - 1) / 2, dy = (y - 1) / 2, dz = (z - 1) / 2;
-        draw(player, min.clone().add(dx, dy, dz), x - 2 * dx, y - 2 * dy, z - 2 * dz, Color.ORANGE);
+        draw(player, min.clone().add(dx, dy, dz), x - 2 * dx, y - 2 * dy, z - 2 * dz, Style.ORANGE);
     }
 
-    static void draw(Player player, Location min, long x, long y, long z, Color color) {
+    static void draw(Player player, Location min, long x, long y, long z, Style style) {
         // At most 36 dots around a rectangle or 68 around a box.
         int limit = y == 0 ? 9 : 6;
         int nx = (int) Math.min(x, limit), ny = (int) Math.min(y, limit), nz = (int) Math.min(z, limit);
-        var corner = new Particle.DustOptions(color, 1.6f);
-        var edge = new Particle.DustOptions(color, 1f);
+        // Adjacent dots usually share one chunk. Never carry visibility across draws or viewers.
+        long previous = Long.MIN_VALUE;
+        boolean visible = false;
         for (int i = 0; i <= nx; i++) {
             for (int j = 0; j <= ny; j++) {
-                for (int k = 0; k <= nz; k++) {
-                    int sides = endpoint(i, nx) + endpoint(j, ny) + endpoint(k, nz);
-                    if (sides < 2) continue;
+                int sides = endpoint(i, nx) + endpoint(j, ny);
+                if (sides == 0) continue;
+                // Only a corner in X and Y has an entire edge along Z.
+                int step = sides == 2 ? 1 : Math.max(1, nz);
+                for (int k = 0; k <= nz; k += step) {
                     var point = min.clone().add(i * x / (double) nx,
                             ny == 0 ? 0 : j * y / (double) ny, k * z / (double) nz);
-                    dot(player, point, sides == 3 ? corner : edge);
+                    long key = Chunk.getChunkKey(point);
+                    if (key != previous) {
+                        previous = key;
+                        visible = point.isChunkLoaded() && player.isChunkSent(key);
+                    }
+                    if (visible) emit(player, point, sides == 2 && endpoint(k, nz) == 1 ? style.corner : style.edge);
                 }
             }
         }
@@ -59,6 +79,10 @@ final class BlockOutline {
 
     static void dot(Player player, Location point, Particle.DustOptions dust) {
         if (!point.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(point))) return;
+        emit(player, point, dust);
+    }
+
+    private static void emit(Player player, Location point, Particle.DustOptions dust) {
         player.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, dust);
     }
 

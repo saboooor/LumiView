@@ -2,7 +2,6 @@ package io.github.saboooor.lumiview;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.FishHook;
@@ -34,7 +33,7 @@ record FishingSpot(boolean clockEnabled) implements SneakInspections.Tool {
         boolean open = hook.isInOpenWater();
         var corner = point.toBlockLocation().add(-2, 0, -2);
         corner.setY(point.getY() + .2);
-        BlockOutline.draw(angler, corner, 5, 0, 5, open ? Color.LIME : Color.ORANGE);
+        BlockOutline.draw(angler, corner, 5, 0, 5, open ? BlockOutline.Style.LIME : BlockOutline.Style.ORANGE);
         angler.sendActionBar(open ? Component.text("Open water · Treasure possible", NamedTextColor.GREEN)
                 : Component.text("Not open water · Check the 5×5 area", NamedTextColor.GOLD));
     }
