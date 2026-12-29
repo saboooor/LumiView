@@ -1,5 +1,6 @@
 package io.github.saboooor.lumiview;
 
+import org.bukkit.Material;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
 import org.bukkit.block.DoubleChest;
@@ -7,6 +8,7 @@ import org.bukkit.block.Lockable;
 import org.bukkit.block.data.type.Chest.Type;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Vehicle;
+import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.loot.Lootable;
@@ -14,6 +16,19 @@ import org.bukkit.loot.Lootable;
 /** Public displays must respect protection even when a player has a key or a hopper moved the item. */
 final class InventoryVisibility {
     private InventoryVisibility() {}
+
+    static Material nearbyType(Player player, Inventory inventory) {
+        // A double chest can straddle a chunk boundary. Check each half before resolving holders.
+        var first = inventory;
+        if (inventory instanceof DoubleChestInventory pair) {
+            var second = pair.getRightSide().getLocation();
+            if (second == null || !ActivityLabels.canInspect(player, second)) return null;
+            first = pair.getLeftSide();
+        }
+        var site = first.getLocation();
+        if (site == null || !ActivityLabels.canInspect(player, site)) return null;
+        return site.getBlock().getType();
+    }
 
     static boolean canDisplay(Inventory inventory) {
         return canDisplay(inventory, inventory.getHolder(false));

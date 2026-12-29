@@ -833,6 +833,10 @@ enum PlayerGuide {
                 if (!timers.isEmpty()) {
                     tips.add(Material.CLOCK, "Sneak-right-click with a clock for timers on " + String.join(" or ", timers) + ".");
                 }
+                if (tips.includes(GuideTarget.CONTAINER_SIGNAL) && config.getBoolean("redstone-labels", true)) {
+                    tips.modifier(Material.COMPARATOR, item -> true,
+                            "Close a storage block, hopper, furnace or brewing stand with a comparator in your offhand to read its fill signal.");
+                }
                 if (tips.includes(GuideTarget.CIRCUIT) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power or rail direction.");
                     if (tips.targets() == null || !tips.includes(GuideTarget.BOOKSHELF)

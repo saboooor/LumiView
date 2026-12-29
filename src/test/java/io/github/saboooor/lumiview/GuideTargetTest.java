@@ -773,6 +773,18 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void aComparatorInTheOffhandShowsTheContainerGestureWithoutProbingItsContents() {
+        when(block.getType()).thenReturn(Material.HOPPER);
+        when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Hopper.class));
+        holding(Material.STONE, Material.COMPARATOR);
+        assertTrue(match().contains("fill signal"));
+        config.set("redstone-labels", false);
+        assertFalse(here().contains("fill signal"));
+        verify(block, never()).getState(anyBoolean());
+        verify(block, never()).getState();
+    }
+
+    @Test
     void wireBranchesHaveTheirOwnTargetHint() {
         when(block.getType()).thenReturn(Material.REDSTONE_WIRE);
         when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.RedstoneWire.class));

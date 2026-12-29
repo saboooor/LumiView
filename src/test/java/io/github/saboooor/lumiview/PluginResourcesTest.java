@@ -213,6 +213,7 @@ class PluginResourcesTest {
             verify(manager).registerEvents(isA(SpyglassPins.class), same(plugin));
             verify(manager).registerEvents(isA(FarmInspection.class), same(plugin));
             verify(manager).registerEvents(isA(PickupGoals.class), same(plugin));
+            verify(manager).registerEvents(isA(ContainerSignal.class), same(plugin));
             verify(manager).registerEvents(isA(MobLabels.class), same(plugin));
             verify(manager).registerEvents(isA(CraftingNotes.class), same(plugin));
             var inspections = ArgumentCaptor.forClass(SneakInspections.class);

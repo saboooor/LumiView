@@ -344,6 +344,10 @@ These hints require `world-displays` and respect `/lumiview hide activity`. Set 
 
 ## Redstone controls
 
+**Check a container’s comparator signal.** Put a comparator in your offhand and close a chest, barrel, shulker box, hopper, dropper, dispenser, furnace, smoker, blast furnace or brewing stand. Your action bar shows the fill signal and the number of occupied slots. In an otherwise empty hopper, 45 stone gives **2/15** and 46 gives **3/15**. A full stack of 16 ender pearls fills a slot just as much as 64 stone.
+
+This reads the inventory you just opened, including both halves of a double chest. Only you see the reading. It skips locked storage, unresolved loot, concealed stacks and spectator views. For a trapped chest, the number measures fullness independently of the open signal.
+
 **Time a circuit.** Hold a redstone torch with a clock in your offhand. Aim at dust, a repeater, a switch or another component that shows power and tap sneak. Keep the clock in place and watch the action bar for ten seconds. Tap sneak at the same component to finish early. Choose another to restart, or put away the clock to cancel. Stay within eight blocks.
 
 **Pulses 3 · High 4t · Cycle 10t** means three starts, four game ticks for the last completed pulse, and ten game ticks between the last two starts. A redstone tick is two game ticks. The meter samples the component's own powered state once per game tick. Changes between positive strengths stay in the same pulse. A signal already on when you start and pulses entirely between samples do not count.

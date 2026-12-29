@@ -48,16 +48,8 @@ final class GolemSorting implements SneakInspections.Tool, Listener {
         var ingot = player.getInventory().getItemInOffHand();
         if (ingot.getType() != Material.COPPER_INGOT || player.getGameMode() == GameMode.SPECTATOR
                 || ItemComponents.hidesName(ingot)) return;
-        // A double chest can straddle a chunk boundary. Check each half before resolving holders.
-        var first = inventory;
-        if (inventory instanceof DoubleChestInventory pair) {
-            var second = pair.getRightSide().getLocation();
-            if (second == null || !ActivityLabels.canInspect(player, second)) return;
-            first = pair.getLeftSide();
-        }
-        var site = first.getLocation();
-        if (site == null || !ActivityLabels.canInspect(player, site)) return;
-        Material type = site.getBlock().getType();
+        Material type = InventoryVisibility.nearbyType(player, inventory);
+        if (type == null) return;
         boolean source = ItemComponents.copperChest(type);
         if ((!source && !destination(type)) || !InventoryVisibility.isPublicStorage(inventory)) return;
         var text = source ? pickup(inventory) : delivery(inventory, player.getInventory().getItemInMainHand());

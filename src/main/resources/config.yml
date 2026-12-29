@@ -267,6 +267,7 @@ golem-sorting: true
 anchor-charge-hints: true
 transfer-labels: true
 # Show manual adjustments and let players inspect circuits with a redstone torch or compass.
+# Close a visible container with an offhand comparator for a private fill signal.
 # A redstone torch marks repeater and comparator ports and the arms of a redstone wire.
 # It also marks both ends of the selected rail and highlights the uphill end.
 # Add an offhand clock to time pulses on one visible powered component for up to 200 ticks.

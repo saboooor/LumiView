@@ -18,8 +18,12 @@ record CarriedStorage(ActivityLabels labels) implements SneakInspections.Tool {
     private static final int ROWS = 5;
 
     static boolean supports(Material type) {
+        return bundle(type) || shulker(type);
+    }
+
+    static boolean shulker(Material type) {
         String name = type.name();
-        return bundle(type) || type == Material.SHULKER_BOX || !name.startsWith("LEGACY_") && name.endsWith("_SHULKER_BOX");
+        return type == Material.SHULKER_BOX || !name.startsWith("LEGACY_") && name.endsWith("_SHULKER_BOX");
     }
 
     static boolean bundle(Material type) {

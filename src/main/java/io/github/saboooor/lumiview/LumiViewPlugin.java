@@ -212,6 +212,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (signals) {
                 var redstone = new RedstoneLabels(this, activityLabels);
                 Bukkit.getPluginManager().registerEvents(redstone, this);
+                Bukkit.getPluginManager().registerEvents(new ContainerSignal(), this);
                 inspections.add(redstone);
             }
             if (!inspections.isEmpty()) {
