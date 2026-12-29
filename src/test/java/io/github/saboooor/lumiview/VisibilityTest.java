@@ -275,7 +275,7 @@ class VisibilityTest {
         assertEquals(List.of("room"), plugin.onTabComplete(player, command, "lv", new String[]{"locate", "RO"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"locate", "find", ""}).isEmpty());
         assertEquals(List.of("on", "off"), plugin.onTabComplete(player, command, "lv", new String[]{"PRIVACY", "o"}));
-        assertEquals(List.of("clear", "checkpoint"), plugin.onTabComplete(player, command, "lv", new String[]{"MEASURE", "C"}));
+        assertEquals(List.of("clear", "checkpoint", "compare"), plugin.onTabComplete(player, command, "lv", new String[]{"MEASURE", "C"}));
         assertEquals(List.of("share", "stop"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "s"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure"}));
         verify(player).sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
@@ -308,10 +308,13 @@ class VisibilityTest {
         assertEquals(List.of("reverse"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "re"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "reverse", "rotate"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "reverse"}));
-        verify(player, times(15)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap|checkpoint|move|rotate|mirror|reverse]", NamedTextColor.GRAY)
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "compare", "lap"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "compare"}));
+        verify(player, times(17)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap|checkpoint|move|rotate|mirror|reverse|compare]", NamedTextColor.GRAY)
                 .appendNewline().append(Component.text("/lv measure view [list|packed|time|group|lap]"))
                 .appendNewline().append(Component.text("/lv measure group [lap]"))
                 .appendNewline().append(Component.text("/lv measure time [stop]"))
+                .appendNewline().append(Component.text("/lv measure compare [stop]"))
                 .appendNewline().append(Component.text("/lv measure checkpoint [undo|clear]"))
                 .appendNewline().append(Component.text("/lv measure rotate [right|left|half]"))
                 .appendNewline().append(Component.text("/lv measure mirror [x|z]")));

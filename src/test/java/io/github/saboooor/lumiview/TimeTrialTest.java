@@ -445,6 +445,7 @@ class TimeTrialTest extends ItemComponentFixture {
         assertTrue(plain.serialize(report).contains("New best by 0.1s"));
         String card = "#1 2.9s -0.1s\n#2 2.9s -1.1s\nTurn 7.0s +1.0s\nR2 9.0s =\nR1 11.5s +1.5s\nEnd 11.9s -0.1s";
         assertEquals(ClickEvent.copyToClipboard(card), report.children().getLast().clickEvent());
+        assertEquals(ClickEvent.copyToClipboard(card), lap.compare(best).children().getLast().clickEvent());
         assertEquals(" · On pace", plain.serialize(best.pace(2, 180)));
         assertEquals(" · 1.5s behind", plain.serialize(best.pace(3, 230)));
         assertEquals(" · 1.1s ahead", plain.serialize(best.pace(1, 58)));
@@ -564,7 +565,7 @@ class TimeTrialTest extends ItemComponentFixture {
         advance(4);
         var result = ArgumentCaptor.forClass(Component.class);
         verify(friend).sendMessage(result.capture());
-        assertEquals("Finish · 0.1s [Again]", plain.serialize(result.getValue()));
+        assertEquals("Finish · 0.1s [Compare] [Again]", plain.serialize(result.getValue()));
         assertEquals(ClickEvent.runCommand("/alias measure view time"), result.getValue().children().getLast().clickEvent());
         verify(friend, times(1)).getEyeLocation();
         verify(friend, never()).getInventory();
@@ -644,6 +645,109 @@ class TimeTrialTest extends ItemComponentFixture {
         when(inventory.getItemInOffHand()).thenReturn(clock);
     }
 
+    private Player finishTogether() {
+        mark();
+        var friend = guest();
+        when(player.isOnline()).thenReturn(true);
+        when(friend.isOnline()).thenReturn(true);
+        labels.shareMeasurement(player, "lv", true);
+        run(player, false, 58);
+        run(friend, true, 66);
+        clearInvocations(player, friend);
+        return friend;
+    }
+
+    private MockedStatic<Sightline> faceEachOther(Player friend) {
+        var sight = mockStatic(Sightline.class);
+        sight.when(() -> Sightline.visiblePlayer(any())).thenCallRealMethod();
+        sight.when(() -> Sightline.sharingPartner(player)).thenReturn(friend);
+        sight.when(() -> Sightline.sharingPartner(friend)).thenReturn(player);
+        return sight;
+    }
+
+    @Test
+    void bothRunnersNeedToChooseEachOtherAndReceiveOppositeGaps() {
+        var friend = finishTogether();
+        try (var sight = faceEachOther(friend)) {
+            labels.comparisons.command(friend, "alias", false);
+            var sent = ArgumentCaptor.forClass(Component.class);
+            verify(friend).sendMessage(sent.capture());
+            assertFalse(plain.serialize(sent.getValue()).contains("2.9s"));
+            assertEquals(ClickEvent.runCommand("/alias measure compare stop"),
+                    sent.getValue().children().getLast().clickEvent());
+            verify(player, never()).sendMessage(any(Component.class));
+            advance(298);
+            labels.comparisons.command(player, "lv", false);
+            verify(player).sendMessage(sent.capture());
+            assertEquals("You 2.9s · Them 3.3s · 0.4s ahead", plain.serialize(sent.getValue()));
+            verify(friend, times(2)).sendMessage(sent.capture());
+            assertEquals("You 3.3s · Them 2.9s · 0.4s behind", plain.serialize(sent.getValue()));
+            sight.verify(() -> Sightline.sharingPartner(friend));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cancel", "timeout", "restart", "reshare", "dead", "hidden", "forget", "expired"})
+    void aPreviousChoiceCannotReleaseTimesAfterAccessOrConsentEnds(String reason) {
+        var friend = finishTogether();
+        try (var sight = faceEachOther(friend)) {
+            labels.comparisons.command(friend, "alias", false);
+            sight.verify(() -> Sightline.sharingPartner(friend));
+            switch (reason) {
+                case "cancel" -> labels.comparisons.command(friend, "lv", true);
+                case "timeout" -> advance(300);
+                case "restart" -> {
+                    feet.setX(-4.5);
+                    assertTrue(start().contains("Stay in aqua"));
+                }
+                case "reshare" -> {
+                    labels.shareMeasurement(player, "lv", false);
+                    labels.shareMeasurement(player, "lv", true);
+                }
+                case "dead" -> when(friend.isDead()).thenReturn(true);
+                case "hidden" -> when(friend.isInvisible()).thenReturn(true);
+                case "forget" -> labels.forgetViewer(friend.getUniqueId());
+                case "expired" -> advance(1200);
+                default -> fail();
+            }
+            clearInvocations(player, friend);
+            labels.comparisons.command(player, "lv", false);
+            verify(friend, never()).sendMessage(any(Component.class));
+            verify(player).sendMessage(argThat((Component c) -> !plain.serialize(c).contains("3.3s")));
+        }
+    }
+
+    @Test
+    void aLapNeverComparesAgainstAOneWayTimeOnTheSameCourse() {
+        var friend = finishTogether();
+        feet.setX(-4.5);
+        labels.timeMeasurement(player, "lv", Mode.SOLO, true);
+        advance(60);
+        feet.setX(21);
+        advance(2);
+        feet.setX(-4.5);
+        advance(2);
+        clearInvocations(player, friend);
+        try (var sight = faceEachOther(friend)) {
+            labels.comparisons.command(friend, "lv", false);
+            labels.comparisons.command(player, "lv", false);
+            sight.verify(() -> Sightline.sharingPartner(player));
+            var response = ArgumentCaptor.forClass(Component.class);
+            verify(player).sendMessage(response.capture());
+            assertEquals("Finish the same shared course in the same mode to compare.", plain.serialize(response.getValue()));
+            verify(friend).sendMessage(response.getValue());
+        }
+    }
+
+    @Test
+    void comparisonsIncludeTheTurnEvenForALapWithoutCheckpoints() {
+        var first = new TrialTime(106, 74, List.of());
+        var second = new TrialTime(106, 80, List.of());
+        var report = first.compare(second);
+        assertEquals("You 5.3s · Them 5.3s · Tie [Copy gaps]", plain.serialize(report));
+        assertEquals(ClickEvent.copyToClipboard("Turn 3.7s -0.3s\nEnd 5.3s ="), report.children().getLast().clickEvent());
+    }
+
     @Test
     void staggeredGroupJoinsGetTheSameLaunchTickAndPrivateResults() {
         mark();
@@ -673,17 +777,17 @@ class TimeTrialTest extends ItemComponentFixture {
         advance(6);
         var finish = ArgumentCaptor.forClass(Component.class);
         verify(friend).sendMessage(finish.capture());
-        assertEquals("Finish · 0.1s [Again]", plain.serialize(finish.getValue()));
+        assertEquals("Finish · 0.1s [Compare] [Again]", plain.serialize(finish.getValue()));
         assertEquals(ClickEvent.runCommand("/alias measure view group"), finish.getValue().children().getLast().clickEvent());
         verify(player, never()).sendMessage(any(Component.class));
         verify(other, never()).sendMessage(any(Component.class));
         feet.setX(22);
         advance(2);
         verify(player).sendMessage(finish.capture());
-        assertEquals("Finish · 0.4s [Again]", plain.serialize(finish.getValue()));
+        assertEquals("Finish · 0.4s [Compare] [Again]", plain.serialize(finish.getValue()));
         assertEquals(ClickEvent.runCommand("/host measure group"), finish.getValue().children().getLast().clickEvent());
         verify(other).sendMessage(finish.capture());
-        assertEquals("Finish · 0.4s [Again]", plain.serialize(finish.getValue()));
+        assertEquals("Finish · 0.4s [Compare] [Again]", plain.serialize(finish.getValue()));
         assertEquals(ClickEvent.runCommand("/lv measure view group"), finish.getValue().children().getLast().clickEvent());
     }
 
@@ -934,8 +1038,8 @@ class TimeTrialTest extends ItemComponentFixture {
         var friend = guest();
         assertEquals("Finish · 1.0s [Again]", run(player, false, 20));
         labels.shareMeasurement(player, "lv", true);
-        assertEquals("Finish · 3.0s [Again]", run(friend, true, 60));
-        assertEquals("Finish · 1.5s · New best by 1.5s [Again]", run(friend, true, 30));
+        assertEquals("Finish · 3.0s [Compare] [Again]", run(friend, true, 60));
+        assertEquals("Finish · 1.5s · New best by 1.5s [Compare] [Again]", run(friend, true, 30));
         feet.setX(-4.5);
         assertTrue(start().contains("Your best · 1.0s"));
         labels.shareMeasurement(player, "lv", false);

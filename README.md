@@ -561,6 +561,10 @@ For a round trip on a shared course use `/lv measure view lap`. To race together
 
 Each runner can stop with `/lv measure time stop` or make a false start independently. If the builder stops running, friends who already joined can continue while sharing stays on. Stopping the share cancels guest runs. To run together again, the builder starts a fresh group countdown on the same course before it expires.
 
+**Compare finishes.** After running the same shared course, aim at each other within five blocks and both click **Compare** or run `/lv measure compare` within 15 seconds of one another. Each player sees both latest finish times and the gap from their perspective. For laps or courses with checkpoints, hover over **Copy gaps** for your cumulative times and the difference at each stop. A minus means you were ahead.
+
+Only the two runners see a comparison. The first choice sends no invitation. Cancel with `/lv measure compare stop`. Both finishes must be from the same uninterrupted share and the same route type (one way or lap). Starting another run clears your previous comparison. The course still expires one minute after marking it.
+
 ### Share a measurement
 
 After marking both corners, use **`/lv measure share`**. Other players within five blocks can aim at you and run **`/lv measure view`**. You must both be visible to each other with activity hints enabled.

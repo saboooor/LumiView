@@ -122,6 +122,7 @@ block-measurements: true
 # Before sharing or running, aim at up to four floor blocks and use /lumiview measure checkpoint on each.
 # Or hold a clock with string in your offhand and press sneak at each checkpoint.
 # /lumiview measure group lets runners on a shared course start on the same server tick.
+# After finishing the same course, two players can both choose /lumiview measure compare for their times.
 # Let players offer one measurement to nearby builders. New measurements remain private until shared.
 measurement-sharing: true
 # Check your last death, lodestone or active marker. Use a compass with offhand paper for a saved respawn.

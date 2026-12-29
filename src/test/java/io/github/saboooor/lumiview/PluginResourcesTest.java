@@ -85,8 +85,10 @@ class PluginResourcesTest {
         assertEquals(List.of("frame"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "fr"}));
         assertEquals(List.of("list"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "private", "li"}));
         assertEquals(List.of("packed"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "check", "p"}));
+        assertEquals(List.of("stop"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "compare", "s"}));
         assertEquals("/lumiview measure [" + String.join("|", measure)
-                + "]\n/lumiview measure view [list|packed|time|group|lap]\n/lumiview measure group [lap]\n/lumiview measure time [stop]\n/lumiview measure checkpoint [undo|clear]"
+                + "]\n/lumiview measure view [list|packed|time|group|lap]\n/lumiview measure group [lap]\n/lumiview measure time [stop]"
+                + "\n/lumiview measure compare [stop]\n/lumiview measure checkpoint [undo|clear]"
                 + "\n/lumiview measure rotate [right|left|half]\n/lumiview measure mirror [x|z]"
                 + "\n/lumiview play [" + String.join("|", play) + "]\n/lumiview locate [missing|request|room]"
                 + "\n/lumiview locate list [1-12 [packed]]\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"

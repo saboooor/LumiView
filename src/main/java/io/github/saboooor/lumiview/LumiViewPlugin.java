@@ -50,10 +50,10 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> LIST_ROWS = IntStream.rangeClosed(1, ShelfSearch.MAX_TERMS)
             .mapToObj(Integer::toString).toList();
     private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed",
-            "time", "group", "lap", "checkpoint", "move", "rotate", "mirror", "reverse");
+            "time", "group", "lap", "checkpoint", "move", "rotate", "mirror", "reverse", "compare");
     private static final Map<String, List<String>> MEASURE_MODES = Map.of(
             "view", List.of("list", "packed", "time", "group", "lap"),
-            "time", List.of("stop"), "group", List.of("lap"), "checkpoint", List.of("undo", "clear"),
+            "compare", List.of("stop"), "time", List.of("stop"), "group", List.of("lap"), "checkpoint", List.of("undo", "clear"),
             "rotate", List.of("right", "left", "half"), "mirror", List.of("x", "z"));
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
@@ -376,7 +376,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             String option = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
             boolean guest = option.equals("view");
             boolean host = option.equals("group");
-            boolean shared = guest || option.equals("share") || option.equals("stop") || host;
+            boolean compare = option.equals("compare");
+            boolean shared = guest || option.equals("share") || option.equals("stop") || host || compare;
             String mode = args.length == 3 ? args[2].toLowerCase(Locale.ROOT) : option;
             boolean time = option.equals("time");
             boolean edit = option.equals("checkpoint") || option.equals("move")
@@ -389,6 +390,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                         .append(Component.text("/" + label + " measure view [" + String.join("|", MEASURE_MODES.get("view")) + "]"))
                         .appendNewline().append(Component.text("/" + label + " measure group [lap]"))
                         .appendNewline().append(Component.text("/" + label + " measure time [stop]"))
+                        .appendNewline().append(Component.text("/" + label + " measure compare [stop]"))
                         .appendNewline().append(Component.text("/" + label + " measure checkpoint [undo|clear]"))
                         .appendNewline().append(Component.text("/" + label + " measure rotate [right|left|half]"))
                         .appendNewline().append(Component.text("/" + label + " measure mirror [x|z]")));
@@ -405,6 +407,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 player.sendMessage(activityLabels.stopTrial(player));
             } else if (shared && !getConfig().getBoolean("measurement-sharing", true)) {
                 player.sendMessage(Component.text("Measurement sharing is disabled on this server.", NamedTextColor.GRAY));
+            } else if (compare) {
+                activityLabels.comparisons.command(player, label, mode.equals("stop"));
             } else if (mode.equals("time")) {
                 player.sendMessage(activityLabels.timeMeasurement(player, label, guest ? TimeTrial.Mode.GUEST : TimeTrial.Mode.SOLO));
             } else if (host || mode.equals("group")) {

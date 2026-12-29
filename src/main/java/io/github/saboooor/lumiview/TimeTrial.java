@@ -175,7 +175,7 @@ final class TimeTrial {
         return Component.text("[" + caption + "]", NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand(command));
     }
 
-    boolean advance(Player player, long tick) {
+    boolean advance(Player player, long tick, TrialComparisons comparisons) {
         if (player == null || player.isDead() || player.getGameMode() == GameMode.SPECTATOR
                 || !HologramGroup.ACTIVITY.visibleTo(player) || !start.isWorldLoaded() || start.getWorld() != player.getWorld()) return false;
         if (tick >= course.expiresAt()) {
@@ -220,7 +220,8 @@ final class TimeTrial {
                 if (best == null || score.total() < best.total()) {
                     course.bests().put(new BestKey(player.getUniqueId(), countdown.lap), score);
                 }
-                player.sendMessage(score.report(result, best).appendSpace().append(button("Again")));
+                var report = comparisons.finish(player, course, score, score.report(result, best), label);
+                player.sendMessage(report.appendSpace().append(button("Again")));
                 return false;
             }
             previous = feet;

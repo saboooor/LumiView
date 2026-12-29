@@ -77,6 +77,7 @@ final class ActivityLabels implements Listener {
     final TargetScores targetScores = new TargetScores();
     final HandGame handGame = new HandGame();
     final ReactionGame reactions = new ReactionGame();
+    final TrialComparisons comparisons = new TrialComparisons(this::mayContinue);
     private final Map<UUID, Transient> privateLabels = new HashMap<>();
     private final Map<Location, Transient> active = new HashMap<>();
     private final Map<UUID, Transient> bites = new HashMap<>();
@@ -920,6 +921,7 @@ final class ActivityLabels implements Listener {
         var problem = trial.checkStart(player);
         if (problem != null) return problem;
         guides.remove(id);
+        comparisons.forget(id);
         trials.put(id, trial);
         return trial.begin(player, tick);
     }
@@ -929,7 +931,7 @@ final class ActivityLabels implements Listener {
         // A runner may leave tracking range. Stopping and restarting a share still ends the old run.
         return owner != null && surveys.get(course.owner) == course && runner.getWorld() == owner.getWorld()
                 && HologramGroup.ACTIVITY.visibleTo(owner) && Sightline.visiblePlayer(owner)
-                && Sightline.visiblePlayer(runner) && runner.canSee(owner) && owner.canSee(runner);
+                && Sightline.visiblePlayer(runner) && (runner == owner || runner.canSee(owner) && owner.canSee(runner));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -1034,6 +1036,7 @@ final class ActivityLabels implements Listener {
     }
 
     void clearMeasurement(Player player) {
+        comparisons.forget(player.getUniqueId());
         surveys.remove(player.getUniqueId());
         trials.remove(player.getUniqueId());
         var previous = measurements.remove(player.getUniqueId());
@@ -1126,11 +1129,12 @@ final class ActivityLabels implements Listener {
         targetScores.refresh(tick);
         handGame.refresh(tick);
         reactions.refresh(tick);
+        comparisons.refresh(tick);
         if (!guides.isEmpty() && tick % 10 == 0) {
             guides.entrySet().removeIf(entry -> !entry.getValue().advance(Bukkit.getPlayer(entry.getKey()), tick));
         }
         if (!trials.isEmpty()) {
-            trials.entrySet().removeIf(entry -> !entry.getValue().advance(Bukkit.getPlayer(entry.getKey()), tick));
+            trials.entrySet().removeIf(entry -> !entry.getValue().advance(Bukkit.getPlayer(entry.getKey()), tick, comparisons));
         }
         // Fixed durations keep expiry in insertion order. Suppressed transfers never extend it.
         while (!transferCooldowns.isEmpty() && transferCooldowns.firstEntry().getValue() <= tick) {
@@ -1239,6 +1243,7 @@ final class ActivityLabels implements Listener {
         targetScores.forget(id);
         handGame.forget(id);
         reactions.forget(id);
+        comparisons.forget(id);
         guides.remove(id);
         surveys.remove(id);
         trials.remove(id);
@@ -1276,6 +1281,7 @@ final class ActivityLabels implements Listener {
         targetScores.clear();
         handGame.clear();
         reactions.clear();
+        comparisons.clear();
         guides.clear();
         surveys.clear();
         trials.clear();

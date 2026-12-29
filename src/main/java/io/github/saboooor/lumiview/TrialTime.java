@@ -33,6 +33,19 @@ record TrialTime(long total, long turn, List<Long> checkpoints) {
                     : Component.text(" · " + time(gap) + " behind your best", NamedTextColor.GRAY));
         }
         if (checkpoints.isEmpty()) return result;
+        return result.appendSpace().append(NoteItems.copy("Copy splits", splits(best)));
+    }
+
+    Component compare(TrialTime other) {
+        long gap = total - other.total;
+        String result = gap == 0 ? "Tie" : time(Math.abs(gap)) + (gap < 0 ? " ahead" : " behind");
+        var summary = Component.text("You " + time(total) + " · Them " + time(other.total) + " · ", NamedTextColor.AQUA)
+                .append(Component.text(result, gap < 0 ? NamedTextColor.GREEN : NamedTextColor.GOLD));
+        if (turn == 0 && checkpoints.isEmpty()) return summary;
+        return summary.appendSpace().append(NoteItems.copy("Copy gaps", splits(other)));
+    }
+
+    private String splits(TrialTime best) {
         // Keep every line short enough for a book and quill, even with a signed gap.
         var rows = new StringJoiner("\n");
         int out = turn == 0 ? checkpoints.size() : checkpoints.size() / 2;
@@ -41,8 +54,9 @@ record TrialTime(long total, long turn, List<Long> checkpoints) {
             String mark = i < out ? "#" + (i + 1) : "R" + (checkpoints.size() - i);
             rows.add(row(mark, checkpoints.get(i), best == null ? null : best.checkpoints.get(i)));
         }
+        if (turn > 0 && checkpoints.isEmpty()) rows.add(row("Turn", turn, best == null ? null : best.turn));
         rows.add(row("End", total, best == null ? null : best.total));
-        return result.appendSpace().append(NoteItems.copy("Copy splits", rows.toString()));
+        return rows.toString();
     }
 
     private static String row(String name, long elapsed, Long best) {
