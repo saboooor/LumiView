@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -159,6 +160,32 @@ class DropTimerWindowTest extends ItemComponentFixture {
                 eq(Component.text("10:00", NamedTextColor.GRAY)), anyInt(), anyFloat(), anyFloat(), any());
         verify(sender).mount(viewer, 7, 41, 42);
         verify(world, times(2)).getKey();
+    }
+
+    @Test
+    void reusesLongCountdownTextOnlyWhileTheSameSecondIsVisible() {
+        var config = new YamlConfiguration();
+        config.set("default", 12000);
+        var labels = new DroppedItemLabels(sender, -1, true, DropLifetimes.read(config));
+        var tracked = new DroppedItemLabels.Tracked(item);
+        var viewers = Map.of(viewer.getUniqueId(), viewer);
+        var stack = item.getItemStack();
+        when(item.getTicksLived()).thenReturn(0, 19, 20, 20, 21);
+        labels.update(tracked, location, stack, viewers);
+        var first = tracked.timerText;
+        assertEquals(Component.text("10:00", NamedTextColor.GRAY), first);
+        labels.update(tracked, location, stack, viewers);
+        assertSame(first, tracked.timerText);
+        verify(sender, never()).updateText(any(), anyInt(), any());
+        labels.update(tracked, location, stack, viewers);
+        var second = Component.text("9:59", NamedTextColor.GRAY);
+        verify(sender).updateText(viewer, 42, second);
+        when(item.willAge()).thenReturn(false, true);
+        labels.update(tracked, location, stack, viewers);
+        assertNull(tracked.timerText);
+        labels.update(tracked, location, stack, viewers);
+        assertEquals(second, tracked.timerText);
+        verify(sender, times(2)).mount(viewer, 7, 41, 42);
     }
 
     @Test

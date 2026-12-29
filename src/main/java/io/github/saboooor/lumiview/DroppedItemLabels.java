@@ -6,7 +6,6 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -60,6 +59,7 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
         ItemStack snapshot;
         Component label;
         Component timerText;
+        int timerSeconds = -1;
         // Paper tracks entity ticks separately from the age used for despawning.
         long ageOffset;
         int lifetime;
@@ -86,6 +86,7 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
             snapshot = null;
             label = null;
             timerText = null;
+            timerSeconds = -1;
             viewers.clear();
         }
     }
@@ -207,14 +208,18 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
     }
 
     static Component timerText(Item item) {
-        return timerText(item, 0, -1, DESPAWN_TICKS);
+        return countdown(secondsLeft(item, 0, -1, DESPAWN_TICKS));
     }
 
-    private static Component timerText(Item item, long ageOffset, long windowTicks, int lifetime) {
-        if (windowTicks == 0 || lifetime == 0 || item.isUnlimitedLifetime() || !item.willAge()) return null;
+    private static int secondsLeft(Item item, long ageOffset, long windowTicks, int lifetime) {
+        if (windowTicks == 0 || lifetime == 0 || item.isUnlimitedLifetime() || !item.willAge()) return -1;
         long ticks = lifetime + ageOffset - item.getTicksLived();
-        if (windowTicks > 0 && ticks > windowTicks) return null;
-        int seconds = (int) Math.max(0, (ticks + 19) / 20);
+        if (windowTicks > 0 && ticks > windowTicks) return -1;
+        return (int) Math.max(0, (ticks + 19) / 20);
+    }
+
+    private static Component countdown(int seconds) {
+        if (seconds < 0) return null;
         // A custom negative age can extend the lifetime beyond the standard five minutes.
         return seconds < COUNTDOWN.length ? COUNTDOWN[seconds] : formatTime(seconds);
     }
@@ -310,14 +315,18 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
             if (timerWindowTicks != 0) tracked.lifetime = lifetimes.ticks(location.getWorld(), stack);
         }
         if (tracked.label == null) return;
-        Component currentTimer = timerText(item, tracked.ageOffset, timerWindowTicks, tracked.lifetime);
+        int seconds = secondsLeft(item, tracked.ageOffset, timerWindowTicks, tracked.lifetime);
+        boolean timerChanged = seconds != tracked.timerSeconds;
+        // Departures are already removed. Only arrivals can make the viewer counts differ now.
+        boolean arrivals = tracked.viewers.size() != viewers.size();
+        if (!arrivals && !textChanged && !timerChanged) return;
         if (tracked.entityId == 0) {
             tracked.entityId = sender.nextEntityId();
             tracked.uuid = UUID.randomUUID();
             tracked.world = location.getWorld();
         }
-        boolean addTimer = currentTimer != null && tracked.timerEntityId == 0;
-        int removedTimerId = currentTimer == null ? tracked.timerEntityId : 0;
+        boolean addTimer = seconds >= 0 && tracked.timerEntityId == 0;
+        int removedTimerId = seconds < 0 ? tracked.timerEntityId : 0;
         if (addTimer) {
             tracked.timerEntityId = sender.nextEntityId();
             tracked.timerUuid = UUID.randomUUID();
@@ -325,12 +334,11 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
             tracked.timerEntityId = 0;
             tracked.timerUuid = null;
         }
-        boolean timerChanged = !Objects.equals(tracked.timerText, currentTimer);
-        tracked.timerText = currentTimer;
-        // Departed viewers have already been removed. Only arrivals and timer
-        // visibility changes require passenger packets.
-        boolean needsMount = tracked.viewers.size() != viewers.size() || addTimer || removedTimerId != 0;
-        if (!needsMount && !textChanged && !timerChanged) return;
+        if (timerChanged) {
+            tracked.timerSeconds = seconds;
+            tracked.timerText = countdown(seconds);
+        }
+        boolean needsMount = arrivals || addTimer || removedTimerId != 0;
         int itemEntityId = item.getEntityId();
         int[] passengers = needsMount ? tracked.entityIds() : null;
         for (Map.Entry<UUID, Player> entry : viewers.entrySet()) {
@@ -346,7 +354,7 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
                     sender.destroy(player, removedTimerId);
                     sender.mount(player, itemEntityId, passengers);
                 } else if (timerChanged) {
-                    sender.updateText(player, tracked.timerEntityId, currentTimer);
+                    sender.updateText(player, tracked.timerEntityId, tracked.timerText);
                 }
             }
         }
