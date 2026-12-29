@@ -1084,6 +1084,12 @@ enum PlayerGuide {
                 if (compass && tips.targets() == null) {
                     tips.add(item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,
                             "Aim at a surface and press sneak with a recovery or lodestone compass for a bearing.");
+                    tips.pair(Material.INK_SAC, Material.WRITABLE_BOOK,
+                            "Hold a book and quill with an ink sac in your offhand. Tap sneak and click Copy waypoint to save your position for a book page.");
+                    if (config.getBoolean("spyglass-pins", true)) {
+                        tips.pair(Material.SPYGLASS, Material.WRITABLE_BOOK,
+                                "Hold a book and quill with a spyglass in your offhand. Tap sneak to copy your own marker as a waypoint.");
+                    }
                     tips.pair(Material.FEATHER, Material.WRITABLE_BOOK,
                             "Start a book and quill page with @120 65 -90 Camp. Hold it and tap sneak with 1–64 offhand feathers to follow the matching page in this world.");
                     tips.pair(Material.FEATHER, item -> item.getType() == Material.COMPASS || item.getType() == Material.RECOVERY_COMPASS,

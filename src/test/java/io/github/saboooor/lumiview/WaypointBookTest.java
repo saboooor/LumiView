@@ -8,6 +8,8 @@ import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.text.Filtered;
 import java.util.AbstractList;
 import java.util.List;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -101,9 +103,42 @@ class WaypointBookTest extends ItemComponentFixture {
     }
 
     @Test
+    void aCopyFloorsFeetAndRoundTripsTheExactMarkerCaption() {
+        var feet = new Location(world, -1.1, 73.9, -.01);
+        var here = WaypointBook.note(player, feet, null, "Your position");
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("Your position · [Copy waypoint]", plain.serialize(here));
+        var button = here.children().getLast();
+        assertEquals(ClickEvent.copyToClipboard("@-2 73 -1"), button.clickEvent());
+        assertNotNull(button.hoverEvent());
+        assertEquals(feet.toBlockLocation(), read(((ClickEvent.Payload.Text) button.clickEvent().payload()).value()).target());
+        assertEquals(-1.1, feet.getX());
+        var mark = new Location(world, 29_999_983, -64, -29_999_984);
+        var note = WaypointBook.note(player, mark, "Lodge 🌲", "Spyglass marker");
+        String line = ((ClickEvent.Payload.Text) note.children().getLast().clickEvent().payload()).value();
+        assertEquals("@29999983 -64 -29999984 Lodge 🌲", line);
+        assertEquals("#1 Lodge 🌲", read(line).name());
+        assertEquals(mark, read(line).target());
+    }
+
+    @Test
+    void invalidLocationsNeverOfferClickableCoordinates() {
+        var other = mock(World.class);
+        var spot = new Location(world, 25, 65, -31);
+        when(border.isInside(any())).thenReturn(false);
+        for (var location : List.of(spot, new Location(other, 0, 64, 0), new Location(world, 0, 320, 0))) {
+            var reply = WaypointBook.note(player, location, "Camp", "Your position");
+            assertTrue(reply.children().isEmpty());
+            assertNull(reply.clickEvent());
+            assertNull(reply.hoverEvent());
+        }
+        verifyNoInteractions(other);
+    }
+
+    @Test
     void onlyAnExposedBookAndFeatherAskForCoordinates() {
         var labels = mock(ActivityLabels.class);
-        var tool = new WaypointBook(labels);
+        var tool = new WaypointBook(labels, null);
         var inventory = mock(PlayerInventory.class);
         var other = mock(ItemStack.class);
         when(inventory.getItemInOffHand()).thenReturn(other);

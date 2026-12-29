@@ -352,6 +352,8 @@ class SpyglassPinsTest extends ItemComponentFixture {
         survey.command(player, "lv", new String[]{"pin", "share"});
         survey.command(friend, "lv", new String[]{"pin", "copy"});
         assertEquals(new Location(world, 4, 65, 48), survey.destination(friend).block());
+        assertNull(survey.ownDestination(friend));
+        assertEquals(survey.destination(player), survey.ownDestination(player));
         for (int i = 0; i < 595; i += SpyglassPins.PERIOD) survey.refresh();
         var tools = new SneakInspections(List.of(survey));
         var press = new PlayerToggleSneakEvent(friend, true);

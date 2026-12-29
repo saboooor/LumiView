@@ -713,6 +713,10 @@ For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northea
 2. Hold the book with **one feather in your offhand** and tap sneak. Follow the turns above your hotbar for up to 30 seconds. Tap again to stop.
 3. Add a second destination on page two. Switch to **two feathers** and tap again. You can use up to 64 pages this way.
 
+**Copy a waypoint.** With a book and quill in your main hand, put an ink sac in your offhand and tap sneak. Hover over **Copy waypoint** to check the block at your feet, then click and paste on the first line of a page. You can add a name after the coordinates.
+
+**Save a distant landmark.** Mark a spot with a spyglass, optionally using a renamed name tag. Then hold your book and quill with the spyglass in your offhand. Tap sneak and click **Copy waypoint** before your marker expires. The note uses the marked block and its label. You can save your own markers only.
+
 Waypoints always refer to the world you’re in. The guide uses only the selected page’s first line with your text filtering applied. It won’t lead outside build height, the world border or your personal border. The notes stay in the book. Anyone you give it to can read them. The guide requires `compass-readings`, visible activity hints and reduced debug information switched off.
 
 ## Plan a map wall

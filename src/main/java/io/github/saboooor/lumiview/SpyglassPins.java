@@ -127,6 +127,12 @@ final class SpyglassPins implements Listener, SneakInspections.Tool {
         return player.getEyeLocation().distance(mark.point());
     }
 
+    // A copied marker is temporary. Only its creator can turn it into a reusable book entry.
+    Destination ownDestination(Player player) {
+        Pin pin = pins.get(player.getUniqueId());
+        return pin == null || pin.access() == Access.COPY ? null : destination(player);
+    }
+
     Destination destination(Player player) {
         Pin pin = pins.get(player.getUniqueId());
         if (pin == null || remaining(player, pin.mark()) <= 2) return null;
