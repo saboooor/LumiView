@@ -18,7 +18,8 @@ commands:
       /lumiview measure checkpoint [undo|clear]
       /lumiview measure rotate [right|left|half]
       /lumiview measure mirror [x|z]
-      /lumiview play [rock|paper|shears|stop]
+      /lumiview play [rock|paper|shears|match|stop]
+      /lumiview play match [rock|paper|shears|stop]
       /lumiview locate [missing|request|room]
       /lumiview locate list [1-12 [packed]]
       /lumiview locate find <words...>

@@ -542,6 +542,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         } else if (args.length == 4 && args[0].equalsIgnoreCase("locate") && args[1].equalsIgnoreCase("list")
                 && LIST_ROWS.contains(args[2])) {
             options = List.of("packed");
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("play") && args[1].equalsIgnoreCase("match")) {
+            options = HandGame.MATCH_OPTIONS;
         } else if (args.length == 3 && args[0].equalsIgnoreCase("measure")) {
             options = MEASURE_MODES.getOrDefault(args[1].toLowerCase(Locale.ROOT), List.of());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present")

@@ -649,6 +649,10 @@ The first pick stays open for 15 seconds. LumiView sends no invitation and only 
 
 Run `/lv play` to check your own pick and time left. Pick again to replace it or use `/lv play stop` to cancel. Like other commands, picks may be logged by the server. Both players must be visible and have activity labels on. Leaving the world, dying or hiding activity cancels pending choices. Set `hand-games: false` to disable this game. It also needs `world-displays`.
 
+**Play first to two.** Both players click **First to 2** or run `/lv play match`. Aim at each other and pick a move. You can also use `/lv play match rock`, `paper` or `shears`. Matching modes are required before either pick is revealed. Click a fresh move below each result. Ties give no points. First to win two rounds wins the match. **Rematch** opens a new menu with no move selected. **Again** does the same for single rounds.
+
+Each pick lasts 15 seconds. Your score lasts up to one minute between rounds. Use `/lv play` to check it or `/lv play stop` to end the match. Picking a different opponent or switching to a single round ends your previous match.
+
 ## Target practice
 
 Shoot a target block or throw a snowball at it. Only the shooter sees the score in the action bar. Try hitting a corner, then the center for a **Bullseye · 15/15**. Back up and try to repeat it at a longer range.

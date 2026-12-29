@@ -251,6 +251,8 @@ class VisibilityTest {
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"z"}).isEmpty());
         assertEquals(List.of("shears", "stop"), plugin.onTabComplete(player, command, "lv", new String[]{"PLAY", "S"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"play", "rock", ""}).isEmpty());
+        assertEquals(List.of("match"), plugin.onTabComplete(player, command, "lv", new String[]{"play", "m"}));
+        assertEquals(List.of("shears", "stop"), plugin.onTabComplete(player, command, "lv", new String[]{"play", "MATCH", "s"}));
         assertEquals(List.of("hover", "drops", "blocks", "workstations", "activity", "animations"),
                 plugin.onTabComplete(player, command, "lv", new String[]{"hide", ""}));
         assertEquals(List.of("workstations"), plugin.onTabComplete(player, command, "lv", new String[]{"SHOW", "Wo"}));

@@ -76,7 +76,7 @@ class HandGameTest {
         var menu = play(first, "play");
         var buttons = menu.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
         assertEquals(List.of(ClickEvent.runCommand("/lv play rock"), ClickEvent.runCommand("/lv play paper"),
-                ClickEvent.runCommand("/lv play shears")), buttons);
+                ClickEvent.runCommand("/lv play shears"), ClickEvent.runCommand("/lv play match")), buttons);
         var receipt = play(first, "PLAY", "RoCk");
         assertTrue(receipt.children().stream().anyMatch(c -> ClickEvent.runCommand("/lv play stop").equals(c.clickEvent())));
         labels.handGame.refresh(100);
@@ -141,6 +141,75 @@ class HandGameTest {
         clearInvocations(first);
         assertTrue(plain.serialize(play(second, "play", "paper")).contains("Awaiting"));
         verify(first, never()).sendMessage(any(Component.class));
+    }
+
+    private Component round(String a, String b) {
+        assertTrue(plain.serialize(play(first, "play", "match", a)).contains("Awaiting"));
+        return play(second, "play", "MATCH", b);
+    }
+
+    @Test
+    void tiesDoNotScoreAndAThirdDecisiveRoundEndsTheMatchWithFreshButtons() {
+        assertTrue(plain.serialize(round("rock", "shears")).contains("You 0 · Them 1"));
+        assertTrue(plain.serialize(round("paper", "paper")).contains("You 0 · Them 1"));
+        var next = round("shears", "rock");
+        assertTrue(plain.serialize(next).contains("You 1 · Them 1"));
+        assertTrue(next.children().stream().anyMatch(c -> ClickEvent.runCommand("/lv play match rock").equals(c.clickEvent())));
+        var finish = round("rock", "paper");
+        assertTrue(plain.serialize(finish).contains("Match won · You 2 · Them 1"));
+        verify(first).sendMessage(argThat((Component c) -> plain.serialize(c).contains("Match lost · You 1 · Them 2")));
+        assertEquals(ClickEvent.runCommand("/lv play match"), finish.children().getLast().clickEvent());
+        assertFalse(plain.serialize(play(first, "play")).contains("Them"));
+        assertTrue(plain.serialize(round("paper", "rock")).contains("You 0 · Them 1"));
+    }
+
+    @Test
+    void singleRoundsAndMatchesNeverRevealIncompatibleMoves() {
+        play(first, "play", "match", "rock");
+        var mixed = play(second, "play", "paper");
+        assertEquals("Pick the same mode. Both choices cleared. [Play]", plain.serialize(mixed));
+        verify(first).sendMessage(mixed);
+        assertTrue(plain.serialize(play(first, "play", "shears")).contains("Awaiting"));
+        var once = play(second, "play", "rock");
+        assertEquals(ClickEvent.runCommand("/lv play"), once.children().getLast().clickEvent());
+        assertFalse(plain.serialize(once).contains("Them"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"stop", "timeout", "single", "partner", "hide", "disconnect", "disable"})
+    void endingASeriesDropsBothScoresAndUnansweredNextMoves(String reason) {
+        round("rock", "shears");
+        labels.handGame.refresh(1198);
+        assertTrue(plain.serialize(play(first, "play")).contains("You 1 · Them 0"));
+        play(second, "play", "match", "shears");
+        switch (reason) {
+            case "stop" -> play(first, "play", "stop");
+            case "timeout" -> labels.handGame.refresh(1200);
+            case "single" -> play(first, "play", "rock");
+            case "partner" -> {
+                aim.when(() -> Sightline.sharingPartner(first)).thenReturn(third);
+                play(first, "play", "match", "paper");
+                aim.when(() -> Sightline.sharingPartner(first)).thenReturn(second);
+            }
+            case "hide" -> labels.clear(first);
+            case "disconnect" -> labels.forgetViewer(second.getUniqueId());
+            case "disable" -> labels.disable();
+            default -> fail();
+        }
+        var state = plain.serialize(play(second, "play"));
+        assertFalse(state.contains("Them") || state.contains("picked"), state);
+        assertTrue(plain.serialize(round("rock", "shears")).contains("You 0 · Them 1"));
+    }
+
+    @Test
+    void aTieExtendsTheMatchButEachMoveStillExpiresAfterFifteenSeconds() {
+        round("rock", "paper");
+        labels.handGame.refresh(1198);
+        round("rock", "rock");
+        labels.handGame.refresh(1300);
+        play(second, "play", "match", "shears");
+        labels.handGame.refresh(1600);
+        assertTrue(plain.serialize(round("rock", "paper")).contains("Match won · You 2 · Them 0"));
     }
 
     @Test

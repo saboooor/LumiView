@@ -90,7 +90,8 @@ class PluginResourcesTest {
                 + "]\n/lumiview measure view [list|packed|time|group|lap]\n/lumiview measure group [lap]\n/lumiview measure time [stop]"
                 + "\n/lumiview measure compare [stop]\n/lumiview measure checkpoint [undo|clear]"
                 + "\n/lumiview measure rotate [right|left|half]\n/lumiview measure mirror [x|z]"
-                + "\n/lumiview play [" + String.join("|", play) + "]\n/lumiview locate [missing|request|room]"
+                + "\n/lumiview play [" + String.join("|", play) + "]\n/lumiview play match [rock|paper|shears|stop]"
+                + "\n/lumiview locate [missing|request|room]"
                 + "\n/lumiview locate list [1-12 [packed]]\n/lumiview locate find <words...>\n/lumiview locate packed [words...]"
                 + "\n/lumiview privacy [" + String.join("|", privacy)
                 + "]\n/lumiview pin <" + String.join("|", pin)

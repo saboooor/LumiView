@@ -148,6 +148,7 @@ firework-readings: true
 # Press sneak with a clock and an offhand book and quill or target block to check score and time left.
 projectile-readings: true
 # Let nearby players privately decide who goes first with /lumiview play rock, paper or shears.
+# /lumiview play match keeps a private score until two wins, a stop or one minute between rounds.
 # Tap sneak at a target with a blaze rod and offhand clock to test reaction time.
 # Aim at each other with the same items to start a private two-player round.
 hand-games: true
