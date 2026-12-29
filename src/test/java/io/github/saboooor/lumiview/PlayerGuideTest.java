@@ -381,6 +381,23 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void reversingClockAndStringSwitchesFromTimingToAddingACheckpoint() {
+        when(held.getType()).thenReturn(Material.STRING);
+        when(secondary.getType()).thenReturn(Material.CLOCK);
+        assertTrue(page("hands").contains("Time run or Lap"));
+        assertFalse(page("hands").contains("add a checkpoint"));
+        when(held.getType()).thenReturn(Material.CLOCK);
+        when(secondary.getType()).thenReturn(Material.STRING);
+        assertTrue(page("hands").contains("add a checkpoint"));
+        assertFalse(page("hands").contains("Swap hands"));
+        components.when(() -> ItemComponents.hidesName(secondary)).thenReturn(true);
+        assertFalse(page("hands").contains("add a checkpoint"));
+        components.when(() -> ItemComponents.hidesName(secondary)).thenReturn(false);
+        config.set("block-measurements", false);
+        assertFalse(page("hands").contains("add a checkpoint"));
+    }
+
+    @Test
     void bothHandsShowOnlyUsablePairsAndRefreshTheCurrentSlotsWithoutChangingEither() {
         when(held.getType()).thenReturn(Material.STRING);
         when(secondary.getType()).thenReturn(Material.SPECTRAL_ARROW);

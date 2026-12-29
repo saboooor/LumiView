@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.StringJoiner;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.data.type.Scaffolding;
@@ -28,6 +29,14 @@ record BlockMeasurements(ActivityLabels labels, boolean sharing) implements Snea
         if (type == Material.STRING || GableRoof.tool(held)
                 && player.getInventory().getItemInOffHand().getType() == Material.STRING) {
             mark(player, 12, null);
+            return;
+        }
+        if (type == Material.CLOCK) {
+            var string = player.getInventory().getItemInOffHand();
+            if (string.getType() == Material.STRING && player.getGameMode() != GameMode.SPECTATOR
+                    && player.hasPermission("lumiview.toggle") && NoteItems.visible(held) && NoteItems.visible(string)) {
+                player.sendMessage(labels.checkpoint(player, "lumiview", "checkpoint"));
+            }
             return;
         }
         if (type != Material.GLOW_INK_SAC) return;

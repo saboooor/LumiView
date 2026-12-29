@@ -895,6 +895,9 @@ enum PlayerGuide {
                     tips.add(Material.STRING, "Mark two floor blocks with string, stand on the first and use /" + label
                             + " measure time. Wait for Go, then cross the lime finish. Use /" + label + " measure time stop to cancel.");
                     tips.add(Material.STRING, "Use /" + label + " measure lap to run to the lime square and back to aqua. Check both splits and your personal best in chat.");
+                    tips.combination(item -> item.getType() == Material.CLOCK && NoteItems.visible(item),
+                            item -> item.getType() == Material.STRING && NoteItems.visible(item),
+                            "After marking both ends, hold a clock with string in your offhand. Aim at a floor block and press sneak to add a checkpoint.");
                     tips.add(Material.STRING, "Aim at up to four floor blocks after marking the finish. Use /" + label
                             + " measure checkpoint at each. Cross orange in order and reverse on the way back. Add undo to remove the last.");
                     tips.add(Material.STRING, "Click Supplies or use /" + label + " measure list to check what you still need."

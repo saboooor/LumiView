@@ -22,6 +22,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.util.BoundingBox;
@@ -110,15 +111,67 @@ class TimeTrialTest extends ItemComponentFixture {
     }
 
     private Component add(Player builder, int x, int z) {
+        aimAt(builder, x, z);
+        return labels.checkpoint(builder, "lv", "checkpoint");
+    }
+
+    private void aimAt(Player builder, int x, int z) {
         var mark = new Location(world, x, 64, z);
         var block = mock(org.bukkit.block.Block.class);
         when(block.getLocation()).thenAnswer(call -> mark.clone());
         when(block.getX()).thenReturn(x);
         when(block.getZ()).thenReturn(z);
         when(builder.getEyeLocation()).thenReturn(new Location(world, x + .5, 66, z - 3));
-        when(world.rayTraceBlocks(any(), any(), eq(12d), eq(FluidCollisionMode.NEVER), eq(false)))
+        when(world.rayTrace(any(), any(), eq(12d), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
                 .thenReturn(new RayTraceResult(mark.toVector(), block, org.bukkit.block.BlockFace.NORTH));
-        return labels.checkpoint(builder, "lv", "checkpoint");
+    }
+
+    @Test
+    void reversingClockAndStringAppendsAPointWithoutReplacingTheFinishOrUsingTheItems() {
+        mark();
+        var clock = mock(ItemStack.class);
+        var string = mock(ItemStack.class);
+        when(clock.getType()).thenReturn(Material.CLOCK);
+        when(string.getType()).thenReturn(Material.STRING);
+        var inventory = player.getInventory();
+        when(inventory.getItemInMainHand()).thenReturn(clock);
+        when(inventory.getItemInOffHand()).thenReturn(string);
+        var listener = new SneakInspections(List.of(new BlockMeasurements(labels, true)));
+        var press = new PlayerToggleSneakEvent(player, true);
+        aimAt(player, 5, 4);
+        listener.onSneak(press);
+        when(player.hasPermission("lumiview.toggle")).thenReturn(true);
+        when(player.getGameMode()).thenReturn(GameMode.SPECTATOR, GameMode.SURVIVAL);
+        listener.onSneak(press);
+        components.when(() -> ItemComponents.hidesName(string)).thenReturn(true, false);
+        listener.onSneak(press);
+        verify(player, never()).sendMessage(any(Component.class));
+        listener.onSneak(press);
+        var message = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendMessage(message.capture());
+        assertTrue(plain.serialize(message.getValue()).contains("1/4"));
+        assertEquals(ClickEvent.runCommand("/lumiview measure checkpoint undo"),
+                message.getValue().children().getLast().clickEvent());
+        assertFalse(press.isCancelled());
+        verify(string, never()).setAmount(anyInt());
+        verify(clock, never()).setAmount(anyInt());
+        assertEquals("Finish · 0.2s [Again]", run(player, false, 4));
+    }
+
+    @Test
+    void aimingTheClockAtAnAnimalNeverMarksTheBlockBehindIt() {
+        mark();
+        aimAt(player, 5, 4);
+        var horse = mock(org.bukkit.entity.Horse.class);
+        when(horse.isTrackedBy(player)).thenReturn(true);
+        when(player.canSee((Entity) horse)).thenReturn(true);
+        when(world.rayTrace(any(), any(), eq(12d), any(), eq(false), eq(0d), any())).thenAnswer(call -> {
+            Predicate<Entity> filter = call.getArgument(6);
+            assertTrue(filter.test(horse));
+            return new RayTraceResult(new Vector(5, 66, 3), horse);
+        });
+        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "checkpoint")).contains("Aim at a floor"));
+        assertTrue(plain.serialize(labels.checkpoint(player, "lv", "undo")).contains("No checkpoints"));
     }
 
     @Test

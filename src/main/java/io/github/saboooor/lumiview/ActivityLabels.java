@@ -33,6 +33,7 @@ import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Vehicle;
 import org.bukkit.event.EventHandler;
@@ -765,8 +766,11 @@ final class ActivityLabels implements Listener {
             if (marks.size() >= TimeTrial.MAX_CHECKPOINTS) {
                 return Component.text("Four checkpoints set. Undo the last one first.", NamedTextColor.GRAY);
             }
-            var hit = Sightline.block(player, player.getEyeLocation(), 12);
-            if (hit == null) return Component.text("Aim at a floor block within 12 blocks.", NamedTextColor.GRAY);
+            // The same clock can inspect animals. Never mark the block behind one.
+            var hit = Sightline.trace(player, player.getEyeLocation(), 12, LivingEntity.class);
+            if (hit == null || hit.getHitBlock() == null) {
+                return Component.text("Aim at a floor block within 12 blocks.", NamedTextColor.GRAY);
+            }
             var point = hit.getHitBlock().getLocation();
             var problem = TimeTrial.checkpointProblem(survey, point);
             if (problem != null) return problem;
