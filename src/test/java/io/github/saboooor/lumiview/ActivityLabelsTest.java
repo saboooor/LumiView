@@ -26,6 +26,17 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class ActivityLabelsTest {
     @Test
+    void plainPageAndStyledItemCaptionsUseTheSameUnicodeBoundaries() {
+        assertNull(ActivityLabels.captionText(null));
+        assertNull(ActivityLabels.captionText("\u00A0§\u0000\u2028\uE001"));
+        String start = "🌲".repeat(21);
+        String end = "\t§\u2029\u202E 🏔🪵🌱";
+        var named = Component.text(start).append(Component.text(end, NamedTextColor.BLUE));
+        assertEquals(start + " 🏔🪵…", ActivityLabels.caption(named));
+        assertEquals(ActivityLabels.caption(named), ActivityLabels.captionText(start + end));
+    }
+
+    @Test
     void formatsNoteBlockAndComposterLabels() {
         assertEquals(Component.text("♪ F# · 0/24 · Harp", NamedTextColor.LIGHT_PURPLE),
                 ActivityLabels.noteText("PIANO", Note.sharp(0, Note.Tone.F)));

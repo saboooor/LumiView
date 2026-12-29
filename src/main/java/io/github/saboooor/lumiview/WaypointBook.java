@@ -72,7 +72,7 @@ record WaypointBook(ActivityLabels labels, SpyglassPins pins) implements SneakIn
         int x = Integer.parseInt(match.group(1)), y = Integer.parseInt(match.group(2)), z = Integer.parseInt(match.group(3));
         var point = new Location(player.getWorld(), x, y, z);
         if (!reachable(player, point)) return null;
-        String name = match.group(4) == null ? null : ActivityLabels.caption(Component.text(match.group(4)));
+        String name = ActivityLabels.captionText(match.group(4));
         return new CompassGuide.Signal(Material.WRITABLE_BOOK, false,
                 name == null ? "Waypoint " + page : "#" + page + " " + name, point);
     }

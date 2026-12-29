@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -65,6 +66,7 @@ final class ActivityLabels implements Listener {
     static final float ITEM_SCALE = .24f;
     static final float ANIMATION_SCALE = .26f;
     static final int ANIMATION_TICKS = 6;
+    private static final Pattern CAPTION_BREAKS = Pattern.compile("[\\p{Z}\\p{C}§]+");
     private static final Map<Note, String> TUNING = tuningSteps();
 
     private final boolean inventoryAnimationsDisabled;
@@ -699,8 +701,12 @@ final class ActivityLabels implements Listener {
 
     // Copies and chat messages get one plain line, without commands or hover data.
     static String caption(Component name) {
-        if (name == null) return null;
-        String plain = PlainTextComponentSerializer.plainText().serialize(name).replaceAll("[\\p{Z}\\p{C}§]+", " ").strip();
+        return name == null ? null : captionText(PlainTextComponentSerializer.plainText().serialize(name));
+    }
+
+    static String captionText(String text) {
+        if (text == null) return null;
+        String plain = CAPTION_BREAKS.matcher(text).replaceAll(" ").strip();
         return plain.isEmpty() ? null : abbreviate(plain);
     }
 
