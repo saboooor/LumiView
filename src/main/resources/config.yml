@@ -205,6 +205,7 @@ trader-inspection: true
 # Close a crafting table with a result and an offhand book and quill for a private grid and supply list.
 # A full result ID and quantity on page one, like ?17x =oak_fence, adds a whole-batch ingredient list.
 # Close a stonecutter the same way to preview the selected cut for a whole stack.
+# Aim at a smithing table with gear or enchanted books in both hands and press sneak to compare them.
 # A smithing table gives the three inputs. With template-copies, include an option to duplicate the template first.
 # With anvil-estimates, close an anvil with a result for a private quote and ordered inputs.
 # With brewing-stands, inspect a held potion at a stand to copy steps from water bottles.

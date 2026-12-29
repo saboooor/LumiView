@@ -3,7 +3,9 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.papermc.paper.datacomponent.item.ItemEnchantments;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -32,7 +34,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class RepairEstimatesTest extends ItemComponentFixture {
     private final ActivityLabels labels = mock(ActivityLabels.class);
-    private final SneakInspections listener = new SneakInspections(List.of(new RepairEstimates(labels, true, true, true)));
+    private final SneakInspections listener = new SneakInspections(List.of(new RepairEstimates(labels, true, true, true, true)));
     private final Player player = mock(Player.class);
     private final World world = mock(World.class);
     private final Block target = mock(Block.class);
@@ -76,6 +78,55 @@ class RepairEstimatesTest extends ItemComponentFixture {
         verify(material, never()).setAmount(anyInt());
         verify(target, never()).getState(anyBoolean());
         assertFalse(sneak.isCancelled());
+    }
+
+    @Test
+    void twoToolsAtASmithingTableUseOneTraceAndOnlyThePlayersCurrentGear() {
+        var pick = mock(Material.class);
+        when(pick.translationKey()).thenReturn("item.minecraft.iron_pickaxe");
+        when(gear.getType()).thenReturn(pick);
+        when(material.getType()).thenReturn(pick);
+        when(gear.getAmount()).thenReturn(1);
+        when(material.getAmount()).thenReturn(1);
+        when(gear.isRepairableBy(material)).thenReturn(false);
+        when(target.getType()).thenReturn(Material.SMITHING_TABLE);
+        var empty = mock(ItemEnchantments.class);
+        when(empty.enchantments()).thenReturn(Map.of());
+        components.when(() -> ItemComponents.comparisonGear(gear)).thenReturn(true);
+        components.when(() -> ItemComponents.comparisonGear(material)).thenReturn(true);
+        components.when(() -> ItemComponents.visibleEnchantments(gear)).thenReturn(empty);
+        components.when(() -> ItemComponents.visibleEnchantments(material)).thenReturn(empty);
+        components.when(() -> ItemComponents.toolWear(gear)).thenReturn(new ItemComponents.Wear(249, 250));
+        components.when(() -> ItemComponents.toolWear(material)).thenReturn(new ItemComponents.Wear(0, 250));
+
+        listener.onSneak(sneak);
+        var plain = PlainTextComponentSerializer.plainText();
+        verify(labels).showPrivateText(same(player), eq(new Location(world, 1.5, 65.15, 5.5)),
+                argThat(text -> plain.serialize(text).equals("Main · item.minecraft.iron_pickaxe · 1/250 durability\n"
+                        + "Offhand · item.minecraft.iron_pickaxe · 250/250 durability\nNo enchantments")), eq(100));
+        verify(world).rayTraceBlocks(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false));
+        clearInvocations(labels);
+        components.when(() -> ItemComponents.visibleEnchantments(material)).thenReturn(null);
+        listener.onSneak(sneak);
+        verifyNoInteractions(labels);
+        verify(gear, never()).setAmount(anyInt());
+        verify(material, never()).setAmount(anyInt());
+        verify(target, never()).getState(anyBoolean());
+        assertFalse(sneak.isCancelled());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"disabled", "main", "offhand", "unsent", "wrongTable"})
+    void theSmithingGestureRequiresTwoCandidatesAndAVisibleStation(String reason) {
+        when(target.getType()).thenReturn(reason.equals("wrongTable") ? Material.ANVIL : Material.SMITHING_TABLE);
+        components.when(() -> ItemComponents.comparisonGear(gear)).thenReturn(!reason.equals("main"));
+        components.when(() -> ItemComponents.comparisonGear(material)).thenReturn(!reason.equals("offhand"));
+        if (reason.equals("unsent")) when(player.isChunkSent(0L)).thenReturn(false);
+        var smith = new RepairEstimates(labels, false, false, false, !reason.equals("disabled"));
+        smith.inspect(player, gear);
+        verifyNoInteractions(labels);
+        components.verify(() -> ItemComponents.visibleEnchantments(any()), never());
+        if (!reason.equals("wrongTable")) verify(world, never()).rayTraceBlocks(any(), any(), anyDouble(), any(), anyBoolean());
     }
 
     @Test
@@ -173,7 +224,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
         components.when(() -> ItemComponents.grinding(gear)).thenReturn(new GrindstoneReading(11, 2, 1));
         listener.onSneak(sneak);
         when(target.getType()).thenReturn(Material.GRINDSTONE);
-        new RepairEstimates(labels, true, false, true).inspect(player, gear);
+        new RepairEstimates(labels, true, false, true, false).inspect(player, gear);
         verifyNoInteractions(labels);
         listener.onSneak(sneak);
         var expected = Component.text("Grindstone · 6–11 XP", NamedTextColor.AQUA)
@@ -262,10 +313,10 @@ class RepairEstimatesTest extends ItemComponentFixture {
     @Test
     void stationSettingsAreIndependent() {
         pair();
-        var grindOnly = new RepairEstimates(labels, false, true, false);
+        var grindOnly = new RepairEstimates(labels, false, true, false, false);
         grindOnly.inspect(player, gear);
         when(target.getType()).thenReturn(Material.GRINDSTONE);
-        new RepairEstimates(labels, true, false, false).inspect(player, gear);
+        new RepairEstimates(labels, true, false, false, false).inspect(player, gear);
         verifyNoInteractions(labels);
         grindOnly.inspect(player, gear);
         verify(labels).showPrivateText(eq(player), any(), any(), eq(60));
@@ -278,7 +329,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
         when(gear.getAmount()).thenReturn(2, 1);
         when(material.getAmount()).thenReturn(2, 1);
         components.when(() -> ItemComponents.anvilPair(gear, material)).thenReturn(false);
-        var anvilOnly = new RepairEstimates(labels, true, false, false);
+        var anvilOnly = new RepairEstimates(labels, true, false, false, false);
         for (int i = 0; i < 4; i++) anvilOnly.inspect(player, gear);
         verify(player, never()).getEyeLocation();
         verifyNoInteractions(labels);
@@ -383,7 +434,7 @@ class RepairEstimatesTest extends ItemComponentFixture {
     void usesOneEighthForWornArmorAndLeavesTheWolfAndScutesUntouched(boolean sitting) {
         Wolf wolf = aimAtWolf();
         when(wolf.isSitting()).thenReturn(sitting);
-        new SneakInspections(List.of(new RepairEstimates(labels, false, false, true))).onSneak(sneak);
+        new SneakInspections(List.of(new RepairEstimates(labels, false, false, true, false))).onSneak(sneak);
         Component result = Component.text("Durability · 15 → 47/64", NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text("7 needed · 4 held", NamedTextColor.GOLD));
         if (!sitting) result = result.append(Component.newline())
@@ -415,10 +466,10 @@ class RepairEstimatesTest extends ItemComponentFixture {
 
     @Test
     void anvilAndAnimalSettingsAreIndependent() {
-        new SneakInspections(List.of(new RepairEstimates(labels, false, false, true))).onSneak(sneak);
+        new SneakInspections(List.of(new RepairEstimates(labels, false, false, true, false))).onSneak(sneak);
         when(gear.getType()).thenReturn(Material.ARMADILLO_SCUTE);
         when(material.isEmpty()).thenReturn(true);
-        new SneakInspections(List.of(new RepairEstimates(labels, true, false, false))).onSneak(sneak);
+        new SneakInspections(List.of(new RepairEstimates(labels, true, false, false, false))).onSneak(sneak);
         verify(player, never()).getEyeLocation();
         verifyNoInteractions(labels);
     }

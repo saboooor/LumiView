@@ -443,6 +443,10 @@ final class ItemComponents {
         return wear(item, WearUse.GLIDE);
     }
 
+    static boolean comparisonGear(ItemStack item) {
+        return item.getAmount() == 1 && (item.getType() == Material.ENCHANTED_BOOK || item.hasData(DataComponentTypes.MAX_DAMAGE));
+    }
+
     static Wear toolWear(ItemStack item) {
         return item.getAmount() == 1 ? wear(item, WearUse.TOOL) : null;
     }

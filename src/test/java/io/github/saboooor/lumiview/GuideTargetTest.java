@@ -696,7 +696,7 @@ class GuideTargetTest extends ItemComponentFixture {
             "CHIPPED_ANVIL,damaged gear", "GRINDSTONE,non-curse enchantments", "CARTOGRAPHY_TABLE,empty map",
             "CRAFTING_TABLE,tipped arrows", "CRAFTING_TABLE,dye slots", "CRAFTING_TABLE,smithing template", "CRAFTING_TABLE,private recipe notes",
             "STONECUTTER,private cut list",
-            "SMITHING_TABLE,private smithing note",
+            "SMITHING_TABLE,private smithing note", "SMITHING_TABLE,compare durability",
             "ANVIL,private anvil quote", "CHIPPED_ANVIL,private anvil quote", "DAMAGED_ANVIL,private anvil quote",
             "ENCHANTING_TABLE,blocked gaps",
             "REDSTONE_LAMP,redstone torch", "STONE,within six blocks",

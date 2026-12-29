@@ -10,30 +10,33 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 /** Preview durability changes without opening a menu or consuming either item. */
-record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstones, boolean animals) implements SneakInspections.Tool {
+record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstones, boolean animals, boolean smithing)
+        implements SneakInspections.Tool {
     @Override
     public void inspect(Player player, ItemStack gear) {
         if (animals && gear.getType() == Material.ARMADILLO_SCUTE) {
             previewArmor(player, gear);
             return;
         }
-        if (!anvils && !grindstones) return;
+        if (!anvils && !grindstones && !smithing) return;
         ItemStack material = player.getInventory().getItemInOffHand();
         if (material.isEmpty()) return;
         boolean repair = anvils && gear.isRepairableBy(material);
-        boolean pair = matchingPair(gear, material);
+        boolean pair = (anvils || grindstones) && matchingPair(gear, material);
         var first = pair ? ItemComponents.wear(gear) : null;
         var single = grindstones && first == null && material.getType() == Material.BOOK ? GrindstoneReading.single(gear) : null;
         boolean canGrind = grindstones && (first != null || single != null);
         boolean canAnvil = repair ? ItemComponents.materialRepair(gear)
                 : anvils && first != null && ItemComponents.anvilPair(gear, material);
-        if (!canAnvil && !canGrind) return;
+        boolean compare = smithing && ItemComponents.comparisonGear(gear) && ItemComponents.comparisonGear(material);
+        if (!canAnvil && !canGrind && !compare) return;
 
         var hit = Sightline.block(player, player.getEyeLocation(), 6);
         if (hit == null) return;
         var block = hit.getHitBlock();
         Material type = block.getType();
         boolean supported = switch (type) {
+            case SMITHING_TABLE -> compare;
             case GRINDSTONE -> canGrind;
             case ANVIL, CHIPPED_ANVIL, DAMAGED_ANVIL -> canAnvil;
             default -> false;
@@ -41,6 +44,11 @@ record RepairEstimates(ActivityLabels labels, boolean anvils, boolean grindstone
         if (!supported) return;
         Location base = block.getLocation();
         if (!ActivityLabels.canInspect(player, base)) return;
+        if (type == Material.SMITHING_TABLE) {
+            var text = GearComparison.hands(gear, material);
+            if (text != null) labels.showPrivateText(player, base.add(.5, 1.15, .5), text, 100);
+            return;
+        }
         Component estimate;
         if (type == Material.GRINDSTONE && single != null) {
             estimate = single.preview();

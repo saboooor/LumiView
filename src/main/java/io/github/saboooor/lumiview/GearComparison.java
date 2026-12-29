@@ -30,7 +30,18 @@ record GearComparison(Material type, ItemComponents.Wear wear, Map<Enchantment, 
     }
 
     Component compare(GearComparison other) {
-        var text = Component.text().append(line("Yours")).appendNewline().append(other.line("Theirs"));
+        return compare(other, "Yours", "Theirs");
+    }
+
+    static Component hands(ItemStack held, ItemStack offhand) {
+        var main = read(held);
+        if (main == null) return null;
+        var other = read(offhand);
+        return other == null ? null : main.compare(other, "Main", "Offhand");
+    }
+
+    private Component compare(GearComparison other, String left, String right) {
+        var text = Component.text().append(line(left)).appendNewline().append(other.line(right));
         var effects = new LinkedHashSet<>(levels.keySet());
         effects.addAll(other.levels.keySet());
         int changes = 0;

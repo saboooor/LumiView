@@ -230,7 +230,7 @@ class PluginResourcesTest {
                     && brush.archaeology()));
             assertTrue(inspections.getValue().tools().stream().anyMatch(TemplateCopies.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(WaxInspection.class::isInstance));
-            assertTrue(inspections.getValue().tools().stream().anyMatch(RepairEstimates.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(tool -> tool instanceof RepairEstimates repairs && repairs.smithing()));
             assertTrue(inspections.getValue().tools().stream().anyMatch(EnchantingRoom.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(FishingSpot.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(RedstoneLabels.class::isInstance));

@@ -921,6 +921,8 @@ Try two rows of oak planks, sticks and oak planks. The note shows three oak fenc
 
 **Plan a stonecutter batch.** With the book and quill still in your offhand, put 12 stone into a stonecutter, select stone slabs and close the menu without taking the result. Your private cut list shows **12 stone → 24 stone slabs**. Click **Copy list** to copy the 12 stone for a repeat batch. This assumes one input per cut and uses the output count shown in the menu.
 
+**Compare two pieces of gear.** Hold a tool, weapon, armor piece or enchanted book in each hand. Aim at a smithing table within six blocks and press sneak. Your private preview shows remaining durability and up to five enchantment differences for five seconds. Read the numbers from main hand to offhand. Swap hands to reverse them. You can compare two books or check a book against a tool. This shows their current properties and leaves both items untouched.
+
 **Save a smithing plan.** Keep the book and quill in your offhand. Preview an armor trim or netherite upgrade, then close the smithing table without taking the result. **Copy list** records one template, one piece of gear and one material for that recipe. Your custom names and enchantments stay out of the note.
 
 **Down to your last template?** Choose **Keep template** for a list that also includes seven diamonds and a center block to [duplicate it](#copy-a-smithing-template) before smithing. A diamond trim needs eight diamonds in total. For templates with two center options, hover over the numbered buttons and pick one. These buttons require `template-copies` and an available duplication recipe. You still craft and smith the items yourself.

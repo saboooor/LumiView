@@ -141,6 +141,17 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void theSmithingComparisonNeedsTwoGearItemsAndFollowsWorkshopNotes() {
+        config.set("item-presentations", false);
+        components.when(() -> ItemComponents.comparisonGear(held)).thenReturn(true);
+        assertFalse(page("hands").contains("compare durability"));
+        components.when(() -> ItemComponents.comparisonGear(secondary)).thenReturn(true);
+        assertTrue(page("hands").contains("compare durability"));
+        config.set("crafting-notes", false);
+        assertFalse(page("hands").contains("compare durability"));
+    }
+
+    @Test
     void recipeNotesFollowTheActivitySettingsAndTheBookInEitherLookup() {
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
         when(secondary.getType()).thenReturn(Material.WRITABLE_BOOK);
