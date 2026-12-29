@@ -47,6 +47,7 @@ record ConduitPlanning(ActivityLabels labels) implements SneakInspections.Tool {
     }
 
     private static void outline(Player player, Location center) {
+        var outline = new BlockOutline(player);
         var ring = new Particle.DustOptions(Color.AQUA, 1.6f);
         var extra = new Particle.DustOptions(Color.ORANGE, 1.3f);
         var world = center.getWorld();
@@ -55,7 +56,7 @@ record ConduitPlanning(ActivityLabels labels) implements SneakInspections.Tool {
             if (height < world.getMinHeight() || height >= world.getMaxHeight()) continue;
             for (int x = -2; x <= 2; x++) {
                 for (int z = -2; z <= 2; z++) {
-                    if (onFrame(x, y, z)) BlockOutline.dot(player, center.clone().add(x, y, z), y == 0 ? ring : extra);
+                    if (onFrame(x, y, z)) outline.dot(center.clone().add(x, y, z), y == 0 ? ring : extra);
                 }
             }
         }

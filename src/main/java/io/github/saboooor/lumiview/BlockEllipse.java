@@ -49,6 +49,7 @@ record BlockEllipse(int width, int height) {
         double face = negative ? -.15 : 1.15;
         var rim = new Particle.DustOptions(Color.AQUA, 1.6f);
         var arch = new Particle.DustOptions(Color.LIME, 1.6f);
+        var outline = new BlockOutline(player);
         int fill = 0, edge = 0, upper = 0;
         for (int u = 0; u < width; u++) {
             for (int v = 0; v < height; v++) {
@@ -63,7 +64,7 @@ record BlockEllipse(int width, int height) {
                     case Y -> min.clone().add(u + .5, face, v + .5);
                     case Z -> min.clone().add(u + .5, v + .5, face);
                 };
-                BlockOutline.dot(player, point, top ? arch : rim);
+                outline.dot(point, top ? arch : rim);
             }
         }
         BlockMeasurements.sampleParts(player, parts, edge, null);

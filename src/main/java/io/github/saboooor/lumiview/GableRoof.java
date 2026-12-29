@@ -58,22 +58,23 @@ record GableRoof(long width, long length, boolean east, boolean slabs) {
         long x = (long) eye.getBlockX() - min.getBlockX(), z = (long) eye.getBlockZ() - min.getBlockZ();
         long section = Math.clamp(east ? x : z, 0L, length - 1);
         long start = Math.clamp((east ? z : x) - 16, 0L, Math.max(0L, width - 32));
+        var outline = new BlockOutline(player);
         for (long row = start; row < Math.min(start + 32, width); row++) {
-            mark(player, min, section, row);
+            mark(outline, min, section, row);
         }
         long along = Math.clamp(section - 8, 0L, Math.max(0L, length - 16));
         for (long step = along; step < Math.min(along + 16, length); step++) {
             if (step == section) continue;
-            mark(player, min, step, 0);
-            mark(player, min, step, width - 1);
+            mark(outline, min, step, 0);
+            mark(outline, min, step, width - 1);
             if (width > 2) {
-                mark(player, min, step, width / 2);
-                if (width % 2 == 0) mark(player, min, step, width / 2 - 1);
+                mark(outline, min, step, width / 2);
+                if (width % 2 == 0) mark(outline, min, step, width / 2 - 1);
             }
         }
     }
 
-    private void mark(Player player, Location min, long step, long row) {
+    private void mark(BlockOutline outline, Location min, long step, long row) {
         long opposite = width - 1 - row;
         long depth = Math.min(row, opposite);
         boolean stair = !slabs && row != opposite;
@@ -81,6 +82,6 @@ record GableRoof(long width, long length, boolean east, boolean slabs) {
         double y = 1 + halfSteps * .5 + (stair ? .5 : .25);
         var marker = stair ? STAIR : halfSteps % 2 == 0 ? LOWER : UPPER;
         var point = min.clone().add((east ? step : row) + .5, y, (east ? row : step) + .5);
-        BlockOutline.dot(player, point, marker);
+        outline.dot(point, marker);
     }
 }

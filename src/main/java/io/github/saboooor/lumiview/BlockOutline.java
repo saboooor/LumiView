@@ -8,7 +8,12 @@ import org.bukkit.entity.Player;
 
 /** Private edges with a fixed particle budget, including a flat outline for farm planning. */
 final class BlockOutline {
-    private BlockOutline() {}
+    private final Player player;
+    private long previous = Long.MIN_VALUE;
+    private boolean visible;
+
+    // One synchronous drawing in one world. Never carry visibility into a second preview.
+    BlockOutline(Player player) { this.player = player; }
 
     enum Style {
         AQUA(Color.AQUA), ORANGE(Color.ORANGE), LIME(Color.LIME);
@@ -36,9 +41,7 @@ final class BlockOutline {
         // At most 36 dots around a rectangle or 68 around a box.
         int limit = y == 0 ? 9 : 6;
         int nx = (int) Math.min(x, limit), ny = (int) Math.min(y, limit), nz = (int) Math.min(z, limit);
-        // Adjacent dots usually share one chunk. Never carry visibility across draws or viewers.
-        long previous = Long.MIN_VALUE;
-        boolean visible = false;
+        var outline = new BlockOutline(player);
         for (int i = 0; i <= nx; i++) {
             for (int j = 0; j <= ny; j++) {
                 int sides = endpoint(i, nx) + endpoint(j, ny);
@@ -48,12 +51,7 @@ final class BlockOutline {
                 for (int k = 0; k <= nz; k += step) {
                     var point = min.clone().add(i * x / (double) nx,
                             ny == 0 ? 0 : j * y / (double) ny, k * z / (double) nz);
-                    long key = Chunk.getChunkKey(point);
-                    if (key != previous) {
-                        previous = key;
-                        visible = point.isChunkLoaded() && player.isChunkSent(key);
-                    }
-                    if (visible) emit(player, point, sides == 2 && endpoint(k, nz) == 1 ? style.corner : style.edge);
+                    outline.dot(point, sides == 2 && endpoint(k, nz) == 1 ? style.corner : style.edge);
                 }
             }
         }
@@ -78,12 +76,16 @@ final class BlockOutline {
     }
 
     static void dot(Player player, Location point, Particle.DustOptions dust) {
-        if (!point.isChunkLoaded() || !player.isChunkSent(Chunk.getChunkKey(point))) return;
-        emit(player, point, dust);
+        new BlockOutline(player).dot(point, dust);
     }
 
-    private static void emit(Player player, Location point, Particle.DustOptions dust) {
-        player.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, dust);
+    void dot(Location point, Particle.DustOptions dust) {
+        long key = Chunk.getChunkKey(point);
+        if (key != previous) {
+            previous = key;
+            visible = point.isChunkLoaded() && player.isChunkSent(key);
+        }
+        if (visible) player.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, dust);
     }
 
     private static int endpoint(int step, int steps) {

@@ -474,6 +474,28 @@ class BlockMeasurementsTest extends ItemComponentFixture {
     }
 
     @Test
+    void nearbyPlanDotsShareOneVisibilityCheckUntilTheNextDrawOrChunk() {
+        var base = new Location(world, -14, 64, 2);
+        var end = base.clone().add(18, 0, 0);
+        long west = Chunk.getChunkKey(-1, 0), east = Chunk.getChunkKey(0, 0);
+        when(player.isChunkSent(west)).thenReturn(false, true);
+        when(world.isChunkLoaded(0, 0)).thenReturn(false, true);
+        BlockLine.preview(player, base, end, false, null);
+        verify(world).isChunkLoaded(-1, 0);
+        verify(world).isChunkLoaded(0, 0);
+        verify(player).isChunkSent(west);
+        verify(player, never()).isChunkSent(east);
+        verify(player, never()).spawnParticle(any(), any(Location.class), anyInt(),
+                anyDouble(), anyDouble(), anyDouble(), anyDouble(), any(Particle.DustOptions.class));
+
+        BlockLine.preview(player, base, end, true, null);
+        verify(player, times(2)).isChunkSent(west);
+        verify(player).isChunkSent(east);
+        verify(player, times(19)).spawnParticle(eq(Particle.DUST), any(Location.class), eq(1),
+                eq(0d), eq(0d), eq(0d), eq(0d), any(Particle.DustOptions.class));
+    }
+
+    @Test
     void aFlatOutlineCrossingZeroKeepsUnloadedAndUnsentChunksDark() {
         when(world.isChunkLoaded(-1, -1)).thenReturn(false);
         when(player.isChunkSent(Chunk.getChunkKey(0, -1))).thenReturn(false);

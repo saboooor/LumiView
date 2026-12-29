@@ -47,13 +47,14 @@ final class BlockLine {
             double projection = (x * dx + y * dy + z * dz) / ((double) dx * dx + (double) dy * dy + (double) dz * dz);
             skip = Math.clamp(Math.round(projection * steps) - LIMIT / 2, 0, steps + 1 - LIMIT);
         }
+        var outline = new BlockOutline(player);
         if (connected) {
-            drawConnected(player, start, dx, dy, dz, skip, count);
+            drawConnected(outline, start, dx, dy, dz, skip, count);
         } else {
             var dot = new Particle.DustOptions(Color.LIME, 1.6f);
             for (long i = skip; i < skip + count; i++) {
                 var point = start.clone().add(offset(dx, i, steps), offset(dy, i, steps), offset(dz, i, steps));
-                BlockOutline.dot(player, point, dot);
+                outline.dot(point, dot);
             }
         }
         double distance = Math.hypot(Math.hypot(dx, dy), dz);
@@ -67,7 +68,7 @@ final class BlockLine {
         return text.appendNewline().append(Component.text(marked, NamedTextColor.GRAY));
     }
 
-    private static void drawConnected(Player player, Location start, long dx, long dy, long dz, long skip, int count) {
+    private static void drawConnected(BlockOutline outline, Location start, long dx, long dy, long dz, long skip, int count) {
         var dot = new Particle.DustOptions(Color.ORANGE, 1.6f);
         long[] lengths = {Math.abs(dx), Math.abs(dy), Math.abs(dz)};
         // Reverse the tie order too, so the same extra blocks fill a corner in either direction.
@@ -77,7 +78,7 @@ final class BlockLine {
             if (i != 0) crossed[nextAxis(lengths, crossed, forward)]++;
             var point = start.clone().add(Long.signum(dx) * crossed[0], Long.signum(dy) * crossed[1],
                     Long.signum(dz) * crossed[2]);
-            BlockOutline.dot(player, point, dot);
+            outline.dot(point, dot);
         }
     }
 

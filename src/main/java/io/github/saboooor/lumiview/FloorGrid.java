@@ -75,10 +75,11 @@ record FloorGrid(long across, long along, int stepX, int stepZ) {
             endX = Math.min(startX + 8, across);
             endZ = Math.min(startZ + 8, along);
         }
+        var outline = new BlockOutline(viewer);
         var dust = new Particle.DustOptions(color, 2f);
         for (long x = startX; x < endX; x++) {
             for (long z = startZ; z < endZ; z++) {
-                BlockOutline.dot(viewer, base.clone().add(x * stepX, 0, z * stepZ), dust);
+                outline.dot(base.clone().add(x * stepX, 0, z * stepZ), dust);
             }
         }
         return Component.text("First · " + (west + 1) + " from west · " + (north + 1) + " from north", NamedTextColor.WHITE);

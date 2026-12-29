@@ -23,12 +23,13 @@ final class PortalFrame {
         boolean alongX = size.x() > 1;
         var start = BlockOutline.marker(player, min, size.x() - 1, height - 1, size.z() - 1);
         var dust = new Particle.DustOptions(Color.PURPLE, 1.7f);
+        var outline = new BlockOutline(player);
         // Mark blocks on exactly one edge, at most 84 dots.
         for (int column = 0; column < width; column++) {
             boolean side = column == 0 || column == width - 1;
             for (int row = 0; row < height; row++) {
                 if (side == (row == 0 || row == height - 1)) continue;
-                BlockOutline.dot(player, start.clone().add(alongX ? column : 0, row, alongX ? 0 : column), dust);
+                outline.dot(start.clone().add(alongX ? column : 0, row, alongX ? 0 : column), dust);
             }
         }
         long count = 2 * (width + height - 4);

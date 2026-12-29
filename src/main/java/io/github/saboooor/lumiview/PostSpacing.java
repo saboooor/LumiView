@@ -33,11 +33,12 @@ record PostSpacing(long length, int posts) {
 
     private Component draw(Player player, Location start, Axis axis) {
         var dot = new Particle.DustOptions(Color.YELLOW, 1.8f);
+        var outline = new BlockOutline(player);
         var positions = new StringJoiner(", ");
         for (int i = 0; i < posts; i++) {
             long step = offset(i);
             var point = start.clone().add(axis == Axis.X ? step : 0, axis == Axis.Y ? step : 0, axis == Axis.Z ? step : 0);
-            BlockOutline.dot(player, point, dot);
+            outline.dot(point, dot);
             if (posts <= 10 && length <= 999) positions.add(Long.toString(step + 1));
         }
         long between = (length - 1) / (posts - 1) - 1;

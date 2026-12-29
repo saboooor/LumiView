@@ -54,12 +54,13 @@ record ScaffoldWalk(long length, int height) {
         }
         var base = new Particle.DustOptions(Color.ORANGE, 2f);
         var deck = new Particle.DustOptions(Color.AQUA, 1.6f);
+        var outline = new BlockOutline(player);
         var positions = new StringJoiner(", ");
         for (int i = start; i < Math.min(start + WINDOW, row.posts()); i++) {
             long step = row.offset(i);
             var point = floor.clone().add(east ? step : 0, 0, east ? 0 : step);
-            BlockOutline.dot(player, point, base);
-            if (height > 1) BlockOutline.dot(player, point.clone().add(0, height - 1, 0), deck);
+            outline.dot(point, base);
+            if (height > 1) outline.dot(point.clone().add(0, height - 1, 0), deck);
             if (row.posts() <= 10) positions.add(Long.toString(step + 1));
         }
         long amount = blocks();

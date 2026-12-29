@@ -119,6 +119,7 @@ record GradedPath(long rise, long run, long landing, Kind kind) {
         var block = new Particle.DustOptions(Color.AQUA, 1.6f);
         var corner = new Particle.DustOptions(Color.LIME, 2f);
         var input = power == null ? null : new Particle.DustOptions(Color.RED, 2f);
+        var outline = new BlockOutline(viewer);
         long previous = height(start - 1);
         for (long i = start; i < Math.min(end, start + LIMIT); i++) {
             long eastWest = xFirst ? Math.min(i, Math.abs(dx)) : Math.max(0, i - Math.abs(dz));
@@ -130,7 +131,7 @@ record GradedPath(long rise, long run, long landing, Kind kind) {
             var dust = rising ? slope : block;
             if (landing > 0 && i == landing) dust = corner;
             else if (power != null && power.direct(i)) dust = input;
-            BlockOutline.dot(viewer, point, dust);
+            outline.dot(point, dust);
             previous = level;
         }
     }

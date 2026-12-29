@@ -27,6 +27,7 @@ record BlockDome(BlockEllipse base) {
         int layer = Math.clamp(requested, 1, layers);
         int stride = dome.base.height() + 2;
         int[] heights = dome.columns();
+        var outline = new BlockOutline(viewer);
         int total = 0, count = 0;
         for (int x = 0; x < size.x(); x++) {
             for (int z = 0; z < size.z(); z++) {
@@ -41,7 +42,7 @@ record BlockDome(BlockEllipse base) {
                 if (layer < bottom || layer > top) continue;
                 count++;
                 var point = floor.clone().add(x + .5, layer + .5, z + .5);
-                BlockOutline.dot(viewer, point, layer == top ? TOP : SIDE);
+                outline.dot(point, layer == top ? TOP : SIDE);
             }
         }
         BlockMeasurements.sampleParts(viewer, parts, total, Material.SNOW_BLOCK);
