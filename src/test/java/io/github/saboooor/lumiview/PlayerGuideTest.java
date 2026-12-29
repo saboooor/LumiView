@@ -1091,6 +1091,7 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("inspect").contains("/lv present"));
         assertTrue(page("inspect").contains("/lv present private"));
         assertTrue(page("inspect").contains("/lv present offer"));
+        assertTrue(page("inspect").contains("/lv present compare"));
         config.set("item-presentations", false);
         assertFalse(page("inspect").contains("present"));
         assertFalse(page("place").contains("tool"));

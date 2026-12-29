@@ -62,16 +62,18 @@ final class NoteItems {
     }
 
     // Preserve client translation without carrying interactive styles or custom child components into chat.
-    static Component effect(Component description, int level, int maximum) {
-        Component name;
+    static Component effectName(Component description) {
         if (description instanceof TranslatableComponent translated && translated.arguments().isEmpty()
                 && ENCHANTMENT_KEY.matcher(translated.key()).matches()) {
-            name = Component.translatable(translated.key(), NamedTextColor.LIGHT_PURPLE);
-        } else {
-            String caption = ActivityLabels.caption(description);
-            if (caption == null) return null;
-            name = Component.text(caption, NamedTextColor.LIGHT_PURPLE);
+            return Component.translatable(translated.key(), NamedTextColor.LIGHT_PURPLE);
         }
+        String caption = ActivityLabels.caption(description);
+        return caption == null ? null : Component.text(caption, NamedTextColor.LIGHT_PURPLE);
+    }
+
+    static Component effect(Component description, int level, int maximum) {
+        Component name = effectName(description);
+        if (name == null) return null;
         if (level == 1 && maximum == 1) return name;
         Component rank = level >= 1 && level <= 10 ? Component.translatable("enchantment.level." + level)
                 : Component.text(level);

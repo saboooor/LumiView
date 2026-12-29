@@ -717,6 +717,10 @@ You can also ask one person for supplies. Try `/lv present private 64` with a sa
 
 Starting a private presentation ends your previous one, even if you miss. Both players must stay visible to each other with hover labels on. Either player dying, leaving the world or losing sight of the other through server tracking ends the session. The helper can switch slots to look for supplies.
 
+**Compare gear with a friend.** Each hold a single tool, weapon, piece of armor or enchanted book in your main hand. Aim at each other within five blocks and both run `/lv present compare` within 20 seconds. Keep holding the item. Only the two of you see a one-time chat comparison. The top line is yours. A line like **Efficiency · 3 → 5** means yours has level III and theirs has level V. A dash means that enchantment is absent.
+
+The comparison shows visible durability and up to five enchantment differences, including curses in red. It omits custom names and lore. Starting a comparison ends your previous presentation. While waiting, your partner gets no tooltip or notification. Use `/lv present status` to check the time or `/lv present stop` to cancel. A regular presentation never accepts a comparison.
+
 **Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count includes renamed oak logs and skips stacks with hidden names or tooltips. It turns green when they have enough. The requester never sees anyone’s count. No items move.
 
 **Offer what you can spare.** Hold a matching stack, aim at the requester within five blocks and run **`/lv present offer`**. They can sneak and aim back to see the tooltip and a line like **Offered 12 · Requested 64**. The line turns green if you offer enough. Only the requester can see this offer. They get no message or inventory total. You keep the stack.

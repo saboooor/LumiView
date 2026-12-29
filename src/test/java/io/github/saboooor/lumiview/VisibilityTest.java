@@ -259,6 +259,7 @@ class VisibilityTest {
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"PRESENT", "64", ""}).contains("oak_log"));
         assertEquals(List.of("packed"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "LIST", "pa"}));
         assertEquals(List.of("private"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "pri"}));
+        assertEquals(List.of("compare"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "COM"}));
         assertEquals(List.of("shell"), plugin.onTabComplete(player, command, "lv", new String[]{"present", "Private", "s"}));
         assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"present", "PRIVATE", "16", ""}).contains("oak_log"));
         for (String invalid : List.of("status", "stop", "0", "-2", "1.5", "012", "1000000000")) {

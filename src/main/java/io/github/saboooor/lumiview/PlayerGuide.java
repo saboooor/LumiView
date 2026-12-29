@@ -613,6 +613,8 @@ enum PlayerGuide {
                                 "Use /" + label + " present to show your item for 20 seconds or aim at one player for /" + label
                                         + " present private. Add a quantity to request supplies. Check /" + label
                                         + " present status for the timer. Sneak and aim at a presenter to inspect it.");
+                        tips.add("Compare gear with a friend. Each hold one tool, weapon, armor piece or enchanted book, aim at each other and use /"
+                                + label + " present compare within 20 seconds. Only you two see the durability and enchantment differences.");
                         tips.add("Aim at someone requesting supplies. Hold a matching stack and use /" + label
                                 + " present offer. Only they can inspect your offer. You keep the items.");
                         if (displays && (tips.partner() == null || tips.partner().isEmpty())) {

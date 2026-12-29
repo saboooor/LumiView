@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.destroystokyo.paper.ClientOption;
+import io.papermc.paper.datacomponent.item.ItemEnchantments;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.text.Filtered;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -37,6 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -138,6 +141,109 @@ class ItemPresentationsTest extends ItemComponentFixture {
         });
         UUID helper = viewer.getUniqueId();
         bukkit.when(() -> Bukkit.getPlayer(helper)).thenReturn(viewer);
+    }
+
+    @Test
+    void twoGearChoicesRevealOnlyTheDifferencesToTheParticipantsAndThenExpire() {
+        var other = gear();
+        compare(owner);
+        assertNull(labels.presentations.offer(owner, viewer));
+        assertNull(labels.presentations.request(viewer));
+        verify(viewer, never()).sendMessage(any(Component.class));
+        assertTrue(plugin.onCommand(owner, command, "lv", new String[]{"present", "status"}));
+        var plain = PlainTextComponentSerializer.plainText();
+        verify(owner).sendMessage(argThat((Component text) -> plain.serialize(text).startsWith("Comparing · 20s left")));
+        clearInvocations(owner, viewer);
+        compare(viewer);
+        var result = ArgumentCaptor.forClass(Component.class);
+        verify(owner).sendMessage(result.capture());
+        String mine = plain.serialize(result.getValue());
+        assertTrue(mine.contains("Yours · item.minecraft.iron_pickaxe · 128/250"));
+        assertTrue(mine.contains("Theirs · item.minecraft.diamond_pickaxe · 1411/1561"));
+        assertTrue(mine.endsWith("No enchantments"));
+        verify(viewer).sendMessage(result.capture());
+        String theirs = plain.serialize(result.getValue());
+        assertTrue(theirs.contains("Yours · item.minecraft.diamond_pickaxe · 1411/1561"));
+        assertTrue(theirs.contains("Theirs · item.minecraft.iron_pickaxe · 128/250"));
+        for (var person : List.of(owner, viewer)) {
+            assertTrue(plugin.onCommand(person, command, "lv", new String[]{"present", "status"}));
+            verify(person).sendMessage(Component.text("No active item presentation.", NamedTextColor.GRAY));
+        }
+        verify(other, never()).setAmount(anyInt());
+        verify(inventory, never()).getStorageContents();
+        verify(viewer.getInventory(), never()).getStorageContents();
+        components.verify(() -> ItemComponents.customName(any()), never());
+    }
+
+    @Test
+    void enchantmentNamesKeepOnlyTheirTranslationOrAPlainCaption() {
+        var name = Component.translatable("enchantment.minecraft.efficiency")
+                .append(Component.text("SECRET")).clickEvent(ClickEvent.runCommand("/SECRET"));
+        assertEquals(Component.translatable("enchantment.minecraft.efficiency", NamedTextColor.LIGHT_PURPLE),
+                NoteItems.effectName(name));
+        assertEquals(Component.text("Digging", NamedTextColor.LIGHT_PURPLE),
+                NoteItems.effectName(Component.text("Digging").clickEvent(ClickEvent.runCommand("/SECRET"))));
+    }
+
+    private void compare(Player player) {
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"present", "CoMpArE"}));
+    }
+
+    private ItemStack gear() {
+        faceEachOther();
+        var iron = mock(Material.class);
+        var diamond = mock(Material.class);
+        when(iron.translationKey()).thenReturn("item.minecraft.iron_pickaxe");
+        when(diamond.translationKey()).thenReturn("item.minecraft.diamond_pickaxe");
+        var other = mock(ItemStack.class);
+        var otherCopy = mock(ItemStack.class);
+        var bag = mock(PlayerInventory.class);
+        when(viewer.getInventory()).thenReturn(bag);
+        when(bag.getItemInMainHand()).thenReturn(other);
+        when(held.getType()).thenReturn(iron);
+        when(copy.getType()).thenReturn(iron);
+        when(other.getType()).thenReturn(diamond);
+        when(other.clone()).thenReturn(otherCopy);
+        when(otherCopy.getType()).thenReturn(diamond);
+        when(otherCopy.isSimilar(other)).thenReturn(true);
+        for (var piece : List.of(held, copy, other, otherCopy)) when(piece.getAmount()).thenReturn(1);
+        var first = mock(ItemEnchantments.class);
+        var second = mock(ItemEnchantments.class);
+        when(first.enchantments()).thenReturn(Map.of());
+        when(second.enchantments()).thenReturn(Map.of());
+        components.when(() -> ItemComponents.visibleEnchantments(held)).thenReturn(first);
+        components.when(() -> ItemComponents.visibleEnchantments(other)).thenReturn(second);
+        components.when(() -> ItemComponents.toolWear(held)).thenReturn(new ItemComponents.Wear(122, 250));
+        components.when(() -> ItemComponents.toolWear(other)).thenReturn(new ItemComponents.Wear(150, 1561));
+        return other;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"late", "slot", "changed", "stop", "normal", "private", "hidden", "blocked", "optedOut", "different"})
+    void oneChoiceOrStalePermissionCannotDiscloseGear(String reason) {
+        var other = gear();
+        if (reason.equals("normal")) present();
+        else if (reason.equals("private")) plugin.onCommand(owner, command, "lv", new String[]{"present", "private"});
+        else compare(owner);
+        clearInvocations(owner, viewer);
+        switch (reason) {
+            case "late" -> {
+                for (int i = 0; i < 400; i += HoverLabels.PERIOD) labels.presentations.refresh();
+            }
+            case "slot" -> when(inventory.getHeldItemSlot()).thenReturn(1);
+            case "changed" -> when(copy.isSimilar(held)).thenReturn(false);
+            case "stop" -> labels.presentations.stop(owner);
+            case "hidden" -> components.when(() -> ItemComponents.visibleEnchantments(other)).thenReturn(null);
+            case "blocked" -> when(owner.canSee(viewer)).thenReturn(false);
+            case "optedOut" -> HologramGroup.HOVER.setHidden(owner, true);
+            case "different" -> when(viewer.getUniqueId()).thenReturn(UUID.randomUUID());
+        }
+        compare(viewer);
+        verify(owner, never()).sendMessage(any(Component.class));
+        var message = ArgumentCaptor.forClass(Component.class);
+        verify(viewer).sendMessage(message.capture());
+        assertFalse(PlainTextComponentSerializer.plainText().serialize(message.getValue()).contains("Yours"));
+        assertFalse(message.getValue().toString().contains("iron_pickaxe"));
     }
 
     @Test

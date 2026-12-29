@@ -19,7 +19,7 @@ commands:
       /lumiview locate packed [words...]
       /lumiview privacy [on|off|status]
       /lumiview pin <status|share|copy|stop|clear>
-      /lumiview present [status|stop|offer|amount [item]|list [packed]|check [packed]|fill|shell|border|frame]
+      /lumiview present [status|stop|offer|compare|amount [item]|list [packed]|check [packed]|fill|shell|border|frame]
       /lumiview present private [amount [item]|list|fill|shell|border|frame]
       /lumiview help [shelves|place|edit|inspect|farm|workshop|explore|held|offhand|hands|here|match|hotbar|settings|find|item] [page|all]
       /lumiview help find <words...>

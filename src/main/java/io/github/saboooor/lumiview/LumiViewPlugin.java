@@ -488,7 +488,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         else if (args.length == 2 && ACTIONS.contains(args[0].toLowerCase(Locale.ROOT))) {
             options = switch (args[0].toLowerCase(Locale.ROOT)) {
                 case "help" -> PlayerGuide.TOPICS;
-                case "present" -> List.of("status", "stop", "private", "offer", "16", "64", "list", "check", "fill", "shell", "border", "frame");
+                case "present" -> List.of("status", "stop", "private", "offer", "compare", "16", "64", "list", "check", "fill", "shell", "border", "frame");
                 case "pin" -> SpyglassPins.OPTIONS;
                 case "locate" -> List.of("missing", "find", "request", "packed", "room");
                 case "privacy" -> HologramGroup.PRIVACY_OPTIONS;
