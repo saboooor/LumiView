@@ -30,6 +30,7 @@ import org.bukkit.block.data.type.Hopper;
 import org.bukkit.block.data.type.NoteBlock;
 import org.bukkit.block.data.type.Observer;
 import org.bukkit.block.data.type.Piston;
+import org.bukkit.block.data.type.RedstoneWire;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.RespawnAnchor;
 import org.bukkit.block.data.type.Switch;
@@ -135,8 +136,12 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         }
         String signal = signal(block, data);
         if (signal == null) return null;
-        if (viewer != null && data instanceof Directional diode && (data instanceof Repeater || data instanceof Comparator)) {
-            signal += "\n" + CircuitTrace.diode(viewer, block.getLocation(), diode.getFacing());
+        if (viewer != null) {
+            if (data instanceof Directional diode && (data instanceof Repeater || data instanceof Comparator)) {
+                signal += "\n" + CircuitTrace.diode(viewer, block.getLocation(), diode.getFacing());
+            } else if (data instanceof RedstoneWire wire) {
+                signal += "\n" + CircuitTrace.wire(viewer, block.getLocation(), wire);
+            }
         }
         Component text = Component.text(signal, NamedTextColor.RED);
         if (data instanceof NoteBlock note) {

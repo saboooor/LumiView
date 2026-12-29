@@ -43,6 +43,7 @@ import org.bukkit.block.data.type.Hopper;
 import org.bukkit.block.data.type.Observer;
 import org.bukkit.block.data.type.Piston;
 import org.bukkit.block.data.type.RedstoneRail;
+import org.bukkit.block.data.type.RedstoneWire;
 import org.bukkit.block.data.type.Repeater;
 import org.bukkit.block.data.type.RespawnAnchor;
 import org.bukkit.block.data.type.Switch;
@@ -202,22 +203,58 @@ class RedstoneLabelsTest {
         assertEquals(Component.text("Sensor · Inverted\nSignal · 11/15", NamedTextColor.RED), RedstoneLabels.reading(block));
     }
 
-    @Test
-    void aComparatorShowsTheMainInputOppositeItsOutputAndControlsAtTheSides() {
-        var player = inspectWithCompass();
+    private ItemStack aimTorch(Player player, double height) {
         var torch = mock(ItemStack.class);
         when(torch.getType()).thenReturn(Material.REDSTONE_TORCH);
-        var comparator = mock(Comparator.class);
-        when(comparator.getMode()).thenReturn(Comparator.Mode.SUBTRACT);
-        when(comparator.getFacing()).thenReturn(BlockFace.SOUTH);
+        when(block.getX()).thenReturn(16);
+        when(block.getZ()).thenReturn(-1);
         var eye = key.clone().add(.5, 2, .5);
         eye.setPitch(90);
         when(player.getEyeLocation()).thenReturn(eye);
-        when(block.getBlockData()).thenReturn(comparator);
-        when(block.getX()).thenReturn(16);
-        when(block.getZ()).thenReturn(-1);
         when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
-                .thenReturn(new RayTraceResult(new Vector(16.5, 64.25, -.5), block, BlockFace.UP));
+                .thenReturn(new RayTraceResult(new Vector(16.5, height, -.5), block, BlockFace.UP));
+        return torch;
+    }
+
+    @Test
+    void dustShowsOnlyItsActualShapeAndKeepsTheCompactCompassSignal() {
+        var player = inspectWithCompass();
+        var wire = mock(RedstoneWire.class);
+        when(wire.getPower()).thenReturn(10);
+        when(wire.getMaximumPower()).thenReturn(15);
+        when(wire.getFace(any())).thenReturn(RedstoneWire.Connection.NONE);
+        when(wire.getFace(BlockFace.NORTH)).thenReturn(RedstoneWire.Connection.UP, RedstoneWire.Connection.NONE);
+        when(wire.getFace(BlockFace.WEST)).thenReturn(RedstoneWire.Connection.SIDE, RedstoneWire.Connection.NONE);
+        when(block.getBlockData()).thenReturn(wire);
+        var torch = aimTorch(player, 64.06);
+        assertEquals(Component.text("Signal · 10/15", NamedTextColor.RED), RedstoneLabels.reading(block));
+        listener.inspect(player, torch);
+        listener.inspect(player, torch);
+        verify(labels).showInspection(eq(player), any(), eq(Component.text("Signal · 10/15\nWire · N↑ W", NamedTextColor.RED)));
+        verify(labels).showInspection(eq(player), any(), eq(Component.text("Signal · 10/15\nWire · Dot", NamedTextColor.RED)));
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(3)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1),
+                eq(0d), eq(0d), eq(0d), eq(0d), dust.capture());
+        assertEquals(List.of(Color.ORANGE, Color.AQUA, Color.AQUA),
+                dust.getAllValues().stream().map(Particle.DustOptions::getColor).toList());
+        assertEquals(64.82, points.getAllValues().get(0).getY(), 1e-9);
+        assertEquals(-.92, points.getAllValues().get(0).getZ(), 1e-9);
+        assertEquals(16.08, points.getAllValues().get(1).getX(), 1e-9);
+        assertEquals(key.clone().add(.5, .14, .5), points.getAllValues().get(2));
+        verify(block, never()).getRelative(any(BlockFace.class));
+        verify(block, never()).getBlockPower();
+        verify(wire, never()).setFace(any(), any());
+    }
+
+    @Test
+    void aComparatorShowsTheMainInputOppositeItsOutputAndControlsAtTheSides() {
+        var player = inspectWithCompass();
+        var comparator = mock(Comparator.class);
+        when(comparator.getMode()).thenReturn(Comparator.Mode.SUBTRACT);
+        when(comparator.getFacing()).thenReturn(BlockFace.SOUTH);
+        when(block.getBlockData()).thenReturn(comparator);
+        var torch = aimTorch(player, 64.25);
         listener.inspect(player, torch);
         var points = ArgumentCaptor.forClass(Location.class);
         var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
@@ -242,18 +279,10 @@ class RedstoneLabelsTest {
     @Test
     void tracingASlopeMarksBothEndsOfOnlyTheSelectedRail() {
         var player = inspectWithCompass();
-        var torch = mock(ItemStack.class);
-        when(torch.getType()).thenReturn(Material.REDSTONE_TORCH);
         var rail = mock(Rail.class);
         when(rail.getShape()).thenReturn(Rail.Shape.ASCENDING_WEST);
         when(block.getBlockData()).thenReturn(rail);
-        when(block.getX()).thenReturn(16);
-        when(block.getZ()).thenReturn(-1);
-        var eye = key.clone().add(.5, 2, .5);
-        eye.setPitch(90);
-        when(player.getEyeLocation()).thenReturn(eye);
-        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
-                .thenReturn(new RayTraceResult(new Vector(16.5, 64.5, -.5), block, BlockFace.UP));
+        var torch = aimTorch(player, 64.5);
         listener.inspect(player, torch);
         var points = ArgumentCaptor.forClass(Location.class);
         var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);

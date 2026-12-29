@@ -773,6 +773,17 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void wireBranchesHaveTheirOwnTargetHint() {
+        when(block.getType()).thenReturn(Material.REDSTONE_WIRE);
+        when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.RedstoneWire.class));
+        holding(Material.REDSTONE_TORCH, Material.AIR);
+        assertTrue(match().contains("wire climbs"));
+        assertFalse(here().contains("side inputs"));
+        config.set("redstone-labels", false);
+        assertFalse(here().contains("wire climbs"));
+    }
+
+    @Test
     void circuitPortsOnlyAppearForRepeatersAndComparators() {
         when(block.getType()).thenReturn(Material.REPEATER, Material.COMPARATOR);
         when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Repeater.class),

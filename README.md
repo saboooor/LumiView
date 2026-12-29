@@ -344,6 +344,8 @@ These hints require `world-displays` and respect `/lumiview hide activity`. Set 
 
 ## Redstone controls
 
+**Follow redstone dust around a corner.** Aim at the dust with a redstone torch and press sneak. **Wire · N↑ W** marks two arms, climbing north in orange and heading west in aqua. A single dot in the middle means the dust is in its dot shape. This reads the visible shape on one block, so a side arm can also lead down a step.
+
 **Trace a repeater or comparator.** Hold a redstone torch, aim at the component and press sneak. Follow **Flow · west → east** from the aqua input dot to the larger lime output dot. Orange marks both side inputs. Try locking a repeater from one side or switching a comparator to subtract mode and checking again. The markers show direction even while the circuit is off.
 
 **Trace a junction.** Aim at a rail with a redstone torch and press sneak. Two dots mark the ends of the selected rail. Flip a nearby switch and check which way the curve points now. On slopes, the orange dot marks the high end. Powered rails show whether they boost or brake. Detector and activator rails show whether they’re on. The check leaves the track alone.

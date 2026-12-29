@@ -267,6 +267,6 @@ golem-sorting: true
 anchor-charge-hints: true
 transfer-labels: true
 # Show manual adjustments and let players inspect circuits with a redstone torch or compass.
-# A redstone torch marks repeater and comparator inputs and outputs.
+# A redstone torch marks repeater and comparator ports and the arms of a redstone wire.
 # It also marks both ends of the selected rail and highlights the uphill end.
 redstone-labels: true
