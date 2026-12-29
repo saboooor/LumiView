@@ -54,7 +54,7 @@ class ReactionGameTest extends ItemComponentFixture {
         when(player.isChunkSent(0L)).thenReturn(true);
         when(world.isChunkLoaded(0, 0)).thenReturn(true);
         when(target.getType()).thenReturn(Material.TARGET);
-        when(world.rayTraceBlocks(any(), any(), eq(5d), eq(FluidCollisionMode.NEVER), eq(false)))
+        when(world.rayTrace(any(), any(), eq(5d), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
                 .thenReturn(new RayTraceResult(new Vector(1.5, 64, 4), target, BlockFace.NORTH));
         var inventory = mock(PlayerInventory.class);
         when(player.getInventory()).thenReturn(inventory);

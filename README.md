@@ -617,6 +617,10 @@ LumiView checks the recipe in your world and respects limited crafting. It skips
 
 **Reaction · 6t · Best 4t** means six server ticks this time and four for your best. At 20 ticks per second, six ticks is about 0.3 seconds. The measurement includes network delay. Your best clears on death, leaving the world, logging out or hiding activity. Stay visible with activity on. This requires `world-displays` and `hand-games`.
 
+**Race a friend.** Both players need a blaze rod and an offhand clock. Stand within five blocks, aim at each other and tap sneak within 15 seconds. Release sneak, wait for **Go!** and tap again. The earlier response wins. Two taps on the same server tick tie. After both tap or five seconds pass, you each see both times with your own first. A missing tap loses to any valid one. A match leaves solo bests unchanged.
+
+No invitation appears before both players choose one another. Tap sneak while looking away to clear a pending choice. Once paired, keep both tools visible and stay within six blocks. Tapping early, leaving or switching tools ends the round for both.
+
 ## Rock, paper, shears
 
 **Decide who goes first.** Stand within five blocks of each other. Each player runs `/lv play`, aims at the other and clicks **Rock**, **Paper** or **Shears** in chat. You can also use `/lv play rock`, `/lv play paper` or `/lv play shears` directly. You need no items.

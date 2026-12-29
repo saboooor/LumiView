@@ -1306,8 +1306,11 @@ class GuideTargetTest extends ItemComponentFixture {
         assertFalse(here().contains("locate packed"));
         assertFalse(here().contains("Add packed to include boxes"));
         assertTrue(page.contains("/lv play to pick rock"));
+        holding(Material.BLAZE_ROD, Material.CLOCK);
+        assertTrue(match().contains("reaction match"));
         config.set("hand-games", false);
         assertFalse(here().contains("/lv play"));
+        assertFalse(match().contains("reaction match"));
         assertTrue(page.contains("/lv measure view time"));
         config.set("measurement-sharing", false);
         assertFalse(here().contains("measure view"));

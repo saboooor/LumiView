@@ -141,6 +141,7 @@ firework-readings: true
 projectile-readings: true
 # Let nearby players privately decide who goes first with /lumiview play rock, paper or shears.
 # Tap sneak at a target with a blaze rod and offhand clock to test reaction time.
+# Aim at each other with the same items to start a private two-player round.
 hand-games: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.
 # With a filled map, face the next panel and hold an empty offhand map for directions.

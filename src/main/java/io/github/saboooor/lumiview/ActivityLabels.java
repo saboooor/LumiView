@@ -1017,7 +1017,7 @@ final class ActivityLabels implements Listener {
         tick += 2;
         targetScores.refresh(tick);
         handGame.refresh(tick);
-        reactions.refresh();
+        reactions.refresh(tick);
         if (!trials.isEmpty()) {
             trials.entrySet().removeIf(entry -> !entry.getValue().advance(Bukkit.getPlayer(entry.getKey()), tick));
         }
