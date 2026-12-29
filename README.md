@@ -344,6 +344,8 @@ These hints require `world-displays` and respect `/lumiview hide activity`. Set 
 
 ## Redstone controls
 
+**Trace a repeater or comparator.** Hold a redstone torch, aim at the component and press sneak. Follow **Flow · west → east** from the aqua input dot to the larger lime output dot. Orange marks both side inputs. Try locking a repeater from one side or switching a comparator to subtract mode and checking again. The markers show direction even while the circuit is off.
+
 **Trace a junction.** Aim at a rail with a redstone torch and press sneak. Two dots mark the ends of the selected rail. Flip a nearby switch and check which way the curve points now. On slopes, the orange dot marks the high end. Powered rails show whether they boost or brake. Detector and activator rails show whether they’re on. The check leaves the track alone.
 
 Adjust a repeater, comparator, lever or daylight detector to briefly show its new delay or mode above the block. Automatic power changes do not trigger labels. Set `redstone-labels: false` to disable these hints independently of other `world-displays` effects.

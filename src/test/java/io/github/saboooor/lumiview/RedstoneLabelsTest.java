@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -87,6 +88,7 @@ class RedstoneLabelsTest {
         when(block.getType()).thenReturn(Material.REPEATER);
         when(block.getBlockData()).thenReturn(repeater);
         when(repeater.getDelay()).thenReturn(1);
+        when(repeater.getFacing()).thenReturn(BlockFace.WEST);
         when(world.getUID()).thenReturn(id);
     }
 
@@ -201,6 +203,43 @@ class RedstoneLabelsTest {
     }
 
     @Test
+    void aComparatorShowsTheMainInputOppositeItsOutputAndControlsAtTheSides() {
+        var player = inspectWithCompass();
+        var torch = mock(ItemStack.class);
+        when(torch.getType()).thenReturn(Material.REDSTONE_TORCH);
+        var comparator = mock(Comparator.class);
+        when(comparator.getMode()).thenReturn(Comparator.Mode.SUBTRACT);
+        when(comparator.getFacing()).thenReturn(BlockFace.SOUTH);
+        var eye = key.clone().add(.5, 2, .5);
+        eye.setPitch(90);
+        when(player.getEyeLocation()).thenReturn(eye);
+        when(block.getBlockData()).thenReturn(comparator);
+        when(block.getX()).thenReturn(16);
+        when(block.getZ()).thenReturn(-1);
+        when(world.rayTrace(any(), any(), eq(6.0), eq(FluidCollisionMode.NEVER), eq(false), eq(0d), any()))
+                .thenReturn(new RayTraceResult(new Vector(16.5, 64.25, -.5), block, BlockFace.UP));
+        listener.inspect(player, torch);
+        var points = ArgumentCaptor.forClass(Location.class);
+        var dust = ArgumentCaptor.forClass(Particle.DustOptions.class);
+        verify(player, times(4)).spawnParticle(eq(Particle.DUST), points.capture(), eq(1),
+                eq(0d), eq(0d), eq(0d), eq(0d), dust.capture());
+        assertEquals(List.of(Color.AQUA, Color.LIME, Color.ORANGE, Color.ORANGE),
+                dust.getAllValues().stream().map(Particle.DustOptions::getColor).toList());
+        var port = points.getAllValues();
+        assertEquals(-.08, port.get(0).getZ(), 1e-9);
+        assertEquals(-.92, port.get(1).getZ(), 1e-9);
+        assertEquals(16.92, port.get(2).getX(), 1e-9);
+        assertEquals(16.08, port.get(3).getX(), 1e-9);
+        assertTrue(port.stream().allMatch(p -> p.getBlockX() == 16 && p.getY() == 64.28 && p.getBlockZ() == -1));
+        verify(labels).showInspection(eq(player), any(), eq(Component.text(
+                "Comparator · Subtract\nUnpowered\nFlow · south → north", NamedTextColor.RED)));
+        verify(block).getBlockData();
+        verify(block, never()).getRelative(any(BlockFace.class));
+        verify(block, never()).getState(anyBoolean());
+        assertEquals(new Location(world, 16, 64, -1), key);
+    }
+
+    @Test
     void tracingASlopeMarksBothEndsOfOnlyTheSelectedRail() {
         var player = inspectWithCompass();
         var torch = mock(ItemStack.class);
@@ -269,7 +308,7 @@ class RedstoneLabelsTest {
         verifyNoInteractions(labels);
         listener.inspect(player, held);
         verify(labels).showInspection(player, new Location(world, 16.5, 65.1, -.5),
-                Component.text("Delay · 1 redstone tick\nUnpowered · Unlocked", NamedTextColor.RED));
+                Component.text("Delay · 1 redstone tick\nUnpowered · Unlocked\nFlow · west → east", NamedTextColor.RED));
         verify(block, never()).getState(anyBoolean());
         verify(block, never()).setBlockData(any());
         verify(repeater, never()).setDelay(anyInt());

@@ -773,6 +773,18 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void circuitPortsOnlyAppearForRepeatersAndComparators() {
+        when(block.getType()).thenReturn(Material.REPEATER, Material.COMPARATOR);
+        when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Repeater.class),
+                mock(org.bukkit.block.data.type.Comparator.class));
+        assertTrue(here().contains("side inputs"));
+        assertTrue(here().contains("main input"));
+        assertFalse(here().contains("note block"));
+        config.set("redstone-labels", false);
+        assertFalse(here().contains("main input"));
+    }
+
+    @Test
     void ordinaryRailsOfferATraceWhenRedstoneReadingsAreEnabled() {
         when(block.getType()).thenReturn(Material.RAIL);
         when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.Rail.class));

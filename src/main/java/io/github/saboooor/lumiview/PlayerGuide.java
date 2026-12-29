@@ -836,8 +836,12 @@ enum PlayerGuide {
                 if (tips.includes(GuideTarget.CIRCUIT) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power or rail direction.");
                     if (tips.targets() == null || !tips.includes(GuideTarget.BOOKSHELF)
-                            && !tips.includes(GuideTarget.JUKEBOX) && !tips.includes(GuideTarget.LECTERN) && !tips.includes(GuideTarget.RAIL)) {
+                            && !tips.includes(GuideTarget.JUKEBOX) && !tips.includes(GuideTarget.LECTERN)
+                            && !tips.includes(GuideTarget.RAIL) && !tips.includes(GuideTarget.DIODE)) {
                         tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
+                    }
+                    if (tips.includes(GuideTarget.DIODE)) {
+                        tips.add(Material.REDSTONE_TORCH, "Press sneak with a redstone torch at a repeater or comparator. Aqua marks the main input, lime the output and orange the side inputs.");
                     }
                     if (tips.includes(GuideTarget.RAIL)) {
                         tips.add(Material.REDSTONE_TORCH, "Aim at a rail and press sneak with a redstone torch. Dots mark both ends. Orange marks the uphill end.");

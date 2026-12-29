@@ -14,6 +14,7 @@ import org.bukkit.block.Lectern;
 import org.bukkit.block.SculkSensor;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.Powerable;
@@ -134,6 +135,9 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
         }
         String signal = signal(block, data);
         if (signal == null) return null;
+        if (viewer != null && data instanceof Directional diode && (data instanceof Repeater || data instanceof Comparator)) {
+            signal += "\n" + CircuitTrace.diode(viewer, block.getLocation(), diode.getFacing());
+        }
         Component text = Component.text(signal, NamedTextColor.RED);
         if (data instanceof NoteBlock note) {
             return ActivityLabels.noteText(note.getInstrument(), note.getNote()).append(Component.newline()).append(text);
