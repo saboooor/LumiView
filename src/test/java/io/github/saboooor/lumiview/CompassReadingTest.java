@@ -95,6 +95,40 @@ class CompassReadingTest extends ItemComponentFixture {
     }
 
     @Test
+    void theOffhandDraftCanSaveTheCurrentDeathWithoutLosingTheBearing() {
+        var death = new Location(world, -34.5, 22, 7.6);
+        when(player.getLastDeathLocation()).thenReturn(death);
+        when(player.getWorld()).thenReturn(world);
+        when(world.getMinHeight()).thenReturn(-64);
+        when(world.getMaxHeight()).thenReturn(320);
+        when(offhand.getType()).thenReturn(Material.WRITABLE_BOOK);
+        try (var access = mockStatic(CompassGuide.class)) {
+            access.when(() -> CompassGuide.withinBorders(player, death)).thenReturn(true);
+            access.when(() -> CompassGuide.coordinatesVisible(world)).thenReturn(false, true);
+            compass.onSneak(sneak);
+            verify(player, never()).sendMessage(any(Component.class));
+            compass.onSneak(sneak);
+            var message = org.mockito.ArgumentCaptor.forClass(Component.class);
+            verify(player).sendMessage(message.capture());
+            assertEquals(net.kyori.adventure.text.event.ClickEvent.copyToClipboard("@-35 22 7 Last death"),
+                    message.getValue().children().getLast().clickEvent());
+            verify(labels, times(2)).showInspection(eq(player), eq(point), any());
+            verify(world, never()).getChunkAt(anyInt(), anyInt());
+        }
+    }
+
+    @Test
+    void aHiddenDraftAndAnOffWorldDeathNeverOfferCoordinates() {
+        when(offhand.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(player.getLastDeathLocation()).thenReturn(new Location(world, 9, 9, 9), new Location(null, 4, 6, 5));
+        components.when(() -> ItemComponents.hidesName(offhand)).thenReturn(true, false);
+        compass.onSneak(sneak);
+        compass.onSneak(sneak);
+        verify(labels, times(2)).showInspection(eq(player), eq(point), any());
+        verify(player, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
     void handlesTheSameBlockVerticalOffsetsAndRoundedDistance() {
         Location origin = new Location(world, 2, 0, -3);
         assertEquals("Here", CompassReading.bearing(origin, origin.clone()));

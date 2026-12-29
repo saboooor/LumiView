@@ -55,6 +55,10 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
         }
         boolean local = target != null && target.isWorldLoaded() && target.getWorld() == eye.getWorld();
         if (respawn && local) name += spawnMatch(hit.getHitBlock(), target);
+        if (recovery && local && other.getType() == Material.WRITABLE_BOOK && NoteItems.recording(player)
+                && CompassGuide.coordinatesVisible(player.getWorld())) {
+            player.sendMessage(WaypointBook.note(player, target, name, name));
+        }
         Component title = Component.text(name, NamedTextColor.AQUA);
         Component reading = local
                 ? Component.text(bearing(player.getLocation(), target), NamedTextColor.GREEN)

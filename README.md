@@ -717,6 +717,8 @@ For example, **NE · 25 blocks · 6 below** means travel about 25 blocks northea
 
 **Copy a waypoint.** With a book and quill in your main hand, put an ink sac in your offhand and tap sneak. Hover over **Copy waypoint** to check the block at your feet, then click and paste on the first line of a page. You can add a name after the coordinates.
 
+**Remember a death.** Hold a **recovery compass in your main hand** with the book and quill in your offhand. Aim at a nearby surface and tap sneak. Click **Copy waypoint** and paste it into your book before you die again. This saves the block of your last death in this world. It doesn’t check for items or load the area.
+
 **Save a distant landmark.** Mark a spot with a spyglass, optionally using a renamed name tag. Then hold your book and quill with the spyglass in your offhand. Tap sneak and click **Copy waypoint** before your marker expires. The note uses the marked block and its label. You can save your own markers only.
 
 Waypoints always refer to the world you’re in. The guide uses only the current page’s first line with your text filtering applied. It won’t lead outside build height, the world border or your personal border. The notes stay in the book. Anyone you give it to can read them. The guide requires `compass-readings`, visible activity hints and reduced debug information switched off.

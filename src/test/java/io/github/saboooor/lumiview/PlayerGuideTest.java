@@ -227,6 +227,18 @@ class PlayerGuideTest extends ItemComponentFixture {
     }
 
     @Test
+    void deathNotesAndMissingSuppliesUseOppositeHands() {
+        when(held.getType()).thenReturn(Material.RECOVERY_COMPASS);
+        when(secondary.getType()).thenReturn(Material.WRITABLE_BOOK);
+        assertTrue(page("hands").contains("save your last death"));
+        assertFalse(page("hands").contains("missing supplies sparkle"));
+        when(secondary.getType()).thenReturn(Material.RECOVERY_COMPASS);
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
+        assertFalse(page("hands").contains("save your last death"));
+        assertTrue(page("hands").contains("missing supplies sparkle"));
+    }
+
+    @Test
     void wheatAndClockExplainBothDirectionsWithoutSwappingThePlayer() {
         when(held.getType()).thenReturn(Material.WHEAT);
         when(secondary.getType()).thenReturn(Material.CLOCK);

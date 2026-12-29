@@ -128,6 +128,7 @@ measurement-sharing: true
 # With an offhand feather, tap sneak to toggle 30 seconds of private turn directions above the hotbar.
 # A book and quill with an offhand feather follows an @x y z waypoint. Feather count picks the page.
 # With offhand leads instead, walk consecutive waypoint pages starting at the lead count.
+# A recovery compass with an offhand book and quill also offers a waypoint for your last death.
 # For a waypoint note, hold the book with offhand ink for your position or a spyglass for your own marker.
 compass-readings: true
 # A plain book and an offhand clock show world time, moon phase and days to the next full moon.
