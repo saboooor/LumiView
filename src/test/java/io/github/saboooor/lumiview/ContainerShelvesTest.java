@@ -9,9 +9,11 @@ import org.bukkit.block.*;
 import org.bukkit.block.data.type.Chest.Type;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.loot.LootTable;
+import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class ContainerShelvesTest {
@@ -42,6 +44,43 @@ class ContainerShelvesTest {
 
         when(world.isChunkLoaded(0, 0)).thenReturn(false);
         assertNull(LumiViewPlugin.containerBehind(shelf));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = BlockFace.class, names = {"NORTH", "SOUTH", "WEST", "EAST", "UP", "DOWN"})
+    void aShulkerOnlyNeedsTheHalfBlockItsLidWillSweep(BlockFace face) {
+        var world = mock(World.class);
+        var box = mock(ShulkerBox.class);
+        var data = mock(org.bukkit.block.data.Directional.class);
+        var base = mock(Block.class);
+        var front = mock(Block.class);
+        when(box.getBlockData()).thenReturn(data);
+        when(data.getFacing()).thenReturn(face);
+        when(box.getBlock()).thenReturn(base);
+        when(base.getRelative(face)).thenReturn(front);
+        when(front.getWorld()).thenReturn(world);
+        int x = -16, y = 64, z = 15;
+        when(front.getX()).thenReturn(x + face.getModX());
+        when(front.getY()).thenReturn(y + face.getModY());
+        when(front.getZ()).thenReturn(z + face.getModZ());
+        var closed = new BoundingBox(x, y, z, x + 1, y + 1, z + 1);
+        when(base.getBoundingBox()).thenReturn(closed);
+        assertTrue(LumiViewPlugin.blocked(box));
+        verify(world, never()).hasCollisionsIn(any());
+        when(world.isChunkLoaded(front.getX() >> 4, front.getZ() >> 4)).thenReturn(true);
+        var farHalf = BoundingBox.of(front).expand(face.getOppositeFace(), -.5);
+        var nearHalf = BoundingBox.of(front).expand(face, -.5);
+        var shape = mock(org.bukkit.util.VoxelShape.class);
+        when(front.getCollisionShape()).thenReturn(shape);
+        when(shape.getBoundingBoxes()).thenReturn(java.util.List.of(farHalf));
+        doAnswer(c -> farHalf.overlaps((BoundingBox) c.getArgument(0))).when(world).hasCollisionsIn(any());
+        assertFalse(LumiViewPlugin.blocked(box));
+        doAnswer(c -> nearHalf.overlaps((BoundingBox) c.getArgument(0))).when(world).hasCollisionsIn(any());
+        assertTrue(LumiViewPlugin.blocked(box));
+        when(base.getBoundingBox()).thenReturn(closed.clone().expand(face, .125));
+        assertFalse(LumiViewPlugin.blocked(box));
+        verify(world, times(2)).hasCollisionsIn(any());
+        verify(front, never()).getCollisionShape();
     }
 
     @Test

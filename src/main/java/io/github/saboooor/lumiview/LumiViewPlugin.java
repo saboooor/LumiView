@@ -42,6 +42,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.BoundingBox;
 
 /** Shelf items exist only in outgoing block-entity packets, never in world storage. */
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
@@ -699,9 +700,14 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
         if (!(container instanceof Chest chest)) {
             if (container instanceof org.bukkit.block.ShulkerBox box
                     && box.getBlockData() instanceof org.bukkit.block.data.Directional data) {
-                Block front = box.getBlock().getRelative(data.getFacing());
-                return !front.getWorld().isChunkLoaded(front.getX() >> 4, front.getZ() >> 4)
-                        || !front.getCollisionShape().getBoundingBoxes().isEmpty();
+                Block base = box.getBlock();
+                Block front = base.getRelative(data.getFacing());
+                var world = front.getWorld();
+                if (!world.isChunkLoaded(front.getX() >> 4, front.getZ() >> 4)) return true;
+                // Vanilla tests the half-block swept by the lid, inset to exclude touching faces.
+                var lid = BoundingBox.of(front).expand(data.getFacing(), -.5).expand(-1e-6);
+                // An opening or closing box already occupies its own sweep.
+                return !base.getBoundingBox().overlaps(lid) && world.hasCollisionsIn(lid);
             }
             return false;
         }

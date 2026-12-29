@@ -77,6 +77,8 @@ Supported blocks include chests, trapped chests, barrels, furnaces, blast furnac
 
 All wood variants work. Shelves without a supported container, or shelves already holding real items, keep their normal behavior. Remove any stored shelf items before using a shelf as a preview. Breaking either block removes the preview; stored items remain in the container. No commands or registration are needed, and existing shelves are discovered when their chunks load.
 
+For a shulker box, keep the half block immediately beyond the lid clear. An upward-facing box can open under a top slab. A bottom slab in the same space blocks it.
+
 ### Find a matching shelf
 
 Put a **compass in your offhand**, hold the item you’re looking for in your main hand, and sneak. Green sparkles appear at matching preview slots just for you. Swap the item or release sneak to change or stop the search. Stack size can differ, but names, enchantments and other metadata must match.
