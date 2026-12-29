@@ -158,7 +158,9 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("held").contains("what you wear"));
         assertFalse(page("hands").contains("what you wear"));
         when(secondary.isEmpty()).thenReturn(true);
+        when(secondary.getType()).thenReturn(Material.AIR);
         assertTrue(page("hands").contains("what you wear"));
+        assertTrue(page("offhand").contains("Try paper"));
         config.set("crafting-notes", false);
         assertFalse(page("held").contains("what you wear"));
     }

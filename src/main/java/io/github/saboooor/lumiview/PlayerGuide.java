@@ -778,8 +778,10 @@ enum PlayerGuide {
                             "Keep a book and quill in your offhand, select a stonecutter recipe and close it with a result showing for a private cut list and stack yield.");
                 }
                 if (tips.includes(GuideTarget.SMITHING) && config.getBoolean("crafting-notes", true)) {
-                    tips.combination(item -> ItemComponents.wornSlot(item) != null, ItemStack::isEmpty,
-                            "Hold armor with an empty offhand and press sneak at a smithing table to compare it with what you wear.");
+                    if (tips.view() != OFFHAND) {
+                        tips.combination(item -> ItemComponents.wornSlot(item) != null, ItemStack::isEmpty,
+                                "Hold armor with an empty offhand and press sneak at a smithing table to compare it with what you wear.");
+                    }
                     tips.combination(ItemComponents::comparisonGear, ItemComponents::comparisonGear,
                             "Hold gear or an enchanted book in each hand. Aim at a smithing table and press sneak to compare durability, armor stats and enchantments.");
                     String extra = config.getBoolean("template-copies", true)
