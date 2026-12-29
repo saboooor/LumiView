@@ -69,6 +69,7 @@ read-framed-books: false
 # With carried-storage, an offhand box or bundle also shows room for manual packing.
 # Use a regular chest instead to list carried boxes and bundles with space for the drop.
 # An offhand book and quill previews pickup progress toward page-one quantities like ?80x =stone.
+# Keep it there with any main hand to confirm reached goals after collecting a drop.
 dropped-items: true
 # Negative shows the full countdown, 0 hides it, positive shows the final N seconds.
 dropped-item-timer-window-seconds: -1
