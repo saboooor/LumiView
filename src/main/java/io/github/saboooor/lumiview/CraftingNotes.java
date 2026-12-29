@@ -136,14 +136,10 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies, boolean anvi
         int output = result.getAmount();
         if (output < 1) return note;
         // Price the first exact material goal on the visible first page, even for non-block recipes.
-        var list = ShelfSearch.from(player, player.getInventory().getItemInOffHand(), 1);
-        if (list != null && list.hasGoals()) {
-            String id = ItemIds.id(result.getType());
-            for (var term : list.terms()) {
-                if (!id.equals(term.goalId())) continue;
-                note = scaled(note, "Order", BigInteger.valueOf(term.requested()), output, ingredients);
-                break;
-            }
+        var list = ShelfSearch.orders(player);
+        if (list != null) {
+            var order = RequestPlan.batches(ingredients, "Order", list.quantity(result.getType()), output, Long.MAX_VALUE);
+            if (order != null) note = note.appendSpace().append(order);
         }
         if (!result.getType().isBlock()) return note;
         var size = labels.lastSize(player);
@@ -157,13 +153,8 @@ record CraftingNotes(ActivityLabels labels, boolean templateCopies, boolean anvi
     }
 
     private static Component scaled(Component note, String title, BigInteger quantity, int output, Map<Material, Long> ingredients) {
-        // The selection can exceed a long. No valid list can need more batches than its largest possible line.
-        if (quantity.compareTo(BigInteger.valueOf((long) RequestPlan.MAX_QUANTITY * output)) > 0) return note;
-        long batches = Math.ceilDiv(quantity.longValueExact(), output);
-        long spare = batches * output - quantity.longValueExact();
-        var totals = new LinkedHashMap<Material, Long>();
-        ingredients.forEach((type, count) -> totals.put(type, count * batches));
-        var copy = RequestPlan.copyList(totals, title + " " + quantity + (spare == 0 ? "" : " · " + spare + " spare"));
+        if (quantity.bitLength() > 63) return note;
+        var copy = RequestPlan.batches(ingredients, title, quantity.longValueExact(), output, Long.MAX_VALUE);
         return copy == null ? note : note.appendSpace().append(copy);
     }
 }

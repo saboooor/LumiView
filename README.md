@@ -1078,6 +1078,10 @@ Each quote gives the row number, the price you saw including discounts, any seco
 
 **Click Copy list** in the private message to copy the materials for one purchase of each available trade in your notes. Two trades costing 9 and 5 emeralds give you `?14x =emerald`. A second ingredient gets its own line. Sold-out rows are skipped. Paste the list onto page one of a book and quill, then use the [shopping list controls](#search-with-a-shopping-list) to check your supplies. The list uses material IDs, so check any special item requirements yourself.
 
+**Price a larger order.** Write `?17x =bread` on page one of your offhand book and quill. Select a bread trade, then close the window. If the trader offers four bread for one emerald, **Order 17 · 3 spare** copies a list for five emeralds. If only three purchases remain, **Order 12/17** copies the three emeralds needed for the available twelve bread.
+
+Each matching row has its own order using the price, second ingredient and stock at selection. Compare offers separately. The goal matches the full result material ID, so check any enchantments in the quote before buying.
+
 Quotes skip hidden items and leave the book untouched. Forced closes and custom shop windows give no notes. The same trader and activity settings apply.
 
 ## Check a piglin before bartering

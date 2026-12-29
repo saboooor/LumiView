@@ -22,6 +22,23 @@ record RequestPlan(boolean packed, boolean drafts) {
         return copyList(amounts, "Copy list");
     }
 
+    // A trade can run out of stock before reaching the goal. Crafting has no such limit.
+    static Component batches(Map<Material, Long> ingredients, String title, long quantity, int output, long stock) {
+        if (quantity <= 0 || output <= 0 || stock <= 0) return null;
+        long batches = Math.min(stock, Math.ceilDiv(quantity, output));
+        if (batches > MAX_QUANTITY) return null;
+        long made = batches * output;
+        var totals = new LinkedHashMap<Material, Long>();
+        for (var entry : ingredients.entrySet()) {
+            long count = entry.getValue();
+            if (count <= 0 || count > MAX_QUANTITY / batches) return null;
+            totals.put(entry.getKey(), count * batches);
+        }
+        String label = title + " " + (made < quantity ? made + "/" : "") + quantity;
+        if (made > quantity) label += " · " + (made - quantity) + " spare";
+        return copyList(totals, label);
+    }
+
     static Component copyList(Map<Material, Long> amounts, String title) {
         if (amounts.isEmpty() || amounts.size() > ShelfSearch.MAX_TERMS) return null;
         var lines = new ArrayList<String>(amounts.size());

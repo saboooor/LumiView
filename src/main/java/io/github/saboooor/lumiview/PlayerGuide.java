@@ -655,6 +655,8 @@ enum PlayerGuide {
                         tips.add(Material.EMERALD, "Aim at a villager or wandering trader with an emerald and press sneak.");
                         tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
                                 "Keep a book and quill in your offhand while trading. Select rows and close for up to five private price quotes. Click Copy list for the ingredients.");
+                        tips.either(item -> item.getType() == Material.WRITABLE_BOOK,
+                                "Write ?17x =bread on page one. Select a bread trade and close the window. Click Order to copy its price for the quantity in stock.");
                     }
                     if (tips.includes(GuideTarget.PIGLIN)) {
                         tips.add(Material.GOLD_INGOT, "Aim at a piglin with a gold ingot and press sneak to check bartering before spending gold.");

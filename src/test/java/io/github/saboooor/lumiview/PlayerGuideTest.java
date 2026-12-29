@@ -190,9 +190,11 @@ class PlayerGuideTest extends ItemComponentFixture {
         when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
         assertTrue(page("held").contains("price quotes"));
         assertTrue(page("offhand").contains("price quotes"));
+        assertTrue(page("offhand").contains("?17x =bread"));
         assertTrue(page("offhand").contains("Copy list"));
         config.set("trader-inspection", false);
         assertFalse(page("offhand").contains("price quotes"));
+        assertFalse(page("offhand").contains("?17x =bread"));
         verify(secondary, never()).getItemMeta();
     }
 

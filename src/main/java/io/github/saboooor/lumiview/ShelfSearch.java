@@ -70,6 +70,17 @@ record ShelfSearch(List<ItemStack> samples, List<ShelfSearch.Term> terms, Set<Ma
         return from(reader, held, MAX_TERMS);
     }
 
+    static ShelfSearch orders(Player reader) {
+        return from(reader, reader.getInventory().getItemInOffHand(), 1);
+    }
+
+    int quantity(Material output) {
+        if (terms.isEmpty()) return 0;
+        String id = ItemIds.id(output);
+        for (var term : terms) if (id.equals(term.goalId())) return term.requested();
+        return 0;
+    }
+
     static ShelfSearch from(Player reader, ItemStack held, int pageLimit) {
         if (held.isEmpty() || ItemComponents.hidesName(held)) return null;
         var draft = held.getType() == Material.WRITABLE_BOOK ? ItemComponents.draft(held) : null;

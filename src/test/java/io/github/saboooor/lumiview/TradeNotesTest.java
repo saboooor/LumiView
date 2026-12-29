@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.destroystokyo.paper.ClientOption;
 import io.papermc.paper.datacomponent.item.WritableBookContent;
 import io.papermc.paper.text.Filtered;
 import java.util.ArrayList;
@@ -109,6 +110,70 @@ class TradeNotesTest extends ItemComponentFixture {
 
     private String received() {
         return PlainTextComponentSerializer.plainText().serialize(message());
+    }
+
+    @Test
+    void ordersPriceEachSelectedRowIndependentlyWithItsOriginalDiscountYieldAndStock() {
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(book)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?91x enchanted_book",
+                "?10x book\n?17x minecraft:enchanted_book\n?3x =enchanted_book")));
+        when(buyer.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        when(result.getAmount()).thenReturn(4);
+        choose(0);
+        when(offer.getUses()).thenReturn(9);
+        when(price.getAmount()).thenReturn(5);
+        when(result.getAmount()).thenReturn(3);
+        choose(1);
+        when(offer.getUses()).thenReturn(12);
+        choose(2);
+        when(price.getAmount()).thenReturn(64);
+        when(result.getAmount()).thenReturn(1);
+        close();
+        var text = message();
+        var actions = text.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
+        assertEquals(List.of(ClickEvent.copyToClipboard("?14x =emerald\n?2x =book"),
+                ClickEvent.copyToClipboard("?45x =emerald\n?5x =book"),
+                ClickEvent.copyToClipboard("?15x =emerald\n?3x =book")), actions);
+        var lines = PlainTextComponentSerializer.plainText().serialize(text).lines().toList();
+        assertTrue(lines.get(1).endsWith("10 left [Order 17 · 3 spare]"));
+        assertTrue(lines.get(2).endsWith("3 left [Order 9/17]"));
+        assertTrue(lines.get(3).endsWith("Sold out"));
+        assertFalse(text.toString().contains("91x"));
+        verify(inventory, never()).getStorageContents();
+        verify(book, never()).setItemMeta(any());
+    }
+
+    @Test
+    void aTradeOrderCombinesBothPricesAndHonorsTheFirstPageLimit() {
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(book)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?3x enchanted book\n+page", null),
+                Filtered.of("?4x =bread", null)));
+        var payment = price.getType();
+        when(extra.getType()).thenReturn(payment);
+        choose(0);
+        var bread = item("bread", 2);
+        when(offer.getResult()).thenReturn(bread);
+        choose(1);
+        close();
+        var text = message();
+        assertEquals(List.of(ClickEvent.copyToClipboard("?20x =emerald"), ClickEvent.copyToClipboard("?30x =emerald")),
+                text.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList());
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text).contains("[Order 3]"));
+    }
+
+    @Test
+    void oversizeOrdersDoNotSuppressOrdinaryTradeQuotes() {
+        var draft = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(book)).thenReturn(draft);
+        when(draft.pages()).thenReturn(List.of(Filtered.of("?999999999x =enchanted_book", null)));
+        when(offer.getMaxUses()).thenReturn(Integer.MAX_VALUE);
+        choose(0);
+        close();
+        var text = message();
+        assertEquals(1, text.children().stream().filter(c -> c.clickEvent() != null).count());
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(text).contains("[Copy list]"));
     }
 
     @Test

@@ -13,7 +13,7 @@ import org.bukkit.inventory.MerchantRecipe;
 /** Prices from explicitly selected rows. Never retain an inventory, merchant or recipe. */
 final class TradeNotes {
     private static final int LIMIT = 5;
-    private record Quote(Component text, Map<Material, Long> ingredients) {}
+    private record Quote(Component text, Map<Material, Long> ingredients, Material product, int output, long left) {}
 
     private final UUID trader;
     private final LinkedHashMap<Integer, Quote> rows = new LinkedHashMap<>();
@@ -49,7 +49,7 @@ final class TradeNotes {
                 supplies.merge(extra.getType(), (long) extra.getAmount(), Long::sum);
             }
         }
-        rows.putLast(index, new Quote(row, supplies));
+        rows.putLast(index, new Quote(row, supplies, result.getType(), result.getAmount(), left));
         if (rows.size() > LIMIT) rows.pollFirstEntry();
     }
 
@@ -62,7 +62,13 @@ final class TradeNotes {
         }
         var copy = RequestPlan.copyList(totals);
         if (copy != null) text.appendSpace().append(copy);
-        for (var row : rows.values()) text.appendNewline().append(row.text());
+        var orders = ShelfSearch.orders(buyer);
+        for (var row : rows.values()) {
+            text.appendNewline().append(row.text());
+            if (orders == null || row.left() <= 0) continue;
+            var order = RequestPlan.batches(row.ingredients(), "Order", orders.quantity(row.product()), row.output(), row.left());
+            if (order != null) text.appendSpace().append(order);
+        }
         buyer.sendMessage(text.build());
     }
 }
