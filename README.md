@@ -815,6 +815,8 @@ Set `dropped-items: false` and restart to turn off dropped-item labels server-wi
 
 **Check room before picking up a stack.** Hold a hopper, aim at the dropped item itself within six blocks and press sneak. Your action bar shows how many fit and any pickup delay. With a full inventory and 57 stone in one slot, a drop of 32 matching stone shows **Space for 7/32**. An existing matching offhand stack counts too. An empty offhand stays empty.
 
+**Check a container too.** Keep a single bundle or shulker box in your offhand when you check a drop. A bundle with 56 ordinary stone has room for eight more. Aim at 32 stone and look for **Bundle fits 8/32**. Pickup still goes to your inventory. Move items into the container yourself. This extra hint needs `carried-storage` and only appears for known positive space. It skips nested containers, locks, hidden contents and special bundle weights.
+
 This checks your current inventory and the drop's pickup rules. Other plugins may still prevent pickup. It leaves the item on the ground and requires `world-displays`, visible activity hints and visible drop labels.
 
 Dropped items show a small floating item name and stack count to viewers within 16 blocks. Labels follow moving items and refresh as stacks merge or are partly collected. Custom item names and translated vanilla names are preserved. Existing drops are found on startup and when their chunks load.

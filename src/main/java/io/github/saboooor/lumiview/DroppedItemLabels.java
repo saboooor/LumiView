@@ -45,6 +45,7 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
             .mapToObj(DroppedItemLabels::formatTime).toArray(Component[]::new);
     private final PacketHolograms.Sender sender;
     private final long timerWindowTicks;
+    private final boolean storage;
     private final Map<UUID, Tracked> items = new HashMap<>();
 
     static final class Tracked {
@@ -87,12 +88,17 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
         }
     }
 
-    DroppedItemLabels(int timerWindowSeconds) { this(PacketHolograms.INSTANCE, timerWindowSeconds); }
+    DroppedItemLabels(int timerWindowSeconds, boolean storage) {
+        this(PacketHolograms.INSTANCE, timerWindowSeconds, storage);
+    }
 
     DroppedItemLabels(PacketHolograms.Sender sender) { this(sender, -1); }
 
-    DroppedItemLabels(PacketHolograms.Sender sender, int timerWindowSeconds) {
+    DroppedItemLabels(PacketHolograms.Sender sender, int timerWindowSeconds) { this(sender, timerWindowSeconds, true); }
+
+    DroppedItemLabels(PacketHolograms.Sender sender, int timerWindowSeconds, boolean storage) {
         this.sender = sender;
+        this.storage = storage;
         this.timerWindowTicks = 20L * timerWindowSeconds;
     }
 
@@ -177,7 +183,24 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
         if (room < count) reading = reading.append(Component.text(" · " + (count - room) + " won't fit", NamedTextColor.RED));
         int delay = item.getPickupDelay();
         if (delay > 0) reading = reading.append(Component.text(" · Wait " + ActivityLabels.duration(delay), NamedTextColor.GRAY));
+        if (storage) {
+            var packed = packingHint(stack, player.getInventory().getItemInOffHand());
+            if (packed != null) reading = reading.append(packed);
+        }
         player.sendActionBar(reading);
+    }
+
+    // Manual packing is separate from pickup. As in /lv locate room, only report known positive space.
+    static Component packingHint(ItemStack stack, ItemStack box) {
+        if (box.isEmpty() || box.getAmount() != 1 || !CarriedStorage.supports(box.getType())
+                || CarriedStorage.supports(stack.getType())) return null;
+        var contents = ItemComponents.packedContents(box);
+        if (contents == null) return null;
+        int count = stack.getAmount();
+        int fits = Math.min(count, PackingSpace.remaining(stack, box, contents));
+        if (fits <= 0) return null;
+        String name = CarriedStorage.bundle(box.getType()) ? "Bundle" : "Box";
+        return Component.text(" · " + name + " fits " + fits + "/" + count, NamedTextColor.AQUA);
     }
 
     static Component timerText(Item item) {

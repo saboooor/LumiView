@@ -89,8 +89,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             Bukkit.getPluginManager().registerEvents(hoverLabels, this);
             Bukkit.getScheduler().runTaskTimer(this, hoverLabels::refresh, HoverLabels.PERIOD, HoverLabels.PERIOD);
         }
+        boolean storage = config.getBoolean("carried-storage", true);
         if (config.getBoolean("dropped-items", true)) {
-            droppedItemLabels = new DroppedItemLabels(config.getInt("dropped-item-timer-window-seconds", -1));
+            droppedItemLabels = new DroppedItemLabels(config.getInt("dropped-item-timer-window-seconds", -1), storage);
             Bukkit.getPluginManager().registerEvents(droppedItemLabels, this);
             droppedItemLabels.enable();
             Bukkit.getScheduler().runTaskTimer(this, droppedItemLabels::refresh, 2L, 2L);
@@ -142,7 +143,6 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (placedItems != null || meals || config.getBoolean("bookshelf-index", false)) {
                 inspections.add(new DisplayInspection(placedItems, activityLabels, config));
             }
-            boolean storage = config.getBoolean("carried-storage", true);
             if (storage) inspections.add(new CarriedStorage(activityLabels));
             boolean copies = config.getBoolean("template-copies", true);
             boolean anvils = config.getBoolean("anvil-estimates", true);

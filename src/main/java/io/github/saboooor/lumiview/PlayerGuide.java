@@ -550,6 +550,10 @@ enum PlayerGuide {
             case INSPECT -> {
                 if (displays && tips.includes(GuideTarget.DROP) && config.getBoolean("dropped-items", true)) {
                     tips.add(Material.HOPPER, "Hold a hopper, aim at a dropped stack and press sneak to check how much fits in your inventory and any pickup delay.");
+                    if (config.getBoolean("carried-storage", true)) {
+                        tips.combination(item -> item.getType() == Material.HOPPER, item -> CarriedStorage.supports(item.getType()),
+                                "Hold a hopper with a bundle or shulker box in your offhand. Press sneak at a drop to check room for manual packing separately.");
+                    }
                 }
                 if (displays && tips.targets() == null && config.getBoolean("carried-storage", true)) {
                     tips.add("Hold a stack and run /" + label + " locate room for boxes or bundles with space. Green fits the stack, yellow fits some.");

@@ -56,6 +56,7 @@ class PickupRoomTest extends ItemComponentFixture {
         when(inventory.getMaxStackSize()).thenReturn(99);
         when(inventory.getStorageContents()).thenReturn(new ItemStack[]{held, partial});
         when(stack.getAmount()).thenReturn(32);
+        when(stack.getType()).thenReturn(Material.STONE);
         when(stack.isSimilar(partial)).thenReturn(true);
         when(stack.getMaxStackSize()).thenReturn(64);
         when(drop.getUniqueId()).thenReturn(UUID.randomUUID());
@@ -103,6 +104,49 @@ class PickupRoomTest extends ItemComponentFixture {
         verify(drop, never()).remove();
         verify(inventory, never()).getArmorContents();
         assertFalse(sneak.isCancelled());
+    }
+
+    @Test
+    void bundleAndBoxRoomStaySeparateFromPickupAndRespectTheirOwnLimits() {
+        when(other.isEmpty()).thenReturn(false);
+        when(other.getAmount()).thenReturn(1);
+        when(other.getType()).thenReturn(Material.RED_BUNDLE);
+        when(partial.getMaxStackSize()).thenReturn(64);
+        components.when(() -> ItemComponents.packedContents(other)).thenReturn(List.of(partial));
+        tool.onSneak(sneak);
+        when(other.getType()).thenReturn(Material.GREEN_SHULKER_BOX);
+        tool.onSneak(sneak);
+        var lines = ArgumentCaptor.forClass(Component.class);
+        verify(player, times(2)).sendActionBar(lines.capture());
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals(List.of("Space for 7/32 · 25 won't fit · Bundle fits 7/32",
+                        "Space for 7/32 · 25 won't fit · Box fits 32/32"),
+                lines.getAllValues().stream().map(plain::serialize).toList());
+        verify(other, never()).setAmount(anyInt());
+        verify(partial, never()).setAmount(anyInt());
+        verify(drop, never()).remove();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"disabled", "hidden", "sealed", "noSpace", "nested", "stacked", "unknownWeight"})
+    void unsupportedPackingNeverChangesThePickupReading(String reason) {
+        var live = new DroppedItemLabels(mock(PacketHolograms.Sender.class), -1, !reason.equals("disabled"));
+        live.track(drop);
+        when(other.isEmpty()).thenReturn(false);
+        when(other.getAmount()).thenReturn(reason.equals("stacked") ? 2 : 1);
+        when(other.getType()).thenReturn(Material.BUNDLE);
+        when(partial.getMaxStackSize()).thenReturn(reason.equals("noSpace") ? 57 : 64);
+        if (reason.equals("nested")) when(stack.getType()).thenReturn(Material.BUNDLE);
+        components.when(() -> ItemComponents.packedContents(other)).thenReturn(reason.equals("sealed") ? null : List.of(partial));
+        components.when(() -> ItemComponents.hidesName(partial)).thenReturn(reason.equals("hidden"));
+        components.when(() -> ItemComponents.specialBundleWeight(stack)).thenReturn(reason.equals("unknownWeight"));
+        live.inspect(player, held);
+        var text = ArgumentCaptor.forClass(Component.class);
+        verify(player).sendActionBar(text.capture());
+        assertEquals("Space for 7/32 · 25 won't fit", PlainTextComponentSerializer.plainText().serialize(text.getValue()));
+        if (List.of("disabled", "stacked", "nested").contains(reason)) {
+            components.verify(() -> ItemComponents.packedContents(any()), never());
+        }
     }
 
     @Test
