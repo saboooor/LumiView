@@ -348,6 +348,10 @@ These hints require `world-displays` and respect `/lumiview hide activity`. Set 
 
 This reads the inventory you just opened, including both halves of a double chest. Only you see the reading. It skips locked storage, unresolved loot, concealed stacks and spectator views. For a trapped chest, the number measures fullness independently of the open signal.
 
+**Tune a sorter.** Keep the comparator in your offhand and hold a sample in your main hand when closing ordinary storage. In a hopper with 41 stone and four renamed filler items, hold stone and look for **Add 1 → 3/15**. Green means you hold enough in that stack. Yellow shows the total needed even if it takes several stacks. **No rise** means there is too little room for that item to raise the signal.
+
+The estimate fills matching stacks in slot order, then uses empty slots. It moves nothing. Furnaces, brewing stands, crafters and shulker boxes inside shulker boxes skip this estimate.
+
 **Test a crafter.** Keep the comparator in your offhand, disable four slots and put one item in a fifth. Close the menu to see **5/15 · 1 occupied · 4 disabled**. Each disabled or occupied input contributes one, up to nine. A full stack still counts as one and the preview result adds nothing.
 
 **Time a circuit.** Hold a redstone torch with a clock in your offhand. Aim at dust, a repeater, a switch or another component that shows power and tap sneak. Keep the clock in place and watch the action bar for ten seconds. Tap sneak at the same component to finish early. Choose another to restart, or put away the clock to cancel. Stay within eight blocks.

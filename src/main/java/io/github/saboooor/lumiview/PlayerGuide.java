@@ -839,7 +839,7 @@ enum PlayerGuide {
                 }
                 if (tips.includes(GuideTarget.CONTAINER_SIGNAL) && config.getBoolean("redstone-labels", true)) {
                     tips.modifier(Material.COMPARATOR, item -> true,
-                            "Close a storage block, hopper, furnace or brewing stand with a comparator in your offhand to read its fill signal.");
+                            "Close a storage block, hopper, furnace or brewing stand with a comparator in your offhand to read its fill signal. In ordinary storage, hold a sample to find the next level.");
                 }
                 if (tips.includes(GuideTarget.CIRCUIT) && config.getBoolean("redstone-labels", true)) {
                     tips.add(Material.COMPASS, "Sneak-right-click a circuit with a compass to read power or rail direction.");

@@ -10,6 +10,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 
 /** Private comparator reading for a real container the player just closed. */
 final class ContainerSignal implements Listener {
@@ -34,7 +35,13 @@ final class ContainerSignal implements Listener {
             reading = crafter(inventory);
         } else {
             if (type == null || !supports(type) || !InventoryVisibility.isPublicStorage(inventory)) return;
-            reading = fullness(inventory);
+            // Furnaces and brewing stands have recipe-specific input rules.
+            var sample = switch (type) {
+                case FURNACE, BLAST_FURNACE, SMOKER, BREWING_STAND -> null;
+                default -> player.getInventory().getItemInMainHand();
+            };
+            if (sample != null && CarriedStorage.shulker(type) && CarriedStorage.shulker(sample.getType())) sample = null;
+            reading = fullness(inventory, sample);
         }
         if (reading != null) player.sendActionBar(reading);
     }
@@ -57,21 +64,62 @@ final class ContainerSignal implements Listener {
                 + disabled + " disabled", NamedTextColor.RED);
     }
 
-    static Component fullness(Inventory inventory) {
+    static Component fullness(Inventory inventory, ItemStack sample) {
         var contents = inventory.getContents();
         int maximum = inventory.getMaxStackSize();
         if (contents.length == 0 || contents.length != inventory.getSize() || maximum <= 0) return null;
-        // Match the server's slot order and float arithmetic at signal boundaries.
-        float filled = 0;
+        var weights = new float[contents.length];
         int slots = 0;
-        for (var item : contents) {
+        for (int i = 0; i < contents.length; i++) {
+            var item = contents[i];
             if (item == null || item.isEmpty()) continue;
             int limit = Math.min(maximum, item.getMaxStackSize());
             if (limit <= 0 || ItemComponents.hidesName(item)) return null;
-            filled += (float) item.getAmount() / limit;
+            weights[i] = (float) item.getAmount() / limit;
             slots++;
         }
-        int signal = slots == 0 ? 0 : 1 + (int) (filled / contents.length * 14);
-        return Component.text("Comparator · " + signal + "/15 · Slots " + slots + "/" + contents.length, NamedTextColor.RED);
+        int power = signal(weights);
+        var text = Component.text("Comparator · " + power + "/15 · Slots " + slots + "/" + contents.length, NamedTextColor.RED);
+        if (power >= 15 || !NoteItems.visible(sample)) return text;
+        int limit = Math.min(maximum, sample.getMaxStackSize());
+        return limit <= 0 ? text : text.append(next(contents, weights, sample, limit, power));
+    }
+
+    // Recompute in slot order. Adding to an already rounded sum can miss a threshold.
+    private static int signal(float[] weights) {
+        float filled = 0;
+        for (float weight : weights) filled += weight;
+        return filled == 0 ? 0 : 1 + (int) (filled / weights.length * 14);
+    }
+
+    private static Component next(ItemStack[] items, float[] weights, ItemStack sample, int limit, int power) {
+        int added = 0;
+        // Fill compatible stacks first, then gaps. Change only the local slot fractions.
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < items.length; i++) {
+                var item = items[i];
+                boolean empty = item == null || item.isEmpty();
+                if (empty != (pass == 1)) continue;
+                int count = empty ? 0 : item.getAmount();
+                if (count >= limit || !empty && !sample.isSimilar(item)) continue;
+                weights[i] = 1;
+                if (signal(weights) <= power) {
+                    added += limit - count;
+                    continue;
+                }
+                int low = count + 1, high = limit;
+                while (low < high) {
+                    int mid = (low + high) / 2;
+                    weights[i] = (float) mid / limit;
+                    if (signal(weights) > power) high = mid;
+                    else low = mid + 1;
+                }
+                weights[i] = (float) low / limit;
+                int needed = added + low - count;
+                return Component.text(" · Add " + needed + " → " + signal(weights) + "/15",
+                        needed <= sample.getAmount() ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
+            }
+        }
+        return Component.text(" · No rise", NamedTextColor.GRAY);
     }
 }

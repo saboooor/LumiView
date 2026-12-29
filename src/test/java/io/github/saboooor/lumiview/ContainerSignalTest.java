@@ -100,13 +100,13 @@ class ContainerSignalTest extends ItemComponentFixture {
         contents[2] = stack(1, 1);
         contents[3] = stack(32, 99);
         contents[4] = stack(8, 16);
-        assertEquals(Component.text("Comparator · 13/15 · Slots 5/5", NamedTextColor.RED), ContainerSignal.fullness(top));
+        assertEquals(Component.text("Comparator · 13/15 · Slots 5/5", NamedTextColor.RED), ContainerSignal.fullness(top, null));
         contents[4] = stack(16, 16);
-        assertEquals(Component.text("Comparator · 15/15 · Slots 5/5", NamedTextColor.RED), ContainerSignal.fullness(top));
+        assertEquals(Component.text("Comparator · 15/15 · Slots 5/5", NamedTextColor.RED), ContainerSignal.fullness(top, null));
         components.when(() -> ItemComponents.hidesName(contents[3])).thenReturn(true);
-        assertNull(ContainerSignal.fullness(top));
+        assertNull(ContainerSignal.fullness(top, null));
         when(top.getMaxStackSize()).thenReturn(0);
-        assertNull(ContainerSignal.fullness(top));
+        assertNull(ContainerSignal.fullness(top, null));
     }
 
     @ParameterizedTest
@@ -131,6 +131,56 @@ class ContainerSignalTest extends ItemComponentFixture {
         verify(top, never()).getContents();
         verify(top, never()).getItem(anyInt());
         verify(player, never()).sendActionBar(any(Component.class));
+    }
+
+    @Test
+    void aSorterNeedsOneMatchingItemButRenamedFillersDoNotMerge() {
+        var sample = stack(1, 64);
+        when(player.getInventory().getItemInMainHand()).thenReturn(sample);
+        contents[0] = stack(41, 64);
+        for (int i = 1; i < 5; i++) contents[i] = stack(1, 64);
+        when(sample.isSimilar(contents[0])).thenReturn(true, false);
+        close();
+        var current = Component.text("Comparator · 2/15 · Slots 5/5", NamedTextColor.RED);
+        verify(player).sendActionBar(current.append(Component.text(" · Add 1 → 3/15", NamedTextColor.GREEN)));
+        close();
+        verify(player).sendActionBar(current.append(Component.text(" · No rise", NamedTextColor.GRAY)));
+        verify(top, times(2)).getContents();
+        verify(contents[0], never()).setAmount(anyInt());
+        verify(sample, never()).setAmount(anyInt());
+    }
+
+    @Test
+    void aSingleUnstackableCanJumpSeveralLevelsAndSmallSamplesCanNeedMoreThanOneStack() {
+        assertEquals(Component.text("Comparator · 0/15 · Slots 0/5", NamedTextColor.RED)
+                        .append(Component.text(" · Add 1 → 3/15", NamedTextColor.GREEN)),
+                ContainerSignal.fullness(top, stack(1, 1)));
+        when(top.getSize()).thenReturn(54);
+        var box = new ItemStack[54];
+        box[53] = stack(1, 64);
+        when(top.getContents()).thenReturn(box);
+        assertEquals(Component.text("Comparator · 1/15 · Slots 1/54", NamedTextColor.RED)
+                        .append(Component.text(" · Add 246 → 2/15", NamedTextColor.YELLOW)),
+                ContainerSignal.fullness(top, stack(64, 64)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"furnace", "brew", "nested", "hidden"})
+    void avoidsEstimatingRestrictedSlotsAndConcealedSamples(String reason) {
+        var sample = stack(1, 64);
+        when(player.getInventory().getItemInMainHand()).thenReturn(sample);
+        switch (reason) {
+            case "furnace" -> when(block.getType()).thenReturn(Material.BLAST_FURNACE);
+            case "brew" -> when(block.getType()).thenReturn(Material.BREWING_STAND);
+            case "nested" -> {
+                when(block.getType()).thenReturn(Material.SHULKER_BOX);
+                when(sample.getType()).thenReturn(Material.BLUE_SHULKER_BOX);
+            }
+            case "hidden" -> components.when(() -> ItemComponents.hidesName(sample)).thenReturn(true);
+        }
+        close();
+        verify(player).sendActionBar(Component.text("Comparator · 0/15 · Slots 0/5", NamedTextColor.RED));
+        verify(sample, never()).getMaxStackSize();
     }
 
     @Test
