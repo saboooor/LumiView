@@ -1002,6 +1002,10 @@ enum PlayerGuide {
                     tips.add(Material.STRING, "Start together on a shared course. The builder uses /" + label
                             + " measure group or /" + label + " measure group lap. Stand in aqua, aim at them and use /" + label
                             + " measure view group with at least three seconds left. Each runner gets a private time.");
+                    if (config.getBoolean("hover-labels", true) && config.getBoolean("item-presentations", true)) {
+                        tips.add(Material.STRING, "Measure a route, hold string with an offhand minecart and aim at a helper. Use /"
+                                + label + " measure request to share just the full material list for 20 seconds.");
+                    }
                     tips.add(Material.STRING, "After finishing the same shared run or lap, aim at each other and click Compare or use /"
                             + label + " measure compare within 15 seconds to compare times and checkpoint gaps.");
                     tips.pair(Material.PAPER, Material.GLOW_INK_SAC, "Aim at a builder sharing a measurement within five blocks. Press sneak with a glow ink sac and offhand paper to see their outline.");

@@ -1022,6 +1022,56 @@ class ItemPresentationsTest extends ItemComponentFixture {
     }
 
     @Test
+    void aBuilderCanRequestTheFullTrackWithoutOpeningTheSurveyOrInventory() {
+        faceEachOther();
+        var worldId = UUID.randomUUID();
+        when(world.getUID()).thenReturn(worldId);
+        bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+        var survey = new ActivityLabels(null, sender);
+        var first = new Location(world, 4, 63, 6);
+        var last = new Location(world, 4, 63, 21);
+        var cart = stack(Material.MINECART, 1);
+        var snapshot = stack(Material.MINECART, 1);
+        when(cart.clone()).thenReturn(snapshot);
+        when(snapshot.isSimilar(cart)).thenReturn(true);
+        when(held.getType()).thenReturn(Material.STRING);
+        when(inventory.getItemInOffHand()).thenReturn(cart);
+        survey.measure(owner, first, first);
+        survey.measure(owner, last, last);
+        when(activity.planRequest(owner)).thenAnswer(c -> survey.planRequest(owner));
+        plugin.onCommand(owner, command, "alias", new String[]{"measure", "Request"});
+        var offer = labels.presentations.offer(owner, viewer);
+        assertNotNull(offer);
+        assertEquals(Map.of(Material.RAIL, 16L), offer.shared().goals());
+        assertEquals(ClickEvent.copyToClipboard("?16x =rail"), offer.list().children().getLast().clickEvent());
+        assertNull(survey.viewMeasurement(viewer, "alias"));
+        assertNotNull(labels.presentations.request(viewer));
+        verify(inventory, never()).getStorageContents();
+        verify(viewer, never()).sendMessage(any(Component.class));
+        verify(viewer, never()).getInventory();
+        when(snapshot.isSimilar(cart)).thenReturn(false);
+        assertNull(labels.presentations.request(viewer));
+        when(snapshot.isSimilar(cart)).thenReturn(true);
+        assertNull(labels.presentations.request(viewer));
+        components.when(() -> ItemComponents.hidesName(cart)).thenReturn(true);
+        assertNull(survey.planRequest(owner));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"measurement-sharing", "block-measurements", "item-presentations", "hidden", "builder-hidden", "miss"})
+    void unavailableBuildRequestsDoNotReadThePlan(String option) {
+        faceEachOther();
+        if (option.equals("hidden")) HologramGroup.ACTIVITY.setHidden(viewer, true);
+        else if (option.equals("builder-hidden")) HologramGroup.ACTIVITY.setHidden(owner, true);
+        else if (option.equals("miss")) when(viewer.canSee(owner)).thenReturn(false);
+        else config.set(option, false);
+        plugin.onCommand(owner, command, "lv", new String[]{"measure", "request"});
+        verify(activity, never()).planRequest(any());
+        verify(viewer, never()).getInventory();
+        assertNull(labels.presentations.offer(owner, viewer));
+    }
+
+    @Test
     void personalAndGuestMaterialListsRespectIndependentServerSettings() {
         config.set("measurement-sharing", false);
         plugin.onCommand(owner, command, "lv", new String[]{"measure", "VIEW", "List"});

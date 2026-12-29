@@ -141,11 +141,7 @@ final class ItemPresentations implements SneakInspections.Tool {
                 owner.sendMessage(Component.text(hint, NamedTextColor.GRAY));
                 return;
             }
-            active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), held.clone(), 0,
-                    tick + 400, null, recipient, null, list, null));
-            String title = missing ? "Private shortages" : "Private list";
-            var text = Component.text(title + " for 20 seconds. Keep holding the book. ", NamedTextColor.GREEN);
-            owner.sendMessage(controls(text, label, "Status").appendNewline().append(list.text()));
+            share(owner, recipient, label, list, missing ? "Private shortages" : "Private list");
             return;
         }
         if (wanted != null) {
@@ -187,6 +183,33 @@ final class ItemPresentations implements SneakInspections.Tool {
         String message = (requested == 0 ? "Showing this tooltip" : "Requesting " + requested + " of this type")
                 + " for 20 seconds. " + audience + " can sneak and aim at you. ";
         owner.sendMessage(controls(Component.text(message, NamedTextColor.GREEN), label, "Status"));
+    }
+
+    void requestPlan(Player builder, String label, ActivityLabels measurements) {
+        stop(builder);
+        var helper = eligible(builder) && HologramGroup.ACTIVITY.visibleTo(builder)
+                ? Sightline.sharingPartner(builder) : null;
+        if (!HologramGroup.HOVER.visibleTo(helper) || !HologramGroup.ACTIVITY.visibleTo(helper)) {
+            builder.sendMessage(Component.text("Aim at a helper within five blocks. Both need hover and activity labels.",
+                    NamedTextColor.GRAY));
+            return;
+        }
+        var list = measurements.planRequest(builder);
+        if (list == null) {
+            builder.sendMessage(Component.text("Measure first, then hold string or a block with a plan tool like a minecart.",
+                    NamedTextColor.GRAY));
+            return;
+        }
+        share(builder, helper.getUniqueId(), label, list, "Private build list");
+    }
+
+    private void share(Player owner, UUID recipient, String label, RequestPlan.Shared list, String title) {
+        var inventory = owner.getInventory();
+        active.put(owner.getUniqueId(), new Presentation(inventory.getHeldItemSlot(), inventory.getItemInMainHand().clone(), 0,
+                tick + 400, null, recipient, null, list, null));
+        String hold = list.modifier() == null ? "Keep holding the book." : "Keep both items in hand.";
+        var text = Component.text(title + " for 20 seconds. " + hold + " ", NamedTextColor.GREEN);
+        owner.sendMessage(controls(text, label, "Status").appendNewline().append(list.text()));
     }
 
     private void compare(Player player, String label) {
@@ -329,6 +352,8 @@ final class ItemPresentations implements SneakInspections.Tool {
     private static boolean stillHeld(Player owner, Presentation show) {
         var inventory = owner.getInventory();
         if (show.slot() != inventory.getHeldItemSlot()) return false;
+        if (show.shared() != null && show.shared().modifier() != null
+                && !PacketHolograms.sameStack(show.shared().modifier(), inventory.getItemInOffHand())) return false;
         var held = inventory.getItemInMainHand();
         return show.wanted() != null ? held.isEmpty() : PacketHolograms.sameStack(show.sample(), held);
     }

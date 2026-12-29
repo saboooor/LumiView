@@ -307,12 +307,12 @@ class VisibilityTest {
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "rotate", "x"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "mirror", "left"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "rotate"}));
-        assertEquals(List.of("reverse"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "re"}));
+        assertEquals(List.of("reverse", "request"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "re"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "reverse", "rotate"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "reverse"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "compare", "lap"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "compare"}));
-        verify(player, times(17)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap|checkpoint|move|rotate|mirror|reverse|compare]", NamedTextColor.GRAY)
+        verify(player, times(17)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap|checkpoint|move|rotate|mirror|reverse|compare|request]", NamedTextColor.GRAY)
                 .appendNewline().append(Component.text("/lv measure view [list|packed|time|group|lap]"))
                 .appendNewline().append(Component.text("/lv measure group [lap]"))
                 .appendNewline().append(Component.text("/lv measure time [stop]"))

@@ -85,7 +85,7 @@ record RequestPlan(boolean packed, boolean drafts) {
         return needs;
     }
 
-    record Shared(Component text, Map<Material, Long> goals) {}
+    record Shared(Component text, Map<Material, Long> goals, ItemStack modifier) {}
 
     // The ordinary list shares full goals. Only an explicit shortage request reads owner's stock.
     static Shared share(Player owner, ItemStack book, RequestPlan subtract) {
@@ -97,11 +97,15 @@ record RequestPlan(boolean packed, boolean drafts) {
             subtract.count(inventory, selected, inventory.getHeldItemSlot());
             selected.values().removeIf(amount -> amount == 0);
         }
+        return shared(selected, null);
+    }
+
+    static Shared shared(Map<Material, Long> selected, ItemStack modifier) {
         var copy = copyList(selected);
         if (copy == null) return null;
         String title = selected.size() == 1 ? "1 material" : selected.size() + " materials";
         var text = Component.text("Shared goals · " + title + " ", NamedTextColor.GOLD).append(copy);
-        return new Shared(text, Collections.unmodifiableMap(selected));
+        return new Shared(text, Collections.unmodifiableMap(selected), modifier == null ? null : modifier.clone());
     }
 
     static Component read(Player owner, String label, boolean packed) {

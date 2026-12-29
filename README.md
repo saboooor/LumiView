@@ -571,6 +571,10 @@ After marking both corners, use **`/lv measure share`**. Other players within fi
 
 Try a glow ink sac in your offhand to see the outline, then switch to stone and click **Refresh** while aiming at the builder. You'll see how much stone **you** would need. For plans with shopping lists, click **Supplies**, use `/lv measure view list` or include packed items with `/lv measure view packed`. Keep aiming at the builder when refreshing. The builder's inventory stays private. Viewing leaves your own results and first corner intact.
 
+**Ask for the parts without sharing the layout.** Mark a route, hold string with an offhand minecart and use `/lv measure` to check the list. Aim at one helper within five blocks and run **`/lv measure request`**. They can aim back and use `/lv present check`, take a supply note or offer a stack. They get the full material goals. Your marks, checkpoints and stock stay private.
+
+This works with plans that have **Copy list**. Hold string or a visible sample block in your main hand with the same planning tool in your offhand. For a roof, hold stairs or a slab with offhand string. Keep both items in hand. The list is fixed for up to 20 seconds and replaces your previous presentation. Use `/lv present stop` to end it early. This requires both measurement sharing and item presentations.
+
 **To see a shared outline without opening chat**, hold a glow ink sac in your main hand and paper in your offhand. Aim at the builder and press sneak. Look for **Shared** above your hotbar.
 
 Click **Stop** or run **`/lv measure stop`** to keep your result and end access. Each new measurement starts private. Sharing ends when the result clears or its original minute runs out. A server can disable these commands with `measurement-sharing: false`.

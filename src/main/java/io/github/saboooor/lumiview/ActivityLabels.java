@@ -969,6 +969,22 @@ final class ActivityLabels implements Listener {
         return survey == null ? null : measurementText(viewer, label, survey, true, null);
     }
 
+    RequestPlan.Shared planRequest(Player builder) {
+        var survey = currentSurvey(builder);
+        if (survey == null || !HologramGroup.ACTIVITY.visibleTo(builder)) return null;
+        var inventory = builder.getInventory();
+        var held = inventory.getItemInMainHand();
+        var tool = inventory.getItemInOffHand();
+        if (!NoteItems.visible(held) || !NoteItems.visible(tool)
+                || held.getType() != Material.STRING && !BlockMeasurements.sampleBlock(held)) return null;
+        boolean roof = tool.getType() == Material.STRING && GableRoof.tool(held);
+        if (!roof && !BlockMeasurements.planningTool(tool)) return null;
+        // Use the same recipe as Copy list. No measurement, coordinates or inventory counts are shared.
+        var parts = new LinkedHashMap<Material, Long>();
+        BlockMeasurements.measure(survey.first, survey.last, builder, parts);
+        return RequestPlan.shared(parts, tool);
+    }
+
     Component measurementSupplies(Player viewer, String label, boolean guest, RequestPlan plan) {
         if (!HologramGroup.ACTIVITY.visibleTo(viewer)) {
             return Component.text("Show holograms and activity to check supplies.", NamedTextColor.GRAY);

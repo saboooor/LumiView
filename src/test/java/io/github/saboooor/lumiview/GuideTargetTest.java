@@ -1312,8 +1312,10 @@ class GuideTargetTest extends ItemComponentFixture {
         assertFalse(here().contains("/lv play"));
         assertFalse(match().contains("reaction match"));
         assertTrue(page.contains("/lv measure view time"));
+        assertTrue(page.contains("/lv measure request"));
         config.set("measurement-sharing", false);
         assertFalse(here().contains("measure view"));
+        assertFalse(here().contains("measure request"));
         verify(friend, never()).getInventory();
         var box = lookAt(Interaction.class);
         var stack = display(Material.DIAMOND, 2);
