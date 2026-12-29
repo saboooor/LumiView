@@ -935,6 +935,7 @@ enum PlayerGuide {
                             + " measure move to shift your private plan and checkpoints. The original timer keeps running.");
                     tips.add(Material.STRING, "Use /" + label + " measure rotate to turn right around your first mark. Use /"
                             + label + " measure mirror x to flip east/west or mirror z to flip north/south.");
+                    tips.add(Material.STRING, "Use /" + label + " measure reverse to swap corners and reverse checkpoint order. With a clock or redstone dust in your offhand, click Reverse in the private preview.");
                     tips.add(Material.STRING, "Click Supplies or use /" + label + " measure list to check what you still need."
                             + (config.getBoolean("carried-storage", true) ? " Use /" + label + " measure packed to count boxes and bundles too." : ""));
                     tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::sampleBlock,

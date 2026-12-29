@@ -778,6 +778,12 @@ final class ActivityLabels implements Listener {
         if (survey.shared) {
             return Component.text("Stop sharing first with /" + label + " measure stop.", NamedTextColor.GRAY);
         }
+        if (action.equals("reverse")) {
+            if (survey.first.equals(survey.last)) return Component.text("Both corners are the same.", NamedTextColor.GRAY);
+            var reversed = new Survey(survey.owner, survey.last, survey.first, survey.expiresAt, false,
+                    List.copyOf(survey.checkpoints.reversed()), new HashMap<>());
+            return placeMeasurement(player, label, reversed, "Route reversed");
+        }
         var turn = PlanOrientation.from(action);
         if (turn != null) {
             var turned = survey.transform(point -> turn.apply(survey.first, point));
@@ -964,6 +970,15 @@ final class ActivityLabels implements Listener {
             if (plan == null) {
                 text = text.appendSpace().append(Component.text("[Supplies]", NamedTextColor.GOLD)
                         .clickEvent(ClickEvent.runCommand(refresh + " list")));
+            }
+        }
+        if (!guest && !survey.shared && plan == null && !survey.first.equals(survey.last)
+                && !trials.containsKey(survey.owner)) {
+            var tool = viewer.getInventory().getItemInOffHand().getType();
+            if (tool == Material.CLOCK || tool == Material.REDSTONE) {
+                text = text.appendSpace().append(Component.text("[Reverse]", NamedTextColor.AQUA)
+                        .hoverEvent(Component.text("Swap the ends, reverse checkpoints and reset personal times."))
+                        .clickEvent(ClickEvent.runCommand(refresh + " reverse")));
             }
         }
         text = text.appendNewline().append(report);

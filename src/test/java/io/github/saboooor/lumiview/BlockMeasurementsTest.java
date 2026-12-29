@@ -1516,8 +1516,10 @@ class BlockMeasurementsTest extends ItemComponentFixture {
         labels.measure(player, end, end);
         var text = labels.recallMeasurement(player, "lv");
         var actions = text.children().stream().map(Component::clickEvent).filter(java.util.Objects::nonNull).toList();
-        assertEquals(List.of(ClickEvent.runCommand("/lv measure"), ClickEvent.copyToClipboard(list.replace('|', '\n')),
-                ClickEvent.runCommand("/lv measure list")), actions);
+        var expected = new java.util.ArrayList<>(List.of(ClickEvent.runCommand("/lv measure"),
+                ClickEvent.copyToClipboard(list.replace('|', '\n')), ClickEvent.runCommand("/lv measure list")));
+        if (tool == Material.REDSTONE) expected.add(ClickEvent.runCommand("/lv measure reverse"));
+        assertEquals(expected, actions);
         var display = BlockMeasurements.measure(first, end, player);
         assertFalse(PlainTextComponentSerializer.plainText().serialize(display).contains("[Copy list]"));
         verify(inventory, never()).getStorageContents();

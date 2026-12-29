@@ -47,7 +47,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
             "locate", "privacy", "measure", "play");
     private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed",
-            "time", "group", "lap", "checkpoint", "move", "rotate", "mirror");
+            "time", "group", "lap", "checkpoint", "move", "rotate", "mirror", "reverse");
     private static final Map<String, List<String>> MEASURE_MODES = Map.of(
             "view", List.of("list", "packed", "time", "group", "lap"),
             "time", List.of("stop"), "group", List.of("lap"), "checkpoint", List.of("undo", "clear"),
@@ -376,7 +376,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             String mode = args.length == 3 ? args[2].toLowerCase(Locale.ROOT) : option;
             boolean time = option.equals("time");
             boolean edit = option.equals("checkpoint") || option.equals("move")
-                    || option.equals("rotate") || option.equals("mirror");
+                    || option.equals("rotate") || option.equals("mirror") || option.equals("reverse");
             boolean lap = mode.equals("lap");
             if (args.length > 3 || args.length == 3 && !MEASURE_MODES.getOrDefault(option, List.of()).contains(mode)
                     || args.length == 2 && !MEASURE_OPTIONS.contains(option)) {

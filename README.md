@@ -515,6 +515,8 @@ Move your own private measurement before sharing or starting a run. Moving it re
 
 The preview is recalculated from the new marks. For example, a wire still runs along X first. As with moving, changes reset course records and keep the original timer.
 
+**Reverse a route.** Run `/lv measure reverse` to swap the two corners and reverse checkpoint order. For a return race, finish your run, reverse the course and start at the new aqua square. With a clock or redstone dust in your offhand you can also click **Reverse** on the private preview. An angled wire bends at the other corner. Reversing resets the course records and keeps the same deadline.
+
 **Copy a route’s shopping list.** Run `/lv measure` or `/lv measure view` with a minecart, furnace minecart, scaffolding or redstone dust in your offhand. Hover over **Copy list** to preview the materials, then click to copy them for a book and quill. The list covers the entire run. It includes one redstone block per direct input for powered track and assumes a wire already has a power source. Bring your own support blocks.
 
 **Check what you still need.** On any plan with **Copy list**, click **Supplies** or run `/lv measure list`. The private checklist counts visible items of each material in your inventory, including both hands. Use `/lv measure packed` to include accessible shulker boxes and bundles one level deep. **Copy missing** gives you just the shortfall.

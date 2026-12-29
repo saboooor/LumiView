@@ -258,6 +258,55 @@ class TimeTrialTest extends ItemComponentFixture {
     }
 
     @Test
+    void reversingSwapsTheEndsAndAllCheckpointCrossingsBeforeASecondRun() {
+        openSite();
+        mark();
+        clock(player);
+        for (int x : List.of(0, 5, 10, 15)) add(player, x, 4);
+        assertTrue(run(player, false, 2).startsWith("Finish"));
+        var preview = labels.recallMeasurement(player, "alias");
+        assertTrue(preview.children().stream().anyMatch(child ->
+                ClickEvent.runCommand("/alias measure reverse").equals(child.clickEvent()) && child.hoverEvent() != null));
+        String reverse = plain.serialize(labels.editMeasurement(player, "alias", "reverse"));
+        assertTrue(reverse.contains("Route reversed.") && reverse.contains("→ 1 · W · 5 blocks"), reverse);
+        var countdown = start();
+        assertTrue(countdown.contains("4 orange checkpoints") && !countdown.contains("Your best"));
+        assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("[Reverse]"));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "reverse")).contains("Finish or cancel"));
+        clearInvocations(player);
+        advance(60);
+        feet.setX(-4.5);
+        advance(2);
+        verify(player).sendMessage(argThat((Component c) -> plain.serialize(c).startsWith("Finish · 0.1s")));
+        labels.shareMeasurement(player, "lv", true);
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "reverse")).contains("measure stop"));
+        assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("[Reverse]"));
+        var friend = guest();
+        clock(friend);
+        assertFalse(plain.serialize(labels.viewMeasurement(friend, "lv")).contains("[Reverse]"));
+    }
+
+    @Test
+    void reversingAnAngledWireShowsTheOtherBendAndReturnsToTheOriginalPlan() {
+        openSite();
+        var dust = player.getInventory().getItemInOffHand();
+        when(dust.getType()).thenReturn(Material.REDSTONE);
+        labels.measure(player, first, first);
+        var end = last.clone().add(0, 0, 10);
+        labels.measure(player, end, end);
+        var plan = labels.recallMeasurement(player, "lv");
+        assertTrue(plain.serialize(plan).contains("east then south"));
+        assertTrue(plain.serialize(plan).contains("[Reverse]"));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "reverse")).contains("west then north"));
+        labels.editMeasurement(player, "lv", "reverse");
+        assertEquals(plan, labels.recallMeasurement(player, "lv"));
+        labels.measure(player, first, first);
+        labels.measure(player, first, first);
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "reverse")).contains("the same"));
+        assertFalse(plain.serialize(labels.recallMeasurement(player, "lv")).contains("[Reverse]"));
+    }
+
+    @Test
     void reversingClockAndStringAppendsAPointWithoutReplacingTheFinishOrUsingTheItems() {
         mark();
         var clock = mock(ItemStack.class);
