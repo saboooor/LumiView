@@ -778,9 +778,13 @@ class GuideTargetTest extends ItemComponentFixture {
         when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.RedstoneWire.class));
         holding(Material.REDSTONE_TORCH, Material.AIR);
         assertTrue(match().contains("wire climbs"));
+        assertFalse(match().contains("time pulses"));
+        holding(Material.REDSTONE_TORCH, Material.CLOCK);
+        assertTrue(match().contains("time pulses"));
         assertFalse(here().contains("side inputs"));
         config.set("redstone-labels", false);
         assertFalse(here().contains("wire climbs"));
+        assertFalse(match().contains("time pulses"));
     }
 
     @Test

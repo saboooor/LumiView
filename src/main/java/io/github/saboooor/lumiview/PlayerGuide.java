@@ -840,6 +840,10 @@ enum PlayerGuide {
                             && !tips.includes(GuideTarget.RAIL) && !tips.includes(GuideTarget.DIODE) && !tips.includes(GuideTarget.WIRE)) {
                         tips.add(Material.REDSTONE_TORCH, "Aim and press sneak with a redstone torch to trace outputs, check power and comparator signals or read a note block silently.");
                     }
+                    if (tips.includes(GuideTarget.PULSE)) {
+                        tips.pair(Material.CLOCK, Material.REDSTONE_TORCH,
+                                "Hold a redstone torch with a clock in your offhand. Press sneak at a wire or switch to time pulses for 10 seconds. Repeat to finish early.");
+                    }
                     if (tips.includes(GuideTarget.WIRE)) {
                         tips.add(Material.REDSTONE_TORCH, "Press sneak with a redstone torch at dust. Aqua dots mark side connections. Orange and ↑ show where the wire climbs.");
                     }

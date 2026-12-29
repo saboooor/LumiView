@@ -163,6 +163,9 @@ class RedstoneLabelsTest {
     private Player inspectWithCompass() {
         var player = mock(Player.class);
         when(click.getPlayer()).thenReturn(player);
+        var inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.getItemInOffHand()).thenReturn(mock(ItemStack.class));
         when(click.getMaterial()).thenReturn(Material.COMPASS);
         when(player.isSneaking()).thenReturn(true);
         when(player.isOnline()).thenReturn(true);

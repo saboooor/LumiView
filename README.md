@@ -344,6 +344,10 @@ These hints require `world-displays` and respect `/lumiview hide activity`. Set 
 
 ## Redstone controls
 
+**Time a circuit.** Hold a redstone torch with a clock in your offhand. Aim at dust, a repeater, a switch or another component that shows power and tap sneak. Keep the clock in place and watch the action bar for ten seconds. Tap sneak at the same component to finish early. Choose another to restart, or put away the clock to cancel. Stay within eight blocks.
+
+**Pulses 3 · High 4t · Cycle 10t** means three starts, four game ticks for the last completed pulse, and ten game ticks between the last two starts. A redstone tick is two game ticks. The meter samples the component's own powered state once per game tick. Changes between positive strengths stay in the same pulse. A signal already on when you start and pulses entirely between samples do not count.
+
 **Follow redstone dust around a corner.** Aim at the dust with a redstone torch and press sneak. **Wire · N↑ W** marks two arms, climbing north in orange and heading west in aqua. A single dot in the middle means the dust is in its dot shape. This reads the visible shape on one block, so a side arm can also lead down a step.
 
 **Trace a repeater or comparator.** Hold a redstone torch, aim at the component and press sneak. Follow **Flow · west → east** from the aqua input dot to the larger lime output dot. Orange marks both side inputs. Try locking a repeater from one side or switching a comparator to subtract mode and checking again. The markers show direction even while the circuit is off.

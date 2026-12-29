@@ -49,10 +49,12 @@ import org.bukkit.inventory.ItemStack;
 final class RedstoneLabels implements Listener, SneakInspections.Tool {
     private final LumiViewPlugin plugin;
     private final ActivityLabels labels;
+    private final PulseMeter meter;
 
     RedstoneLabels(LumiViewPlugin plugin, ActivityLabels labels) {
         this.plugin = plugin;
         this.labels = labels;
+        this.meter = new PulseMeter(plugin);
     }
 
     @Override
@@ -75,7 +77,10 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
             labels.showInspection(player, Sightline.label(frame), frameSignal(frame));
             return;
         }
-        Component text = reading(hit.getHitBlock(), player);
+        var block = hit.getHitBlock();
+        var data = block.getBlockData();
+        if (PulseMeter.supports(data)) meter.toggle(player, held, block, data);
+        Component text = reading(block, data, player);
         if (text == null) return;
         var point = Sightline.label(eye, hit);
         labels.showInspection(player, point, text);
@@ -118,11 +123,10 @@ final class RedstoneLabels implements Listener, SneakInspections.Tool {
     }
 
     static Component reading(Block block) {
-        return reading(block, null);
+        return reading(block, block.getBlockData(), null);
     }
 
-    private static Component reading(Block block, Player viewer) {
-        BlockData data = block.getBlockData();
+    private static Component reading(Block block, BlockData data, Player viewer) {
         if (data instanceof Rail rail) {
             var route = RailReading.of(rail.getShape());
             if (viewer != null) route.trace(viewer, block.getLocation());
