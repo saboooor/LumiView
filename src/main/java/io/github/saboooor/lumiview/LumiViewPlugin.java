@@ -171,6 +171,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             if (furnaceLabels != null) inspections.add(new FuelReading(activityLabels));
             if (brewingStandLabels != null) inspections.add(new BrewingPlan(activityLabels, notes));
             if (config.getBoolean("firework-readings", true)) inspections.add(new FireworkReading(activityLabels));
+            if (config.getBoolean("hand-games", true)) inspections.add(activityLabels.reactions);
             if (config.getBoolean("projectile-readings", true)) {
                 inspections.add(new ProjectileReading());
                 inspections.add(activityLabels.targetScores);

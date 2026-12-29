@@ -773,6 +773,18 @@ class GuideTargetTest extends ItemComponentFixture {
     }
 
     @Test
+    void aReactionTestUsesHandGamesIndependentlyOfProjectilePractice() {
+        when(block.getType()).thenReturn(Material.TARGET);
+        holding(Material.BLAZE_ROD, Material.CLOCK);
+        config.set("projectile-readings", false);
+        assertTrue(match().contains("reaction time"));
+        holding(Material.BLAZE_ROD, Material.AIR);
+        assertFalse(match().contains("reaction time"));
+        config.set("hand-games", false);
+        assertFalse(here().contains("reaction time"));
+    }
+
+    @Test
     void aCrafterExplainsItsSpecialComparatorRuleOnlyWhenEnabled() {
         when(block.getType()).thenReturn(Material.CRAFTER);
         when(block.getBlockData()).thenReturn(mock(org.bukkit.block.data.type.Crafter.class));

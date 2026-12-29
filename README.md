@@ -611,6 +611,12 @@ Hold a **lingering potion with ordinary arrows in your offhand**, aim at a craft
 
 LumiView checks the recipe in your world and respects limited crafting. It skips hidden ingredients and unsupported recipes. It never opens the table or consumes supplies. This uses `projectile-readings` and `world-displays`.
 
+## Reaction practice
+
+**Test your timing.** Hold a blaze rod with a clock in your offhand. Aim at a target block within five blocks, tap sneak and release it. Wait two to five seconds for **Go!**, then tap sneak again within five seconds. Once the round starts, you can look away from the target. Tapping early ends the round. Switch tools to cancel.
+
+**Reaction · 6t · Best 4t** means six server ticks this time and four for your best. At 20 ticks per second, six ticks is about 0.3 seconds. The measurement includes network delay. Your best clears on death, leaving the world, logging out or hiding activity. Stay visible with activity on. This requires `world-displays` and `hand-games`.
+
 ## Rock, paper, shears
 
 **Decide who goes first.** Stand within five blocks of each other. Each player runs `/lv play`, aims at the other and clicks **Rock**, **Paper** or **Shears** in chat. You can also use `/lv play rock`, `/lv play paper` or `/lv play shears` directly. You need no items.

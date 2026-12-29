@@ -140,6 +140,7 @@ firework-readings: true
 # Press sneak with a clock and an offhand book and quill or target block to check score and time left.
 projectile-readings: true
 # Let nearby players privately decide who goes first with /lumiview play rock, paper or shears.
+# Tap sneak at a target with a blaze rod and offhand clock to test reaction time.
 hand-games: true
 # Plan a new map, check a filled map with offhand paper or compare two filled maps for a wall.
 # With a filled map, face the next panel and hold an empty offhand map for directions.

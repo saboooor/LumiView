@@ -73,6 +73,7 @@ final class ActivityLabels implements Listener {
     private final PacketHolograms.Sender sender;
     final TargetScores targetScores = new TargetScores();
     final HandGame handGame = new HandGame();
+    final ReactionGame reactions = new ReactionGame();
     private final Map<UUID, Transient> privateLabels = new HashMap<>();
     private final Map<Location, Transient> active = new HashMap<>();
     private final Map<UUID, Transient> bites = new HashMap<>();
@@ -1016,6 +1017,7 @@ final class ActivityLabels implements Listener {
         tick += 2;
         targetScores.refresh(tick);
         handGame.refresh(tick);
+        reactions.refresh();
         if (!trials.isEmpty()) {
             trials.entrySet().removeIf(entry -> !entry.getValue().advance(Bukkit.getPlayer(entry.getKey()), tick));
         }
@@ -1125,6 +1127,7 @@ final class ActivityLabels implements Listener {
     private void removeViewer(UUID id, Player viewer) {
         targetScores.forget(id);
         handGame.forget(id);
+        reactions.forget(id);
         surveys.remove(id);
         trials.remove(id);
         for (var personal : List.of(privateLabels, inspections, measurements)) {
@@ -1160,6 +1163,7 @@ final class ActivityLabels implements Listener {
         measurements.clear();
         targetScores.clear();
         handGame.clear();
+        reactions.clear();
         surveys.clear();
         trials.clear();
         transferCooldowns.clear();

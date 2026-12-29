@@ -235,6 +235,7 @@ class PluginResourcesTest {
             assertTrue(inspections.getValue().tools().stream().anyMatch(BeaconPlanning.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(ConduitPlanning.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(LightReading.class::isInstance));
+            assertTrue(inspections.getValue().tools().stream().anyMatch(ReactionGame.class::isInstance));
             assertTrue(inspections.getValue().tools().stream().anyMatch(tool -> tool instanceof BrushInspection brush
                     && brush.archaeology()));
             assertTrue(inspections.getValue().tools().stream().anyMatch(TemplateCopies.class::isInstance));
