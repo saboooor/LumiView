@@ -214,9 +214,13 @@ final class ShelfUpdates implements Listener {
         return directions(viewer, search, 1);
     }
 
-    Component locateList(Player viewer, String label, int row) {
+    Component locateList(Player viewer, String label, int row, boolean packed, boolean storageEnabled) {
         if (!HologramGroup.HOVER.visibleTo(viewer)) return HIDDEN;
         if (viewer.isDead()) return Component.text("Respawn to search nearby shelves.", NamedTextColor.GRAY);
+        boolean boxes = storageEnabled && HologramGroup.ACTIVITY.visibleTo(viewer);
+        if (packed && !boxes) {
+            return Component.text("Packed searches require carried storage and visible activity hints.", NamedTextColor.GRAY);
+        }
         var inventory = viewer.getInventory();
         var search = ShelfSearch.from(viewer, inventory.getItemInMainHand());
         if (search == null || search.terms().isEmpty()) {
@@ -231,6 +235,10 @@ final class ShelfUpdates implements Listener {
         if (row > 0) {
             var entry = search.terms().get(row - 1);
             var single = new ShelfSearch(null, List.of(entry));
+            if (packed) {
+                return Component.text(ActivityLabels.abbreviate(entry.phrase()) + " ", NamedTextColor.AQUA)
+                        .append(refresh).appendNewline().append(PackedLocator.listEntry(inventory, single));
+            }
             return CarriedStorage.progressEntry(entry, single.onHand(inventory)[0]).appendSpace().append(refresh)
                     .appendNewline().append(directions(viewer, single, 3));
         }
@@ -245,6 +253,10 @@ final class ShelfUpdates implements Listener {
                     .append(CarriedStorage.progressEntry(entry, counts[i])).appendSpace()
                     .append(Component.text("[Shelf]", NamedTextColor.AQUA)
                             .clickEvent(ClickEvent.runCommand(command + " " + (i + 1))));
+            if (boxes) {
+                lines.appendSpace().append(Component.text("[Packed]", NamedTextColor.GOLD)
+                        .clickEvent(ClickEvent.runCommand(command + " " + (i + 1) + " packed")));
+            }
         }
         return Component.text("On hand · " + ready + "/" + counts.length + " ", NamedTextColor.GOLD)
                 .append(refresh).append(lines.build());

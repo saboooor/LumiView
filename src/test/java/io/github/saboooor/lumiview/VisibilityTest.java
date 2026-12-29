@@ -322,7 +322,10 @@ class VisibilityTest {
         assertEquals(List.of("1", "10", "11", "12"), plugin.onTabComplete(player, command, "lv", new String[]{"locate", "List", "1"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "list"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "LIST", "12"}));
-        verify(player, times(5)).sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
+        assertEquals(List.of("packed"), plugin.onTabComplete(player, command, "lv", new String[]{"locate", "list", "3", "p"}));
+        assertTrue(plugin.onTabComplete(player, command, "lv", new String[]{"locate", "list", "0", ""}).isEmpty());
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "list", "1", "PACKED"}));
+        verify(player, times(6)).sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "find"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "missing", "oak"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "request", "extra"}));
@@ -332,7 +335,7 @@ class VisibilityTest {
         }
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "list", "1", "extra"}));
         verify(player, times(10)).sendMessage(Component.text("/lv locate [missing|request|room]", NamedTextColor.GRAY)
-                .appendNewline().append(Component.text("/lv locate list [1-12]"))
+                .appendNewline().append(Component.text("/lv locate list [1-12 [packed]]"))
                 .appendNewline().append(Component.text("/lv locate find <words...>"))
                 .appendNewline().append(Component.text("/lv locate packed [words...]")));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "packed", "oak log"}));

@@ -459,7 +459,7 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         when(display.getAmount()).thenReturn(4);
         when(inventory.getStorageContents()).thenReturn(new ItemStack[]{hand, display, axe});
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        var result = updates.locateList(viewer, "alias", 0);
+        var result = updates.locateList(viewer, "alias", 0, false, false);
         assertEquals("On hand · 1/3 [Refresh]\n1. writable book × 0 [Shelf]\n2. =stone × 4 [Shelf]\n3. backup axe × 3/8 [Shelf]",
                 plain.serialize(result));
         assertEquals(net.kyori.adventure.text.event.ClickEvent.runCommand("/alias locate list"), result.children().getFirst().clickEvent());
@@ -469,9 +469,9 @@ class ShelfUpdatesTest extends ItemComponentFixture {
                 net.kyori.adventure.text.event.ClickEvent.runCommand("/alias locate list " + i)).toList(), buttons);
         verify(viewer, never()).getEyeLocation();
         when(draft.pages()).thenReturn(List.of(Filtered.of("?apple", null)));
-        assertTrue(plain.serialize(updates.locateList(viewer, "alias", 2)).contains("missing from the current list"));
+        assertTrue(plain.serialize(updates.locateList(viewer, "alias", 2, false, false)).contains("missing from the current list"));
         when(hand.getType()).thenReturn(Material.STICK);
-        assertTrue(plain.serialize(updates.locateList(viewer, "alias", 1)).contains("book and quill"));
+        assertTrue(plain.serialize(updates.locateList(viewer, "alias", 1, false, false)).contains("book and quill"));
     }
 
     @Test
@@ -492,15 +492,41 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         var storage = publicStorage();
         updates.refresh();
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        assertTrue(plain.serialize(updates.locateList(viewer, "lv", 1)).contains("No matching"));
-        var detail = updates.locateList(viewer, "lv", 2);
+        assertTrue(plain.serialize(updates.locateList(viewer, "lv", 1, false, true)).contains("No matching"));
+        var detail = updates.locateList(viewer, "lv", 2, false, true);
         assertEquals("=oak log × 7/16 [List]\nblock.minecraft.oak_log · Left slot · S · 3 blocks · 1 above",
                 plain.serialize(detail));
         assertEquals(net.kyori.adventure.text.event.ClickEvent.runCommand("/lv locate list"), detail.children().get(1).clickEvent());
         when(storage.isLocked()).thenReturn(true);
-        assertTrue(plain.serialize(updates.locateList(viewer, "lv", 2)).startsWith("=oak log × 16/16 [List]\nNo matching"));
+        assertTrue(plain.serialize(updates.locateList(viewer, "lv", 2, false, true)).startsWith("=oak log × 16/16 [List]\nNo matching"));
         verify(storage, never()).getInventory();
         verify(viewer, never()).sendMessage(any(Component.class));
+    }
+
+    @Test
+    void packedButtonsRequireBothStorageAndActivityAndDoNotSearchAnyShelves() {
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        assertTrue(plain.serialize(updates.locateList(viewer, "lv", 1, true, false)).contains("require carried storage"));
+        HologramGroup.ACTIVITY.setHidden(viewer, true);
+        try {
+            assertTrue(plain.serialize(updates.locateList(viewer, "lv", 1, true, true)).contains("visible activity"));
+            verify(viewer, never()).getInventory();
+            var hand = searchWithCompass();
+            when(hand.getType()).thenReturn(Material.WRITABLE_BOOK);
+            when(viewer.getInventory().getStorageContents()).thenReturn(new ItemStack[]{hand});
+            var draft = mock(WritableBookContent.class);
+            components.when(() -> ItemComponents.draft(hand)).thenReturn(draft);
+            when(draft.pages()).thenReturn(List.of(Filtered.of("?iron\n?3x =stone", null)));
+            assertFalse(plain.serialize(updates.locateList(viewer, "lv", 0, false, true)).contains("Packed"));
+        } finally {
+            HologramGroup.ACTIVITY.setHidden(viewer, false);
+        }
+        var menu = updates.locateList(viewer, "lv", 0, false, true);
+        assertEquals(net.kyori.adventure.text.event.ClickEvent.runCommand("/lv locate list 2 packed"),
+                menu.children().getLast().children().getLast().clickEvent());
+        var text = plain.serialize(updates.locateList(viewer, "lv", 2, true, true));
+        assertEquals("=stone [List]\nRequested × 3\nLoose 0 · Packed 0 · Need 3", text);
+        verify(viewer, never()).getEyeLocation();
     }
 
     @Test
@@ -508,12 +534,12 @@ class ShelfUpdatesTest extends ItemComponentFixture {
         HologramGroup.HOVER.setHidden(viewer, true);
         try {
             assertEquals(Component.text("Show hover labels to use the shelf finder.", NamedTextColor.GRAY),
-                    updates.locateList(viewer, "lv", 0));
+                    updates.locateList(viewer, "lv", 0, false, true));
         } finally {
             HologramGroup.HOVER.setHidden(viewer, false);
         }
         when(viewer.isDead()).thenReturn(true);
-        assertEquals(Component.text("Respawn to search nearby shelves.", NamedTextColor.GRAY), updates.locateList(viewer, "lv", 1));
+        assertEquals(Component.text("Respawn to search nearby shelves.", NamedTextColor.GRAY), updates.locateList(viewer, "lv", 1, false, true));
         verify(viewer, never()).getInventory();
     }
 

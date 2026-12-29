@@ -49,7 +49,7 @@ final class PackedLocator {
 
     static Component room(ItemStack sample, ItemStack[] storage, ItemStack offhand, String source) {
         var reader = new CarriedStorage.PackedReader<Long>((box, items) -> (long) PackingSpace.remaining(sample, box, items));
-        var result = scan(storage, offhand, reader, null);
+        var result = scan(storage, offhand, reader, null, -1);
         var matches = result.slots();
         long total = result.total();
         if (matches.isEmpty()) return Component.text("No known room in carried boxes or bundles.", NamedTextColor.GRAY);
@@ -76,13 +76,16 @@ final class PackedLocator {
 
     private record Scan(List<Match> slots, long total, long loose) {}
 
-    private static Scan scan(ItemStack[] storage, ItemStack other, CarriedStorage.PackedReader<Long> reader, ShelfSearch looseItems) {
+    private static Scan scan(ItemStack[] storage, ItemStack other, CarriedStorage.PackedReader<Long> reader,
+                             ShelfSearch looseItems, int listSlot) {
         var matches = new ArrayList<Match>();
         long total = 0, loose = 0;
         for (int i = 0; i <= storage.length; i++) {
             boolean offhand = i == storage.length;
             var box = offhand ? other : storage[i];
-            if (looseItems != null && box != null && looseItems.matches(box)) loose += box.getAmount();
+            // List progress counts loose storage only, excluding the book. A requested item can be in either hand.
+            if (looseItems != null && (listSlot < 0 || !offhand && i != listSlot)
+                    && box != null && !box.isEmpty() && looseItems.matches(box)) loose += box.getAmount();
             Long perBox = reader.read(box);
             if (perBox == null || perBox == 0) continue;
             long amount = perBox * box.getAmount();
@@ -93,8 +96,17 @@ final class PackedLocator {
     }
 
     static Component results(PlayerInventory inventory, ShelfSearch search, int requested) {
+        return results(inventory, search, requested, -1);
+    }
+
+    static Component listEntry(PlayerInventory inventory, ShelfSearch single) {
+        return results(inventory, single, single.terms().getFirst().requested(), inventory.getHeldItemSlot());
+    }
+
+    private static Component results(PlayerInventory inventory, ShelfSearch search, int requested, int listSlot) {
         var reader = new CarriedStorage.PackedReader<>(items -> count(items, search));
-        var result = scan(inventory.getStorageContents(), inventory.getItemInOffHand(), reader, requested > 0 ? search : null);
+        var result = scan(inventory.getStorageContents(), inventory.getItemInOffHand(), reader,
+                requested > 0 ? search : null, listSlot);
         var matches = result.slots();
         long total = result.total(), loose = result.loose();
         var text = Component.text();

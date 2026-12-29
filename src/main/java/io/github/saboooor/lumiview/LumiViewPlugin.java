@@ -441,17 +441,18 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean find = args.length > 2 && args[1].equalsIgnoreCase("find");
             boolean missing = args.length == 2 && args[1].equalsIgnoreCase("missing");
             boolean request = args.length == 2 && args[1].equalsIgnoreCase("request");
-            int row = args.length == 3 ? LIST_ROWS.indexOf(args[2]) + 1 : 0;
+            boolean packed = args.length == 4 && args[3].equalsIgnoreCase("packed");
+            int row = args.length == 3 || packed ? LIST_ROWS.indexOf(args[2]) + 1 : 0;
             boolean list = (args.length == 2 || row > 0) && args[1].equalsIgnoreCase("list");
             if (args.length != 1 && !missing && !find && !request && !list) {
                 player.sendMessage(Component.text("/" + label + " locate [missing|request|room]", NamedTextColor.GRAY)
-                        .appendNewline().append(Component.text("/" + label + " locate list [1-12]"))
+                        .appendNewline().append(Component.text("/" + label + " locate list [1-12 [packed]]"))
                         .appendNewline().append(Component.text("/" + label + " locate find <words...>"))
                         .appendNewline().append(Component.text("/" + label + " locate packed [words...]")));
             } else if (shelves == null || !shelves.finderEnabled()) {
                 player.sendMessage(Component.text("The shelf finder is disabled on this server.", NamedTextColor.GRAY));
             } else if (list) {
-                player.sendMessage(shelves.locateList(player, label, row));
+                player.sendMessage(shelves.locateList(player, label, row, packed, storageEnabled()));
             } else if (find) {
                 player.sendMessage(shelves.find(player, String.join(" ", List.of(args).subList(2, args.length))));
             } else if (request && !presentationsEnabled()) {
@@ -533,6 +534,9 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             };
         } else if (args.length == 3 && args[0].equalsIgnoreCase("locate") && args[1].equalsIgnoreCase("list")) {
             options = LIST_ROWS;
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("locate") && args[1].equalsIgnoreCase("list")
+                && LIST_ROWS.contains(args[2])) {
+            options = List.of("packed");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("measure")) {
             options = MEASURE_MODES.getOrDefault(args[1].toLowerCase(Locale.ROOT), List.of());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present")

@@ -991,6 +991,11 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertFalse(page("shelves").contains("finish one set"));
         config.set("placed-items", true);
         assertTrue(page("shelves").contains("/lv locate find oak log"));
+        assertTrue(page("shelves").contains("/lv locate list"));
+        assertFalse(page("shelves").contains("Packed beside a list entry"));
+        config.set("carried-storage", true);
+        assertTrue(page("shelves").contains("Packed beside a list entry"));
+        config.set("carried-storage", false);
         assertTrue(page("inspect").contains("/lv locate request"));
         config.set("item-presentations", false);
         assertFalse(page("inspect").contains("/lv locate request"));

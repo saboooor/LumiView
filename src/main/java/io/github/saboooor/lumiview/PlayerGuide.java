@@ -442,6 +442,9 @@ enum PlayerGuide {
                             + label + " locate missing for unfinished list entries.");
                     tips.add(Material.WRITABLE_BOOK, "Hold a shopping list and use /" + label
                             + " locate list. Click Shelf on a row for directions to just that entry. Click List to recheck your counts.");
+                    if (displays && config.getBoolean("carried-storage", true)) {
+                        tips.add(Material.WRITABLE_BOOK, "Click Packed beside a list entry to find that item in your shulker boxes and bundles, including an offhand box.");
+                    }
                     tips.add("No sample handy? Try /" + label + " locate find oak log to see up to three nearby shelf slots by material or custom name.");
                 }
                 if (config.getInt("shelf-page-seconds", 0) > 0) tips.add("Wait for the next page to see more items.");

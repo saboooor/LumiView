@@ -99,6 +99,28 @@ class PackedLocatorTest extends ItemComponentFixture {
     }
 
     @Test
+    void individualGoalsSkipTheListAndLooseOffhandButCountTheContentsOfAnOffhandBox() {
+        var book = item(Material.WRITABLE_BOOK, 1);
+        var box = box(Material.SHULKER_BOX, "Books", book);
+        storage[3] = book;
+        storage[7] = box;
+        storage[19] = book;
+        prepare(book);
+        when(inventory.getHeldItemSlot()).thenReturn(3);
+        var query = ShelfSearch.list(null, "?3x =writable_book");
+        var result = PackedLocator.listEntry(inventory, query);
+        assertTrue(plain.serialize(result).contains("Loose 1 · Packed 1 · Need 1"));
+        assertPlain(result);
+        assertTrue(plain.serialize(PackedLocator.results(inventory, query, 3)).contains("Loose 3 · Packed 1 · Ready"));
+        var bag = box(Material.BUNDLE, "Travel", book);
+        when(inventory.getItemInOffHand()).thenReturn(bag);
+        var ready = plain.serialize(PackedLocator.listEntry(inventory, query));
+        assertTrue(ready.contains("Loose 1 · Packed 2 · Ready"), ready);
+        assertTrue(ready.contains("Offhand · Travel × 1"), ready);
+        assertSame(book, storage[3]);
+    }
+
+    @Test
     void countsOverlappingShoppingTermsOnceAndIncludesCustomStacksAndUnlistedSlotsInTheTotal() {
         var logs = item(Material.OAK_LOG, 4);
         var single = box(Material.SHULKER_BOX, "Oak", logs);

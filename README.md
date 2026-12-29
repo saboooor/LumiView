@@ -117,7 +117,9 @@ Edit the list to change your search. Ordinary notes are ignored. With no search 
 
 **Shop one row at a time.** Hold your book and quill and run `/lv locate list`. Check the loose items you have, then click **Shelf** on any row for up to three nearby matching slots. Click **List** to recheck progress after collecting supplies. You can also use `/lv locate list 2` to inspect the second entry directly.
 
-Buttons send only the row number. Each click reads the list you hold at that moment, including your text filtering settings. Reopen the menu after editing or swapping books. A row number refers to the order of distinct searches across all included pages.
+**Look inside carried storage.** With activity hints and carried storage enabled, click **Packed** on the same menu or use `/lv locate list 2 packed`. The largest matches appear first, including a box or bundle in your offhand. For a quantity like `?64x =oak_log`, you’ll see loose items, packed items and how many more you need. Loose counts skip the list itself and anything in the offhand.
+
+Buttons identify the entry by row number alone. Each click reads the list you hold at that moment, including your text filtering settings. Reopen the menu after editing or swapping books. A row number refers to the order of distinct searches across all included pages.
 
 **Swap the offhand compass for paper** to check your progress. Aim at a surface within six blocks and press sneak with the book and quill still in your main hand. A private checklist shows each phrase in page order for five seconds. Green counts show what you carry. Red zeros mark missing items. **On hand · 2/3** means two of the three phrases matched.
 
