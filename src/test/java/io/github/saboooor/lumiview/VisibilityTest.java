@@ -300,11 +300,18 @@ class VisibilityTest {
         assertEquals(List.of("move"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "mo"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "move"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "move", "clear"}));
-        verify(player, times(10)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap|checkpoint|move]", NamedTextColor.GRAY)
+        assertEquals(List.of("right", "left", "half"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "ROTATE", ""}));
+        assertEquals(List.of("z"), plugin.onTabComplete(player, command, "lv", new String[]{"measure", "mirror", "Z"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "rotate", "x"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "mirror", "left"}));
+        assertTrue(plugin.onCommand(player, command, "lv", new String[]{"measure", "view", "rotate"}));
+        verify(player, times(13)).sendMessage(Component.text("/lv measure [share|view|stop|clear|list|packed|time|group|lap|checkpoint|move|rotate|mirror]", NamedTextColor.GRAY)
                 .appendNewline().append(Component.text("/lv measure view [list|packed|time|group|lap]"))
                 .appendNewline().append(Component.text("/lv measure group [lap]"))
                 .appendNewline().append(Component.text("/lv measure time [stop]"))
-                .appendNewline().append(Component.text("/lv measure checkpoint [undo|clear]")));
+                .appendNewline().append(Component.text("/lv measure checkpoint [undo|clear]"))
+                .appendNewline().append(Component.text("/lv measure rotate [right|left|half]"))
+                .appendNewline().append(Component.text("/lv measure mirror [x|z]")));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "FIND", "oak", "log"}));
         assertTrue(plugin.onCommand(player, command, "lv", new String[]{"locate", "REQUEST"}));

@@ -933,6 +933,8 @@ enum PlayerGuide {
                             + " measure checkpoint at each. Cross orange in order and reverse on the way back. Add undo to remove the last.");
                     tips.add(Material.STRING, "Aim at a new first corner within 12 blocks and use /" + label
                             + " measure move to shift your private plan and checkpoints. The original timer keeps running.");
+                    tips.add(Material.STRING, "Use /" + label + " measure rotate to turn right around your first mark. Use /"
+                            + label + " measure mirror x to flip east/west or mirror z to flip north/south.");
                     tips.add(Material.STRING, "Click Supplies or use /" + label + " measure list to check what you still need."
                             + (config.getBoolean("carried-storage", true) ? " Use /" + label + " measure packed to count boxes and bundles too." : ""));
                     tips.combination(item -> item.getType() == Material.STRING, BlockMeasurements::sampleBlock,

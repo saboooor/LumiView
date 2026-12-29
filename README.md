@@ -511,6 +511,10 @@ Press sneak while aiming at open sky with the string or run `/lumiview measure c
 
 Move your own private measurement before sharing or starting a run. Moving it resets course records and keeps the original expiry time. A move past the world border or build height leaves the plan in place.
 
+**Turn a plan.** Use `/lv measure rotate` for a quarter turn right, `/lv measure rotate left` for a left turn or `/lv measure rotate half` for 180°. Use `/lv measure mirror x` to swap east and west, or `/lv measure mirror z` to swap north and south. Mirror defaults to X. The first corner stays put. The other marks turn around it without changing height. After any move or turn you can click **Left**, **Right**, **Flip X** or **Flip Z** to try another layout.
+
+The preview is recalculated from the new marks. For example, a wire still runs along X first. As with moving, changes reset course records and keep the original timer.
+
 **Copy a route’s shopping list.** Run `/lv measure` or `/lv measure view` with a minecart, furnace minecart, scaffolding or redstone dust in your offhand. Hover over **Copy list** to preview the materials, then click to copy them for a book and quill. The list covers the entire run. It includes one redstone block per direct input for powered track and assumes a wire already has a power source. Bring your own support blocks.
 
 **Check what you still need.** On any plan with **Copy list**, click **Supplies** or run `/lv measure list`. The private checklist counts visible items of each material in your inventory, including both hands. Use `/lv measure packed` to include accessible shulker boxes and bundles one level deep. **Copy missing** gives you just the shortfall.

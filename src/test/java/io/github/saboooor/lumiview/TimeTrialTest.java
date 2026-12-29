@@ -210,6 +210,54 @@ class TimeTrialTest extends ItemComponentFixture {
     }
 
     @Test
+    void rotatingTheCourseAnchorsTheStartAndTurnsTheOrderedGatesWithTheFinish() {
+        openSite();
+        mark();
+        for (int x : List.of(0, 5, 10, 15)) add(player, x, 4);
+        var reply = labels.editMeasurement(player, "lumiview", "rotate");
+        assertTrue(plain.serialize(reply).contains("Turned right"));
+        assertEquals(new BlockMeasurements.Size(1, 1, 26), labels.lastSize(player));
+        assertEquals(List.of("rotate left", "rotate right", "mirror x", "mirror z").stream()
+                .map(mode -> ClickEvent.runCommand("/lumiview measure " + mode)).toList(),
+                reply.children().getLast().children().stream().map(Component::clickEvent)
+                        .filter(java.util.Objects::nonNull).toList());
+        assertTrue(start().contains("4 orange checkpoints"));
+        advance(60);
+        feet.setZ(29.5);
+        advance(2);
+        verify(player).sendMessage(argThat((Component c) -> plain.serialize(c).startsWith("Finish · 0.1s")));
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "mirror")).contains("in place"));
+        feet.setZ(4.5);
+        assertTrue(start().contains("Your best"));
+        labels.stopTrial(player);
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "z")).contains("Flipped"));
+        assertFalse(start().contains("Your best"));
+        advance(60);
+        feet.setZ(-20.5);
+        advance(2);
+        verify(player, times(2)).sendMessage(any(Component.class));
+    }
+
+    @Test
+    void turningJustTheCheckpointsIsAnEditAndAllMarksMustFit() {
+        openSite();
+        mark();
+        add(player, 8, 12);
+        var border = world.getWorldBorder();
+        when(border.isInside(any())).thenAnswer(c -> c.<Location>getArgument(0).getZ() >= 0);
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "z")).contains("unchanged"));
+        doReturn(true).when(border).isInside(any());
+        assertTrue(plain.serialize(labels.editMeasurement(player, "lv", "z")).contains("Flipped"));
+        assertTrue(start().contains("1 orange checkpoint"));
+        advance(60);
+        feet.set(8.5, 65, -3.5);
+        advance(2);
+        feet.set(20.5, 65, 4.5);
+        advance(2);
+        verify(player).sendMessage(argThat((Component c) -> plain.serialize(c).startsWith("Finish · 0.2s")));
+    }
+
+    @Test
     void reversingClockAndStringAppendsAPointWithoutReplacingTheFinishOrUsingTheItems() {
         mark();
         var clock = mock(ItemStack.class);

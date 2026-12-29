@@ -3,6 +3,7 @@ package io.github.saboooor.lumiview;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
@@ -45,9 +46,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class LumiViewPlugin extends JavaPlugin implements Listener {
     private static final List<String> ACTIONS = List.of("toggle", "show", "hide", "status", "help", "present", "pin",
             "locate", "privacy", "measure", "play");
-    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed", "time", "group", "lap", "checkpoint", "move");
-    private static final List<String> CHECKPOINT_OPTIONS = List.of("undo", "clear");
-    private static final List<String> MEASURE_VIEW_OPTIONS = List.of("list", "packed", "time", "group", "lap");
+    private static final List<String> MEASURE_OPTIONS = List.of("share", "view", "stop", "clear", "list", "packed",
+            "time", "group", "lap", "checkpoint", "move", "rotate", "mirror");
+    private static final Map<String, List<String>> MEASURE_MODES = Map.of(
+            "view", List.of("list", "packed", "time", "group", "lap"),
+            "time", List.of("stop"), "group", List.of("lap"), "checkpoint", List.of("undo", "clear"),
+            "rotate", List.of("right", "left", "half"), "mirror", List.of("x", "z"));
     private ShelfUpdates shelves;
     private PlayerInteractEvent containerCheck;
     private PlacedItems placedItems;
@@ -371,17 +375,19 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             boolean shared = guest || option.equals("share") || option.equals("stop") || host;
             String mode = args.length == 3 ? args[2].toLowerCase(Locale.ROOT) : option;
             boolean time = option.equals("time");
-            boolean checkpoint = option.equals("checkpoint");
+            boolean edit = option.equals("checkpoint") || option.equals("move")
+                    || option.equals("rotate") || option.equals("mirror");
             boolean lap = mode.equals("lap");
-            if (args.length > 3 || args.length == 3 && !(guest && MEASURE_VIEW_OPTIONS.contains(mode)
-                    || time && mode.equals("stop") || host && lap || checkpoint && CHECKPOINT_OPTIONS.contains(mode))
+            if (args.length > 3 || args.length == 3 && !MEASURE_MODES.getOrDefault(option, List.of()).contains(mode)
                     || args.length == 2 && !MEASURE_OPTIONS.contains(option)) {
                 player.sendMessage(Component.text("/" + label + " measure [" + String.join("|", MEASURE_OPTIONS) + "]",
                         NamedTextColor.GRAY).appendNewline()
-                        .append(Component.text("/" + label + " measure view [" + String.join("|", MEASURE_VIEW_OPTIONS) + "]"))
+                        .append(Component.text("/" + label + " measure view [" + String.join("|", MEASURE_MODES.get("view")) + "]"))
                         .appendNewline().append(Component.text("/" + label + " measure group [lap]"))
                         .appendNewline().append(Component.text("/" + label + " measure time [stop]"))
-                        .appendNewline().append(Component.text("/" + label + " measure checkpoint [undo|clear]")));
+                        .appendNewline().append(Component.text("/" + label + " measure checkpoint [undo|clear]"))
+                        .appendNewline().append(Component.text("/" + label + " measure rotate [right|left|half]"))
+                        .appendNewline().append(Component.text("/" + label + " measure mirror [x|z]")));
             } else if (activityLabels == null || !getConfig().getBoolean("block-measurements", true)) {
                 player.sendMessage(Component.text("Block measurements are disabled on this server.", NamedTextColor.GRAY));
             } else if (option.isEmpty()) {
@@ -389,7 +395,7 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
             } else if (option.equals("clear")) {
                 activityLabels.clearMeasurement(player);
                 player.sendMessage(Component.text("Measurement cleared.", NamedTextColor.GRAY));
-            } else if (checkpoint || option.equals("move")) {
+            } else if (edit) {
                 player.sendMessage(activityLabels.editMeasurement(player, label, mode));
             } else if (time && mode.equals("stop")) {
                 player.sendMessage(activityLabels.stopTrial(player));
@@ -517,14 +523,8 @@ public final class LumiViewPlugin extends JavaPlugin implements Listener {
                 case "play" -> HandGame.OPTIONS;
                 default -> HologramGroup.OPTIONS;
             };
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("view")) {
-            options = MEASURE_VIEW_OPTIONS;
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("checkpoint")) {
-            options = CHECKPOINT_OPTIONS;
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("group")) {
-            options = List.of("lap");
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("measure") && args[1].equalsIgnoreCase("time")) {
-            options = List.of("stop");
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("measure")) {
+            options = MEASURE_MODES.getOrDefault(args[1].toLowerCase(Locale.ROOT), List.of());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("present")
                 && (args[1].equalsIgnoreCase("list") || args[1].equalsIgnoreCase("check"))) {
             options = List.of("packed");

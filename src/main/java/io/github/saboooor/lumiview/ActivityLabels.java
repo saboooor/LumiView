@@ -778,24 +778,20 @@ final class ActivityLabels implements Listener {
         if (survey.shared) {
             return Component.text("Stop sharing first with /" + label + " measure stop.", NamedTextColor.GRAY);
         }
+        var turn = PlanOrientation.from(action);
+        if (turn != null) {
+            var turned = survey.transform(point -> turn.apply(survey.first, point));
+            if (turned.last.equals(survey.last) && turned.checkpoints.equals(survey.checkpoints)) {
+                return Component.text("That leaves every mark in place.", NamedTextColor.GRAY);
+            }
+            return placeMeasurement(player, label, turned, turn.result);
+        }
         if (action.equals("move")) {
             var anchor = aimedMark(player);
             if (anchor == null) return Component.text("Aim at a new first corner within 12 blocks.", NamedTextColor.GRAY);
             var offset = anchor.subtract(survey.first);
             if (offset.lengthSquared() == 0) return Component.text("That is already the first corner.", NamedTextColor.GRAY);
-            var moved = survey.transform(point -> point.clone().add(offset));
-            if (!moved.fits(player)) {
-                return Component.text("Outside build height or border. Measurement unchanged.", NamedTextColor.GRAY);
-            }
-            surveys.put(survey.owner, moved);
-            // Discard the old floating result, but keep a pending first corner for the next measurement.
-            var previous = measurements.get(survey.owner);
-            if (previous != null && !(previous instanceof Corner)) {
-                measurements.remove(survey.owner);
-                previous.destroy(sender);
-            }
-            return Component.text("Measurement moved. ", NamedTextColor.GREEN)
-                    .append(measurementText(player, label, moved, false, null));
+            return placeMeasurement(player, label, survey.transform(point -> point.clone().add(offset)), "Measurement moved");
         }
         var marks = new ArrayList<>(survey.checkpoints);
         if (action.equals("clear") || action.equals("undo")) {
@@ -817,6 +813,22 @@ final class ActivityLabels implements Listener {
         surveys.put(survey.owner, new Survey(survey.owner, survey.first, survey.last, survey.expiresAt,
                 false, List.copyOf(marks), new HashMap<>()));
         return TimeTrial.checkpoints(player, label, marks);
+    }
+
+    private Component placeMeasurement(Player player, String label, Survey moved, String action) {
+        if (!moved.fits(player)) {
+            return Component.text("Outside build height or border. Measurement unchanged.", NamedTextColor.GRAY);
+        }
+        surveys.put(moved.owner, moved);
+        // Discard the old floating result, but keep a pending first corner for the next measurement.
+        var previous = measurements.get(moved.owner);
+        if (previous != null && !(previous instanceof Corner)) {
+            measurements.remove(moved.owner);
+            previous.destroy(sender);
+        }
+        return Component.text(action + ". ", NamedTextColor.GREEN)
+                .append(measurementText(player, label, moved, false, null))
+                .appendNewline().append(PlanOrientation.controls(label));
     }
 
     Component stopTrial(Player player) {
