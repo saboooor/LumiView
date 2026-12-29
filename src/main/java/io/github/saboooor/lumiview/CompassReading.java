@@ -21,7 +21,12 @@ record CompassReading(ActivityLabels labels, SpyglassPins pins) implements Sneak
         if (ItemComponents.hidesCompass(held)) return;
         var tracker = recovery ? null : ItemComponents.lodestone(held);
         if (tracker != null && !tracker.tracked()) return;
-        boolean respawn = !recovery && tracker == null && player.getInventory().getItemInOffHand().getType() == Material.PAPER;
+        var other = player.getInventory().getItemInOffHand();
+        if (other.getType() == Material.FEATHER) {
+            if (NoteItems.visible(other)) labels.toggleGuide(player, CompassGuide.read(player, type, tracker, pins), pins);
+            return;
+        }
+        boolean respawn = !recovery && tracker == null && other.getType() == Material.PAPER;
         SpyglassPins.Destination marker = null;
         if (!recovery && tracker == null && !respawn) {
             marker = pins == null ? null : pins.destination(player);

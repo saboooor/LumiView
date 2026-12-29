@@ -307,6 +307,20 @@ class TimeTrialTest extends ItemComponentFixture {
     }
 
     @Test
+    void theCountdownTakesOverFromLiveCompassCuesAndKeepsPriority() {
+        mark();
+        var signal = new CompassGuide.Signal(Material.RECOVERY_COMPASS, false, "Last death", last);
+        labels.toggleGuide(player, signal, null);
+        assertTrue(start().contains("Stay in aqua"));
+        labels.toggleGuide(player, signal, null);
+        advance(10);
+        labels.stopTrial(player);
+        advance(10);
+        verify(player, times(1)).sendActionBar(argThat((Component c) -> plain.serialize(c).startsWith("Last death")));
+        verify(player, never()).sendActionBar(argThat((Component c) -> plain.serialize(c).contains("guide off")));
+    }
+
+    @Test
     void reversingClockAndStringAppendsAPointWithoutReplacingTheFinishOrUsingTheItems() {
         mark();
         var clock = mock(ItemStack.class);

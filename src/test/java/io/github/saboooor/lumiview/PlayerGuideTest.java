@@ -425,6 +425,7 @@ class PlayerGuideTest extends ItemComponentFixture {
             "BOOK,CLOCK,full moon", "WRITABLE_BOOK,CHEST,loose supplies", "RED_DYE,LEATHER_HELMET,dye slots",
             "SPYGLASS,STRING,64 blocks", "FIREWORK_ROCKET,PAPER,explosive rockets", "DIAMOND,BRUSH,one replacement",
             "LEAD,SLIME_BALL,trade places", "STICKY_PISTON,SLIME_BALL,trade places", "CLOCK,GOLDEN_CARROT,foal traits",
+            "RECOVERY_COMPASS,FEATHER,live turns",
             "CLOCK,FEATHER,jump height", "CLOCK,LIGHT_BLUE_WOOL,lamb color",
             "LEAD,IRON_CHAIN,matching slots", "PISTON,IRON_CHAIN,matching slots",
             "STRING,WATER_BUCKET,water tiles", "STRING,LEATHER_BOOTS,stairs", "STRING,MINECART,rails",
@@ -668,6 +669,25 @@ class PlayerGuideTest extends ItemComponentFixture {
         assertTrue(page("hands").contains("redraw your last box"));
         config.set("block-measurements", false);
         assertFalse(page("hands").contains("redraw your last box"));
+    }
+
+    @Test
+    void featherAndCompassKeepShelfFindingAndTravelInSeparateHandOrders() {
+        when(held.getType()).thenReturn(Material.FEATHER);
+        when(secondary.getType()).thenReturn(Material.COMPASS);
+        assertTrue(page("hands").contains("Matching previews"));
+        assertFalse(page("hands").contains("live turns"));
+        config.set("shelf-finder", false);
+        assertTrue(page("hands").contains("Swap hands"));
+        assertTrue(page("hands").contains("live turns"));
+        when(held.getType()).thenReturn(Material.COMPASS);
+        when(secondary.getType()).thenReturn(Material.FEATHER);
+        assertFalse(page("hands").contains("Swap hands"));
+        assertTrue(page("hands").contains("follows your marker"));
+        config.set("spyglass-pins", false);
+        assertFalse(page("hands").contains("follows your marker"));
+        config.set("compass-readings", false);
+        assertFalse(page("hands").contains("live turns"));
     }
 
     @Test

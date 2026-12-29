@@ -697,6 +697,10 @@ The times use server ticks. Sleeping, commands and plugins can change them. A cl
 
 With an **ordinary compass**, the same gesture points to the block you marked with your spyglass or copied from another player. This works only while your marker is active and leaves the compass needle alone.
 
+**Get live directions.** Hold a recovery compass or lodestone compass with a feather in your offhand. Tap sneak to see turns, distance and height above your hotbar for 30 seconds. With an ordinary compass, this follows your active spyglass marker. You can start while looking at the sky.
+
+Turn until you see **Ahead**. The guide updates twice a second while you hold both items. Tap sneak again to stop. It also stops when you arrive, the destination changes, the signal disappears or a time trial starts. It leaves the needle alone and never loads the destination.
+
 **Put paper in your offhand with an ordinary compass** to find your saved respawn point. This works without a spyglass. It shows the position you set, even if the bed or anchor has since been destroyed or blocked. It does not check whether you can still respawn there. If you have no personal spawn in this world, you get **No signal here**. Remove the paper to resume checking an active marker.
 
 **Aim at either half of a bed or at a respawn anchor** with the same compass and paper. Press sneak to check whether the saved position matches it. Look for **This bed**, **This anchor** or **Elsewhere** above the bearing. Checking does not set your spawn, use the bed or spend a charge.

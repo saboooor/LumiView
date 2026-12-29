@@ -83,6 +83,7 @@ final class ActivityLabels implements Listener {
     private final Map<UUID, Transient> measurements = new HashMap<>();
     private final LinkedHashMap<UUID, Survey> surveys = new LinkedHashMap<>();
     private final Map<UUID, TimeTrial> trials = new HashMap<>();
+    private final Map<UUID, CompassGuide> guides = new HashMap<>();
     private static final int TRANSFER_COOLDOWN_TICKS = 10;
     private final LinkedHashMap<Location, Long> transferCooldowns = new LinkedHashMap<>();
     private long tick;
@@ -837,6 +838,20 @@ final class ActivityLabels implements Listener {
                 .appendNewline().append(PlanOrientation.controls(label));
     }
 
+    void toggleGuide(Player player, CompassGuide.Signal signal, SpyglassPins pins) {
+        var id = player.getUniqueId();
+        if (trials.containsKey(id)) return;
+        var previous = guides.remove(id);
+        if (previous != null && previous.expiresAt() > tick) {
+            player.sendActionBar(Component.text("Compass guide off", NamedTextColor.GRAY));
+        } else if (signal == null || !signal.local(player)) {
+            player.sendActionBar(Component.text("No signal here", NamedTextColor.GRAY));
+        } else {
+            var guide = new CompassGuide(signal, pins, tick + 600);
+            if (guide.show(player)) guides.put(id, guide);
+        }
+    }
+
     Component stopTrial(Player player) {
         if (trials.remove(player.getUniqueId()) == null) return Component.text("No active time trial.", NamedTextColor.GRAY);
         var cancelled = Component.text("Time trial cancelled.", NamedTextColor.GRAY);
@@ -878,6 +893,7 @@ final class ActivityLabels implements Listener {
         var trial = new TimeTrial(survey, countdown, label, guest ? runner -> mayContinue(runner, survey) : null);
         var problem = trial.checkStart(player);
         if (problem != null) return problem;
+        guides.remove(id);
         trials.put(id, trial);
         return trial.begin(player, tick);
     }
@@ -1081,6 +1097,9 @@ final class ActivityLabels implements Listener {
         targetScores.refresh(tick);
         handGame.refresh(tick);
         reactions.refresh(tick);
+        if (!guides.isEmpty() && tick % 10 == 0) {
+            guides.entrySet().removeIf(entry -> !entry.getValue().advance(Bukkit.getPlayer(entry.getKey()), tick));
+        }
         if (!trials.isEmpty()) {
             trials.entrySet().removeIf(entry -> !entry.getValue().advance(Bukkit.getPlayer(entry.getKey()), tick));
         }
@@ -1191,6 +1210,7 @@ final class ActivityLabels implements Listener {
         targetScores.forget(id);
         handGame.forget(id);
         reactions.forget(id);
+        guides.remove(id);
         surveys.remove(id);
         trials.remove(id);
         for (var personal : List.of(privateLabels, inspections, measurements)) {
@@ -1227,6 +1247,7 @@ final class ActivityLabels implements Listener {
         targetScores.clear();
         handGame.clear();
         reactions.clear();
+        guides.clear();
         surveys.clear();
         trials.clear();
         transferCooldowns.clear();

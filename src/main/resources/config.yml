@@ -125,6 +125,7 @@ block-measurements: true
 # Let players offer one measurement to nearby builders. New measurements remain private until shared.
 measurement-sharing: true
 # Check your last death, lodestone or active marker. Use a compass with offhand paper for a saved respawn.
+# With an offhand feather, tap sneak to toggle 30 seconds of private turn directions above the hotbar.
 compass-readings: true
 # A plain book and an offhand clock show world time, moon phase and days to the next full moon.
 moon-calendar: true
