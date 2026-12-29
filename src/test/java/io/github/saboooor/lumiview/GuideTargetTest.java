@@ -126,12 +126,16 @@ class GuideTargetTest extends ItemComponentFixture {
         holding(Material.HOPPER, Material.AIR);
         assertTrue(match().contains("pickup delay"));
         assertFalse(match().contains("manual packing"));
+        holding(Material.HOPPER, Material.WRITABLE_BOOK);
+        assertTrue(match().contains("page-one quantity"));
         holding(Material.HOPPER, Material.BLUE_BUNDLE);
         assertTrue(match().contains("manual packing"));
         holding(Material.HOPPER, Material.SHULKER_BOX);
         assertTrue(match().contains("manual packing"));
         config.set("carried-storage", false);
         assertFalse(match().contains("manual packing"));
+        holding(Material.HOPPER, Material.WRITABLE_BOOK);
+        assertFalse(match().contains("page-one quantity"));
         assertTrue(match().contains("pickup delay"));
         holding(Material.DROPPER, Material.AIR);
         assertFalse(match().contains("pickup delay"));

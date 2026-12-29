@@ -18,12 +18,17 @@ record MatchingStacks(ItemStack first, long total) {
     }
 
     static long visible(PlayerInventory inventory, Material type) {
-        long count = 0;
-        for (var item : inventory.getStorageContents()) {
-            if (visibleType(item, type)) count += item.getAmount();
-        }
+        long count = visible(inventory.getStorageContents(), type);
         var offhand = inventory.getItemInOffHand();
         if (visibleType(offhand, type)) count += offhand.getAmount();
+        return count;
+    }
+
+    static long visible(ItemStack[] storage, Material type) {
+        long count = 0;
+        for (var item : storage) {
+            if (visibleType(item, type)) count += item.getAmount();
+        }
         return count;
     }
 

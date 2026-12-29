@@ -3,7 +3,6 @@ package io.github.saboooor.lumiview;
 import java.util.List;
 import org.apache.commons.lang3.math.Fraction;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
 
 /** Estimate space for one exact stack type in a single carried container. */
 final class PackingSpace {
@@ -14,15 +13,14 @@ final class PackingSpace {
     }
 
     // A pickup may merge into an existing offhand stack, but can't start a new stack there.
-    static int pickup(PlayerInventory inventory, ItemStack sample) {
-        int limit = Math.min(inventory.getMaxStackSize(), sample.getMaxStackSize());
+    static int pickup(ItemStack sample, ItemStack[] storage, ItemStack other, int maximum) {
+        int limit = Math.min(maximum, sample.getMaxStackSize());
         if (limit <= 0) return 0;
         int count = sample.getAmount(), room = 0;
-        for (var slot : inventory.getStorageContents()) {
+        for (var slot : storage) {
             room += slot == null || slot.isEmpty() ? limit : mergeSpace(sample, slot, limit);
             if (room >= count) return count;
         }
-        var other = inventory.getItemInOffHand();
         if (!other.isEmpty()) room += mergeSpace(sample, other, limit);
         return Math.min(room, count);
     }

@@ -3,6 +3,9 @@ package io.github.saboooor.lumiview;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.destroystokyo.paper.ClientOption;
+import io.papermc.paper.datacomponent.item.WritableBookContent;
+import io.papermc.paper.text.Filtered;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -150,15 +153,56 @@ class PickupRoomTest extends ItemComponentFixture {
     }
 
     @Test
+    void pageOneGoalsUseOnlyTheReadableQuantityAndOnlyCountWhatCanFit() {
+        when(other.isEmpty()).thenReturn(false);
+        when(other.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(partial.getType()).thenReturn(Material.STONE);
+        var book = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(other)).thenReturn(book);
+        when(book.pages()).thenReturn(List.of(Filtered.of("?900x =stone", "?80x =stone")));
+        when(player.getClientOption(ClientOption.TEXT_FILTERING_ENABLED)).thenReturn(true);
+        tool.onSneak(sneak);
+        when(stack.isSimilar(partial)).thenReturn(false);
+        tool.onSneak(sneak);
+        components.when(() -> ItemComponents.hidesName(partial)).thenReturn(true);
+        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{partial, null});
+        tool.onSneak(sneak);
+        var lines = ArgumentCaptor.forClass(Component.class);
+        verify(player, times(3)).sendActionBar(lines.capture());
+        verify(inventory, times(3)).getStorageContents();
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals(List.of("Space for 7/32 · 25 won't fit · Goal 57 → 64/80",
+                        "Space for 0/32 · 32 won't fit · Goal 57 → 57/80", "Space for 32/32 · Goal 0 → 32/80"),
+                lines.getAllValues().stream().map(plain::serialize).toList());
+        verify(other, never()).setItemMeta(any());
+    }
+
+    @Test
+    void aGoalForWritableBooksDoesNotCountItselfAndIgnoresUnrelatedOrLaterTerms() {
+        when(other.isEmpty()).thenReturn(false);
+        when(other.getType()).thenReturn(Material.WRITABLE_BOOK);
+        when(other.getAmount()).thenReturn(1);
+        var book = mock(WritableBookContent.class);
+        components.when(() -> ItemComponents.draft(other)).thenReturn(book);
+        when(book.pages()).thenReturn(List.of(Filtered.of("?1x =writable_book\n?stone\n?4x =stone_slab\n+page", null),
+                Filtered.of("?4x =stone", null)));
+        assertNull(DroppedItemLabels.goalHint(player, stack, new ItemStack[]{held}, other, 2));
+        when(stack.getType()).thenReturn(Material.WRITABLE_BOOK);
+        assertEquals(Component.text(" · Goal 0 → 1/1", NamedTextColor.GREEN),
+                DroppedItemLabels.goalHint(player, stack, new ItemStack[]{held}, other, 1));
+        components.when(() -> ItemComponents.hidesName(other)).thenReturn(true);
+        assertNull(DroppedItemLabels.goalHint(player, stack, new ItemStack[]{held}, other, 1));
+    }
+
+    @Test
     void customLimitsAndAnOversizeStackDoNotInventSpace() {
         when(stack.getMaxStackSize()).thenReturn(16);
         when(partial.getAmount()).thenReturn(13);
-        when(inventory.getStorageContents()).thenReturn(new ItemStack[]{partial, null, other});
-        assertEquals(32, PackingSpace.pickup(inventory, stack));
-        when(inventory.getMaxStackSize()).thenReturn(12);
-        assertEquals(24, PackingSpace.pickup(inventory, stack));
+        var slots = new ItemStack[]{partial, null, other};
+        assertEquals(32, PackingSpace.pickup(stack, slots, other, 99));
+        assertEquals(24, PackingSpace.pickup(stack, slots, other, 12));
         when(stack.getMaxStackSize()).thenReturn(1);
-        assertEquals(2, PackingSpace.pickup(inventory, stack));
+        assertEquals(2, PackingSpace.pickup(stack, slots, other, 12));
     }
 
     @ParameterizedTest

@@ -182,16 +182,31 @@ final class DroppedItemLabels implements Listener, SneakInspections.Tool {
             player.sendActionBar(Component.text("Pickup unavailable", NamedTextColor.GRAY));
             return;
         }
-        int count = stack.getAmount(), room = PackingSpace.pickup(player.getInventory(), stack);
+        var inventory = player.getInventory();
+        var slots = inventory.getStorageContents();
+        var other = inventory.getItemInOffHand();
+        int count = stack.getAmount(), room = PackingSpace.pickup(stack, slots, other, inventory.getMaxStackSize());
         var reading = Component.text("Space for " + room + "/" + count, room == count ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
         if (room < count) reading = reading.append(Component.text(" · " + (count - room) + " won't fit", NamedTextColor.RED));
         int delay = item.getPickupDelay();
         if (delay > 0) reading = reading.append(Component.text(" · Wait " + ActivityLabels.duration(delay), NamedTextColor.GRAY));
         if (storage) {
-            var packed = packingHint(stack, player.getInventory().getItemInOffHand());
-            if (packed != null) reading = reading.append(packed);
+            var hint = other.getType() == Material.WRITABLE_BOOK
+                    ? goalHint(player, stack, slots, other, room) : packingHint(stack, other);
+            if (hint != null) reading = reading.append(hint);
         }
         player.sendActionBar(reading);
+    }
+
+    // Count loose material in the same snapshot as pickup space. The offhand list is never a supply.
+    static Component goalHint(Player player, ItemStack stack, ItemStack[] slots, ItemStack book, int room) {
+        var list = ShelfSearch.from(player, book, 1);
+        int goal = list == null ? 0 : list.quantity(stack.getType());
+        if (goal == 0) return null;
+        long have = MatchingStacks.visible(slots, stack.getType());
+        long after = have + room;
+        return Component.text(" · Goal " + have + " → " + after + "/" + goal,
+                after >= goal ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
     }
 
     // Manual packing is separate from pickup. As in /lv locate room, only report known positive space.
