@@ -617,7 +617,7 @@ enum PlayerGuide {
                                         + " present private. Add a quantity to request supplies. Check /" + label
                                         + " present status for the timer. Sneak and aim at a presenter to inspect it.");
                         tips.add("Compare gear with a friend. Each hold one tool, weapon, armor piece or enchanted book, aim at each other and use /"
-                                + label + " present compare within 20 seconds. Only you two see the durability and enchantment differences.");
+                                + label + " present compare within 20 seconds. Only you two see durability, armor stats and enchantment differences.");
                         tips.add("Aim at someone requesting supplies. Hold a matching stack and use /" + label
                                 + " present offer. Only they can inspect your offer. You keep the items.");
                         if (displays && (tips.partner() == null || tips.partner().isEmpty())) {
@@ -781,7 +781,7 @@ enum PlayerGuide {
                     tips.combination(item -> ItemComponents.wornSlot(item) != null, ItemStack::isEmpty,
                             "Hold armor with an empty offhand and press sneak at a smithing table to compare it with what you wear.");
                     tips.combination(ItemComponents::comparisonGear, ItemComponents::comparisonGear,
-                            "Hold gear or an enchanted book in each hand. Aim at a smithing table and press sneak to compare durability and enchantments.");
+                            "Hold gear or an enchanted book in each hand. Aim at a smithing table and press sneak to compare durability, armor stats and enchantments.");
                     String extra = config.getBoolean("template-copies", true)
                             ? " Keep template includes supplies to duplicate it first when available." : "";
                     tips.either(item -> item.getType() == Material.WRITABLE_BOOK,

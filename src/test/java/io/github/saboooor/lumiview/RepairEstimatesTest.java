@@ -117,6 +117,24 @@ class RepairEstimatesTest extends ItemComponentFixture {
     }
 
     @Test
+    void comparisonsOnlyIncludeVisibleArmorForTheSameSlotInViewerOrder() {
+        var type = mock(Material.class);
+        when(type.translationKey()).thenReturn("item.minecraft.diamond_chestplate");
+        var wear = new ItemComponents.Wear(0, 100);
+        var diamond = new GearComparison(type, wear, Map.of(), EquipmentSlot.CHEST, new ArmorStats(8, 2, 0));
+        var plain = PlainTextComponentSerializer.plainText();
+        var iron = new GearComparison(type, wear, Map.of(), EquipmentSlot.CHEST, new ArmorStats(6, 0, 0));
+        assertTrue(plain.serialize(diamond.compare(iron)).contains("Armor 8 → 6 · Toughness 2 → 0"));
+        assertTrue(plain.serialize(iron.compare(diamond)).contains("Armor 6 → 8 · Toughness 0 → 2"));
+        var hidden = new GearComparison(type, wear, Map.of(), EquipmentSlot.CHEST, null);
+        var boots = new GearComparison(type, wear, Map.of(), EquipmentSlot.FEET, new ArmorStats(3, 3, 10));
+        for (var other : List.of(hidden, boots)) {
+            assertFalse(plain.serialize(diamond.compare(other)).contains("Armor "));
+            assertFalse(plain.serialize(other.compare(diamond)).contains("Armor "));
+        }
+    }
+
+    @Test
     void emptyOffhandReadsOnlyTheMatchingWornSlotAtAVisibleTable() {
         var inventory = player.getInventory();
         when(material.isEmpty()).thenReturn(true);

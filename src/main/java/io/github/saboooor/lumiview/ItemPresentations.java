@@ -206,7 +206,7 @@ final class ItemPresentations implements SneakInspections.Tool {
         active.put(id, new Presentation(inventory.getHeldItemSlot(), held.clone(), 0, tick + 400, null,
                 partner.getUniqueId(), null, null, gear));
         player.sendMessage(controls(Component.text("Keep holding the item. Ask them to aim back and use /" + label
-                + " present compare within 20s to compare durability and enchantments. ", NamedTextColor.AQUA), label, "Status"));
+                + " present compare within 20s to compare durability, armor stats and enchantments. ", NamedTextColor.AQUA), label, "Status"));
     }
 
     private void reply(Player helper, String label) {

@@ -57,7 +57,7 @@ class MountArmorTest extends ItemComponentFixture {
         when(sea.getType()).thenReturn(EntityType.NAUTILUS);
         assertNull(MountArmor.preview(sea, viewer, sample));
         verify(sea, never()).getEquipment();
-        var netherite = new MountArmor(19, 3, 10);
+        var netherite = new ArmorStats(19, 3, 10);
         components.when(() -> ItemComponents.mountArmor(sample, EntityType.NAUTILUS)).thenReturn(netherite);
         var gear = mock(EntityEquipment.class);
         var worn = mock(ItemStack.class);
@@ -74,8 +74,8 @@ class MountArmorTest extends ItemComponentFixture {
 
     @Test
     void showsLostBenefitsAndEqualValuesOnDowngradesAndSidegrades() {
-        var strong = new MountArmor(19, 3, 10);
-        var plainArmor = new MountArmor(7, 0, 0);
+        var strong = new ArmorStats(19, 3, 10);
+        var plainArmor = new ArmorStats(7, 0, 0);
         var result = strong.compare(plainArmor);
         assertEquals("Armor 19 → 7 · Toughness 3 → 0 · Knockback resistance 10% → 0%", plain.serialize(result));
         assertEquals(NamedTextColor.RED, result.color());

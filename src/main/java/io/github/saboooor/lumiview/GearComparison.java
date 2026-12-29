@@ -6,10 +6,12 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 /** A two-way comparison includes only the base material and visible gear statistics. */
-record GearComparison(Material type, ItemComponents.Wear wear, Map<Enchantment, Integer> levels) {
+record GearComparison(Material type, ItemComponents.Wear wear, Map<Enchantment, Integer> levels,
+                      EquipmentSlot slot, ArmorStats armor) {
     private static final int LIMIT = 5;
 
     static GearComparison read(ItemStack item) {
@@ -19,7 +21,9 @@ record GearComparison(Material type, ItemComponents.Wear wear, Map<Enchantment, 
         var wear = ItemComponents.toolWear(item);
         var levels = enchantments.enchantments();
         if (wear == null && levels.isEmpty()) return null;
-        return new GearComparison(item.getType(), wear, levels);
+        var slot = ItemComponents.wornSlot(item);
+        var armor = slot == null ? null : ItemComponents.armorStats(item, slot);
+        return new GearComparison(item.getType(), wear, levels, slot, armor);
     }
 
     private Component line(String owner) {
@@ -42,6 +46,9 @@ record GearComparison(Material type, ItemComponents.Wear wear, Map<Enchantment, 
 
     private Component compare(GearComparison other, String left, String right) {
         var text = Component.text().append(line(left)).appendNewline().append(other.line(right));
+        if (armor != null && other.armor != null && slot == other.slot) {
+            text.appendNewline().append(armor.compare(other.armor));
+        }
         var effects = new LinkedHashSet<>(levels.keySet());
         effects.addAll(other.levels.keySet());
         int changes = 0;

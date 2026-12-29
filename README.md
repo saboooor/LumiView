@@ -719,7 +719,7 @@ Starting a private presentation ends your previous one, even if you miss. Both p
 
 **Compare gear with a friend.** Each hold a single tool, weapon, piece of armor or enchanted book in your main hand. Aim at each other within five blocks and both run `/lv present compare` within 20 seconds. Keep holding the item. Only the two of you see a one-time chat comparison. The top line is yours. A line like **Efficiency · 3 → 5** means yours has level III and theirs has level V. A dash means that enchantment is absent.
 
-The comparison shows visible durability and up to five enchantment differences, including curses in red. It omits custom names and lore. Starting a comparison ends your previous presentation. While waiting, your partner gets no tooltip or notification. Use `/lv present status` to check the time or `/lv present stop` to cancel. A regular presentation never accepts a comparison.
+The comparison shows visible durability and up to five enchantment differences, including curses in red. For armor in the same slot it also compares the base stats of the two pieces. It omits custom names and lore. Starting a comparison ends your previous presentation. While waiting, your partner gets no tooltip or notification. Use `/lv present status` to check the time or `/lv present stop` to cancel. A regular presentation never accepts a comparison.
 
 **Need supplies?** Hold one oak log and run **`/lumiview present 64`** to ask for a stack. Use any positive whole number up to nine digits. Each viewer sees the amount you asked for and their own count in their hotbar, backpack and offhand. The count includes renamed oak logs and skips stacks with hidden names or tooltips. It turns green when they have enough. The requester never sees anyone’s count. No items move.
 
@@ -928,6 +928,8 @@ Try two rows of oak planks, sticks and oak planks. The note shows three oak fenc
 **Compare two pieces of gear.** Hold a tool, weapon, armor piece or enchanted book in each hand. Aim at a smithing table within six blocks and press sneak. Your private preview shows remaining durability and up to five enchantment differences for five seconds. Read the numbers from main hand to offhand. Swap hands to reverse them. You can compare two books or check a book against a tool. This shows their current properties and leaves both items untouched.
 
 **Check a possible upgrade without taking off your armor.** Hold the new armor piece or elytra in your main hand and empty your offhand. Press sneak at the table. **Main** is the piece you’re holding and **Worn** is the one in the matching slot. Empty slots and gear with hidden enchantments give no preview.
+
+Compare pieces for the same slot to see **Armor**, plus **Toughness** and **Knockback resistance** where applicable. With a diamond chestplate in hand and iron on your chest, expect **Armor 8 → 6 · Toughness 2 → 0**. These are the base contributions of each piece, before enchantments. Custom or hidden attribute modifiers skip that line.
 
 **Save a smithing plan.** Keep the book and quill in your offhand. Preview an armor trim or netherite upgrade, then close the smithing table without taking the result. **Copy list** records one template, one piece of gear and one material for that recipe. Your custom names and enchantments stay out of the note.
 

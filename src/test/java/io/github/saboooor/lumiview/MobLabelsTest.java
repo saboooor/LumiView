@@ -1031,8 +1031,8 @@ class MobLabelsTest {
         when(sample.getType()).thenReturn(Material.DIAMOND_HORSE_ARMOR);
         try (var components = mockStatic(ItemComponents.class); var scores = mockStatic(HorseTraits.class)) {
             scores.when(() -> HorseTraits.read(horse)).thenReturn(new HorseTraits(12.5, .25, .7));
-            components.when(() -> ItemComponents.mountArmor(sample, EntityType.HORSE)).thenReturn(new MountArmor(11, 2, 0));
-            components.when(() -> ItemComponents.mountArmor(worn, EntityType.HORSE)).thenReturn(new MountArmor(5, 0, 0));
+            components.when(() -> ItemComponents.mountArmor(sample, EntityType.HORSE)).thenReturn(new ArmorStats(11, 2, 0));
+            components.when(() -> ItemComponents.mountArmor(worn, EntityType.HORSE)).thenReturn(new ArmorStats(5, 0, 0));
             new MobLabels(sender, false, true).inspect(viewer, clock);
             verify(horse, never()).getEquipment();
             labels.inspect(viewer, clock);
