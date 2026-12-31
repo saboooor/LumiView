@@ -38,6 +38,7 @@ class InventoryShortcutTest {
     private final Player player = mock(Player.class);
     private final Barrel barrel = mock(Barrel.class);
     private final Inventory top = mock(Inventory.class);
+    private final Inventory bottom = mock(Inventory.class);
     private final World world = mock(World.class);
     private final UUID worldId = UUID.randomUUID();
     private final Location base = new Location(world, 3, 64, 5);
@@ -60,6 +61,9 @@ class InventoryShortcutTest {
         when(event.getView()).thenReturn(view);
         when(player.getOpenInventory()).thenReturn(view);
         when(view.getTopInventory()).thenReturn(top);
+        when(view.getBottomInventory()).thenReturn(bottom);
+        when(bottom.getSize()).thenReturn(36);
+        when(bottom.getStorageContents()).thenReturn(new ItemStack[0]);
         when(top.getLocation()).thenReturn(base);
         when(top.getSize()).thenReturn(27);
         when(top.getHolder(false)).thenReturn(barrel);
@@ -109,6 +113,8 @@ class InventoryShortcutTest {
         }
         try (var bukkit = mockStatic(Bukkit.class)) {
             Runnable task = schedule(bukkit);
+            when(before.isSimilar(before)).thenReturn(true);
+            when(bottom.getStorageContents()).thenReturn(new ItemStack[]{before});
             when(boat.isInvisible()).thenReturn(true, false);
             task.run();
             verifyNoInteractions(sender);
@@ -330,8 +336,7 @@ class InventoryShortcutTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void shiftClicksAnimateOnlyThePartThatCrossedTheInventoryBoundary(boolean fromTop) {
-        Inventory source = fromTop ? top : mock(Inventory.class);
-        if (!fromTop) when(source.getSize()).thenReturn(36);
+        Inventory source = fromTop ? top : bottom;
         when(event.getClickedInventory()).thenReturn(source);
         when(event.getAction()).thenReturn(InventoryAction.MOVE_TO_OTHER_INVENTORY);
         ItemStack offered = mock(ItemStack.class);
@@ -342,6 +347,7 @@ class InventoryShortcutTest {
         when(before.isSimilar(after)).thenReturn(true);
         when(offered.getAmount()).thenReturn(8);
         when(top.getStorageContents()).thenReturn(new ItemStack[]{offered});
+        when(bottom.getStorageContents()).thenReturn(new ItemStack[]{offered});
         ItemStack publicCopy = mock(ItemStack.class);
         when(after.clone()).thenReturn(publicCopy);
         try (var bukkit = mockStatic(Bukkit.class)) {
@@ -351,8 +357,9 @@ class InventoryShortcutTest {
             verify(labels, never()).animateItem(any(), any(), any(), any(), any(), anyFloat(), anyInt());
 
             when(offered.getAmount()).thenReturn(5);
-            when(after.getAmount()).thenReturn(fromTop ? 5 : 11);
-            when(top.getStorageContents()).thenReturn(new ItemStack[]{after});
+            when(after.getAmount()).thenReturn(11);
+            when(top.getStorageContents()).thenReturn(new ItemStack[]{fromTop ? offered : after});
+            when(bottom.getStorageContents()).thenReturn(new ItemStack[]{fromTop ? after : offered});
             task.run();
             var moved = fromTop ? before : publicCopy;
             verify(moved).setAmount(3);
@@ -362,15 +369,57 @@ class InventoryShortcutTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aShiftClickMustAlsoChangeThePlayersMatchingCount(boolean fromTop) {
+        var sender = mock(PacketHolograms.Sender.class);
+        labels = spy(new ActivityLabels(plugin, sender));
+        var observer = mock(Player.class);
+        when(world.getPlayersSeeingChunk(0, 0)).thenReturn(List.of(observer));
+        when(observer.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(observer.getEyeLocation()).thenReturn(base);
+        when(observer.isChunkSent(0L)).thenReturn(true);
+        when(observer.canSee(player)).thenReturn(true);
+        Inventory source = fromTop ? top : bottom;
+        when(event.getClickedInventory()).thenReturn(source);
+        when(event.getAction()).thenReturn(InventoryAction.MOVE_TO_OTHER_INVENTORY);
+        when(before.getAmount()).thenReturn(1);
+        when(before.isSimilar(before)).thenReturn(true);
+        when(before.isSimilar(after)).thenReturn(true);
+        when(after.getAmount()).thenReturn(1);
+        when(after.clone()).thenReturn(after);
+        when(top.getStorageContents()).thenReturn(fromTop ? new ItemStack[]{before} : new ItemStack[0]);
+        ItemStack[] carried = new ItemStack[36];
+        if (!fromTop) carried[3] = before;
+        when(bottom.getStorageContents()).thenReturn(carried);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            Runnable task = schedule(bukkit);
+            // A hopper took the last item, or another viewer deposited one while ours left the hotbar.
+            when(top.getStorageContents()).thenReturn(fromTop ? new ItemStack[0] : new ItemStack[]{after});
+            when(source.getItem(3)).thenReturn(null);
+            if (!fromTop) {
+                carried[3] = null;
+                carried[9] = before;
+            }
+            task.run();
+            verify(sender, never()).animateItem(same(observer), anyInt(), any(), any(), any(), any(), anyFloat(), anyInt());
+
+            // The same slot changes with a genuine transfer should animate only the public stack.
+            carried[9] = fromTop ? after : null;
+            task.run();
+            verify(sender).animateItem(same(observer), anyInt(), any(), eq(fromTop ? center : hand),
+                    eq(fromTop ? hand : center), same(fromTop ? before : after), anyFloat(), anyInt());
+        }
+    }
+
     @Test
     void aRejectedShiftClickDoesNotRevealAStackWhenAnotherPlayerDepositsTheSameItem() {
-        Inventory bottom = mock(Inventory.class);
-        when(bottom.getSize()).thenReturn(36);
         when(event.getClickedInventory()).thenReturn(bottom);
         when(event.getAction()).thenReturn(InventoryAction.MOVE_TO_OTHER_INVENTORY);
         when(before.getAmount()).thenReturn(4);
         when(before.isSimilar(before)).thenReturn(true);
         when(before.isSimilar(after)).thenReturn(true);
+        when(bottom.getStorageContents()).thenReturn(new ItemStack[]{before});
         when(bottom.getItem(3)).thenReturn(before);
         when(after.getAmount()).thenReturn(3);
         when(top.getStorageContents()).thenReturn(new ItemStack[0]);
@@ -381,6 +430,8 @@ class InventoryShortcutTest {
             // Moving all four items within the bottom inventory also leaves the slot empty.
             when(bottom.getItem(3)).thenReturn(null);
             task.run();
+            when(bottom.getStorageContents()).thenReturn(new ItemStack[0]);
+            task.run(); // Four left the player, but only three reached storage.
             when(after.getAmount()).thenReturn(4);
             when(barrel.isLocked()).thenReturn(true);
             task.run();

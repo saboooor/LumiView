@@ -599,6 +599,8 @@ final class ActivityLabels implements Listener {
         if (current == null || current.isEmpty()) return;
         ItemStack before = current.clone();
         boolean outgoing = source.equals(top);
+        Inventory bottom = event.getView().getBottomInventory();
+        long carried = MatchingStacks.in(bottom, before).total();
         long total = outgoing ? 0 : MatchingStacks.in(top, before).total();
         afterClick(player, center, hand -> {
             if (!stillVisible(player, top, holder, InventoryVisibility::canDisplay)) return;
@@ -610,6 +612,10 @@ final class ActivityLabels implements Listener {
                 moved -= remaining.getAmount();
             }
             if (moved <= 0) return;
+            // A hopper or another viewer can change the container before this check.
+            // Confirm the matching count on the player's side without displaying their stacks.
+            long change = MatchingStacks.in(bottom, before).total() - carried;
+            if (change != (outgoing ? moved : -moved)) return;
             if (outgoing) {
                 before.setAmount(moved);
                 transfer(player, holder, origin, center, hand, before);
